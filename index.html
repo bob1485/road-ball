@@ -409,11 +409,6 @@
                  background: linear-gradient(180deg, #fff6c2, #ffd23f 40%, #ff7a00); -webkit-background-clip: text; background-clip: text;
                  color: transparent; filter: drop-shadow(0 4px 0 #000) drop-shadow(0 0 20px #ff7a00aa); }
   #bannerSub { font-size: clamp(14px, 3.6vw, 20px); font-weight: 700; text-shadow: 0 2px 6px #000; margin-top: 6px; }
-  /* Online-listen uden navne */
-  #onlineList { list-style: none; padding-left: 0; }
-  #onlineList .rank { width: 34px; font-weight: 800; opacity: .7; }
-  #onlineList .you { font-size: 11px; font-weight: 800; background: #ffd23f; color: #2a1200; border-radius: 6px; padding: 2px 6px; }
-  #onlineList .noav { width: 34px; height: 34px; border-radius: 50%; background: #fff3; display: flex; align-items: center; justify-content: center; flex: none; }
   @media (max-width: 700px) {
     #grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: auto; gap: 8px; width: 100%; max-width: 360px; }
     #grid .tile, #grid .tile.lvl { grid-column: span 1; }
@@ -487,7 +482,6 @@
     #bigAvatar { width: 96px; height: 96px; }
     .panel { padding: 10px 12px; width: 100%; box-sizing: border-box; }
     .panel button { font-size: 14px; padding: 7px 10px; }
-    #onlineList { min-width: 0; font-size: 15px; }
   }
   .panel { margin-top: 14px; padding: 14px 18px; background: #0008; border-radius: 14px; cursor: default; max-width: 92vw; }
   .panel h2 { margin: 0 0 10px; font-size: 18px; }
@@ -523,15 +517,39 @@
   #avOptions { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; max-width: 560px; margin: 6px auto 0; }
   #avOptions button { padding: 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
   #avOptions canvas { width: 54px; height: 54px; border-radius: 50%; }
-  /* Online-listen */
-  #onlineList { text-align: left; margin: 0 auto; padding-left: 30px; min-width: 280px; font-size: 17px; }
-  #onlineList li { padding: 4px 0; }
-  #onlineList li > div { display: flex; align-items: center; gap: 10px; }
-  #onlineList li canvas { width: 34px; height: 34px; border-radius: 50%; flex: none; }
-  #onlineList li .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #onlineList li .s { font-weight: 800; margin-left: 12px; }
-  #onlineList li.me { color: #ffd23f; font-weight: 800; }
+  /* Online-listen (uden navne): STORE avatarer (ejerens ønske), top 3 med guld/sølv/bronze */
+  #onlineList { --av: 72px; list-style: none; margin: 8px auto 0; padding: 0; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+  #onlineList li { display: flex; align-items: center; gap: 14px; padding: 10px 18px 10px 10px; border-radius: 18px; background: #ffffff12; box-shadow: inset 0 0 0 1px #ffffff1c; }
+  #onlineList li.top { --av: 88px; }
+  #onlineList li.r1 { background: linear-gradient(100deg, #ffd23f40, #ffffff0d 70%); box-shadow: inset 0 0 0 2px #ffd23f; }
+  #onlineList li.r2 { background: linear-gradient(100deg, #d6dde83a, #ffffff0d 70%); box-shadow: inset 0 0 0 2px #d6dde8aa; }
+  #onlineList li.r3 { background: linear-gradient(100deg, #e0985a3a, #ffffff0d 70%); box-shadow: inset 0 0 0 2px #e0985aaa; }
+  #onlineList li.me { box-shadow: inset 0 0 0 3px #ffd23f, 0 0 18px #ffd23f55; }
+  #onlineList .rank { flex: none; width: 2.2em; text-align: center; font: 400 24px/1 'Luckiest Guy', system-ui; opacity: .75; }
+  #onlineList li.top .rank { font-size: 34px; opacity: 1; font-family: system-ui; }
+  #onlineList .pic { position: relative; flex: none; width: var(--av); height: var(--av); }
+  #onlineList canvas, #onlineList .noav { width: 100%; height: 100%; border-radius: 50%; display: block; box-shadow: 0 4px 10px #0007; }
+  #onlineList .r1 canvas, #onlineList .r1 .noav { box-shadow: 0 0 0 3px #ffd23f, 0 0 18px #ffd23f88; }
+  #onlineList .r2 canvas, #onlineList .r2 .noav { box-shadow: 0 0 0 3px #d6dde8; }
+  #onlineList .r3 canvas, #onlineList .r3 .noav { box-shadow: 0 0 0 3px #e0985a; }
+  #onlineList .noav { display: flex; align-items: center; justify-content: center; background: #ffffff22; font-weight: 800; font-size: calc(var(--av) * .4); }
+  #onlineList .you { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); font-size: 10px; font-weight: 900; letter-spacing: 1px;
+                     background: #ffd23f; color: #2a1200; border-radius: 6px; padding: 2px 6px; box-shadow: 0 2px 4px #0006; }
+  #onlineList .s { margin-left: auto; font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  #onlineList li.top .s { font-size: 30px; }
+  #onlineList li.r1 .s, #onlineList li.me .s { color: #ffd23f; }
   #onlineStatus { font-size: 14px; opacity: .8; }
+  /* Opdatér-knappen: gylden pille med et pil-ikon, der snurrer, mens listen hentes */
+  #refreshScores { display: inline-flex; align-items: center; gap: 10px; margin-top: 6px; padding: 12px 26px 12px 18px !important; border: 0; border-radius: 999px;
+                   font: 900 18px/1 system-ui, sans-serif !important; letter-spacing: .5px; color: #2a1200; cursor: pointer;
+                   background: linear-gradient(180deg, #ffe066, #ffb020); box-shadow: 0 4px 0 #b86e00, 0 8px 18px #ffb02055;
+                   transition: transform .12s, box-shadow .12s, filter .12s; }
+  #refreshScores:hover { filter: brightness(1.07); }
+  #refreshScores:active { transform: translateY(3px); box-shadow: 0 1px 0 #b86e00, 0 4px 10px #ffb02044; }
+  #refreshScores .ri { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #2a12001c; }
+  #refreshScores.loading { pointer-events: none; filter: saturate(.7); }
+  #refreshScores.loading .ri { animation: spinR .8s linear infinite; }
+  @keyframes spinR { to { transform: rotate(360deg); } }
   #style input[type=color] { width: 36px; height: 28px; border: 0; padding: 0; background: none; cursor: pointer; }
   .hidden { display: none !important; }
 
@@ -805,7 +823,7 @@
     <h2>🏆 Online leaderboard</h2>
     <ol id="onlineList"></ol>
     <div class="row" id="onlineStatus"></div>
-    <div class="row"><button id="refreshScores">↻ Refresh</button></div>
+    <div class="row"><button id="refreshScores"><span class="ri"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20.5 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Refresh</span></button></div>
   </div>
   <div id="dangerPanel" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
@@ -4818,32 +4836,34 @@ async function loadOnlineScores() {
   list.innerHTML = '';
   if (!online) { status.textContent = 'The online leaderboard is not set up yet.'; return; }
   status.textContent = 'Loading…';
+  const btn = $('refreshScores'); btn.classList.add('loading');
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/highscores?select=username,score,avatar&order=score.desc&limit=10`, { headers: sbHeaders });
     if (!res.ok) throw new Error(res.status);
     const rows = await res.json();
-    // Ingen navne – kun placering, avatar og score
+    // Ingen navne – kun placering, STOR avatar og score. Tekst fra databasen sættes altid med textContent.
     rows.forEach((r, i) => {
       const li = document.createElement('li');
-      const row = document.createElement('div');
-      const rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = '#' + (i + 1);
+      if (i < 3) li.classList.add('top', 'r' + (i + 1));
+      const rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1);
       const av = AV.decode(r.avatar || '');
-      let pic;
-      if (av) { pic = document.createElement('canvas'); pic.width = pic.height = 68; AV.draw(pic, av); }
-      else { pic = document.createElement('span'); pic.className = 'noav'; pic.textContent = '?'; }
-      const n = document.createElement('span'); n.className = 'n';
+      let face;
+      if (av) { face = document.createElement('canvas'); face.width = face.height = 192; AV.draw(face, av); } // stor og skarp
+      else { face = document.createElement('span'); face.className = 'noav'; face.textContent = '?'; }
+      const pic = document.createElement('div'); pic.className = 'pic'; pic.appendChild(face);
       if (r.username === playerId) {
         li.classList.add('me');
-        const you = document.createElement('span'); you.className = 'you'; you.textContent = 'YOU'; n.appendChild(you);
+        const you = document.createElement('span'); you.className = 'you'; you.textContent = 'YOU'; pic.appendChild(you);
       }
-      const s = document.createElement('span'); s.className = 's'; s.textContent = r.score;
-      row.append(rank, pic, n, s);
-      li.appendChild(row);
+      const s = document.createElement('span'); s.className = 's'; s.textContent = String(Number(r.score) || 0);
+      li.append(rank, pic, s);
       list.appendChild(li);
     });
     status.textContent = rows.length ? '' : 'No scores yet – be the first!';
   } catch (err) {
     status.textContent = 'Could not load the list (' + err.message + ')';
+  } finally {
+    setTimeout(() => btn.classList.remove('loading'), 350); // lad pilen snurre en kort omgang, så man kan se, at der blev opdateret
   }
 }
 

@@ -24,6 +24,8 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   "Hall of fame" (de 3 bedste online, `loadHallOfFame()`, hentes når menuen åbnes, højst én gang i minuttet). Desktop: to kolonner, hvor rækkerne flugter; mobil: rækker af tre chips.
   Hall of fame er en podie med STORE avatarer (ejerens ønske – fokus på avatarerne): guld i midten og størst (`li.r1`), sølv til venstre, bronze til højre,
   medalje på avataren, scoren under og "YOU" øverst. Avataren tegnes i 256×256, så den er skarp.
+- **Online leaderboard-panelet** (`#onlineList`): top 10 som kort med STORE avatarer (88 px for top 3 med guld/sølv/bronze-kant, ellers 72 px),
+  "YOU" under ens egen avatar. Refresh-knappen er en gylden pille, hvis pil snurrer, mens listen hentes (`.loading`).
   Tastaturstyring (← → / A D, mellemrum, M = mute). Musen er skjult under spil (`body.playing`), synlig ved død og i menuen.
 - **Mobil (`max-width: 700px` / `max-height: 500px`):** HUD skjules i menuen (`body:not(.playing)`), så menuen får hele skærmen.
   Menu-knappen (`#btnMenu`) sidder i øverste venstre hjørne, og når menuen er åben, sidder "✕ Close" (`#menuClose`) samme sted –
