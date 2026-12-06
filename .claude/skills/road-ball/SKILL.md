@@ -16,7 +16,7 @@ En ændring er først færdig, når den er tjekket i begge størrelser.
 
 Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bedre oplevelse:
 
-- **Top-ramme (`#topFrame`):** hvid, gennemsigtig glas-bjælke i hele bredden (samme stil som kort og menuknapper, uden backdrop-filter af hensyn til ydelsen);
+- **Top-ramme (`#topFrame`):** mørk bjælke i hele bredden med gylden, glødende kant (ejeren foretrækker den mørke frem for hvid glas; intet scoreboard hænger ned fra den);
   avatar/score/mønter/best (`#bestChip`) til venstre, fremskridt i midten (med en fane under, kun under spil), pung til højre.
   På mobil har rammen to rækker (best står til højre i række 2) og vises kun under spil.
 - **Desktop:** scoreboardet (`#board`: last score, coins, best, "Your top 5") er et glas-kort i menuen under fliserne – ikke i spillet.

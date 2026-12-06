@@ -389,22 +389,22 @@
   @keyframes flash { 0% { opacity: .9; } 100% { opacity: 0; } }
   .spark { position: fixed; width: 6px; height: 6px; border-radius: 50%; background: #ffd23f; box-shadow: 0 0 8px #ff7a00; pointer-events: none; }
   #skip { position: fixed; bottom: 18px; right: 22px; color: #fff8; font-size: 14px; }
-  /* ---------- Top-ramme: hvid, gennemsigtig glas-bjælke (samme stil som kortene og menuknapperne) ---------- */
-  /* Ydelse: ingen backdrop-filter her – rammen ligger over spillet hele tiden, og blur koster meget på telefoner */
+  /* ---------- Top-ramme: mørk interface-bjælke med gylden, glødende kant ---------- */
   #topFrame { position: fixed; top: 0; left: 0; right: 0; height: calc(72px + env(safe-area-inset-top)); z-index: 4; pointer-events: none;
-              background: linear-gradient(160deg, #ffffff40, #ffffff14), linear-gradient(#0b0f1830, #0b0f1830);
-              border-bottom: 1px solid #ffffff59; box-shadow: 0 6px 18px #0004, inset 0 -1px 0 #ffffff26, inset 0 1px 0 #ffffff40; }
+              background: linear-gradient(180deg, #0b0f18f2, #18203ae8); box-shadow: 0 6px 18px #0006, inset 0 -1px 0 #ffffff1a; }
+  #topFrame::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 3px;
+                     background: linear-gradient(90deg, #ffd23f00, #ffd23f 12%, #ff7a00 50%, #ffd23f 88%, #ffd23f00); box-shadow: 0 0 12px #ff9a00aa; }
   /* lille fane i midten under fremskridtsbjælken */
-  #topFrame::before { content: ''; position: absolute; left: 50%; bottom: -15px; width: min(380px, 44vw); height: 14px; transform: translateX(-50%);
-                      background: linear-gradient(180deg, #ffffff38, #ffffff14); clip-path: polygon(0 0, 100% 0, 92% 100%, 8% 100%); display: none; }
+  #topFrame::before { content: ''; position: absolute; left: 50%; bottom: -16px; width: min(380px, 44vw); height: 16px; transform: translateX(-50%);
+                      background: #18203ae8; clip-path: polygon(0 0, 100% 0, 92% 100%, 8% 100%); display: none; }
   body.playing #topFrame::before { display: block; }
   #hud { z-index: 5; top: calc(16px + env(safe-area-inset-top)); }
   #hud > div { display: flex; align-items: center; gap: 12px; }
-  #runCoins, #bestChip { margin-top: 0; padding: 4px 12px; border-radius: 99px; background: #0b0f1840; box-shadow: inset 0 0 0 1px #ffffff40; }
+  #runCoins, #bestChip { margin-top: 0; padding: 4px 12px; border-radius: 99px; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff22; }
   #bestChip { display: flex; align-items: center; gap: 7px; font-size: 20px; }
   #bestChip span { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; opacity: .85; }
   #starPill { margin-top: 0; }
-  #hudAvatar { box-shadow: 0 0 0 2px #fff, 0 2px 6px #0008; }
+  #hudAvatar { box-shadow: 0 0 0 2px #ffd23f, 0 2px 6px #0008; }
   #progress { top: calc(18px + env(safe-area-inset-top)); }
   #walletPill { top: calc(12px + env(safe-area-inset-top)); }
   /* Scoreboard-kortet i menuen (desktop) – hvidt glas som de andre kort */
