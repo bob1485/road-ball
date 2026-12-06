@@ -22,6 +22,8 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
 - **Scoreboard (`#board`)** er et glas-kort øverst i menuen, OVER banerne – på både desktop og mobil (aldrig i spillet). Tre grupper med luft og
   tynde streger imellem: "Your scores" (last score, coins, best), "Your top 3" (🥇🥈🥉 – `roadball-top5` gemmer stadig 5, kun 3 vises) og
   "Hall of fame" (de 3 bedste online, `loadHallOfFame()`, hentes når menuen åbnes, højst én gang i minuttet). Desktop: to kolonner, hvor rækkerne flugter; mobil: rækker af tre chips.
+  Hall of fame er en podie med STORE avatarer (ejerens ønske – fokus på avatarerne): guld i midten og størst (`li.r1`), sølv til venstre, bronze til højre,
+  medalje på avataren, scoren under og "YOU" øverst. Avataren tegnes i 256×256, så den er skarp.
   Tastaturstyring (← → / A D, mellemrum, M = mute). Musen er skjult under spil (`body.playing`), synlig ved død og i menuen.
 - **Mobil (`max-width: 700px` / `max-height: 500px`):** HUD skjules i menuen (`body:not(.playing)`), så menuen får hele skærmen.
   Menu-knappen (`#btnMenu`) sidder i øverste venstre hjørne, og når menuen er åben, sidder "✕ Close" (`#menuClose`) samme sted –
@@ -127,6 +129,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Introen:** bogstaverne smækker ned, det store brag giver en orange chokbølge (`shockwave()`) og et varmt glimt (`#flash`, ikke hvidt),
   og så hopper bogstaverne i en glødende bølge (`#logo.wave`, `hop`), mens gløder stiger op fra vejen (`ember()`). Ingen hvid "glans" hen over ordene.
 - **Stjerner på desktop** vises også midt for neden under bolden (`#starDock`: stjerner + SPACE, og regnbue-nedtælling med bjælke, når den er aktiv).
+  Samme farver som stjerne-pillen i top-rammen (gul→lyserød med mørk tekst; regnbue, når den er aktiv) – ligesom ⭐-knappen på mobil. Pillen viser kun "⭐ ×n".
 - **Hop ind:** ved Start/Restart hopper bolden blødt ind på vejen (`hopT`, `hopInPose()`, kun det visuelle via `ballRoot` – fysik og kamera er uændrede).
 - **Musik skifter med det samme**, når bolden flyttes til en anden bane (`snapMusic()` i `reset()`); ruller man selv ind i næste bane, skifter den blødt på takten.
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,

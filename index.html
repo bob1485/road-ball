@@ -43,16 +43,16 @@
   /* Desktop: stjernerne vises også midt for neden under bolden (telefoner har ⭐-knappen der) */
   #starDock { position: fixed; left: 50%; bottom: calc(30px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4;
               display: none; align-items: center; gap: 12px; padding: 10px 16px 12px; border-radius: 18px; pointer-events: none;
-              background: linear-gradient(#0b0f18e6, #18203ae6); box-shadow: 0 6px 18px #0007, inset 0 0 0 1px #ffffff22;
-              color: #fff; font-weight: 900; white-space: nowrap; }
+              background: linear-gradient(90deg, #ffe14d, #ff8bea); box-shadow: 0 4px 0 #0005, 0 0 22px #ff8bea80; /* samme farver som stjerne-pillen i top-rammen */
+              color: #3a0a33; font-weight: 900; white-space: nowrap; }
   body.playing:not(.dead) #starDock.show { display: flex; }
-  .sdStars { font-size: 30px; line-height: 1; letter-spacing: -3px; filter: drop-shadow(0 0 8px #ffd23f); animation: starPulse 1.2s ease-in-out infinite; }
+  .sdStars { font-size: 30px; line-height: 1; letter-spacing: -3px; filter: drop-shadow(0 0 6px #fff) drop-shadow(0 1px 1px #3a0a3366); animation: starPulse 1.2s ease-in-out infinite; }
   .sdN { font-size: 24px; min-width: 2.2em; font-variant-numeric: tabular-nums; }
-  .sdKey { font-size: 12px; letter-spacing: 1.5px; padding: 6px 10px 7px; border-radius: 8px; background: #ffffff1c;
-           box-shadow: inset 0 -3px 0 #0007, inset 0 0 0 1px #ffffff40; }
-  .sdHint { font-size: 14px; opacity: .8; font-weight: 800; }
+  .sdKey { font-size: 12px; letter-spacing: 1.5px; padding: 6px 10px 7px; border-radius: 8px; background: #ffffff66;
+           box-shadow: inset 0 -3px 0 #3a0a3333, inset 0 0 0 1px #3a0a3355; }
+  .sdHint { font-size: 14px; opacity: .85; font-weight: 800; }
   .sdBar { position: absolute; left: 14px; right: 14px; bottom: 5px; height: 4px; border-radius: 4px; background: #fff; transform-origin: left; display: none; }
-  #starDock.active { background: linear-gradient(135deg, #ff4fd8, #7b5cff, #3ad1ff); box-shadow: 0 0 24px #ff4fd8aa, 0 6px 18px #0007; }
+  #starDock.active { background: linear-gradient(135deg, #ff4fd8, #7b5cff, #3ad1ff); box-shadow: 0 0 24px #ff4fd8aa, 0 6px 18px #0007; color: #fff; }
   #starDock.active .sdStars { animation-duration: .4s; }
   #starDock.active .sdBar { display: block; }
   #starDock.active .sdKey, #starDock.active .sdHint { display: none; }
@@ -610,18 +610,29 @@
   #board #top5 { margin: 0; padding: 0; list-style: none; font-size: inherit; }
   #board li.new { color: #ffd23f; font-weight: 800; }
   #board #top5 li.new b { color: #ffd23f; }
-  /* Hall of fame: de 3 bedste i hele verden (online) */
+  /* Hall of fame: de 3 bedste i hele verden (online) – STORE avatarer på en podie (guld i midten), ejerens ønske */
   #board .bFame { margin-top: 16px; padding-top: 16px; border-top: 1px solid #ffffff1f; }
   #board .bFame[hidden] { display: none; }
-  #board #fameList { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; columns: auto; list-style: none; padding: 0; margin: 0; }
-  #board #fameList li { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px 8px; border-radius: 10px; background: #0b0f1840; }
+  #board .bFame h4 { text-align: center; }
+  #board #fameList { --av: 96px; display: flex; justify-content: center; align-items: flex-end; gap: 14px; list-style: none; padding: 0; margin: 0; }
+  #board #fameList li { flex: 0 1 33%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px;
+                        border-radius: 16px; background: #0b0f1840; position: relative; }
   #board #fameList li::before { content: none; }
-  #board #fameList li.me { box-shadow: inset 0 0 0 1px #ffffff55; }
-  #fameList .medal { font-size: 20px; line-height: 1; }
-  #fameList canvas, #fameList .noav { width: 28px; height: 28px; flex: none; border-radius: 50%; }
-  #fameList .noav { display: flex; align-items: center; justify-content: center; background: #ffffff22; font-weight: 800; }
-  #fameList b { font-size: 16px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
-  #fameList .you { margin-left: auto; padding: 1px 5px; border-radius: 6px; background: #ffd23f; color: #2a1200; font-size: 9px; font-weight: 900; letter-spacing: 1px; }
+  #board #fameList li.r1 { order: 2; --av: 128px; padding-top: 18px; background: linear-gradient(180deg, #ffd23f33, #0b0f1840 70%); }
+  #board #fameList li.r2 { order: 1; }
+  #board #fameList li.r3 { order: 3; }
+  #board #fameList li.me { box-shadow: inset 0 0 0 2px #ffd23f; }
+  #fameList .pic { position: relative; width: var(--av); height: var(--av); max-width: 100%; flex: none; }
+  #fameList canvas, #fameList .noav { width: 100%; height: 100%; aspect-ratio: 1; border-radius: 50%; display: block; }
+  #fameList .r1 canvas, #fameList .r1 .noav { box-shadow: 0 0 0 4px #ffd23f, 0 0 26px #ffd23f99; }
+  #fameList .r2 canvas, #fameList .r2 .noav { box-shadow: 0 0 0 3px #d6dde8, 0 0 16px #d6dde866; }
+  #fameList .r3 canvas, #fameList .r3 .noav { box-shadow: 0 0 0 3px #e0985a, 0 0 16px #e0985a66; }
+  #fameList .noav { display: flex; align-items: center; justify-content: center; background: #ffffff22; font-weight: 800; font-size: calc(var(--av) * .4); }
+  #fameList .medal { position: absolute; right: -4px; bottom: -4px; font-size: calc(var(--av) * .3); line-height: 1; filter: drop-shadow(0 2px 2px #0008); }
+  #fameList b { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  #fameList .r1 b { font-size: 24px; color: #ffd23f; }
+  #fameList .you { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); padding: 1px 6px; border-radius: 6px; background: #ffd23f; color: #2a1200;
+                   font-size: 10px; font-weight: 900; letter-spacing: 1px; z-index: 1; }
   @media (max-width: 700px), (max-height: 500px) {
     /* Mobil: to rækker i rammen – avatar/score · fremskridt · pung, og under dem mønter · rekord */
     #topFrame { height: calc(max(8px, env(safe-area-inset-top)) + 86px); }
@@ -646,11 +657,12 @@
     #board .r b { font-size: 20px; }
     #board h4 { margin: 0 0 8px; font-size: 10px; }
     #board .bFame { margin-top: 14px; padding-top: 14px; }
-    #board #fameList { gap: 6px; }
-    #board #fameList li { flex-direction: column; gap: 2px; padding: 5px 4px; position: relative; }
-    #fameList .medal { position: absolute; top: 3px; left: 5px; font-size: 15px; }
-    #fameList canvas, #fameList .noav { width: 32px; height: 32px; }
-    #fameList .you { position: absolute; top: 4px; right: 4px; margin: 0; }
+    #board #fameList { --av: 78px; gap: 8px; }
+    #board #fameList li { padding: 12px 4px 10px; gap: 6px; }
+    #board #fameList li.r1 { --av: 100px; padding-top: 14px; }
+    #fameList b { font-size: 17px; }
+    #fameList .r1 b { font-size: 20px; }
+    #fameList .you { top: 4px; }
     /* Menu-knappen sidder i øverste venstre hjørne, og når menuen er åben, sidder Close-knappen samme sted.
        Pungen har højre hjørne, så intet ligger oven på hinanden. */
     #btnMenu, #menuHead #menuClose { position: fixed; z-index: 41; top: max(8px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: auto;
@@ -3653,7 +3665,7 @@ function updateStarUI() {
   const pill = $('starPill');
   pill.classList.toggle('show', starCharges > 0 || starT > 0);
   pill.classList.toggle('active', starT > 0);
-  pill.textContent = starT > 0 ? `⭐ ${starT.toFixed(1)}s` : `⭐ ×${starCharges}` + (touch ? '' : '  ·  SPACE');
+  pill.textContent = starT > 0 ? `⭐ ${starT.toFixed(1)}s` : `⭐ ×${starCharges}`; // "SPACE" står i boksen under bolden (desktop)
   $('tpStarN').textContent = starT > 0 ? starT.toFixed(0) + 's' : '×' + starCharges;
   $('tpStar').classList.toggle('ready', starCharges > 0 && starT <= 0);
   $('tpStar').classList.toggle('active', starT > 0);
@@ -4830,14 +4842,15 @@ async function loadHallOfFame(force = false) {
     const rows = await res.json();
     const list = $('fameList'); list.replaceChildren();
     rows.forEach((r, i) => {
-      const li = document.createElement('li');
+      const li = document.createElement('li'); li.className = 'r' + (i + 1); // r1 står i midten af podiet
       const medal = document.createElement('span'); medal.className = 'medal'; medal.textContent = ['🥇', '🥈', '🥉'][i];
       const av = AV.decode(r.avatar || '');
-      let pic;
-      if (av) { pic = document.createElement('canvas'); pic.width = pic.height = 64; AV.draw(pic, av); }
-      else { pic = document.createElement('span'); pic.className = 'noav'; pic.textContent = '?'; }
+      let face;
+      if (av) { face = document.createElement('canvas'); face.width = face.height = 256; AV.draw(face, av); } // stor og skarp
+      else { face = document.createElement('span'); face.className = 'noav'; face.textContent = '?'; }
+      const pic = document.createElement('div'); pic.className = 'pic'; pic.append(face, medal);
       const sc = document.createElement('b'); sc.textContent = String(Number(r.score) || 0);
-      li.append(medal, pic, sc);
+      li.append(pic, sc);
       if (r.username === playerId) {
         li.classList.add('me');
         const you = document.createElement('span'); you.className = 'you'; you.textContent = 'YOU'; li.appendChild(you);
