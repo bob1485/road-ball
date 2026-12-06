@@ -566,7 +566,7 @@
     <h2>Music</h2>
     <div class="row">
       <button id="mTrack">🎧 Soundtrack: beat p n</button>
-      <button id="mBeat">🌙 Chill lo-fi beat</button>
+      <button id="mBeat">🎮 Level music (new song per level)</button>
       <button id="mOwn">📁 Pick your own music file…</button>
     </div>
     <div class="row" id="mNow"></div>
@@ -2326,7 +2326,99 @@ function playStep(i, t) {
   if (s === 10) chord.notes.slice(1).forEach(f => epiano(t, f, 0.03, 1.2));
   if ((s === 3 || s === 9 || s === 14) && Math.random() < 0.35) epiano(t, pick(chord.notes) * 2, 0.035, 0.9); // lille melodi
   for (let k = 0; k < 2; k++) if (Math.random() < 0.5) brush(t + Math.random() * STEP, 3500, 0.5, rand(0.01, 0.035), 0.012); // pladeknitren
-}// ---------- Lydeffekter ----------
+}
+
+// ---------- Musik per bane ----------
+// Hver bane har sit eget beat, lavet med Web Audio. City = det rolige lo-fi-beat ovenfor.
+// Tromme-lyde og instrumenter til de andre baner:
+function conga(t, f, peak) { // bongo/conga: kort tone, der falder lidt i tonehøjde
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.frequency.setValueAtTime(f * 1.5, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.03);
+  env(g, t, peak, 0.18); o.connect(g).connect(master); o.start(t); o.stop(t + 0.22);
+}
+function marimba(t, f, peak) { // blød træ-agtig tone med en høj overtone
+  for (const [m, lvl, d] of [[1, 1, 0.55], [4, 0.25, 0.12]]) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = f * m;
+    env(g, t, peak * lvl, d); o.connect(g).connect(master); o.start(t); o.stop(t + d + 0.05);
+  }
+}
+function bell(t, f, peak, decay) { // glas-/klokketone: grundtone + "skæv" overtone
+  for (const [m, lvl] of [[1, 1], [2.76, 0.35], [5.4, 0.12]]) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = f * m;
+    env(g, t, peak * lvl, decay / m ** 0.5); o.connect(g).connect(master); o.start(t); o.stop(t + decay + 0.05);
+  }
+}
+function pad(t, f, peak, attack, decay) { // blød flade, der toner langsomt ind
+  const o = audioCtx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = Math.random() * 10 - 5;
+  const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
+  const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.001, t + decay);
+  o.connect(lp).connect(g).connect(master); o.start(t); o.stop(t + decay + 0.05);
+}
+function pluck(t, f, type, peak, decay, cutoff) { // kort, sprød synth-tone
+  const o = audioCtx.createOscillator(); o.type = type; o.frequency.value = f;
+  const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(cutoff, t); lp.frequency.exponentialRampToValueAtTime(cutoff * 0.25, t + decay);
+  const g = audioCtx.createGain(); env(g, t, peak, decay);
+  o.connect(lp).connect(g).connect(master); o.start(t); o.stop(t + decay + 0.05);
+}
+function clap(t, peak) { for (let k = 0; k < 3; k++) brush(t + k * 0.011, 1400, 0.8, peak * (k === 2 ? 1 : 0.6), k === 2 ? 0.16 : 0.03); }
+
+// Jungle: tromme-groove med bongotrommer, clave, shaker og marimba (A-mol pentaton)
+const JUNGLE_ROOTS = [55, 49, 43.65, 49];                                   // A – G – F – G
+const JUNGLE_SCALE = [220, 261.6, 293.7, 329.6, 392, 440, 523.3, 587.3];    // A C D E G A C D
+function playJungle(i, t) {
+  const s = i % 16, root = JUNGLE_ROOTS[Math.floor(i / 16) % 4];
+  if (s === 0 || s === 6 || s === 10) { softKick(t); tone(t, root, 'sine', 0.34, 0.45, 260); }
+  if ([0, 3, 6, 10, 12].includes(s)) tone(t, 1250, 'triangle', 0.05, 0.05);  // clave 3-2
+  if (s === 3 || s === 11) conga(t, 150, 0.32);                              // lav conga
+  if (s === 6 || s === 7 || s === 14) conga(t, 230, 0.22);                   // høj bongo
+  if (s === 15 && Math.random() < 0.5) conga(t, 200, 0.18);
+  brush(t, 6500, 0.8, s % 2 ? 0.05 : 0.025, 0.05);                         // shaker
+  if ([0, 2, 5, 8, 11, 13].includes(s) && Math.random() < 0.6) marimba(t, pick(JUNGLE_SCALE), 0.06);
+  if (s === 0) marimba(t, root * 4, 0.07);
+}
+// Ice World: roligt og glasagtigt – klokker, en blød flade og spilledåse-toner (D-dur)
+const ICE_CHORDS = [ // Dmaj7 – Bm7 – Gmaj7 – A
+  { bass: 73.42, notes: [293.7, 370, 440, 554.4] },
+  { bass: 61.74, notes: [246.9, 293.7, 370, 440] },
+  { bass: 49, notes: [196, 246.9, 293.7, 370] },
+  { bass: 55, notes: [220, 277.2, 329.6, 440] },
+];
+function playIce(i, t) {
+  const s = i % 16, chord = ICE_CHORDS[Math.floor(i / 16) % 4];
+  if (s === 0) { chord.notes.forEach(f => pad(t, f / 2, 0.035, 0.7, 3.6)); tone(t, chord.bass, 'sine', 0.3, 1.6, 200); }
+  if (s === 0 || s === 9) softKick(t);
+  if (s === 4 || s === 12) brush(t, 2600, 1.2, 0.07, 0.25);                 // blød "sne-snare"
+  if (s % 4 === 2) brush(t, 9000, 0.7, 0.025, 0.03);
+  const arp = [0, 1, 2, 3, 2, 1];                                            // spilledåse
+  if ([0, 3, 6, 8, 11, 14].includes(s)) bell(t, chord.notes[arp[[0, 3, 6, 8, 11, 14].indexOf(s)]] * 2, 0.045, 1.8);
+  if (s === 15 && Math.random() < 0.4) bell(t, chord.notes[3] * 4, 0.02, 1.2); // lille iskrystal
+}
+// Candy Land: hurtig, hoppende slik-pop – klap, bas og legende synth (C – G – Am – F)
+const CANDY_CHORDS = [
+  { bass: 65.41, notes: [261.6, 329.6, 392, 523.3] },
+  { bass: 49, notes: [196, 246.9, 293.7, 392] },
+  { bass: 55, notes: [220, 261.6, 329.6, 440] },
+  { bass: 43.65, notes: [174.6, 220, 261.6, 349.2] },
+];
+function playCandy(i, t) {
+  const s = i % 16, chord = CANDY_CHORDS[Math.floor(i / 16) % 4];
+  if (s % 4 === 0) kick(t);
+  if (s === 4 || s === 12) clap(t, 0.32);
+  if (s % 4 === 2) brush(t, 8500, 0.7, 0.06, 0.04);
+  if ([0, 3, 6, 8, 11, 14].includes(s)) pluck(t, chord.bass * (s % 2 ? 2 : 1), 'square', 0.11, 0.2, 700);   // hoppende bas
+  if (s % 2 === 0) pluck(t, chord.notes[(s / 2) % 4] * 2, 'triangle', 0.06, 0.16, 3200);                    // arpeggio
+  if (s === 0) chord.notes.forEach(f => pluck(t, f, 'square', 0.022, 0.5, 1800));
+  if (s === 15 && Math.random() < 0.5) bell(t, chord.notes[2] * 4, 0.025, 0.6);                             // glimt
+}
+const LEVEL_MUSIC = {
+  city:   { name: 'City – Chill lo-fi', bpm: BPM, play: playStep },
+  jungle: { name: 'Jungle – Drum groove', bpm: 104, play: playJungle },
+  ice:    { name: 'Ice World – Frozen bells', bpm: 84, play: playIce },
+  candy:  { name: 'Candy Land – Sugar pop', bpm: 118, play: playCandy },
+};
+let musicLevel = 'city';
+// ---------- Lydeffekter ----------
 let sfx = null;
 function sfxOut() {
   if (!sfx) { sfx = audioCtx.createGain(); sfx.connect(audioCtx.destination); }
@@ -2566,8 +2658,14 @@ function stopCrazy() {
 function scheduler() {
   if (crazy) while (crazyNext < audioCtx.currentTime + 0.12) { if (!muted) playCrazy(crazyStep, crazyNext); crazyNext += CRAZY_STEP; crazyStep++; }
   while (nextNoteTime < audioCtx.currentTime + 0.12) {
-    if (!useCustom && musicStarted && !crazy) playStep(step, nextNoteTime);
-    nextNoteTime += STEP; step = (step + 1) % 64;
+    // Skift til den nye banes musik ved starten af en takt, så skiftet ikke hakker
+    if (step % 16 === 0) {
+      const want = levelAt(bz);
+      if (want !== musicLevel && LEVEL_MUSIC[want]) { musicLevel = want; step = 0; updateMusicUI(); }
+    }
+    const m = LEVEL_MUSIC[musicLevel];
+    if (!useCustom && musicStarted && !crazy) m.play(step, nextNoteTime);
+    nextNoteTime += 60 / m.bpm / 4; step = (step + 1) % 64;
   }
 }
 function ensureAudio() {
@@ -2597,7 +2695,7 @@ let volume = Number(localStorage.getItem('roadball-volume') ?? 70) / 100;
 const SOUNDTRACK = { src: 'music/beat-p-n.mp3', name: 'beat p n' };
 let customName = SOUNDTRACK.name;
 customAudio.src = SOUNDTRACK.src;
-useCustom = localStorage.getItem('roadball-music') === 'track'; // standard: det rolige lo-fi-beat
+useCustom = localStorage.getItem('roadball-music') === 'track'; // standard: banernes egen musik ('beat')
 function applyVolume() {
   const v = muted ? 0 : volume;
   if (master) master.gain.value = 0.35 * v;
@@ -2610,7 +2708,7 @@ function applyVolume() {
   $('mMute').textContent = muted ? '🔇 Sound off' : '🔊 Sound on';
 }
 function updateMusicUI() {
-  const name = useCustom ? customName : 'Chill lo-fi beat';
+  const name = useCustom ? customName : 'Level music · ' + LEVEL_MUSIC[musicLevel].name;
   $('mNow').textContent = 'Now playing: ' + name;
   const isTrack = useCustom && customName === SOUNDTRACK.name;
   $('mTrack').classList.toggle('on', isTrack);
