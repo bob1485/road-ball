@@ -55,7 +55,7 @@ Kør testscriptet. Det tager skærmbilleder i mobil- og desktopstørrelse og vis
 powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 -States menu,play,avatar
 ```
 
-Mulige states: `menu`, `fullmenu`, `play`, `dead` (dødsskærmen), `jungle`, `ice`, `candy` (starter i den bane), `shop`, `avatar`, `style`, `music`, `scores`. Kig på **alle** billederne
+Mulige states: `menu`, `fullmenu`, `play`, `dead` (dødsskærmen), `finish` (magien ved målstregen, midt i animationen), `jungle`, `ice`, `candy` (starter i den bane), `shop`, `avatar`, `style`, `music`, `scores`. Kig på **alle** billederne
 (`mobile-*.png` og `desktop-*.png`) med Read-værktøjet, før du siger, at noget er færdigt.
 Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør prøves på en rigtig telefon.
 
@@ -90,6 +90,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   som noget man samler op). Giver et stort hop (`JUMP_TIME`, `JUMP_H`), hvor bolden styres ind over vejen
   og lander sikkert, efterfulgt af kort beskyttelse (`GRACE_TIME`). Forhindringer må aldrig ligne et æble.
 - **Ingen almindeligt hop og ingen huller** – ejeren har prøvet det og valgt det fra. Kun æblet får bolden til at hoppe.
+- **Magi ved målstregen:** `levelMagic()` – guldringe og gnister, og "+500" + stjerner flyver op til scoren, som tæller op
+  efterhånden (`pendingBonus`). `flushBonus()` i `gameOver()` sikrer, at alle point tæller, selv hvis man dør midt i animationen.
+- **Tal i top-rammen** har fast bredde (`#score` min-width + tabular-nums, `#runCoins` min-width på desktop), så chips ikke hopper.
 - **Mønter låses inde ved målstregen:** mønter man samler (`runCoins`) er IKKE gemt, før man gennemfører en bane
   (`levelComplete()` → `lockInCoins()`: mønterne flyver fra tælleren over i pungen). Dør man først, er de tabt.
   Der er INGEN punge på banen længere. Isverdenen har også en målstreg (`GOALS`), så mønter der kan gemmes.

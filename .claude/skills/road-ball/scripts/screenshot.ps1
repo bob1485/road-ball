@@ -1,5 +1,5 @@
 # Road Ball – tag skærmbilleder af spillet på mobil (390x844) og desktop (1280x800)
-# Brug:  powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 [-Out <mappe>] [-States menu,fullmenu,play,dead,jungle,ice,candy,avatar,style,music,scores,shop]
+# Brug:  powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 [-Out <mappe>] [-States menu,fullmenu,play,dead,finish,jungle,ice,candy,avatar,style,music,scores,shop]
 #
 # Spillet åbnes i en skjult Edge. Introen springes over automatisk, og ?state bestemmer,
 # hvad der vises: menu, play (et spil i gang), eller et af menupanelerne.
@@ -27,9 +27,11 @@ window.addEventListener('load', () => {
   setTimeout(() => document.getElementById('intro')?.click(), 600);
   const panelButtons = { avatar: 'btnAvatar', style: 'btnStyle', music: 'btnMusic', scores: 'btnScores', shop: 'btnShop', fullmenu: 'btnMenu' };
   if (panelButtons[state]) setTimeout(() => document.getElementById(panelButtons[state]).click(), 1500);
-  if (state === 'play' || state === 'dead' || state === 'jungle' || state === 'ice' || state === 'candy') setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })), 1500);
+  if (state === 'play' || state === 'dead' || state === 'finish' || state === 'jungle' || state === 'ice' || state === 'candy') setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })), 1500);
   // 'dead': vis dødsskærmen (gameOver gøres tilgængelig for testen nedenfor)
   if (state === 'dead') setTimeout(() => window.__gameOver('Bang! You hit a car', 'crash'), 2000);
+  // 'finish': magien ved målstregen (billedet tages midt i animationen)
+  if (state === 'finish') setTimeout(() => window.__levelMagic(), 3600);
   window.addEventListener('error', e => console.error('PAGE ERROR: ' + e.message));
 });
 </script>
@@ -51,6 +53,8 @@ $head = @'
 $src = ([regex]'<head>').Replace($src, $head, 1)
 # State 'dead': gør gameOver tilgængelig for testen (kun i testkopien, ikke i spillet)
 $src = ([regex]'function gameOver\(').Replace($src, 'window.__gameOver = (...a) => gameOver(...a); function gameOver(', 1)
+# State 'finish': gør målstreg-magien tilgængelig for testen
+$src = ([regex]'function levelMagic\(').Replace($src, 'window.__levelMagic = (...a) => levelMagic(...a); function levelMagic(', 1)
 $test = "$root\_shot.html"
 $temp = @($test)
 [IO.File]::WriteAllText($test, $src.Replace('</body>', $inject), (New-Object Text.UTF8Encoding $false))
