@@ -108,15 +108,21 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Pyramider (`makePyramid`, `addPyramid`): sandsten med murstensskifter (`pyramidTex`) og guldspids (`goldCapMat`), af og til tre sammen.
   Små cowboy-gader (`makeWestBuilding`, `westTown`): 2-4 træhuse i træk på samme side med falsk facade, skilt (SALOON/SHERIFF/BANK …,
   `westSignMats`), veranda, plankegang og tønde – kun nu og da.
-  Forhindringer: vandmelonskiver (`makeMelonSlice`), hummere, der glider fra side til side (`makeLobster`, `move`, `userData.glide`
-  svajer og `userData.pinch` knipser med kløerne), faraoer med stribet hovedklæde, krogstav og plejl (`makePharaoh`) og kaktusser
-  (ejeren vil have kaktusser på vejen). Ingen rullende vandmeloner mere – ejeren ville have hummere i stedet.
+  Forhindringer: brune kampesten (`makeDesertRock`, 'a boulder') og stikkende aloe vera med rødbrune torne (`makeAloe`),
+  hummere, der glider fra side til side (`makeLobster`, `move`, `userData.glide` svajer og `userData.pinch` knipser med kløerne),
+  faraoer med stribet hovedklæde, krogstav og plejl (`makePharaoh`) og kaktusser (ejeren vil have kaktusser på vejen).
+  Ingen vandmeloner på vejen (hverken åbne skiver eller rullende) – ejeren valgte sten, aloe vera og hummere i stedet. Hele meloner
+  ligger stadig som pynt i siderne (`makeMelonPatch`).
   **Bevægelige dele i en forhindring** (`glide`, `pinch`, …) skal sidde direkte på en gruppe, der selv beholdes – lægges de inde i en
   gruppe, der smeltes sammen, går `mergeGeometries()` i stykker.
   Død i kviksandet: GULP! (`kind 'sand'`).
 - **Bane 6 Undervandsverdenen:** starter ved `DESERT_END` og slutter ved `SEA_END` (målstregen låser Halloween op). Havbund med muslingeskaller (`seabedMat`),
   lyserøde koral-kanter, en dyb havgrav i siderne (`abyssMat`), blågrøn tæt "tåge", bobler (`bubbleMat` – ét tegnekald, beregnet i shaderen) og lysstråler (`seaFx`).
-  Pynt: sunkne skibe (`makeShip`), koraller, tang, sten, borgruiner (`makeRuin`) og sjældne skattekister. Forhindringer: vandmænd, der svæver (`o.jelly`), ankre og rullende tønder.
+  Pynt: sunkne skibe (`makeShip`), koraller, tang, sten, borgruiner (`makeRuin`), sjældne skattekister og en gang imellem et kæmpe
+  hvalskelet (`makeWhaleSkeleton`, højst hvert 30. vejstykke – ejeren vil kun have det sjældent). Forhindringer: vandmænd, der svæver (`o.jelly`),
+  giftig limegrønne krabber, der tripper sidelæns (`makeCrab`, `walk` + `pinch`, `move.off` = tilfældig plads på vejen), sten med søstjerne
+  (`makeSeaRock`), klovnefisk, der svømmer hen over vejen og vender sig mod spilleren ved enderne (`makeFish`, `userData.swim`/`tail`),
+  og søheste, der svæver op og ned (`makeSeahorse`, `userData.bob`). Ingen ankre og rullende tønder – ejerens ønske.
   **Sunkne borgruiner på tværs af vejen** (højst hver 5. vejstykke, aldrig lige efter et æble – hoppet ville gå gennem stenen; vejen er lige og bred der):
   borgport med ÉN åbning og et hejst faldgitter (rul igennem), borgbro med søjler på vejen (rul under broen gennem en bue) og en væltet søjle,
   der ligger skråt hen over vejen (den lave ende spærrer – rul under den høje ende). Mønterne viser vejen igennem. Flere kollisions-kasser deler én mesh
@@ -199,14 +205,12 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   efterhånden (`pendingBonus`). `flushBonus()` i `gameOver()` sikrer, at alle point tæller, selv hvis man dør midt i animationen.
 - **Tal i top-rammen** har fast bredde (`#score` min-width + tabular-nums, `#runCoins` min-width på desktop), så chips ikke hopper.
 - **Mønter giver point – flere, jo flere man samler:** +10 for de første 10 på turen, så +20, +30 … op til +50 (`COIN_POINTS`, `COIN_STEP`, `COIN_MAX_MULT`,
-  `runCoinTotal` nulstilles kun ved en ny tur). To tal hopper op over bolden, over hinanden: hvide point ("+20", øverst) og gyldne mønter (mønt + antal = samme tal som
-  mønt-tælleren, nederst). Så svinger hvert tal i en bue op i sin egen tæller ("swoosh": `cpSide` sidelæns + `cpUp` op/ned med hver sin kurve,
-  `.cpIn` læner sig ind i svinget) – pointene i scoren, mønterne i mønt-tælleren – og tælleren hopper, når tallet lander (`coinPop`/`flyPop`,
-  5 genbrugte par). Rækkefølgen (point over mønter) svarer til scoren over mønt-tælleren på mobil, så de ikke krydser. Mønter i en række
-  lægges sammen i samme par tal. Når mønterne stiger i værdi, står et lille "×2" ved pointene.
-  Ingen stor hvid/rød tekst midt i spillet – ejeren synes, den var for stor og forstyrrende.
-  **Ingen zoom/skalering af tallene** – de stiger bare op med samme størrelse. Et zoom-pop mod skærmen fik bolden til at se ud,
-  som om den bremsede.
+  `runCoinTotal` nulstilles kun ved en ny tur). To små tal dukker op over bolden, over hinanden: hvide point ("+20", øverst) og gyldne mønter
+  (mønt + antal = samme tal som mønt-tælleren, nederst). **De skal føles LETTE:** de stiger med det samme hurtigt op og toner ud på ~½ s
+  (`coinPop`/`rise`, `POP_MS`, `POP_RISE`, 4 genbrugte par), og tællerne giver ét lille hop per række mønter. Mønter i en række tæller bare
+  teksten op – bevægelsen genstartes ALDRIG. Når mønterne stiger i værdi, står et lille "×2" ved pointene.
+  Ejeren har prøvet og valgt fra: tal, der hopper og hænger over bolden, tal der samles/tæller op på stedet, zoom-pop mod skærmen og
+  tal der svinger op i tællerne – alt det fik bolden til at føles, som om den bremsede. Ingen stor hvid/rød tekst midt i spillet.
   **Ydelse (ejeren mærkede hak, da tallene var CSS-animationer):** tallene animeres med Web Animations API (`el.animate`) og faste
   pixel-værdier – ALDRIG CSS-variabler i keyframes (Safari kan så ikke køre dem på grafikkortet), ingen `void el.offsetWidth` for at
   genstarte, ingen nye elementer per mønt (kun tekstnoden ændres), kun transform/opacity, og tællerne hopper med transform alene.

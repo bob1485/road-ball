@@ -82,18 +82,15 @@
                   border-color: #fffc !important; animation: starPulse 1s ease-in-out infinite; }
   #tpStar.active { opacity: 1; filter: none; background: linear-gradient(135deg, #ff4fd8, #7b5cff, #3ad1ff) !important; }
   #runCoins.bump { animation: bump .25s; }
-  /* Mønt-tallene over bolden (se coinPop/flyPop). YDELSE – spillet må aldrig hakke:
-     animationerne laves i JS med Web Animations API og faste pixel-værdier (ingen CSS-variabler – så kører de på grafikkortet, også i Safari),
-     elementerne bygges én gang og genbruges (kun teksten ændres), de har egne lag fra start (will-change), og intet tvinger siden til at
-     blive lagt ud midt i en frame. Yderste element = sidelæns, .cpY = op/ned (hver sin kurve → buen), .cpIn = læn, størrelse og fade. */
-  .coinPop { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; white-space: nowrap; will-change: transform; contain: layout style;
-             font: 400 24px/1 'Luckiest Guy', system-ui, sans-serif; color: #ffe14d; -webkit-text-stroke: 5px #5a2e00; paint-order: stroke fill;
+  /* Mønt-tallene over bolden (se coinPop). De skal føles LETTE (ejeren: tal, der hang over bolden, fik den til at se ud, som om den bremsede):
+     de stiger hurtigt op og toner ud. YDELSE – spillet må aldrig hakke: Web Animations API med faste pixel-værdier (ingen CSS-variabler),
+     elementerne bygges én gang og genbruges (kun teksten ændres), egne lag fra start (will-change), kun transform/opacity. */
+  .coinPop { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; white-space: nowrap; opacity: 0; will-change: transform, opacity; contain: layout style;
+             font: 400 22px/1 'Luckiest Guy', system-ui, sans-serif; color: #ffe14d; -webkit-text-stroke: 5px #5a2e00; paint-order: stroke fill;
              text-shadow: 0 3px 0 #0007; }
-  .coinPop .cpY { will-change: transform; }
-  .coinPop .cpIn { display: inline-block; opacity: 0; will-change: transform, opacity; }
+  .coinPop .cpIn { display: inline-block; transform: translateX(-50%); }
   .coinPop .mult { font-size: .62em; margin-left: 4px; vertical-align: .25em; } /* "×2" ved pointene, når mønterne stiger i værdi */
-  /* To tal over hinanden: hvide point ("+20", flyver op i scoren) øverst, gyldne mønter (mønt + antal, flyver op i mønt-tælleren) nederst –
-     samme rækkefølge som scoren og mønt-tælleren øverst på mobilen, så de ikke krydser hinanden på vejen op */
+  /* To tal over hinanden: hvide point ("+20") øverst, gyldne mønter (mønt + antal = mønt-tælleren) nederst */
   .coinPop.cpPts { color: #fff; -webkit-text-stroke-color: #1d2233; }
   .coinPop.cpCoins .coin { width: .78em; height: .78em; margin-right: 4px; vertical-align: -0.04em; }
   @keyframes bump { 50% { transform: scale(1.35); } }
@@ -1615,28 +1612,38 @@ const melonTex = canvasTex(128, (g, S) => {
 });
 const melonMat = std(0xffffff, { map: melonTex, roughness: 0.45 });
 const melonGeo = new THREE.SphereGeometry(1, 20, 14); melonGeo.rotateX(Math.PI / 2); // polerne peger langs vejen
-// Vandmelonskive: rødt frugtkød med sorte kerner, hvid og grøn skal
-const sliceTex = canvasTex(128, g => {
-  g.fillStyle = '#1c5e22'; g.fillRect(0, 0, 128, 128);
-  const disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(64, 64, r, 0, 7); g.fill(); };
-  disc(60, '#7cc46a'); disc(56, '#f3f8dc');
-  const fl = g.createRadialGradient(64, 64, 4, 64, 64, 52); fl.addColorStop(0, '#ff6b7d'); fl.addColorStop(1, '#e3203f');
-  disc(52, fl);
-  for (let i = 0; i < 16; i++) { // kerner i en ring
-    const a = i / 16 * Math.PI * 2 + rand(-0.1, 0.1), r = rand(22, 38);
-    g.save(); g.translate(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); g.rotate(a);
-    g.fillStyle = '#1a1010'; g.beginPath(); g.ellipse(0, 0, 4.2, 2.3, 0, 0, 7); g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.arc(-1, -0.8, 0.8, 0, 7); g.fill();
-    g.restore();
-  }
-});
-const sliceFaceMat = std(0xffffff, { map: sliceTex, roughness: 0.4 });
-const rindMat = std(0x1f6b2a, { roughness: 0.5 });
-const sliceGeo = new THREE.CylinderGeometry(1, 1, 0.38, 24, 1, false, Math.PI / 2, Math.PI); sliceGeo.rotateX(Math.PI / 2); // halv skive, flad side ned, frugtkødet vender mod bolden
-function makeMelonSlice() {
+// Brun klippe (forhindring på ørkenvejen): et par kantede sten i rustbrune toner med småsten omkring
+const desertRockMats = [0x8a5634, 0x7a4a2c, 0x9c6640].map(c => std(c, DESERT_P));
+function makeDesertRock() {
   const g = new THREE.Group();
-  const m = new THREE.Mesh(sliceGeo, [rindMat, sliceFaceMat, sliceFaceMat]); m.scale.setScalar(0.95); g.add(m);
-  g.rotation.y = rand(-0.25, 0.25);
+  const big = new THREE.Mesh(rockGeo, pick(desertRockMats)); big.scale.set(0.85, 0.7, 0.62); big.position.y = 0.45;
+  big.rotation.set(rand(-0.2, 0.2), rand(0, 6.3), rand(-0.2, 0.2)); g.add(big);
+  for (const [sc, px, pz] of [[0.42, 0.72, 0.12], [0.32, -0.7, 0.2], [0.14, 0.35, 0.62], [0.11, -0.3, 0.6]]) {
+    const r = new THREE.Mesh(rockGeo, pick(desertRockMats)); r.scale.set(sc * 1.2, sc, sc); r.position.set(px, sc * 0.6, pz);
+    r.rotation.set(rand(0, 3), rand(0, 3), 0); g.add(r);
+  }
+  g.rotation.y = rand(-0.3, 0.3);
+  return g;
+}
+// Stikkende aloe vera (forhindring på ørkenvejen): en roset af tykke, spidse blade med små rødbrune torne langs kanterne
+const aloeMats = [0x4fb05e, 0x45a35e, 0x5cbd68].map(c => std(c, DESERT_P)), aloeToothMat = std(0xb5603a, DESERT_P), aloeSpotMat = std(0xcfe6b0, DESERT_P);
+const aloeLeafGeo = new THREE.ConeGeometry(0.22, 1, 5); aloeLeafGeo.translate(0, 0.5, 0); // bladet går fra 0 og op
+const aloeToothGeo = new THREE.ConeGeometry(0.03, 0.12, 4); aloeToothGeo.translate(0, 0.06, 0);
+function makeAloe() {
+  const g = new THREE.Group(), mat = pick(aloeMats);
+  const leaf = (len, tilt, a) => {
+    const l = new THREE.Group(), w = 0.22;
+    const m = new THREE.Mesh(aloeLeafGeo, mat); m.scale.set(1, len, 0.55); l.add(m);
+    for (let t = 0.18; t < 0.85; t += 0.16) for (const sd of [-1, 1]) { // torne langs begge kanter
+      const tooth = new THREE.Mesh(aloeToothGeo, aloeToothMat); tooth.position.set(sd * w * (1 - t) * 0.98, t * len, 0); tooth.rotation.z = -sd * 1.35; l.add(tooth);
+    }
+    for (const t of [0.3, 0.55]) { const sp = new THREE.Mesh(lobSphere, aloeSpotMat); sp.scale.set(0.03, 0.05, 0.02); sp.position.set(rand(-0.04, 0.04), t * len, 0.1 * (1 - t)); l.add(sp); }
+    l.rotation.set(0, 0, 0); l.rotateY(a); l.rotateX(tilt); g.add(l);
+  };
+  for (let i = 0; i < 8; i++) leaf(rand(1.1, 1.4), rand(0.8, 1.05), i / 8 * Math.PI * 2 + rand(-0.15, 0.15));   // yderste, spredte blade
+  for (let i = 0; i < 6; i++) leaf(rand(1.2, 1.55), rand(0.3, 0.5), i / 6 * Math.PI * 2 + 0.5 + rand(-0.2, 0.2)); // inderste, mere oprejste
+  for (let i = 0; i < 3; i++) leaf(rand(0.9, 1.2), rand(0.05, 0.15), i / 3 * Math.PI * 2 + rand(-0.3, 0.3));       // midten, lige op
+  g.rotation.y = rand(0, 6.3);
   return g;
 }
 // Vandmelon-mark langs vejen: et par meloner i forskellige størrelser og nogle blade
@@ -1913,6 +1920,50 @@ function makeChest() {
   g.rotation.y = rand(-0.8, 0.8); g.scale.setScalar(rand(0.9, 1.3));
   return g;
 }
+// Kæmpe hvalskelet (sjælden pynt langt ude på havbunden – ejerens ønske): kranie med øjenhuler og lang kæbe, en rygsøjle,
+// der synker ned i sandet mod halen, og ribben, der buer ned i sandet i begge sider. Et par ribben mangler, og et ligger væltet.
+// Alt i samme ben-materiale (SEA_P), så det smeltes ind i vejstykket som de andre ting.
+const whaleBoneMat = std(0xe6dfc6, SEA_P), whaleDarkMat = std(0x2c3c3c, SEA_P);
+const whaleRibGeo = new THREE.TorusGeometry(1, 0.07, 5, 14, Math.PI); whaleRibGeo.rotateY(Math.PI / 2); // bue i y-z-planet
+const whaleBoneGeo = new THREE.CylinderGeometry(0.16, 0.12, 1, 6); whaleBoneGeo.translate(0, -0.5, 0);    // til limb()
+const whaleVertGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.34, 7); whaleVertGeo.rotateZ(Math.PI / 2);
+const whaleSpikeGeo = new THREE.ConeGeometry(0.09, 0.45, 4); whaleSpikeGeo.translate(0, 0.22, 0);
+function makeWhaleSkeleton() {
+  const g = new THREE.Group(), sm = THREE.MathUtils.smoothstep;
+  const spineH = x => (0.25 + 2.35 * sm(x, -9, -2.6)) * (1 - 0.22 * sm(x, 4.4, 6.5)); // højde over sandet langs ryggen (x = fra hale til hoved)
+  // Rygsøjlen: hvirvler, der bliver mindre mod halen
+  for (let x = -9.2; x <= 5.6; x += 0.5) {
+    const k = 0.45 + 0.55 * sm(x, -9.2, -1), v = new THREE.Mesh(whaleVertGeo, whaleBoneMat);
+    v.position.set(x, spineH(x), 0); v.scale.set(1, k, k); g.add(v);
+    const sp = new THREE.Mesh(whaleSpikeGeo, whaleBoneMat); sp.position.set(x, spineH(x) + 0.15 * k, 0); sp.scale.setScalar(k); sp.rotation.z = 0.35; g.add(sp);
+  }
+  // Ribbenene: buer fra ryggen ned i sandet i begge sider (bredest midt på brystkassen)
+  const broken = Math.floor(rand(1, 8));
+  for (let i = 0; i < 9; i++) {
+    const x = -2.6 + i * 0.85, H = spineH(x) + 0.15, W = 1.7 + 1.0 * Math.sin((i + 1) / 10 * Math.PI);
+    if (i === broken) { // et ribben er faldet af og ligger på sandet
+      const r = new THREE.Mesh(whaleRibGeo, whaleBoneMat); r.scale.set(H * 0.9, H * 0.9, W * 0.5); r.rotation.set(0, 0.5, Math.PI / 2 - 0.15); r.position.set(x + 0.4, 0.05, W + 1.6); g.add(r);
+      continue;
+    }
+    const r = new THREE.Mesh(whaleRibGeo, whaleBoneMat); r.scale.set(H, H, W); r.position.set(x, -0.15, 0); r.rotation.z = -0.12; g.add(r);
+  }
+  // Kraniet: en bred, flad hjerneskal med øjenhuler, en lang overkæbe og to kæbeben, der mødes foran
+  const sk = new THREE.Mesh(lobSphere, whaleBoneMat); sk.scale.set(1.4, 0.85, 1.25); sk.position.set(6.4, 1.55, 0); g.add(sk);
+  for (const sd of [-1, 1]) {
+    const eye = new THREE.Mesh(lobSphere, whaleDarkMat); eye.scale.set(0.3, 0.26, 0.2); eye.position.set(6.9, 1.75, sd * 1.08); g.add(eye);
+    limb(g, whaleBoneGeo, whaleBoneMat, [6.6, 0.75, sd * 1.0], [8.6, 0.45, sd * 0.7], 1.5);  // underkæbe, bagerste del
+    limb(g, whaleBoneGeo, whaleBoneMat, [8.6, 0.45, sd * 0.7], [10.6, 0.28, sd * 0.18], 1.3); // og forreste del
+  }
+  limb(g, whaleBoneGeo, whaleBoneMat, [7.4, 1.6, 0], [9.2, 1.0, 0], 2.6);   // overkæben
+  limb(g, whaleBoneGeo, whaleBoneMat, [9.2, 1.0, 0], [10.4, 0.55, 0], 2.0);
+  // Luffer: et par korte knogler ved brystet, der ligger ud på sandet
+  for (const sd of [-1, 1]) {
+    limb(g, whaleBoneGeo, whaleBoneMat, [4.0, 0.7, sd * 1.9], [3.0, 0.15, sd * 3.2], 1.3);
+    for (const f of [-0.25, 0, 0.25]) limb(g, whaleBoneGeo, whaleBoneMat, [3.0, 0.15, sd * 3.2], [2.3 + f, 0.08, sd * (3.9 + f)], 0.6);
+  }
+  g.scale.setScalar(rand(0.95, 1.2));
+  return g;
+}
 // Vandmand (forhindring): gennemsigtig, lysende klokke med tentakler – svæver og pulserer
 const jellyMats = [0xff6ec7, 0xb388ff, 0x6ee7ff].map(c => std(c, { emissive: c, emissiveIntensity: 0.55, transparent: true, opacity: 0.82, roughness: 0.3 }));
 const jellyBellGeo = new THREE.SphereGeometry(0.62, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -1928,33 +1979,159 @@ function makeJellyfish() {
   g.add(body); g.userData.float = body;
   return g;
 }
-// Anker (forhindring), der står fast i vejen
-const anchorMat = std(0x5d6b78, { metalness: 0.4, roughness: 0.55 });
-const anchorShankGeo = new THREE.CylinderGeometry(0.11, 0.11, 2.4, 8); anchorShankGeo.translate(0, 1.2, 0);
-const anchorRingGeo = new THREE.TorusGeometry(0.24, 0.06, 6, 14);
-const anchorArmGeo = new THREE.TorusGeometry(0.85, 0.1, 6, 16, Math.PI); anchorArmGeo.rotateZ(Math.PI);
-const anchorFlukeGeo = new THREE.ConeGeometry(0.2, 0.42, 4);
-const anchorStockGeo = new THREE.CylinderGeometry(0.07, 0.07, 1.3, 6); anchorStockGeo.rotateZ(Math.PI / 2);
-function makeAnchor() {
+const anchorMat = std(0x5d6b78, { metalness: 0.4, roughness: 0.55 }); // jern (borgportens faldgitter)
+// ---------- Undervandsverdenens forhindringer: sten, krabber og store fisk ----------
+// (i stedet for ankre, en del af vandmændene og rullende tønder – ejerens ønske)
+// Alle dele i én figur deler glans/flatShading, så hver bevægelig del bliver ét tegnekald (farverne bages ind).
+const limbUp = new THREE.Vector3(0, -1, 0), limbDir = new THREE.Vector3();
+function limb(p, geo, mat, a, b, th = 1) { // et ben/en arm fra punkt a til punkt b (geo går fra 0 og 1 ned ad y)
+  const m = new THREE.Mesh(geo, mat);
+  limbDir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const len = limbDir.length();
+  m.quaternion.setFromUnitVectors(limbUp, limbDir.normalize());
+  m.scale.set(th, len, th); m.position.set(a[0], a[1], a[2]); p.add(m);
+  return m;
+}
+// Sten: en klump kampesten med en søstjerne foran, alger, rurer og en lille søanemone på toppen
+const starfishGeo = (() => {
+  const sh = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + i / 10 * Math.PI * 2, r = i % 2 ? 0.11 : 0.3;
+    if (i) sh.lineTo(Math.cos(a) * r, Math.sin(a) * r); else sh.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1 });
+})();
+const starfishMats = [0xff7a45, 0xff5e8a, 0xffb347].map(c => std(c, SEA_P));
+const algaeMat = std(0x3f8f5a, SEA_P), barnacleMat = std(0xd9d2c0, SEA_P);
+const anemoneGeo = new THREE.CylinderGeometry(0.035, 0.05, 0.34, 5); anemoneGeo.translate(0, 0.17, 0);
+function makeSeaRock() {
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(anchorShankGeo, anchorMat));
-  const ring = new THREE.Mesh(anchorRingGeo, anchorMat); ring.position.y = 2.6; g.add(ring);
-  const stock = new THREE.Mesh(anchorStockGeo, anchorMat); stock.position.y = 2.15; g.add(stock);
-  const arm = new THREE.Mesh(anchorArmGeo, anchorMat); arm.position.y = 0.95; g.add(arm);
-  for (const s of [-1, 1]) { const f = new THREE.Mesh(anchorFlukeGeo, anchorMat); f.position.set(s * 0.85, 1.05, 0); g.add(f); }
-  g.rotation.set(0, rand(-0.3, 0.3), rand(-0.12, 0.12));
+  const big = new THREE.Mesh(rockGeo, pick(seaRockMats)); big.scale.set(0.95, 0.78, 0.72); big.position.y = 0.5;
+  big.rotation.set(rand(-0.2, 0.2), rand(-0.3, 0.3), rand(-0.2, 0.2)); g.add(big);
+  for (const [sx, sy, sz, px, py, pz] of [[0.55, 0.45, 0.5, 0.78, 0.26, 0.12], [0.4, 0.32, 0.38, -0.8, 0.17, 0.22]]) {
+    const r = new THREE.Mesh(rockGeo, pick(seaRockMats)); r.scale.set(sx, sy, sz); r.position.set(px, py, pz);
+    r.rotation.set(rand(-0.4, 0.4), rand(0, 6.3), rand(-0.4, 0.4)); g.add(r);
+  }
+  const moss = new THREE.Mesh(lobSphere, algaeMat); moss.scale.set(0.52, 0.12, 0.42); moss.position.set(0.12, 1.1, -0.05); g.add(moss);
+  const star = new THREE.Mesh(starfishGeo, pick(starfishMats)); star.position.set(rand(-0.25, 0.3), 0.6, 0.66); star.rotation.set(-0.35, 0, rand(0, 6.3)); g.add(star);
+  for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(lobSphere, barnacleMat); b.scale.setScalar(rand(0.045, 0.07)); b.position.set(rand(-0.75, 0.75), rand(0.25, 0.95), 0.64); g.add(b); }
+  const am = pick(coralMats); // søanemone
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2, t = new THREE.Mesh(anemoneGeo, am);
+    t.position.set(-0.4 + Math.cos(a) * 0.08, 0.98, 0.1 + Math.sin(a) * 0.08); t.rotation.set(Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55); g.add(t);
+  }
+  g.rotation.y = rand(-0.25, 0.25);
   return g;
 }
-// Tønde fra et af skibene (forhindring) – ruller fra side til side
-const barrelGeo = new THREE.CylinderGeometry(0.55, 0.55, 1.15, 14); barrelGeo.rotateX(Math.PI / 2);
-const barrelBandGeo = new THREE.TorusGeometry(0.57, 0.05, 6, 18);
-const barrelMat = std(0xc08a4e, { roughness: 0.7 });
-function makeBarrel() {
-  const g = new THREE.Group(), spin = new THREE.Group();
-  spin.add(new THREE.Mesh(barrelGeo, barrelMat));
-  for (const z of [-0.4, 0, 0.4]) { const b = new THREE.Mesh(barrelBandGeo, anchorMat); b.position.z = z; spin.add(b); }
-  spin.position.y = 0.57;
-  g.add(spin); g.userData.spin = spin;
+// Krabbe: giftig limegrøn (ejerens ønske) med bredt skjold, øjne på stilke, fire ben i hver side og to store klosakse, der knipser.
+// Den tripper sidelæns frem og tilbage (o.move + userData.walk). Knibetængerne (pinch) sidder direkte på kroppen (walk),
+// ellers smeltes de ind i den (se compactObstacle).
+const CRAB_P = { flatShading: true, roughness: 0.45, emissive: 0x2f6a00, emissiveIntensity: 0.55 }; // giftig glød i det blå vand
+const crabMat = std(0xa8f52a, CRAB_P), crabDarkMat = std(0x4f9a10, CRAB_P), crabBellyMat = std(0xe6ff9a, CRAB_P);
+const crabEyeMat = std(0x111111, CRAB_P), crabWhiteMat = std(0xffffff, CRAB_P);
+function makeCrab() {
+  const g = new THREE.Group(), b = new THREE.Group(), pinch = [];
+  const S = (geo, mat, sx, sy, sz, x, y, z, p = b) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); p.add(m); return m; };
+  S(lobSphere, crabMat, 0.78, 0.34, 0.56, 0, 0.56, 0);       // skjold
+  S(lobSphere, crabBellyMat, 0.7, 0.2, 0.5, 0, 0.47, 0.03);  // lys bug
+  for (const [x, z] of [[-0.3, 0.1], [0.25, -0.12], [0.05, 0.28], [0.42, 0.2], [-0.45, -0.15]]) // pletter på skjoldet
+    S(lobSphere, crabDarkMat, 0.09, 0.05, 0.09, x, 0.56 + 0.34 * Math.sqrt(1 - (x / 0.78) ** 2 - (z / 0.56) ** 2), z);
+  S(lobSphere, crabEyeMat, 0.1, 0.035, 0.04, 0, 0.66, 0.53);  // mund
+  for (const sd of [-1, 1]) {
+    // øjne på stilke
+    const st = S(antennaGeo, crabMat, 2.2, 0.3, 2.2, sd * 0.18, 0.8, 0.36); st.rotation.set(0.2, 0, -sd * 0.2);
+    S(lobSphere, crabWhiteMat, 0.1, 0.1, 0.1, sd * 0.24, 1.1, 0.42);
+    S(lobSphere, crabEyeMat, 0.055, 0.055, 0.055, sd * 0.25, 1.11, 0.5);
+    // fire ben: lår op og ud, så ned til sandet
+    for (const z of [-0.32, -0.12, 0.08, 0.26]) {
+      const knee = [sd * 1.0, 0.8, z * 1.3], foot = [sd * 1.22, 0.02, z * 1.55];
+      limb(b, lobLegGeo, crabMat, [sd * 0.58, 0.55, z], knee, 1.4);
+      limb(b, lobLegGeo, crabDarkMat, knee, foot, 1.1);
+    }
+    // arm og klo
+    const elbow = [sd * 0.82, 0.66, 0.5], wrist = [sd * 0.7, 0.9, 0.72];
+    limb(b, lobLegGeo, crabMat, [sd * 0.5, 0.58, 0.3], elbow, 1.6);
+    limb(b, lobLegGeo, crabMat, elbow, wrist, 1.6);
+    S(lobSphere, crabMat, 0.21, 0.18, 0.24, sd * 0.7, 0.96, 0.82).rotation.x = -0.3; // kloens "hånd"
+    S(lobSphere, crabDarkMat, 0.075, 0.06, 0.2, sd * 0.7, 0.88, 1.02);                 // fast finger
+    const p = new THREE.Group(); p.position.set(sd * 0.7, 1.03, 0.9); b.add(p); pinch.push(p);
+    S(lobSphere, crabDarkMat, 0.075, 0.06, 0.2, 0, 0, 0.14, p);                       // bevægelig finger
+  }
+  g.add(b);
+  g.userData.walk = b; g.userData.pinch = pinch;
+  g.rotation.y = rand(-0.25, 0.25);
+  return g;
+}
+// Klovnefisk, der svømmer fra side til side hen over vejen (i stedet for rullende tønder – ejerens ønske):
+// orange med tre hvide, sortkantede bånd og sortkantede finner. Vender sig mod spilleren ved hver ende (userData.swim)
+// og logrer med halen (userData.tail). Hovedet peger mod +x.
+const FISH_P = { roughness: 0.45 };
+const fishMatCache = new Map();
+const fishMat = c => { let m = fishMatCache.get(c); if (!m) { m = std(c, FISH_P); fishMatCache.set(c, m); } return m; };
+const CLOWN_ORANGE = 0xff6a10, CLOWN_BLACK = 0x15151c;
+const finShape = (sh => { sh.moveTo(-0.35, 0); sh.lineTo(0.3, 0); sh.quadraticCurveTo(0.05, 0.25, -0.45, 0.42); sh.closePath(); return sh; })(new THREE.Shape());
+const tailShape = (sh => { sh.moveTo(0.05, 0); sh.lineTo(-0.5, 0.42); sh.quadraticCurveTo(-0.62, 0, -0.5, -0.42); sh.closePath(); return sh; })(new THREE.Shape());
+const flatGeo = (sh, d) => { const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g; };
+const finGeo = flatGeo(finShape, 0.06), finEdgeGeo = flatGeo(finShape, 0.04);       // orange finne + lidt større, tyndere sort kant bagved
+const fishTailGeo = flatGeo(tailShape, 0.07), fishTailEdgeGeo = flatGeo(tailShape, 0.05);
+const fishBandGeo = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true); fishBandGeo.rotateZ(Math.PI / 2);
+function makeFish() {
+  const g = new THREE.Group(), sw = new THREE.Group(), tail = new THREE.Group(), X = 0.2; // X: kroppen lidt frem, så fisken med hale er centreret
+  const S = (geo, c, sx, sy, sz, x, y, z, p = sw) => { const m = new THREE.Mesh(geo, fishMat(c)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); p.add(m); return m; };
+  const RY = 0.6, RZ = 0.37, RX = 0.92;
+  S(lobSphere, CLOWN_ORANGE, RX, RY, RZ, X, 0, 0);
+  for (const [bxp, bw] of [[0.42, 0.17], [-0.06, 0.2], [-0.64, 0.12]]) { // tre hvide bånd med sort kant
+    const f = Math.sqrt(Math.max(0.05, 1 - ((Math.abs(bxp) - bw / 2) / RX) ** 2));
+    S(fishBandGeo, CLOWN_BLACK, bw + 0.07, RY * f + 0.008, RZ * f + 0.008, X + bxp, 0, 0);
+    S(fishBandGeo, 0xffffff, bw, RY * f + 0.016, RZ * f + 0.016, X + bxp, 0, 0);
+  }
+  const fin = (sc, x, y, z, rx = 0) => {
+    S(finEdgeGeo, CLOWN_BLACK, sc * 1.12, sc * 1.12, 1, x - 0.03 * sc, y, z).rotation.x = rx;
+    S(finGeo, CLOWN_ORANGE, sc, sc, 1, x, y, z).rotation.x = rx;
+  };
+  fin(1, X + 0.05, 0.5, 0);                // rygfinne
+  fin(0.55, X - 0.1, -0.46, 0, Math.PI);   // bugfinne
+  for (const sd of [-1, 1]) {
+    fin(0.42, X + 0.25, -0.16, sd * 0.31, sd * 1.15); // brystfinner
+    S(lobSphere, 0xffffff, 0.12, 0.12, 0.12, X + 0.62, 0.14, sd * 0.24); // øjne
+    S(lobSphere, 0x111111, 0.07, 0.07, 0.07, X + 0.66, 0.15, sd * 0.32);
+  }
+  S(lobSphere, 0xd6451a, 0.06, 0.06, 0.12, X + 0.9, -0.08, 0); // mund
+  tail.position.x = X - 0.82; sw.add(tail);
+  S(fishTailEdgeGeo, CLOWN_BLACK, 1.12, 1.12, 1, -0.02, 0, 0, tail);
+  S(fishTailGeo, CLOWN_ORANGE, 1, 1, 1, 0, 0, 0, tail);
+  sw.position.y = 0.95;
+  g.add(sw);
+  g.userData.swim = sw; g.userData.tail = tail;
+  return g;
+}
+// Søhest (forhindring): oprejst, set fra siden – tryne, krone, rund mave og en hale, der krøller sig fremad.
+// Den svæver op og ned på stedet og vugger blidt (userData.bob). Kroppen er en kæde af kugler langs en kurve.
+const SEAHORSE_LOOKS = [[0xffb627, 0xffe08a], [0xff6fa8, 0xffc2da], [0x9a7bff, 0xd6c8ff]]; // krop, mave
+const seahorseSpikeGeo = new THREE.ConeGeometry(0.05, 0.16, 4); seahorseSpikeGeo.translate(0, 0.08, 0);
+function makeSeahorse() {
+  const g = new THREE.Group(), bob = new THREE.Group(), [bodyC, bellyC] = pick(SEAHORSE_LOOKS);
+  const S = (geo, c, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(geo, fishMat(c)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); bob.add(m); return m; };
+  // [x, y, radius] fra halsen ned gennem maven til halespidsen (halen krøller frem mod +x)
+  const chain = [[0, 1.82, 0.17], [-0.06, 1.64, 0.2], [-0.02, 1.44, 0.25], [0.04, 1.24, 0.27], [0.02, 1.04, 0.24], [-0.05, 0.86, 0.2],
+    [-0.12, 0.7, 0.16], [-0.15, 0.55, 0.13], [-0.12, 0.41, 0.11], [-0.02, 0.31, 0.095], [0.11, 0.31, 0.08], [0.19, 0.41, 0.07],
+    [0.15, 0.52, 0.06], [0.06, 0.5, 0.055]];
+  for (const [x, y, r] of chain) S(lobSphere, bodyC, r, r, r * 0.85, x, y, 0);
+  for (const [x, y, r] of chain.slice(1, 6)) S(lobSphere, bellyC, r * 0.55, r * 0.7, r * 0.6, x + r * 0.55, y, 0); // lys mave
+  for (const [x, y, r] of chain.slice(0, 9)) { const sp = S(seahorseSpikeGeo, bodyC, 1, 1, 1, x - r * 0.85, y, 0); sp.rotation.z = Math.PI / 2 + 0.3; } // små pigge på ryggen
+  S(lobSphere, bodyC, 0.24, 0.2, 0.19, 0.12, 2.04, 0);                                        // hoved
+  const sn = S(lobSphere, bodyC, 0.26, 0.075, 0.075, 0.42, 1.98, 0); sn.rotation.z = -0.15;  // tryne
+  S(lobSphere, bodyC, 0.06, 0.07, 0.07, 0.67, 1.94, 0);                                       // trynens ende
+  for (let i = 0; i < 3; i++) S(seahorseSpikeGeo, bodyC, 1.3, 1.3, 1.3, 0.02 + i * 0.09, 2.18 + (i === 1 ? 0.04 : 0), 0); // krone
+  S(finGeo, bellyC, 0.42, 0.42, 1, -0.22, 1.02, 0).rotation.z = Math.PI / 2 + 0.2;          // rygfinne
+  for (const sd of [-1, 1]) {
+    S(lobSphere, 0xffffff, 0.075, 0.075, 0.075, 0.18, 2.08, sd * 0.13);  // øjne
+    S(lobSphere, 0x111111, 0.042, 0.042, 0.042, 0.21, 2.09, sd * 0.18);
+  }
+  g.add(bob);
+  g.scale.setScalar(1.15);
+  g.rotation.y = Math.random() < 0.5 ? 0 : Math.PI; // kigger til venstre eller højre
+  g.userData.bob = bob;
   return g;
 }
 // ---------- Sunkne borgruiner (Undervandsverdenen) ----------
@@ -3638,7 +3815,7 @@ function place(group, obj, x, y, z, tilted = true) {
   return obj;
 }
 
-let lastCastleSeg = -99, lastAppleSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
+let lastCastleSeg = -99, lastAppleSeg = -99, lastWhaleSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
 function spawnSeg() {
   // Sværhedsgraden starter forfra på hver bane: ls = antal vejstykker inde i den bane, man er på
   // (eller fra turens start, hvis man startede midt i en bane fra menuen).
@@ -3770,6 +3947,14 @@ function spawnSeg() {
       }
       if (Math.random() < 0.04) { const tz = seaZ(); const t = makeChest(); t.position.set(x + s * (side + rand(1.5, 5)), h(tz) - 1, tz); group.add(t); }
     }
+    // Et kæmpe hvalskelet en gang imellem (sjældent – ejerens ønske): ligger på havbunden et stykke ude, nogenlunde langs vejen
+    if (!castle && ls > 6 && segCount - lastWhaleSeg > 30 && Math.random() < 0.02) {
+      lastWhaleSeg = segCount;
+      const s = Math.random() < 0.5 ? -1 : 1, wh = makeWhaleSkeleton(), turn = rand(-0.45, 0.45), wz = zc;
+      wh.rotation.y = (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2) + turn;
+      const reach = (4 + 10 * Math.abs(Math.sin(turn))) * wh.scale.x; // hvor langt den når ud til siden
+      wh.position.set(x + s * (side + 2 + reach + rand(0, 6)), h(wz) - 1.15, wz); group.add(wh);
+    }
   } else if (candy) {
     // Lagkager langt ude, cupcakes og slikkepinde langs floden, slikstokke og gumdrops tæt på
     for (const s of [-1, 1]) {
@@ -3900,16 +4085,26 @@ function spawnSeg() {
       else { obj = makeBouncyShroom(); hx = hz = 0.85; oh = 2.0; name = 'a bouncy mushroom'; }
     }
     else if (desert) {
-      // Hummere glider fra side til side (i stedet for rullende vandmeloner – ejerens ønske), og en gang imellem står der en farao på vejen
-      if (r < 0.3 || (diff < 0.15 && r < 0.6)) { obj = makeMelonSlice(); hx = 0.95; hz = 0.3; oh = 1.0; name = 'a watermelon slice'; }
+      // Hummere glider fra side til side (i stedet for rullende vandmeloner – ejerens ønske), og en gang imellem står der en farao på vejen.
+      // (brune sten og stikkende aloe vera i stedet for åbne vandmelonskiver – ejerens ønske)
+      if (r < 0.3 || (diff < 0.15 && r < 0.6)) {
+        if (Math.random() < 0.5) { obj = makeDesertRock(); hx = 0.85; hz = 0.6; oh = 1.0; name = 'a boulder'; }
+        else { obj = makeAloe(); hx = 0.8; hz = 0.7; oh = 1.35; name = 'a spiky aloe vera'; }
+      }
       else if (r < 0.61) { obj = makeLobster(); hx = 0.95; hz = 1.1; oh = 1.3; name = 'a gliding lobster'; move = { amp: Math.max(0, w / 2 - 1.05), sp: rand(1.0, 1.5) + diff * 0.8 }; }
       else if (r < 0.76) { obj = makePharaoh(); hx = 0.6; hz = 0.5; oh = 3.3; name = 'a pharaoh'; }
       else { obj = makeCactus(); obj.rotation.y = rand(0, 6.3); hx = hz = 0.45; oh = 99; name = 'a cactus'; }
     }
     else if (sea) {
-      if (r < 0.45) { obj = makeJellyfish(); hx = hz = 0.6; oh = 2.6; name = 'a jellyfish'; }
-      else if (r < 0.72 || diff < 0.15) { obj = makeAnchor(); hx = 0.95; hz = 0.3; oh = 99; name = 'an anchor'; }
-      else { obj = makeBarrel(); hx = 0.6; hz = 0.65; oh = 1.2; name = 'a rolling barrel'; move = { amp: Math.max(0, w / 2 - 0.8), sp: rand(1.2, 1.9) + diff, r: 0.55 }; }
+      // Vandmænd, giftgrønne krabber, sten, klovnefisk, der svømmer hen over vejen, og søheste (ikke ankre og rullende tønder – ejerens ønske)
+      if (r < 0.22) { obj = makeJellyfish(); hx = hz = 0.6; oh = 2.6; name = 'a jellyfish'; }
+      else if (r < 0.42) { // krabben tripper sidelæns et lille stykke, et tilfældigt sted på vejen
+        obj = makeCrab(); hx = 0.95; hz = 0.7; oh = 1.15; name = 'a crab';
+        const amp = rand(0.7, 1.2); move = { amp, sp: rand(1.6, 2.2) + diff * 0.6, off: rand(-1, 1) * Math.max(0, w / 2 - 1.05 - amp) };
+      }
+      else if (r < 0.62 || diff < 0.15) { obj = makeSeaRock(); hx = 0.95; hz = 0.65; oh = 1.3; name = 'a rock'; }
+      else if (r < 0.82) { obj = makeSeahorse(); hx = 0.5; hz = 0.35; oh = 2.7; name = 'a seahorse'; }
+      else { obj = makeFish(); hx = 1.0; hz = 0.4; oh = 1.75; name = 'a clownfish'; move = { amp: Math.max(0, w / 2 - 1.1), sp: rand(1.1, 1.7) + diff * 0.9 }; }
     }
     else if (candy) {
       if (r < 0.5 || diff < 0.15) { obj = makeWrappedCandy(); hx = 0.85; hz = 0.45; oh = 1.45; name = 'a wrapped candy'; }
@@ -3928,7 +4123,7 @@ function spawnSeg() {
     else { obj = makeLamp(Math.random() < 0.5 ? -1 : 1); hx = hz = 0.3; oh = 99; name = 'a lamp post'; }
     compactObstacle(obj); // færre tegnekald
     if (sc !== 1) obj.scale.multiplyScalar(sc); // efter sammensmeltningen, så det ikke tæller dobbelt
-    const ox = move ? x : x + (Math.random() - 0.5) * (w - 2 * hx - 0.4);
+    const ox = move ? x + (move.off || 0) : x + (Math.random() - 0.5) * (w - 2 * hx - 0.4);
     const oz = z0 - hz - 0.5 - Math.random() * (SEG_LEN - 2 * hz - 1);
     place(group, obj, ox, h(oz), oz);
     if (name === 'a car' && Math.random() < 0.5) obj.rotation.y = Math.PI;
@@ -4053,7 +4248,7 @@ function bakeLocal(grp, keep) {
 // En forhindring består tit af 10–20 dele – smelt de faste dele sammen (få tegnekald), men lad de dele, der bevæger sig,
 // være (krop, der hopper, hjul, jonglerbolde, snurrende form …). De dybeste først.
 function compactObstacle(obj) {
-  const ud = obj.userData, moving = [ud.body, ud.float, ud.walk, ud.spin, ud.wheel, ud.juggle, ud.twirl, ud.glide, ...(ud.pinch || [])].filter(Boolean);
+  const ud = obj.userData, moving = [ud.body, ud.float, ud.walk, ud.spin, ud.wheel, ud.juggle, ud.twirl, ud.glide, ud.swim, ud.tail, ud.bob, ...(ud.pinch || [])].filter(Boolean);
   const depth = o => { let d = 0; while (o.parent) { o = o.parent; d++; } return d; };
   for (const m of [...moving].sort((a, b) => depth(b) - depth(a))) if (m.children.length) bakeLocal(m, new Set(moving));
   bakeLocal(obj, new Set(moving));
@@ -4167,8 +4362,8 @@ function starCelebration() {
   }
 }
 const SMASH_COLORS = { 'a wrapped candy': 0xff2d55, 'a rolling donut': 0xd9975a, 'a snowman': 0xffffff, 'an ice crystal': 0x9fe8ff,
-  'a giant banana': 0xffd23f, 'an alien': 0x8a3ffc, 'a tree': 0x3c9a3f, 'a watermelon slice': 0xff4d5e, 'a gliding lobster': 0xe8392b, 'a pharaoh': 0xf2c230,
-  'a cactus': 0x3f9a4a, 'a jellyfish': 0xff6ec7, 'an anchor': 0x3b4650, 'a rolling barrel': 0x8a5a2b,
+  'a giant banana': 0xffd23f, 'an alien': 0x8a3ffc, 'a tree': 0x3c9a3f, 'a gliding lobster': 0xe8392b, 'a pharaoh': 0xf2c230,
+  'a cactus': 0x3f9a4a, 'a jellyfish': 0xff6ec7, 'a rock': 0x6d7f86, 'a boulder': 0x8a5634, 'a crab': 0xa8f52a, 'a clownfish': 0xff6a10, 'a seahorse': 0xffb627, 'a spiky aloe vera': 0x6fae6a,
   'a castle wall': 0x7f978c, 'a bridge pillar': 0x7f978c, 'a fallen pillar': 0xe0ddd0,
   'a zombie': 0x86b06f, 'a skeleton': 0xefe9da, 'a ghost': 0xf2f2ff, 'a tombstone': 0x8a8794, 'a pumpkin': 0xff8a1f,
   'a clown': 0xff3b5c, 'a clown on a unicycle': 0xffd23f, 'a rolling orange': 0xff9a1f, 'a giant pineapple': 0xe0a526, 'a giant strawberry': 0xe8243c,
@@ -4187,72 +4382,48 @@ let runCoins = 0, bonus = 0;
 const COIN_POINTS = 10, COIN_STEP = 10, COIN_MAX_MULT = 5;
 let runCoinTotal = 0;
 const coinMult = n => Math.min(COIN_MAX_MULT, 1 + Math.floor(n / COIN_STEP));
-// Når man tager en mønt, hopper to tal op over bolden: hvide point ("+20") og gyldne mønter (mønt + antal, samme tal som mønt-tælleren).
-// Så svinger hvert tal op i sin egen tæller – pointene i scoren, mønterne i mønt-tælleren – og tælleren hopper, når tallet lander.
-// Mønter i en række lægges sammen i samme par tal, der tæller op ("+10", "+20", "+40" … og 13, 14, 15 …), så tallene ikke ligger oven i
-// hinanden, og det, der lander, er præcis det, tælleren stiger. Når mønterne bliver mere værd, står der et lille "×2" ved pointene
-// (ejeren vil ikke have en stor, ekstra tekst midt i spillet). Kun transform/opacity animeres.
-const POP_MS = 850;
-const makePop = cls => { // bygges én gang: <div.coinPop><div.cpY><span.cpIn>[mønt] tekst [×2]</span></div></div>
+// Når man tager en mønt, dukker to små tal op over bolden: hvide point ("+20") øverst og gyldne mønter (mønt + antal = mønt-tælleren) under.
+// De er LETTE: de stiger med det samme hurtigt op og toner ud på ~½ sekund – intet hop, intet sving, ingen zoom, og en række mønter
+// genstarter IKKE bevægelsen (kun teksten tæller op: "+10", "+20" … og 13, 14 …). Ejeren: tal, der hang og samlede sig over bolden,
+// fik bolden til at føles, som om den bremsede. Når mønterne bliver mere værd, står der et lille "×2" ved pointene.
+const POP_MS = 560, POP_RISE = 62, POP_JOIN = 220, POP_KEEP = 300; // ms/px; næste mønt inden POP_JOIN lægges til, så længe tallet er under POP_KEEP gammelt
+const POP_EASE = 'cubic-bezier(.2, .75, .35, 1)'; // hurtig start: tallet forlader bolden med det samme
+const makePop = cls => { // bygges én gang: <div.coinPop><span.cpIn>[mønt] tekst [×2]</span></div>
   const e = document.createElement('div'); e.className = 'coinPop ' + cls; e.setAttribute('aria-hidden', 'true');
-  const y = e.appendChild(document.createElement('div')); y.className = 'cpY';
-  const inner = y.appendChild(document.createElement('span')); inner.className = 'cpIn';
+  const inner = e.appendChild(document.createElement('span')); inner.className = 'cpIn';
   if (cls === 'cpCoins') inner.appendChild(document.createElement('span')).className = 'coin';
   const txt = inner.appendChild(document.createTextNode(''));
   const mult = cls === 'cpPts' ? inner.appendChild(document.createElement('span')) : null;
   if (mult) mult.className = 'mult';
   document.body.appendChild(e);
-  return { e, y, inner, txt, mult, anims: [] };
+  return { e, txt, mult, anims: [] };
 };
-const ptsPops = Array.from({ length: 5 }, () => makePop('cpPts')), coinsPops = Array.from({ length: 5 }, () => makePop('cpCoins'));
-let coinPopI = 0, scoreTarget = null, coinsTarget = null, scoreBumpT = 0, coinsBumpT = 0, popCur = -1, popAt = -1e9, popSum = 0, popMult = 0;
-const POP_JOIN = 220; // ms: kommer næste mønt inden da (før tallet er fløjet af sted), lægges den til samme tal
-addEventListener('resize', () => { scoreTarget = coinsTarget = null; });
+const pops = Array.from({ length: 4 }, () => ({ pts: makePop('cpPts'), coins: makePop('cpCoins') }));
+let popI = 0, popCur = null, popAt = -1e9, popStart = -1e9, popSum = 0, popMult = 0;
 const popV = new THREE.Vector3();
-// Tælleren hopper (kun transform – ingen farve/skygge, der skal males om hver frame)
-const BUMP_KF = [{ transform: 'scale(1) rotate(0deg)' }, { offset: .35, transform: 'scale(1.3) rotate(-4deg)' },
-                 { offset: .7, transform: 'scale(.97) rotate(2deg)' }, { transform: 'scale(1) rotate(0deg)' }];
-const bumpEl = id => $(id).animate(BUMP_KF, { duration: 340, easing: 'ease-out' });
-const targetOf = (id, w) => { const r = $(id).getBoundingClientRect(); return { x: r.left + Math.min(r.width, w) / 2, y: r.top + r.height / 2 }; };
-// Send ét tal af sted fra (x, top) i en bue op mod sin tæller (t): hop, lille sving den forkerte vej (tilløb), og så en bue ind i tælleren
-function flyPop(pop, x, top, t, more) {
+const POP_FADE = [{ opacity: 1 }, { offset: .5, opacity: 1 }, { opacity: 0 }];
+function rise(pop, x, y) {
   for (const a of pop.anims) a.cancel();
-  const dx = t.x - x, dir = dx < 0 ? -1 : 1, sw = -dir * Math.min(60, 22 + Math.abs(dx) * 0.15), endY = t.y - 12, rot = dir * 14; // -12: midten lander på tælleren
-  const o = { duration: POP_MS }, X = v => `translateX(${v.toFixed(1)}px)`, Y = v => `translateY(${v.toFixed(1)}px)`;
-  const L = (s, r) => `translateX(-50%) scale(${s}) rotate(${r.toFixed(1)}deg)`;
-  pop.anims = [
-    pop.e.animate([{ offset: 0, transform: X(x) }, { offset: .2, transform: X(x), easing: 'cubic-bezier(.3, .7, .5, 1)' },
-                   { offset: .46, transform: X(x + sw), easing: 'cubic-bezier(.6, 0, .8, .9)' }, { offset: 1, transform: X(x + dx) }], o),
-    pop.y.animate([{ offset: 0, transform: Y(more ? top - 20 : top), easing: more ? 'ease-out' : 'cubic-bezier(.2, .8, .4, 1)' },
-                   { offset: .2, transform: Y(top - 26), easing: 'cubic-bezier(.45, .05, .35, 1)' }, { offset: 1, transform: Y(endY) }], o),
-    // Ingen zoom (ejeren: et tal, der vokser ud mod en, får bolden til at se ud, som om den bremser) – samme størrelse hele vejen,
-    // det toner bare frem, stiger op, læner sig lidt ind i svinget og toner ud i tælleren
-    pop.inner.animate([
-      { offset: 0, opacity: more ? 1 : 0, transform: L(1, 0) },
-      { offset: .1, opacity: 1, transform: L(1, 0) },
-      { offset: .2, opacity: 1, transform: L(1, 0) },
-      { offset: .46, opacity: 1, transform: L(1, -rot / 2) },
-      { offset: .78, opacity: 1, transform: L(1, rot) },
-      { offset: .9, opacity: .8, transform: L(1, rot * .45) },
-      { offset: 1, opacity: 0, transform: L(1, 0) }], o),
-  ];
+  const T = v => `translate(${x.toFixed(1)}px, ${v.toFixed(1)}px)`;
+  pop.anims = [pop.e.animate([{ transform: T(y) }, { transform: T(y - POP_RISE) }], { duration: POP_MS, easing: POP_EASE }),
+               pop.e.animate(POP_FADE, { duration: POP_MS })];
 }
+// Tælleren giver et lille hop (kun transform), én gang per række mønter
+const BUMP_KF = [{ transform: 'scale(1)' }, { offset: .4, transform: 'scale(1.14)' }, { transform: 'scale(1)' }];
+const bumpEl = id => $(id).animate(BUMP_KF, { duration: 240, easing: 'ease-out' });
 function coinPop(pts, mult, up, coins) {
-  camera.updateMatrixWorld(); popV.set(bx, by, bz).project(camera); // boldens plads på skærmen
-  const x = (popV.x + 1) / 2 * innerWidth, y = (1 - popV.y) / 2 * innerHeight;
-  if (!scoreTarget) scoreTarget = targetOf('score', 60);
-  if (!coinsTarget) coinsTarget = targetOf('runCoins', 64); // mønten + antallet (ikke "→ pung"-delen)
-  const now = performance.now(), more = popCur >= 0 && now - popAt < POP_JOIN; // samme række mønter → samme par tal
+  const now = performance.now();
+  if (popCur && now - popAt < POP_JOIN && now - popStart < POP_KEEP) { popSum += pts; if (up) popMult = mult; } // samme række: tæl bare op
+  else {
+    camera.updateMatrixWorld(); popV.set(bx, by, bz).project(camera); // boldens plads på skærmen
+    const x = (popV.x + 1) / 2 * innerWidth, y = (1 - popV.y) / 2 * innerHeight;
+    popCur = pops[popI++ % pops.length]; popStart = now; popSum = pts; popMult = up ? mult : 0;
+    rise(popCur.pts, x, y - 74); rise(popCur.coins, x, y - 48);
+    bumpEl('score'); bumpEl('runCoins');
+  }
   popAt = now;
-  if (more) { popSum += pts; if (up) popMult = mult; }
-  else { popCur = coinPopI++ % ptsPops.length; popSum = pts; popMult = up ? mult : 0; }
-  const pp = ptsPops[popCur], cp = coinsPops[popCur];
-  pp.txt.data = '+' + popSum; pp.mult.textContent = popMult ? '×' + popMult : ''; // mønterne er lige blevet mere værd
-  cp.txt.data = String(coins);
-  flyPop(pp, x, y - 78, scoreTarget, more);  // hvide point øverst → scoren
-  flyPop(cp, x, y - 50, coinsTarget, more);  // gyldne mønter nederst → mønt-tælleren
-  clearTimeout(scoreBumpT); scoreBumpT = setTimeout(() => bumpEl('score'), POP_MS - 50); // tællerne hopper, når tallene lander
-  clearTimeout(coinsBumpT); coinsBumpT = setTimeout(() => bumpEl('runCoins'), POP_MS - 50);
+  popCur.pts.txt.data = '+' + popSum; popCur.pts.mult.textContent = popMult ? '×' + popMult : '';
+  popCur.coins.txt.data = String(coins);
 }
 let best = Number(localStorage.getItem('rullebane-best') || 0);
 let top5 = JSON.parse(localStorage.getItem('roadball-top5') || '[]');
@@ -4334,7 +4505,7 @@ function reset() {
   segs = [];
   startZ = LEVEL_START[startLevel];
   goalIdx = GOALS.findIndex(g => g.z < startZ); if (goalIdx < 0) goalIdx = GOALS.length;
-  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = -99;
+  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = lastWhaleSeg = -99;
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; runCoinTotal = 0; bonus = 0; pendingBonus = 0;
   jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; snapMusic(); slowDown = false; stopCrazy(); slimeT = 0; slimeBack = 0; document.body.classList.remove('slimed'); starCharges = 0; starT = 0; updateStarUI();
@@ -5144,11 +5315,11 @@ const LEVEL_INFO = {
   candy: { tile: 'lvlCandy', sub: 'candySub', n: 4, need: 'Finish Ice World',
     hint: '🍭 Candy Land – the HARDEST level! Wrapped candies, rolling donuts and a chocolate river', lockedHint: 'Roll all the way through the Ice World to unlock Candy Land!' },
   desert: { tile: 'lvlDesert', sub: 'desertSub', n: 5, need: 'Finish Candy Land', price: LEVEL_PRICES.desert,
-    hint: '🏜️ The Desert – dodge gliding lobsters, pharaohs and cacti, and stay out of the quicksand!',
+    hint: '🏜️ The Desert – dodge gliding lobsters, pharaohs, cacti, boulders and spiky aloe vera, and stay out of the quicksand!',
     lockedHint: 'Buy the Desert in the Shop – or roll all the way through Candy Land to unlock it!',
     shopHint: '🔒 Buy the Desert here – or finish Candy Land to unlock it' },
   sea: { tile: 'lvlSea', sub: 'seaSub', n: 6, need: 'Finish Desert', price: LEVEL_PRICES.sea,
-    hint: '🐠 Underwater – sunken ships, jellyfish and rolling barrels. Don’t fall into the deep trench!',
+    hint: '🐠 Underwater – dodge jellyfish, toxic crabs, rocks, clownfish and seahorses. Don’t fall into the deep trench!',
     lockedHint: 'Buy Underwater in the Shop – or roll all the way through the Desert to unlock it!',
     shopHint: '🔒 Buy Underwater here – or finish the Desert to unlock it' },
   spooky: { tile: 'lvlSpooky', sub: 'spookySub', n: 7, need: 'Finish Underwater', price: LEVEL_PRICES.spooky,
@@ -5643,7 +5814,7 @@ function update(dt) {
         const mult = coinMult(runCoinTotal), pts = COIN_POINTS * mult;
         const up = runCoinTotal > 0 && runCoinTotal % COIN_STEP === 0 && runCoinTotal / COIN_STEP < COIN_MAX_MULT; // første mønt med den nye værdi
         runCoinTotal++; runCoins++; bonus += pts;
-        coinPop(pts, mult, up, runCoins); // mønt-tælleren hopper, når det gyldne tal lander i den
+        coinPop(pts, mult, up, runCoins); // små tal stiger op over bolden og toner ud
         sfxCoin();
         if (!walletTipShown) {
           walletTipShown = true; localStorage.setItem('roadball-coin-tip', '1');
@@ -5745,12 +5916,19 @@ function loop() {
         if (ud.glide) { // hummeren glider: drejer hovedet efter, hvor den skal hen, læner sig ind i svinget og vipper blødt
           const v = Math.cos(time * o.move.sp + o.phase);
           ud.glide.rotation.y = v * 0.4; ud.glide.rotation.z = -v * 0.12; ud.glide.position.y = 0.05 + Math.sin(time * 5 + o.phase) * 0.03;
-          for (const p of ud.pinch) p.rotation.x = -0.15 - Math.abs(Math.sin(time * 6 + o.phase)) * 0.5; // knips, knips
+        }
+        if (ud.pinch) for (const p of ud.pinch) p.rotation.x = -0.15 - Math.abs(Math.sin(time * 6 + o.phase)) * 0.5; // knips, knips (hummer og krabbe)
+        if (ud.swim) { // fisken vender sig mod spilleren ved hver ende, vugger op og ned og logrer med halen
+          const c = THREE.MathUtils.clamp(Math.cos(time * o.move.sp + o.phase) * 2.5, -1, 1);
+          ud.swim.rotation.y = -(1 - c) * Math.PI / 2;
+          ud.swim.position.y = 0.95 + Math.sin(time * 2.6 + o.phase) * 0.1;
+          ud.tail.rotation.y = Math.sin(time * 10 + o.phase) * 0.45;
         }
       }
       if (o.smashed) continue;
       if (ud.twirl) { ud.twirl.rotation.y = time * 2.2 + o.phase; ud.twirl.rotation.x = time * 1.3; } // snurrende form
-      if (ud.juggle) ud.juggle.rotation.z = time * 4 + o.phase;                                     // klovnen jonglerer
+      if (ud.juggle) ud.juggle.rotation.z = time * 4 + o.phase;
+      if (ud.bob) { ud.bob.position.y = 0.1 + Math.sin(time * 1.8 + o.phase) * 0.22; ud.bob.rotation.z = Math.sin(time * 1.8 + o.phase + 1.2) * 0.07; } // søhesten svæver og vugger                                     // klovnen jonglerer
       if (o.jelly) { // vandmænd og spøgelser svæver op og ned og pulserer
         const q = Math.sin(time * 2.2 + o.phase);
         o.jelly.position.y = 1.45 + q * 0.3; o.jelly.scale.set(1 + q * 0.07, 1 - q * 0.09, 1 + q * 0.07);
