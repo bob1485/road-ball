@@ -141,6 +141,8 @@
   .tile.city { background: linear-gradient(160deg, #7fb3e0, #3d5a80); }
   .tile.ice { background: radial-gradient(circle at 30% 80%, #fff9 0 2px, transparent 3px), radial-gradient(circle at 75% 30%, #fffa 0 1.5px, transparent 2.5px), linear-gradient(160deg, #c9ecff, #4f8fd6 60%, #2b5a9e); }
   .tile.jungle { background: radial-gradient(circle at 70% 25%, #fff6 0 2px, transparent 3px), radial-gradient(circle at 25% 35%, #fff5 0 1.5px, transparent 2.5px), linear-gradient(160deg, #1f6b3a, #0b1d3a); }
+  .tile.candy { background: radial-gradient(circle at 25% 75%, #fff 0 2px, transparent 3px), radial-gradient(circle at 70% 30%, #ffd23f 0 2px, transparent 3px), radial-gradient(circle at 80% 80%, #5ad1ff 0 2px, transparent 3px), linear-gradient(160deg, #ffb3dc, #ff5ca8 60%, #b23a8a); }
+  #btnMusic { grid-column: 1 / -1; flex-direction: row; gap: 10px; } /* 9 fliser: musik får en hel række for sig */
   .tile.lvl.on { outline: 3px solid #ffd23f; outline-offset: 2px; }
   .tile.locked { filter: grayscale(.75) brightness(.7); }
   .tile.locked:hover { filter: grayscale(.75) brightness(.8); }
@@ -402,6 +404,7 @@
     <button id="lvlCity" class="tile lvl city"><span class="ico">🏙️</span><span class="lbl">City</span><span class="sub">Level 1</span></button>
     <button id="lvlJungle" class="tile lvl jungle"><span class="ico">🌴</span><span class="lbl">Jungle</span><span class="sub" id="jungleSub">Level 2</span></button>
     <button id="lvlIce" class="tile lvl ice"><span class="ico">🧊</span><span class="lbl">Ice World</span><span class="sub" id="iceSub">Level 3</span></button>
+    <button id="lvlCandy" class="tile lvl candy"><span class="ico">🍭</span><span class="lbl">Candy Land</span><span class="sub" id="candySub">Level 4</span></button>
     <button id="btnAvatar" class="tile"><canvas id="menuAvatar" width="160" height="160"></canvas><span class="lbl">Avatar</span></button>
     <button id="btnStyle" class="tile"><span class="ico">🎨</span><span class="lbl">Ball</span></button>
     <button id="btnShop" class="tile shopTile"><span class="ico">🛒</span><span class="lbl">Shop</span><span class="sub" id="shopTileCoins"></span></button>
@@ -735,7 +738,9 @@ function makeBanana() {
 // ---------- Bane 3: Isverdenen (lang isbane med iskoldt vand og sneklædte bjerge) ----------
 const LEVEL2_LEN = 1000;                          // så langt er Junglen
 const JUNGLE_END = -(LEVEL1_LEN + LEVEL2_LEN);    // her begynder isen
-const levelAt = z => z < JUNGLE_END ? 'ice' : z < -LEVEL1_LEN ? 'jungle' : 'city';
+const LEVEL3_LEN = 1000;                          // så lang er Isverdenen
+const ICE_END = JUNGLE_END - LEVEL3_LEN;          // her begynder Candy Land
+const levelAt = z => z < ICE_END ? 'candy' : z < JUNGLE_END ? 'ice' : z < -LEVEL1_LEN ? 'jungle' : 'city';
 const iceMat = std(0xbfe6ff, { roughness: 0.06, metalness: 0.2, emissive: 0x1a3a55, emissiveIntensity: 0.35 });
 const iceLineMat = new THREE.MeshBasicMaterial({ color: 0xeaf8ff, transparent: true, opacity: 0.55 });
 const snowMat = std(0xf4f9ff, { roughness: 0.9 });
@@ -824,6 +829,172 @@ function makeIceCrystal() {
     c.scale.set(0.7, sy, 0.7); c.position.set(x, sy * 0.4, z); c.rotation.z = rz; g.add(c);
   }
   g.rotation.y = rand(0, 6.3);
+  return g;
+}
+// ---------- Bane 4: Candy Land (kage og slik – den SVÆRE bane) ----------
+// Lyserød glasurvej med krymmel, polkagris-kanter, chokoladeflod i siderne, slikkepinde, cupcakes,
+// gumdrops og store lagkager. Forhindringer: hoppende vingummibamser og donuts, der ruller fra side til side.
+function canvasTex(S, draw, rx = 1, ry = 1) {
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d');
+  const wrap = fn => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) fn(dx, dy); };
+  draw(g, S, wrap);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+// Glasur med krymmel
+const frostTex = canvasTex(256, (g, S, wrap) => {
+  g.fillStyle = '#ff9fd0'; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 60; i++) {
+    const x = Math.random() * S, y = Math.random() * S, r = rand(14, 40), c = pick(['#ffb6dc', '#ff8cc6', '#ffc4e3']);
+    wrap((dx, dy) => { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); gr.addColorStop(0, c); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); });
+  }
+  for (let i = 0; i < 260; i++) {
+    const x = Math.random() * S, y = Math.random() * S, a = rand(0, 3.2), col = pick(['#ffffff', '#ffd23f', '#4fd1ff', '#7dff8a', '#b46bff', '#ff3d6e']);
+    wrap((dx, dy) => { g.save(); g.translate(x + dx, y + dy); g.rotate(a); g.fillStyle = col; g.fillRect(-4, -1.3, 8, 2.6); g.restore(); });
+  }
+}, 2, 2);
+frostTex.anisotropy = 4;
+const frostMat = std(0xffffff, { map: frostTex, roughness: 0.55 });
+// Polkagris-striber (kanter og slikstokke)
+const caneTex = canvasTex(64, (g, S) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S);
+  g.fillStyle = '#e8183c';
+  for (let k = -2; k < 3; k++) { g.beginPath(); g.moveTo(k * 32, 0); g.lineTo(k * 32 + 16, 0); g.lineTo(k * 32 + 16 + 64, 64); g.lineTo(k * 32 + 64, 64); g.closePath(); g.fill(); }
+}, 8, 1);
+const caneCurbMat = std(0xffffff, { map: caneTex, roughness: 0.35 });
+const caneTex2 = caneTex.clone(); caneTex2.repeat.set(1, 6); caneTex2.needsUpdate = true;
+const caneMat = std(0xffffff, { map: caneTex2, roughness: 0.3 });
+const candyGroundMat = std(0xa8ecd0, { roughness: 0.9 }); // mynte-glasur
+// Chokoladeflod i siderne (flyder ligesom lavaen)
+const chocoTex = canvasTex(128, (g, S) => {
+  const grad = g.createLinearGradient(0, 0, 0, S); grad.addColorStop(0, '#5b2c12'); grad.addColorStop(1, '#43200c');
+  g.fillStyle = grad; g.fillRect(0, 0, S, S);
+  g.lineWidth = 3;
+  for (let i = 0; i < 24; i++) {
+    const x = Math.random() * S, y = Math.random() * S, r = rand(6, 18);
+    g.strokeStyle = pick(['rgba(140,80,45,0.6)', 'rgba(110,60,30,0.7)', 'rgba(190,120,80,0.35)']);
+    g.beginPath(); g.arc(x, y, r, rand(0, 3), rand(3.5, 6)); g.stroke();
+  }
+}, 4, 1);
+const chocoMat = new THREE.MeshBasicMaterial({ map: chocoTex });
+// Slikkepinde med spiral
+function swirlTex(a, b) {
+  return canvasTex(128, g => {
+    g.fillStyle = a; g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = b; g.lineWidth = 9; g.beginPath();
+    for (let t = 0; t < 26; t += 0.08) { const r = t * 2.3; g.lineTo(64 + Math.cos(t) * r, 64 + Math.sin(t) * r); }
+    g.stroke();
+  });
+}
+const lolliMats = [['#ff4fa3', '#ffffff'], ['#ffd23f', '#ff6a3d'], ['#5ad1ff', '#ffffff'], ['#8a5cff', '#7dffb0']]
+  .map(([a, b]) => std(0xffffff, { map: swirlTex(a, b), roughness: 0.25 }));
+const lolliDiscGeo = new THREE.CylinderGeometry(1, 1, 0.25, 26); lolliDiscGeo.rotateX(Math.PI / 2);
+const stickGeo = new THREE.CylinderGeometry(0.1, 0.1, 1, 8); stickGeo.translate(0, 0.5, 0);
+// Alle slik-ting langs vejen deler samme glans (0.5), så hvert vejstykke kan smeltes sammen til få tegnekald
+const CANDY_R = 0.5;
+const stickMat = std(0xfaf6ef, { roughness: CANDY_R });
+function makeLollipop() {
+  const g = new THREE.Group(), H = rand(3, 6), r = rand(1, 1.8);
+  const st = new THREE.Mesh(stickGeo, stickMat); st.scale.y = H; g.add(st);
+  const d = new THREE.Mesh(lolliDiscGeo, pick(lolliMats)); d.scale.set(r, r, 1); d.position.y = H + r * 0.8; g.add(d);
+  g.rotation.y = rand(-0.5, 0.5);
+  return g;
+}
+// Cupcakes (store som huse)
+const wrapGeo = new THREE.CylinderGeometry(0.85, 0.62, 0.9, 14); wrapGeo.translate(0, 0.45, 0);
+const wrapMats = [0xff8fb8, 0x7fd8ff, 0xb9f27a, 0xffd06a].map(c => std(c, { roughness: CANDY_R }));
+const frostingGeo = new THREE.SphereGeometry(0.95, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+const frostingMats = [0xfff4fb, 0xffb3d9, 0x9b5a3a, 0xc9a0ff].map(c => std(c, { roughness: CANDY_R }));
+const swirlConeGeo = new THREE.ConeGeometry(0.55, 0.7, 14);
+const cherryGeo = new THREE.SphereGeometry(0.2, 12, 8);
+const cherryMat = std(0xe0102f, { roughness: CANDY_R });
+function makeCupcake() {
+  const g = new THREE.Group(), fm = pick(frostingMats);
+  g.add(new THREE.Mesh(wrapGeo, pick(wrapMats)));
+  const f = new THREE.Mesh(frostingGeo, fm); f.position.y = 0.88; f.scale.y = 0.75; g.add(f);
+  const c = new THREE.Mesh(swirlConeGeo, fm); c.position.y = 1.85; g.add(c);
+  const ch = new THREE.Mesh(cherryGeo, cherryMat); ch.position.y = 2.28; g.add(ch);
+  g.scale.setScalar(rand(1.6, 3.2));
+  return g;
+}
+// Slikstokke
+const caneShaftGeo = new THREE.CylinderGeometry(0.22, 0.22, 1, 12); caneShaftGeo.translate(0, 0.5, 0);
+const caneHookGeo = new THREE.TorusGeometry(0.6, 0.22, 10, 16, Math.PI);
+function makeCandyCane() {
+  const g = new THREE.Group(), H = rand(3.5, 6.5);
+  const s = new THREE.Mesh(caneShaftGeo, caneMat); s.scale.y = H; g.add(s);
+  const hk = new THREE.Mesh(caneHookGeo, caneMat); hk.position.set(0.6, H, 0); g.add(hk);
+  g.rotation.y = rand(0, 6.3);
+  return g;
+}
+// Gumdrops (bløde slikbakker)
+const gumGeo = new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+const gumMats = [0xff3d6e, 0x37d67a, 0xffb020, 0x8a5cff, 0x2fb8ff].map(c => std(c, { roughness: CANDY_R }));
+function makeGumdrop() {
+  const m = new THREE.Mesh(gumGeo, pick(gumMats)), s = rand(0.7, 1.6);
+  m.scale.set(s, s * 1.2, s);
+  return m;
+}
+// Kæmpe lagkager langt ude (i stedet for bjerge)
+const tierGeo = new THREE.CylinderGeometry(1, 1, 1, 22); tierGeo.translate(0, 0.5, 0);
+const cakeMats = [0xffc2dc, 0xfff1d6, 0x7a4426, 0xd8b4ff, 0xffffff].map(c => std(c, { roughness: CANDY_R }));
+const dripMat = std(0xfff8fb, { roughness: CANDY_R });
+function makeCake() {
+  const g = new THREE.Group(), R0 = rand(7, 13), tiers = 3;
+  let y = 0;
+  for (let i = 0; i < tiers; i++) {
+    const r = R0 * (1 - i * 0.27), hh = R0 * rand(0.45, 0.6);
+    const t = new THREE.Mesh(tierGeo, pick(cakeMats)); t.scale.set(r, hh, r); t.position.y = y; g.add(t);
+    const d = new THREE.Mesh(tierGeo, dripMat); d.scale.set(r * 1.03, hh * 0.18, r * 1.03); d.position.y = y + hh * 0.84; g.add(d);
+    y += hh;
+  }
+  const ch = new THREE.Mesh(cherryGeo, cherryMat); ch.scale.setScalar(R0 * 0.35); ch.position.y = y + R0 * 0.06; g.add(ch);
+  g.userData.rad = R0;
+  return g;
+}
+// Vingummibamse (forhindring) – hopper op og ned
+const gummyMats = [0xff2d55, 0x2ed573, 0xffa502, 0xffd32a, 0x1e90ff].map(c => std(c, { roughness: 0.2, emissive: c, emissiveIntensity: 0.18 }));
+const gummyEyeMat = std(0x1a0a0a, { roughness: 0.3 });
+// Ydelse: bamsen er bygget af 13 kugler, men smeltes sammen til 2 former (krop + øjne), der deles af alle bamser
+let gummyGeos = null;
+function gummyParts() {
+  if (gummyGeos) return gummyGeos;
+  const body = [], eyes = [], mat = 'body';
+  const part = (sx, sy, sz, x, y, z, m = mat) => { const g = snowBallGeo.clone(); g.scale(sx, sy, sz); g.translate(x, y, z); (m === mat ? body : eyes).push(g); };
+  part(0.5, 0.6, 0.42, 0, 0.72, 0);                                   // krop
+  part(0.4, 0.36, 0.36, 0, 1.5, 0);                                   // hoved
+  for (const s of [-1, 1]) {
+    part(0.14, 0.14, 0.1, s * 0.3, 1.8, 0);                           // ører
+    part(0.17, 0.26, 0.17, s * 0.5, 0.95, 0.08);                      // arme
+    part(0.2, 0.22, 0.22, s * 0.27, 0.2, 0.1);                        // ben
+    part(0.05, 0.05, 0.04, s * 0.13, 1.57, 0.33, gummyEyeMat);        // øjne
+  }
+  part(0.14, 0.1, 0.1, 0, 1.43, 0.34);                                // snude
+  part(0.05, 0.04, 0.04, 0, 1.47, 0.43, gummyEyeMat);                 // næse
+  gummyGeos = [mergeGeometries(body), mergeGeometries(eyes)];
+  return gummyGeos;
+}
+function makeGummyBear() {
+  const g = new THREE.Group(), body = new THREE.Group(), [bg, eg] = gummyParts();
+  body.add(new THREE.Mesh(bg, pick(gummyMats)), new THREE.Mesh(eg, gummyEyeMat));
+  g.add(body); g.userData.body = body;
+  g.rotation.y = rand(-0.4, 0.4);
+  return g;
+}
+// Donut (forhindring) – står på højkant og ruller fra side til side
+const donutGeo = new THREE.TorusGeometry(0.72, 0.38, 14, 26);
+const donutMat = std(0xd9975a, { roughness: 0.6 });
+const icingGeo = new THREE.TorusGeometry(0.72, 0.3, 12, 26);
+const icingMats = [0xff6fb5, 0x6b3420, 0xfff4fb, 0x8a5cff].map(c => std(c, { roughness: 0.35 }));
+function makeDonut() {
+  const g = new THREE.Group(), spin = new THREE.Group();
+  spin.add(new THREE.Mesh(donutGeo, donutMat));
+  const ic = new THREE.Mesh(icingGeo, pick(icingMats)); ic.position.z = 0.16; spin.add(ic);
+  spin.position.y = 1.1;
+  g.add(spin); g.userData.spin = spin;
   return g;
 }
 // ---------- Udødeligheds-stjerne (sjælden) ----------
@@ -1006,18 +1177,20 @@ const DAY = { sky: new THREE.Color(0xa9c4dc), hemiSky: new THREE.Color(0xffffff)
 // Junglen: ikke mørk nat, men lys stjernehimmel (tusmørkeblå himmel med stjerner og måne, almindeligt lys på banen)
 const NIGHT = { sky: new THREE.Color(0x34478f), hemiSky: new THREE.Color(0xeef1ff), hemiGround: new THREE.Color(0x3a6a30), sun: new THREE.Color(0xfff1dc) };
 const ICE = { sky: new THREE.Color(0xcfe7f7), hemiSky: new THREE.Color(0xffffff), hemiGround: new THREE.Color(0xa9c6e2), sun: new THREE.Color(0xf2f8ff) };
-let themeT = -1, themeU = -1;
-function applyTheme(t, u = 0) {
-  if (Math.abs(t - themeT) < 0.001 && Math.abs(u - themeU) < 0.001) return;
-  themeT = t; themeU = u;
+// Candy Land: lyserød slikhimmel. v: 0 = ikke slik, 1 = slik.
+const CANDY = { sky: new THREE.Color(0xffc4e6), hemiSky: new THREE.Color(0xfff2fa), hemiGround: new THREE.Color(0xe39ac2), sun: new THREE.Color(0xfff0e6) };
+let themeT = -1, themeU = -1, themeV = -1;
+function applyTheme(t, u = 0, v = 0) {
+  if (Math.abs(t - themeT) < 0.001 && Math.abs(u - themeU) < 0.001 && Math.abs(v - themeV) < 0.001) return;
+  themeT = t; themeU = u; themeV = v;
   const L = THREE.MathUtils.lerp;
-  sky.copy(DAY.sky).lerp(NIGHT.sky, t).lerp(ICE.sky, u);
+  sky.copy(DAY.sky).lerp(NIGHT.sky, t).lerp(ICE.sky, u).lerp(CANDY.sky, v);
   scene.fog.color.copy(sky);
   scene.fog.near = L(L(35, 30, t), 30, u); scene.fog.far = L(L(140, 135, t), 160, u);
-  hemi.color.copy(DAY.hemiSky).lerp(NIGHT.hemiSky, t).lerp(ICE.hemiSky, u);
-  hemi.groundColor.copy(DAY.hemiGround).lerp(NIGHT.hemiGround, t).lerp(ICE.hemiGround, u);
+  hemi.color.copy(DAY.hemiSky).lerp(NIGHT.hemiSky, t).lerp(ICE.hemiSky, u).lerp(CANDY.hemiSky, v);
+  hemi.groundColor.copy(DAY.hemiGround).lerp(NIGHT.hemiGround, t).lerp(ICE.hemiGround, u).lerp(CANDY.hemiGround, v);
   hemi.intensity = L(L(1.4, 1.2, t), 1.25, u);
-  sun.color.copy(DAY.sun).lerp(NIGHT.sun, t).lerp(ICE.sun, u);
+  sun.color.copy(DAY.sun).lerp(NIGHT.sun, t).lerp(ICE.sun, u).lerp(CANDY.sun, v);
   sun.intensity = L(L(1.5, 1.3, t), 1.35, u);
   const night = t * (1 - u);
   starMat.opacity = night; moon.material.opacity = night;
@@ -1357,29 +1530,30 @@ function spawnSeg() {
   // Sværhedsgraden starter forfra på hver bane: ls = antal vejstykker inde i den bane, man er på
   // (eller fra turens start, hvis man startede midt i en bane fra menuen).
   const zc0 = nextZ - SEG_LEN / 2, lvl0 = levelAt(zc0);
-  const levelBegin = lvl0 === 'ice' ? JUNGLE_END : lvl0 === 'jungle' ? -LEVEL1_LEN : 0;
+  const levelBegin = lvl0 === 'candy' ? ICE_END : lvl0 === 'ice' ? JUNGLE_END : lvl0 === 'jungle' ? -LEVEL1_LEN : 0;
   const ls = Math.min(segCount, Math.floor((levelBegin - zc0) / SEG_LEN));
-  const diff = Math.min(ls / 150, 1); // 0 = let, 1 = svær
+  const hard = lvl0 === 'candy'; // Candy Land er den svære bane: smallere, mere sving, flere forhindringer
+  const diff = Math.min(ls / (hard ? 90 : 150), 1); // 0 = let, 1 = svær
   let w, x;
   if (segCount < 6) { w = 10; x = 0; }
   else if (ls < 10) { w = 10; x = lastX; } // rolig start på en ny bane: bred, lige vej uden forhindringer
   else {
-    w = THREE.MathUtils.lerp(9, 4.5, diff) + Math.random() * 2;
+    w = hard ? THREE.MathUtils.lerp(7.5, 3.8, diff) + Math.random() * 1.5 : THREE.MathUtils.lerp(9, 4.5, diff) + Math.random() * 2;
     const maxShift = Math.max(0, (w + lastW) / 2 - 2);
-    const shift = (Math.random() * 2 - 1) * THREE.MathUtils.lerp(1.5, 3, diff);
+    const shift = (Math.random() * 2 - 1) * THREE.MathUtils.lerp(hard ? 2 : 1.5, hard ? 3.6 : 3, diff);
     x = lastX + THREE.MathUtils.clamp(shift, -maxShift, maxShift);
   }
   const z0 = nextZ, zc = z0 - SEG_LEN / 2;
   const group = new THREE.Group();
-  const lvl = levelAt(zc), jungle = lvl === 'jungle', ice = lvl === 'ice';
+  const lvl = levelAt(zc), jungle = lvl === 'jungle', ice = lvl === 'ice', candy = lvl === 'candy';
 
   // Vej/sti, kant, midterstribe og jord – City: asfalt og fortov, Jungle: jordsti og træstammer
   const roadPiece = (za, zb, xa, xb, curbs) => { // et stykke vej fra za til zb, mellem xa og xb
     const mid = (za + zb) / 2, k = (za - zb) / SEG_LEN, cx = (xa + xb) / 2;
-    const r = place(group, new THREE.Mesh(roadGeo, ice ? iceMat : jungle ? pathMat : roadMat), cx, h(mid) - 0.25, mid);
+    const r = place(group, new THREE.Mesh(roadGeo, candy ? frostMat : ice ? iceMat : jungle ? pathMat : roadMat), cx, h(mid) - 0.25, mid);
     r.scale.set(xb - xa, 1, k);
     for (const s of curbs) {
-      const c = place(group, new THREE.Mesh(curbGeo, ice ? snowMat : jungle ? logMat : curbMat), x + s * (w / 2 + 0.25), h(mid) - 0.475, mid);
+      const c = place(group, new THREE.Mesh(curbGeo, candy ? caneCurbMat : ice ? snowMat : jungle ? logMat : curbMat), x + s * (w / 2 + 0.25), h(mid) - 0.475, mid);
       c.scale.z = k;
     }
   };
@@ -1387,8 +1561,8 @@ function spawnSeg() {
   roadPiece(z0, z0 - SEG_LEN, L, Rr, [-1, 1]);
   if (lvl === 'city') place(group, new THREE.Mesh(dashGeo, dashMat), x, h(zc) + 0.01, zc);
   if (ice) for (const s of [-1, 1]) { const ln = place(group, new THREE.Mesh(dashGeo, iceLineMat), x + s * w * 0.22, h(zc) + 0.01, zc); ln.scale.z = SEG_LEN / 3; } // isbanens riller
-  place(group, new THREE.Mesh(groundGeo, ice ? snowGroundMat : jungle ? jungleGroundMat : groundMat), x, h(zc) - 1.25, zc);
-  const lava = place(group, new THREE.Mesh(lavaGeo, ice ? waterMat : lavaMat), x, h(zc) - 1.2, zc);
+  place(group, new THREE.Mesh(groundGeo, candy ? candyGroundMat : ice ? snowGroundMat : jungle ? jungleGroundMat : groundMat), x, h(zc) - 1.25, zc);
+  const lava = place(group, new THREE.Mesh(lavaGeo, candy ? chocoMat : ice ? waterMat : lavaMat), x, h(zc) - 1.2, zc);
   lava.scale.x = w + 2 * LAVA_W;
   const side = w / 2 + LAVA_W; // hvor fortovet/junglebunden begynder
 
@@ -1399,7 +1573,16 @@ function spawnSeg() {
     group.add(gate); gate.userData.keep = true;
   }
 
-  if (ice) {
+  if (candy) {
+    // Lagkager langt ude, cupcakes og slikkepinde langs floden, slikstokke og gumdrops tæt på
+    for (const s of [-1, 1]) {
+      if (Math.random() < 0.3) { const cz = zc + rand(-3, 3); const c = makeCake(); c.position.set(x + s * (side + 16 + c.userData.rad + rand(0, 20)), h(cz) - 3, cz); group.add(c); }
+      if (Math.random() < 0.55) { const cz = zc + rand(-3, 3); const c = makeCupcake(); c.position.set(x + s * (side + rand(4, 12)), h(cz) - 1, cz); group.add(c); }
+      if (Math.random() < 0.6) { const lz = zc + rand(-3.5, 3.5); const l = makeLollipop(); l.position.set(x + s * (side + rand(1, 7)), h(lz) - 1, lz); group.add(l); }
+      if (Math.random() < 0.35) { const kz = zc + rand(-3, 3); const k = makeCandyCane(); k.position.set(x + s * (side + rand(0.6, 3)), h(kz) - 1, kz); group.add(k); }
+      if (Math.random() < 0.5) { const gz = zc + rand(-3, 3); const gd = makeGumdrop(); gd.position.set(x + s * (side + rand(0.8, 10)), h(gz) - 1, gz); group.add(gd); }
+    }
+  } else if (ice) {
     // Sneklædte bjerge langt ude, graner med sne og isflager på vandet
     for (const s of [-1, 1]) {
       if (Math.random() < 0.45) { const mz = zc + rand(-3, 3); const m = makeMountain(); m.position.set(x + s * (side + 14 + m.userData.rad + rand(0, 25)), h(mz) - 3, mz); group.add(m); }
@@ -1451,10 +1634,15 @@ function spawnSeg() {
 
   // Forhindringer på vejen
   const obstacles = [];
-  if (ls > 12 && Math.random() < THREE.MathUtils.lerp(0.3, 0.8, diff)) { // ingen forhindringer de første ~100 m af en bane
+  if (ls > (hard ? 8 : 12) && Math.random() < THREE.MathUtils.lerp(hard ? 0.55 : 0.3, hard ? 0.95 : 0.8, diff)) { // ingen forhindringer de første ~100 m af en bane (~65 m i Candy Land)
     const r = Math.random();
     let obj, hx, hz, name, oh; // oh = højde: hopper man højere end den, kommer man over
-    if (ice) {
+    let move = null;
+    if (candy) {
+      if (r < 0.5 || diff < 0.15) { obj = makeGummyBear(); hx = hz = 0.5; oh = 1.9; name = 'a gummy bear'; }
+      else { obj = makeDonut(); hx = 1.05; hz = 0.4; oh = 2.2; name = 'a rolling donut'; move = { amp: Math.max(0, w / 2 - 1.15), sp: rand(1.2, 2) + diff }; }
+    }
+    else if (ice) {
       if (r < 0.55) { obj = makeSnowman(); hx = hz = 0.55; oh = 2.3; name = 'a snowman'; }
       else { obj = makeIceCrystal(); hx = hz = 0.5; oh = 2; name = 'an ice crystal'; }
     }
@@ -1465,11 +1653,22 @@ function spawnSeg() {
     else if (r < 0.45) { obj = makeCar(); hx = 0.8; hz = 1.6; oh = 1.3; name = 'a car'; }
     else if (r < 0.75) { obj = makeTree(); hx = hz = 0.45; oh = 99; name = 'a tree'; }
     else { obj = makeLamp(Math.random() < 0.5 ? -1 : 1); hx = hz = 0.3; oh = 99; name = 'a lamp post'; }
-    const ox = x + (Math.random() - 0.5) * (w - 2 * hx - 0.4);
+    const ox = move ? x : x + (Math.random() - 0.5) * (w - 2 * hx - 0.4);
     const oz = z0 - hz - 0.5 - Math.random() * (SEG_LEN - 2 * hz - 1);
     place(group, obj, ox, h(oz), oz);
     if (name === 'a car' && Math.random() < 0.5) obj.rotation.y = Math.PI;
-    obstacles.push({ x: ox, z: oz, hx, hz, oh, name, mesh: obj, alien: obj.userData.body, phase: rand(0, 6) });
+    obstacles.push({ x: ox, z: oz, hx, hz, oh, name, mesh: obj, alien: obj.userData.body, phase: rand(0, 6), move, x0: ox });
+    // Candy Land: længere inde i banen kommer der tit en ekstra vingummibamse på den anden side
+    if (hard && ls > 25 && !move && Math.random() < 0.15 + 0.35 * diff) {
+      const side2 = ox > x ? -1 : 1, room = w / 2 - 0.7;
+      if (room > 1.2) {
+        const bx2 = x + side2 * rand(0.6, room), bz2 = z0 - 0.8 - Math.random() * (SEG_LEN - 1.6);
+        if (Math.abs(bx2 - ox) > 2.2) {
+          const b2 = makeGummyBear(); place(group, b2, bx2, h(bz2), bz2);
+          obstacles.push({ x: bx2, z: bz2, hx: 0.5, hz: 0.5, oh: 1.9, name: 'a gummy bear', mesh: b2, alien: b2.userData.body, phase: rand(0, 6) });
+        }
+      }
+    }
   }
 
   // Mønter i en lille række (uden om forhindringen)
@@ -1660,7 +1859,7 @@ function starCelebration() {
 function smash(o) {
   o.smashed = true; o.mesh.visible = false;
   bonus += 50;
-  burstDebris(o.x, h(o.z), o.z, o.name === 'a snowman' ? 0xffffff : o.name === 'an ice crystal' ? 0x9fe8ff : o.name === 'a giant banana' ? 0xffd23f : o.name === 'an alien' ? 0x8a3ffc : o.name === 'a tree' ? 0x3c9a3f : 0x888888);
+  burstDebris(o.x, h(o.z), o.z, o.name === 'a gummy bear' ? 0xff2d55 : o.name === 'a rolling donut' ? 0xd9975a : o.name === 'a snowman' ? 0xffffff : o.name === 'an ice crystal' ? 0x9fe8ff : o.name === 'a giant banana' ? 0xffd23f : o.name === 'an alien' ? 0x8a3ffc : o.name === 'a tree' ? 0x3c9a3f : 0x888888);
   sfxSmash();
 }
 
@@ -1708,12 +1907,14 @@ const GOALS = [
     label: '🏙️ CITY → 🌴 JUNGLE', gateText: 'FINISH  ·  CITY COMPLETE' },
   { from: -LEVEL1_LEN, z: JUNGLE_END, name: 'JUNGLE', unlock: 'ice', key: 'roadball-ice', next: 'Ice World', into: 'the ice',
     label: '🌴 JUNGLE → 🧊 ICE', gateText: 'FINISH  ·  JUNGLE COMPLETE' },
-  { from: JUNGLE_END, z: JUNGLE_END - 1000, name: 'ICE', unlock: null, key: null, next: null, into: 'the endless ice',
-    label: '🧊 ICE → 🏁 FINISH', gateText: 'FINISH  ·  ICE COMPLETE' },
+  { from: JUNGLE_END, z: ICE_END, name: 'ICE', unlock: 'candy', key: 'roadball-candy', next: 'Candy Land', into: 'Candy Land',
+    label: '🧊 ICE → 🍭 CANDY', gateText: 'FINISH  ·  ICE COMPLETE' },
+  { from: ICE_END, z: ICE_END - 1000, name: 'CANDY LAND', unlock: null, key: null, next: null, into: 'the endless candy',
+    label: '🍭 CANDY → 🏁 FINISH', gateText: 'FINISH  ·  CANDY LAND COMPLETE' },
 ];
-const LEVEL_START = { city: 0, jungle: -LEVEL1_LEN - 100, ice: JUNGLE_END - 100 }; // langt nok inde til fuldt tema
-const LEVEL_NAMES = { city: '🏙️ City', jungle: '🌴 Jungle', ice: '🧊 Ice World' };
-const unlocked = { city: true, jungle: localStorage.getItem('roadball-jungle') === '1', ice: localStorage.getItem('roadball-ice') === '1' };
+const LEVEL_START = { city: 0, jungle: -LEVEL1_LEN - 100, ice: JUNGLE_END - 100, candy: ICE_END - 100 }; // langt nok inde til fuldt tema
+const LEVEL_NAMES = { city: '🏙️ City', jungle: '🌴 Jungle', ice: '🧊 Ice World', candy: '🍭 Candy Land' };
+const unlocked = { city: true, jungle: localStorage.getItem('roadball-jungle') === '1', ice: localStorage.getItem('roadball-ice') === '1', candy: localStorage.getItem('roadball-candy') === '1' };
 let startLevel = unlocked[localStorage.getItem('roadball-level')] ? localStorage.getItem('roadball-level') : 'city';
 let startZ = 0, goalIdx = 0;
 function goalPct(g) { return THREE.MathUtils.clamp((g.from - bz) / (g.from - g.z), 0, 1); }
@@ -2249,6 +2450,8 @@ const LEVEL_INFO = {
     hint: '🌴 A jungle under the stars – watch out for aliens and bananas!', lockedHint: 'Roll all the way through the City to unlock the Jungle!' },
   ice: { tile: 'lvlIce', sub: 'iceSub', n: 3, need: 'Finish Jungle',
     hint: '🧊 A long, slippery ice slide – don’t fall into the freezing water!', lockedHint: 'Roll all the way through the Jungle to unlock the Ice World!' },
+  candy: { tile: 'lvlCandy', sub: 'candySub', n: 4, need: 'Finish Ice World',
+    hint: '🍭 Candy Land – the HARDEST level! Gummy bears, rolling donuts and a chocolate river', lockedHint: 'Roll all the way through the Ice World to unlock Candy Land!' },
 };
 function updateLevelUI() {
   for (const [k, info] of Object.entries(LEVEL_INFO)) {
@@ -2467,7 +2670,7 @@ function update(dt) {
     // Slimen er væk: farten kommer hurtigt tilbage til det, den var
     speed = Math.min(slimeBack, speed + 20 * dt);
     if (speed >= slimeBack) slimeBack = 0;
-  } else speed = Math.min(speed + dt * 0.6, MAX_SPEED);
+  } else speed = Math.min(speed + dt * (levelAt(bz) === 'candy' ? 1 : 0.6), MAX_SPEED); // Candy Land: farten stiger hurtigere
   const steer = THREE.MathUtils.clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + touchSteer, -1, 1);
   const maxVx = 9 + speed * 0.15;
   const targetVx = steer * maxVx;
@@ -2519,7 +2722,7 @@ function update(dt) {
     air += airV * dt;
     if (!fallen && onTrack && air <= 0 && air > -0.5) { air = 0; airV = 0; }
     else if (air < -0.5) fallen = true; // under vejen – ingen vej tilbage
-    if (air < -1) return levelAt(bz) === 'ice' ? gameOver('You fell into the icy water!', 'water') : gameOver('You fell into the lava!', 'lava');
+    if (air < -1) return levelAt(bz) === 'candy' ? gameOver('You fell into the chocolate river!', 'water') : levelAt(bz) === 'ice' ? gameOver('You fell into the icy water!', 'water') : gameOver('You fell into the lava!', 'lava');
   }
   by = h(bz) + R + air;
 
@@ -2643,6 +2846,10 @@ function loop() {
       a.mesh.position.y = a.baseY + Math.sin(time * 3 + a.z) * 0.22;
       a.mesh.userData.spin.rotation.y = time * 2.5;
     }
+    for (const o of s.obstacles) if (o.move && !o.smashed) { // donuts ruller fra side til side
+      o.x = o.x0 + Math.sin(time * o.move.sp + o.phase) * o.move.amp;
+      o.mesh.position.x = o.x; o.mesh.userData.spin.rotation.z = -(o.x - o.x0) / 1.1;
+    }
     for (const o of s.obstacles) if (o.alien) {
       o.alien.position.y = Math.abs(Math.sin(time * 3 + o.phase)) * 0.35;
       o.alien.rotation.y = Math.sin(time * 2 + o.phase) * 0.4;
@@ -2668,7 +2875,7 @@ function loop() {
   }
   updateCamera(dt);
   // Dag → nat → is: skifter blødt omkring målstregerne
-  applyTheme(THREE.MathUtils.smoothstep(-LEVEL1_LEN + 40 - bz, 0, 80), THREE.MathUtils.smoothstep(JUNGLE_END + 40 - bz, 0, 80));
+  applyTheme(THREE.MathUtils.smoothstep(-LEVEL1_LEN + 40 - bz, 0, 80), THREE.MathUtils.smoothstep(JUNGLE_END + 40 - bz, 0, 80), THREE.MathUtils.smoothstep(ICE_END + 40 - bz, 0, 80));
   stars.position.copy(camera.position);
   moon.position.set(camera.position.x - 25, camera.position.y + 80, camera.position.z - 170);
   renderer.render(scene, camera);

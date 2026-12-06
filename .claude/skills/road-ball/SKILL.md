@@ -51,7 +51,7 @@ Kør testscriptet. Det tager skærmbilleder i mobil- og desktopstørrelse og vis
 powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 -States menu,play,avatar
 ```
 
-Mulige states: `menu`, `play`, `jungle` (starter i junglen), `avatar`, `style`, `music`, `scores`. Kig på **alle** billederne
+Mulige states: `menu`, `fullmenu`, `play`, `jungle`, `ice`, `candy` (starter i den bane), `shop`, `avatar`, `style`, `music`, `scores`. Kig på **alle** billederne
 (`mobile-*.png` og `desktop-*.png`) med Read-værktøjet, før du siger, at noget er færdigt.
 Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør prøves på en rigtig telefon.
 
@@ -60,7 +60,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Gemte data i browseren (localStorage):** `roadball-coins`, `roadball-owned` (købte skins),
   `rullebane-bold` (boldens style), `roadball-avatar` (avatar-kode), `roadball-player` (spiller-id),
   `rullebane-best`, `roadball-top5`, `roadball-volume`, `roadball-jungle` ('1' = Jungle låst op),
-  `roadball-ice` ('1' = Isverdenen låst op), `roadball-level` (valgt startbane: city/jungle/ice), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-jump-tip`. Omdøb dem aldrig – så mister spillerne deres ting.
+  `roadball-ice` ('1' = Isverdenen låst op), `roadball-candy` ('1' = Candy Land låst op), `roadball-level` (valgt startbane: city/jungle/ice/candy), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-jump-tip`. Omdøb dem aldrig – så mister spillerne deres ting.
 - **Baner:** Bane 1 City (dag) slutter ved `LEVEL1_LEN` meter med en målportal; derefter ruller man direkte
   ind i bane 2 Jungle (IKKE mørk nat – lys bane under en stjernehimmel med måne, jordsti, rumvæsner og kæmpebananer). `isJungleZ(z)` bestemmer
   temaet per vejstykke, og `applyTheme(t)` skifter blødt fra dag til stjernehimmel. Jungle kan kun vælges i menuen,
@@ -68,6 +68,12 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Bane 3 Isverdenen:** starter ved `JUNGLE_END`. Glat isbane (styringen reagerer langsommere), iskoldt vand i siderne
   (`waterMat`), sneklædte bjerge, graner, isflager; forhindringer er snemænd og iskrystaller. Banerne styres af `GOALS`
   (målstreg, oplåsning, fremskridtsbjælke) og `LEVEL_START`/`LEVEL_INFO` – en ny bane tilføjes ved at udvide dem og `levelAt()`.
+- **Bane 4 Candy Land (den SVÆRE bane):** starter ved `ICE_END` (Isverdenens målstreg låser den op, `roadball-candy`).
+  Lyserød glasurvej med krymmel (`frostMat`), polkagris-kanter, chokoladeflod i siderne (`chocoMat`), lagkager, cupcakes,
+  slikkepinde, slikstokke og gumdrops. Forhindringer: hoppende vingummibamser (`makeGummyBear`, sammensmeltet geometri)
+  og donuts, der ruller fra side til side (`o.move`, `o.x` opdateres i loop). Svær via `hard` i `spawnSeg`: smallere vej,
+  flere sving og forhindringer, ofte en ekstra bamse, kortere rolig start, og farten stiger hurtigere. Slik-materialer deler
+  `CANDY_R`-glans, så de kan smeltes sammen (hold tegnekald ~200-250).
 - **Forside og menu:** forsiden har kun Start og Menu (`#quick`). Menu åbner gitteret over en stjernehimmel
   (`body.menuOpen`, `openMenu()`/`closeMenu()`, kryds eller Escape lukker). Efter død: kun Restart og Menu.
 - **Udødeligheds-stjerne:** sjælden pickup (`makeStarPickup`, lyserød ring). Gemmes (max `STAR_MAX`, kun på denne tur) og
