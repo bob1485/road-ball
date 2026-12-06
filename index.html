@@ -459,6 +459,7 @@ const SLOPE = 0.18;        // hvor stejl vejen er
 const SEG_LEN = 8;         // længde på hvert vejstykke
 const R = 0.5;             // kuglens radius
 const START_SPEED = 14;
+let slowDown = false; // true lige efter en målstreg, mens bolden bremser ned
 const MAX_SPEED = 45;
 const h = z => z * SLOPE;  // vejens højde ved z (kuglen kører mod -z)
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -1528,7 +1529,7 @@ function reset() {
   nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0;
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; bonus = 0;
-  jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; starCharges = 0; starT = 0; updateStarUI();
+  jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; slowDown = false; starCharges = 0; starT = 0; updateStarUI();
   camX = 0; camY = by;
   while (nextZ > bz - 160) spawnSeg();
   updateHud();
@@ -1537,6 +1538,7 @@ function reset() {
 function levelComplete(g) {
   const first = !unlocked[g.unlock];
   unlocked[g.unlock] = true;
+  slowDown = true; // farten starter forfra på den nye bane
   localStorage.setItem(g.key, '1');
   wallet += 50; bonus += 500;
   localStorage.setItem('roadball-coins', wallet);
@@ -2168,7 +2170,11 @@ addEventListener('contextmenu', e => e.preventDefault()); // langt tryk åbner i
 
 // ---------- Opdatering ----------
 function update(dt) {
-  speed = Math.min(speed + dt * 0.6, MAX_SPEED);
+  if (slowDown) {
+    // Ny bane: bremser blødt ned til startfarten (ca. 1 sekund), og derefter stiger farten igen forfra
+    speed = Math.max(START_SPEED, speed - Math.max(8, (speed - START_SPEED) * 2.5) * dt);
+    if (speed <= START_SPEED) slowDown = false;
+  } else speed = Math.min(speed + dt * 0.6, MAX_SPEED);
   const steer = THREE.MathUtils.clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + touchSteer, -1, 1);
   const maxVx = 9 + speed * 0.15;
   const targetVx = steer * maxVx;
