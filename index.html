@@ -949,6 +949,8 @@ const shield = new THREE.Mesh(new THREE.SphereGeometry(0.78, 20, 14),
 shield.visible = false;
 scene.add(shield);
 const JUMP_TIME = 1.6, JUMP_H = 5, GRACE_TIME = 0.6;
+// Lyssøjlen over æble, slim og stjerne når ca. 7 m op – hele søjlen tæller, også når man er i luften
+const BEAM_TOP = 7.5;
 
 // Målportal ved slutningen af en bane
 function makeFinishGate(width, text) {
@@ -2441,7 +2443,7 @@ function update(dt) {
   // Kørte vi ind i slim? Så bremser bolden i kort tid
   if (!fallen) for (const s of segs) {
     const sl = s.slime;
-    if (sl && !sl.taken && Math.abs(bx - sl.x) < 1 && Math.abs(bz - sl.z) < 1 && air < 2.5) {
+    if (sl && !sl.taken && Math.abs(bx - sl.x) < 1 && Math.abs(bz - sl.z) < 1 && air < BEAM_TOP) {
       sl.taken = true; sl.mesh.visible = false;
       if (slimeT <= 0 && slimeBack <= 0) slimeBack = speed; // farten, der skal tilbage bagefter
       slimeT = SLIME_TIME;
@@ -2453,7 +2455,7 @@ function update(dt) {
   // Samlede vi en stjerne op?
   if (!fallen) for (const s of segs) {
     const st = s.star;
-    if (st && !st.taken && Math.abs(bx - st.x) < 1 && Math.abs(bz - st.z) < 1 && air < 2.5) {
+    if (st && !st.taken && Math.abs(bx - st.x) < 1 && Math.abs(bz - st.z) < 1 && air < BEAM_TOP) {
       st.taken = true; st.mesh.visible = false;
       starCharges = Math.min(STAR_MAX, starCharges + 1);
       sfxStarPick();
@@ -2466,7 +2468,7 @@ function update(dt) {
   // Samlede vi et æble op?
   if (!fallen) for (const s of segs) {
     const a = s.apple;
-    if (a && !a.taken && Math.abs(bx - a.x) < 0.95 && Math.abs(bz - a.z) < 0.95) {
+    if (a && !a.taken && Math.abs(bx - a.x) < 1 && Math.abs(bz - a.z) < 1 && air < BEAM_TOP) {
       a.taken = true; a.mesh.visible = false;
       jumpT = JUMP_TIME; bonus += 25;
       sfxApple();

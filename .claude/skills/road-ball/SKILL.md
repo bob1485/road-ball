@@ -76,6 +76,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Pung-ikonet `WALLET_ICON` (SVG) bruges i interfacet – men aldrig i `showBanner()`s titel (gradient-tekst; brug ren tekst).
 - **Rolig start på hver bane:** sværhedsgraden (`ls`/`diff` i `spawnSeg`) starter forfra på hver bane; de første ~80 m er
   bred, lige vej, og der er ingen forhindringer de første ~100 m. Farten nulstilles også (`slowDown`).
+- **Lyssøjler:** æble, slim og stjerne kan tages i HELE deres lyssøjle (op til `BEAM_TOP` over vejen), også midt i et hop.
 - **Slim (bremse):** grøn slim i en grøn lyssøjle (`makeSlime`). Kører man ind i den, bliver bolden slimet i `SLIME_TIME`
   sekunder: farten falder til under det halve, og bagefter kommer den hurtigt tilbage til den gamle fart (`slimeBack`).
 - **Shop:** pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun via
