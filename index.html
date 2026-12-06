@@ -149,17 +149,13 @@
                   justify-content: center; padding: max(20px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom)); }
   #overlay h1 { font-size: clamp(34px, 10vw, 64px); }
   /* Store, tydelige styreknapper på touch-skærme */
-  /* Tre lige store knapper i bunden, der fylder hele bredden: ◀  JUMP  ▶ */
+  /* To lige store knapper i bunden, der fylder hele bredden: ◀  ▶ */
   #touchPad { position: fixed; left: 0; right: 0; bottom: 0; display: none; gap: 10px; z-index: 4; pointer-events: none;
               padding: 0 max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
   #touchPad div { flex: 1 1 0; height: min(104px, 15vh); border-radius: 24px;
                   display: flex; align-items: center; justify-content: center; font-size: 42px; color: #fff;
                   background: #0006; border: 3px solid #fff7; box-shadow: 0 6px 0 #0005;
                   -webkit-user-select: none; user-select: none; transition: transform .08s, background .08s, box-shadow .08s; }
-  #tpJump { pointer-events: auto; touch-action: none; flex-direction: column; line-height: 1; gap: 2px;
-            background: linear-gradient(#ffe066e6, #ffb800e6) !important; border-color: #fffc !important; color: #3a2400 !important; }
-  #tpJump b { font-size: 38px; }
-  #tpJump small { font: 900 14px system-ui, sans-serif; letter-spacing: 1px; }
   #touchPad div.down { transform: translateY(4px); box-shadow: 0 2px 0 #0005; }
   /* Pung-ikon (går igen overalt) */
   .wicon { width: 1.2em; height: 1.2em; vertical-align: -0.25em; }
@@ -169,7 +165,7 @@
   #runCoins small { font-size: 13px; opacity: .9; }
   #runCoins.atRisk { color: #ffe066; animation: atRisk 1.1s ease-in-out infinite; }
   @keyframes atRisk { 50% { text-shadow: 0 0 10px #ff4d4d, 0 2px 6px #0009; } }
-  #touchPad div.down:not(#tpJump) { background: #ffd23f88; }
+  #touchPad div.down { background: #ffd23f88; }
   .onTouch { display: none; }
   @media (pointer: coarse) {
     .onTouch { display: inline; } .onDesk { display: none; }
@@ -315,10 +311,10 @@
 </div>
 <div id="progress"><div class="pl">🏙️ CITY → 🌴 JUNGLE</div><div class="bar"><div id="progressFill"></div></div></div>
 <div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
-<div id="touchPad"><div id="tpLeft">◀</div><div id="tpJump"><b>⤒</b><small>JUMP</small></div><div id="tpRight">▶</div></div>
+<div id="touchPad"><div id="tpLeft">◀</div><div id="tpRight">▶</div></div>
 <div id="overlay"><div id="overlayInner">
   <h1 id="title">Road Ball</h1>
-  <p id="msg"><span class="onDesk">Steer with ← → or A / D · Jump with Space or ↑</span><span class="onTouch">Steer with ◀ ▶ · Jump with the JUMP button in the middle</span></p>
+  <p id="msg"><span class="onDesk">Steer with ← → or A / D</span><span class="onTouch">Steer with the ◀ ▶ buttons</span></p>
   <div id="grid">
     <button id="btnPlay" class="tile play"><span class="ico">▶</span><span class="lbl">Start</span></button>
     <button id="lvlCity" class="tile lvl city"><span class="ico">🏙️</span><span class="lbl">City</span><span class="sub">Level 1</span></button>
@@ -637,20 +633,6 @@ function makeWallet3D() {
   g.userData.spin = spin;
   return g;
 }
-// Gul-sorte advarselsstriber ved huller
-const hazardCanvas = document.createElement('canvas');
-hazardCanvas.width = 64; hazardCanvas.height = 16;
-{
-  const g = hazardCanvas.getContext('2d');
-  g.fillStyle = '#ffd23f'; g.fillRect(0, 0, 64, 16);
-  g.fillStyle = '#111';
-  for (let i = -16; i < 64; i += 16) { g.beginPath(); g.moveTo(i, 16); g.lineTo(i + 8, 16); g.lineTo(i + 16, 0); g.lineTo(i + 8, 0); g.fill(); }
-}
-const hazardTex = new THREE.CanvasTexture(hazardCanvas);
-hazardTex.wrapS = THREE.RepeatWrapping; hazardTex.repeat.set(4, 1);
-const hazardGeo = new THREE.BoxGeometry(1, 0.03, 0.55);
-const hazardMat = new THREE.MeshBasicMaterial({ map: hazardTex });
-
 // Glød rundt om bolden, mens den hopper / er beskyttet
 const shield = new THREE.Mesh(new THREE.SphereGeometry(0.78, 20, 14),
   new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -1037,7 +1019,7 @@ ballPivot.add(ball);
 scene.add(ballPivot);
 
 // ---------- Vejen og byen ----------
-let segs = [], nextZ, lastX, lastW, segCount, lastHole = false;
+let segs = [], nextZ, lastX, lastW, segCount;
 
 function place(group, obj, x, y, z, tilted = true) {
   obj.position.set(x, y, z);
@@ -1061,17 +1043,6 @@ function spawnSeg() {
   const jungle = isJungleZ(zc);
 
   // Vej/sti, kant, midterstribe og jord – City: asfalt og fortov, Jungle: jordsti og træstammer
-  // Huller i vejen: dækker den ene side af vejen, så man skal styre udenom (eller flyve over med et æble).
-  // Aldrig to i træk og ikke ved målportalen.
-  const nearGate = z0 >= -LEVEL1_LEN - SEG_LEN && z0 - SEG_LEN < -LEVEL1_LEN + SEG_LEN;
-  let hole = null;
-  if (segCount > 15 && !lastHole && !nearGate && w >= 6.5 && Math.random() < THREE.MathUtils.lerp(0.1, 0.2, diff)) {
-    const len = rand(3.5, 5), start = z0 - rand(1.5, SEG_LEN - len - 1.5);
-    const hw = Math.min(w * rand(0.45, 0.6), w - 3.2), side = Math.random() < 0.5 ? -1 : 1;
-    const xa = side < 0 ? x - w / 2 : x + w / 2 - hw;
-    hole = [start, start - len, xa, xa + hw]; // [nærmeste kant, fjerneste kant, venstre x, højre x]
-  }
-  lastHole = !!hole;
   const roadPiece = (za, zb, xa, xb, curbs) => { // et stykke vej fra za til zb, mellem xa og xb
     const mid = (za + zb) / 2, k = (za - zb) / SEG_LEN, cx = (xa + xb) / 2;
     const r = place(group, new THREE.Mesh(roadGeo, jungle ? pathMat : roadMat), cx, h(mid) - 0.25, mid);
@@ -1082,20 +1053,8 @@ function spawnSeg() {
     }
   };
   const L = x - w / 2, Rr = x + w / 2;
-  if (hole) {
-    roadPiece(z0, hole[0], L, Rr, [-1, 1]); roadPiece(hole[1], z0 - SEG_LEN, L, Rr, [-1, 1]);
-    const holeLeft = hole[2] <= L + 0.01;
-    roadPiece(hole[0], hole[1], holeLeft ? hole[3] : L, holeLeft ? Rr : hole[2], [holeLeft ? 1 : -1]);
-    // Gul-sorte advarselsstriber rundt om hullet
-    const hcx = (hole[2] + hole[3]) / 2, hwid = hole[3] - hole[2];
-    for (const ez of [hole[0] + 0.3, hole[1] - 0.3]) {
-      const st = place(group, new THREE.Mesh(hazardGeo, hazardMat), hcx, h(ez) + 0.02, ez);
-      st.scale.x = hwid;
-    }
-  } else {
-    roadPiece(z0, z0 - SEG_LEN, L, Rr, [-1, 1]);
-    if (!jungle) place(group, new THREE.Mesh(dashGeo, dashMat), x, h(zc) + 0.01, zc);
-  }
+  roadPiece(z0, z0 - SEG_LEN, L, Rr, [-1, 1]);
+  if (!jungle) place(group, new THREE.Mesh(dashGeo, dashMat), x, h(zc) + 0.01, zc);
   place(group, new THREE.Mesh(groundGeo, jungle ? jungleGroundMat : groundMat), x, h(zc) - 1.25, zc);
   const lava = place(group, new THREE.Mesh(lavaGeo, lavaMat), x, h(zc) - 1.2, zc);
   lava.scale.x = w + 2 * LAVA_W;
@@ -1148,7 +1107,7 @@ function spawnSeg() {
 
   // Forhindringer på vejen
   const obstacles = [];
-  if (!hole && segCount > 8 && Math.random() < THREE.MathUtils.lerp(0.3, 0.8, diff)) {
+  if (segCount > 8 && Math.random() < THREE.MathUtils.lerp(0.3, 0.8, diff)) {
     const r = Math.random();
     let obj, hx, hz, name, oh; // oh = højde: hopper man højere end den, kommer man over
     if (jungle) {
@@ -1167,7 +1126,7 @@ function spawnSeg() {
 
   // Mønter i en lille række (uden om forhindringen)
   const coins = [];
-  if (!hole && segCount > 3 && Math.random() < 0.45) {
+  if (segCount > 3 && Math.random() < 0.45) {
     let cx = x + (Math.random() - 0.5) * (w - 1.6);
     const o = obstacles[0];
     if (o && Math.abs(cx - o.x) < o.hx + 1) {
@@ -1186,7 +1145,7 @@ function spawnSeg() {
 
   // En gang imellem: et æble (aldrig samme sted som mønter, og uden om forhindringen)
   let apple = null;
-  if (!hole && segCount > 10 && !coins.length && Math.random() < 0.07) {
+  if (segCount > 10 && !coins.length && Math.random() < 0.07) {
     let ax = x + (Math.random() - 0.5) * (w - 1.6);
     const o = obstacles[0];
     if (o && Math.abs(ax - o.x) < o.hx + 1) {
@@ -1201,7 +1160,7 @@ function spawnSeg() {
 
   // En gang imellem: en pung, der låser ens mønter inde
   let walletItem = null;
-  if (!hole && !apple && segCount > 6 && !coins.length && Math.random() < 0.06) {
+  if (!apple && segCount > 6 && !coins.length && Math.random() < 0.06) {
     let wx = x + (Math.random() - 0.5) * (w - 1.8);
     const o = obstacles[0];
     if (o && Math.abs(wx - o.x) < o.hx + 1.1) {
@@ -1215,7 +1174,7 @@ function spawnSeg() {
   }
 
   scene.add(group);
-  segs.push({ z0, x, w, group, obstacles, coins, apple, hole, wallet: walletItem });
+  segs.push({ z0, x, w, group, obstacles, coins, apple, wallet: walletItem });
   nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
 }
 
@@ -1228,19 +1187,7 @@ let bx, by, bz, vx, vy, speed, fallen, playing = false, score = 0, screechCooldo
 let jumpT = 0, graceT = 0; // æble-hop: tid tilbage i luften / tid med beskyttelse efter landing
 // air = boldens højde over vejen, airV = fart opad (bruges når man falder)
 let air = 0, airV = 0;
-const GRAVITY = 26, JUMP_V = 10.8; // ca. 2,2 m højt og 0,8 s i luften
-// Tilgivende hop: et tryk lidt før landing huskes (jumpBuf), og man kan stadig hoppe et øjeblik
-// efter at have forladt vejen ved et hul eller en kant (coyoteT).
-let jumpBuf = 0, coyoteT = 0;
-function requestJump() { if (playing) jumpBuf = 0.18; }
-const doJump = requestJump;
-function tryJump() {
-  if (jumpBuf <= 0 || fallen || jumpT > 0 || coyoteT <= 0) return;
-  jumpBuf = 0; coyoteT = 0;
-  airV = JUMP_V; air = Math.max(air, 0.001);
-  sfxJump();
-}
-let jumpTipShown = localStorage.getItem('roadball-jump-tip') === '1';
+const GRAVITY = 26;
 let walletTipShown = localStorage.getItem('roadball-wallet-tip') === '1';
 let lockedRun = 0; // mønter låst inde i pungen på denne tur
 
@@ -1287,10 +1234,10 @@ function reset() {
   segs.forEach(removeSeg);
   segs = [];
   startZ = startLevel === 'jungle' ? -LEVEL1_LEN - 100 : 0; // langt nok inde i junglen til fuld nat
-  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastHole = false;
+  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0;
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; bonus = 0; levelDone = false;
-  jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; jumpBuf = 0; coyoteT = 0;
+  jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0;
   camX = 0; camY = by;
   while (nextZ > bz - 160) spawnSeg();
   updateHud();
@@ -1482,13 +1429,6 @@ function sfxApple() {
   const t = audioCtx.currentTime;
   sfxTone(t, 'sine', 260, 980, 0.35, 0.45);
   [784, 988, 1175, 1568].forEach((f, i) => sfxTone(t + 0.05 + i * 0.06, 'triangle', f, f, 0.12, 0.3));
-}
-// Hop
-function sfxJump() {
-  if (!audioCtx) return;
-  const t = audioCtx.currentTime;
-  sfxTone(t, 'square', 220, 520, 0.08, 0.16);
-  sfxTone(t, 'sine', 300, 760, 0.25, 0.18);
 }
 // Blød landing (soft = efter et almindeligt hop)
 function sfxLand(soft) {
@@ -1830,72 +1770,37 @@ addEventListener('keydown', e => {
   // Mellemrum eller Enter starter et nyt spil fra menuen
   if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') && !playing && !inField) { e.preventDefault(); start(); return; }
   // Hop: mellemrum, pil op eller W
-  if (playing && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')) { e.preventDefault(); doJump(); }
-  // Hop: mellemrum, pil op eller W
 });
 addEventListener('keyup', e => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
 });
-// Touch – to tommelfingre:
-//  * venstre tommelfinger: ◀ ▶ nederst til venstre (man kan glide mellem dem)
-//  * højre tommelfinger: stor HOP-knap nederst til højre
-//  * tryk andre steder: venstre/højre halvdel af skærmen styrer (som før); et hurtigt strøg opad = hop
-// Hver finger huskes for sig, og den nyeste styrefinger bestemmer retningen.
-const fingers = new Map();      // pointerId -> -1 / 1
-const fingerInfo = new Map();   // pointerId -> { pad, x0, y0, t0, flicked }
-function padSplit() { // grænsen mellem ◀ og ▶
-  const a = $('tpLeft').getBoundingClientRect(), b = $('tpRight').getBoundingClientRect();
-  return (a.right + b.left) / 2;
-}
-function onPad(x, y) {
-  const a = $('tpLeft').getBoundingClientRect(), b = $('tpRight').getBoundingClientRect(), m = 24;
-  return x > a.left - m && x < b.right + m && y > a.top - m * 2 && y < a.bottom + m;
-}
-function sideFor(id, x) {
-  const info = fingerInfo.get(id);
-  return info && info.pad ? (x < padSplit() ? -1 : 1) : (x < innerWidth / 2 ? -1 : 1);
-}
+// Touch: venstre/højre halvdel af skærmen styrer (også de store ◀ ▶-knapper nederst).
+// Hver finger huskes for sig, og den nyeste bestemmer retningen. Man kan glide fra side til side.
+const fingers = new Map();
+const sideOf = x => (x < innerWidth / 2 ? -1 : 1);
 function updateTouchSteer() {
   const sides = [...fingers.values()];
   touchSteer = sides.length ? sides[sides.length - 1] : 0;
   $('tpLeft').classList.toggle('down', sides.includes(-1));
   $('tpRight').classList.toggle('down', sides.includes(1));
 }
-function clearFingers() { fingers.clear(); fingerInfo.clear(); updateTouchSteer(); $('tpJump').classList.remove('down'); }
+function clearFingers() { fingers.clear(); updateTouchSteer(); }
 addEventListener('pointerdown', e => {
   if (introState !== 'done' || !playing || e.target.closest('#controls')) return;
-  if (e.target.closest('#tpJump')) { // hop-knappen styrer ikke
-    requestJump();
-    $('tpJump').classList.add('down');
-    fingerInfo.set(e.pointerId, { jumpBtn: true });
-    return;
-  }
-  fingerInfo.set(e.pointerId, { pad: onPad(e.clientX, e.clientY), x0: e.clientX, y0: e.clientY, t0: performance.now() });
   fingers.delete(e.pointerId);
-  fingers.set(e.pointerId, sideFor(e.pointerId, e.clientX));
+  fingers.set(e.pointerId, sideOf(e.clientX));
   updateTouchSteer();
 });
 addEventListener('pointermove', e => {
   if (!fingers.has(e.pointerId)) return;
-  const info = fingerInfo.get(e.pointerId);
-  // Hurtigt strøg opad (ikke på ◀ ▶) = hop. Langsomme bevægelser tæller ikke, så man ikke hopper ved et uheld.
-  if (info && !info.pad && !info.flicked) {
-    const dy = info.y0 - e.clientY, dx = Math.abs(e.clientX - info.x0), dt = performance.now() - info.t0;
-    if (dy > 50 && dy > dx * 1.5 && dt < 260) { info.flicked = true; requestJump(); }
-    else if (dt >= 260) { info.x0 = e.clientX; info.y0 = e.clientY; info.t0 = performance.now(); } // ny start for næste strøg
-  }
-  const s = sideFor(e.pointerId, e.clientX);
+  const s = sideOf(e.clientX);
   if (fingers.get(e.pointerId) !== s) { fingers.delete(e.pointerId); fingers.set(e.pointerId, s); updateTouchSteer(); }
 });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-  addEventListener(type, e => {
-    const info = fingerInfo.get(e.pointerId);
-    if (info && info.jumpBtn) $('tpJump').classList.remove('down');
-    fingerInfo.delete(e.pointerId);
-    if (fingers.delete(e.pointerId)) updateTouchSteer();
-  });
-}addEventListener('blur', clearFingers);
+  addEventListener(type, e => { if (fingers.delete(e.pointerId)) updateTouchSteer(); });
+}
+addEventListener('blur', clearFingers);
 addEventListener('contextmenu', e => e.preventDefault()); // langt tryk åbner ikke en menu
 
 // ---------- Opdatering ----------
@@ -1915,13 +1820,10 @@ function update(dt) {
   bz -= speed * dt;
   bx += vx * dt;
 
-  // Er kuglen på vejen? (huller tæller ikke som vej)
+  // Er kuglen på vejen?
   const seg = segs.find(s => bz <= s.z0 && bz > s.z0 - SEG_LEN);
-  const overHole = seg && seg.hole && bz < seg.hole[0] && bz > seg.hole[1] && bx > seg.hole[2] - R * 0.3 && bx < seg.hole[3] + R * 0.3;
-  const onTrack = seg && !overHole && Math.abs(bx - seg.x) <= seg.w / 2 + 0.1;
+  const onTrack = seg && Math.abs(bx - seg.x) <= seg.w / 2 + 0.1;
   graceT = Math.max(0, graceT - dt);
-  jumpBuf = Math.max(0, jumpBuf - dt); coyoteT = Math.max(0, coyoteT - dt);
-  tryJump();
   if (jumpT > 0) {
     // Æble-hop: bolden flyver over alt og bliver styret blødt ind over vejen, så den lander sikkert
     jumpT -= dt;
@@ -1931,32 +1833,22 @@ function update(dt) {
       bx += (safeX - bx) * (1 - Math.exp(-8 * dt));
     }
     const p = THREE.MathUtils.clamp(1 - jumpT / JUMP_TIME, 0, 1);
-    air = Math.max(Math.sin(Math.PI * p) * JUMP_H, overHole ? 0.6 : 0);
-    if (jumpT <= 0 && overHole) jumpT = 0.05; // lander aldrig i et hul – svæv videre til vejen
-    else if (jumpT <= 0) {
+    air = Math.sin(Math.PI * p) * JUMP_H;
+    if (jumpT <= 0) {
       if (seg) bx = THREE.MathUtils.clamp(bx, seg.x - seg.w / 2 + 0.6, seg.x + seg.w / 2 - 0.6);
       air = 0; airV = 0; fallen = false; graceT = GRACE_TIME; sfxLand();
     }
   } else if (!fallen && onTrack && air <= 0.001 && airV <= 0) {
-    air = 0; airV = 0; coyoteT = 0.12; // ruller på vejen
+    air = 0; airV = 0; // ruller på vejen
   } else {
-    // I luften: eget hop, ud over kanten eller ned i et hul
+    // Ud over kanten
     airV -= GRAVITY * dt;
     air += airV * dt;
-    if (!fallen && onTrack && air <= 0 && air > -0.5) { air = 0; airV = 0; coyoteT = 0.12; sfxLand(true); tryJump(); }
+    if (!fallen && onTrack && air <= 0 && air > -0.5) { air = 0; airV = 0; }
     else if (air < -0.5) fallen = true; // under vejen – ingen vej tilbage
-    if (air < -1) return gameOver(overHole || (seg && seg.hole && bz < seg.hole[0] + 1) ? 'You fell into a hole!' : 'You fell into the lava!', 'lava');
+    if (air < -1) return gameOver('You fell into the lava!', 'lava');
   }
   by = h(bz) + R + air;
-
-  // Første gang der er et hul forude: forklar hoppet
-  if (!jumpTipShown) for (const s of segs) {
-    if (s.hole && s.hole[0] < bz && s.hole[0] > bz - 30) {
-      jumpTipShown = true; localStorage.setItem('roadball-jump-tip', '1');
-      showBanner('⤒ JUMP!', matchMedia('(pointer: coarse)').matches ? 'Tap the big JUMP button – or steer around the holes' : 'Press Space or ↑ to jump – or steer around the holes');
-      break;
-    }
-  }
 
   // Samlede vi en pung op? Så låses mønterne inde
   if (!fallen) for (const s of segs) {

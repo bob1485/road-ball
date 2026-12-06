@@ -20,8 +20,8 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   musikknapperne nederst til venstre, tastaturstyring (← → / A D, mellemrum, M).
 - **Mobil (`max-width: 700px` / `max-height: 500px`):** kun en lille pille med mønter + best øverst til højre;
   scoreboard og HUD skjules i menuen (`body:not(.playing)`), så menuen får hele skærmen.
-- **Touch (`pointer: coarse`):** tre lige store knapper i hele bredden nederst: ◀, JUMP (`#tpJump`) i midten, ▶. Tryk andre steder styrer efter skærmhalvdel; et HURTIGT strøg opad hopper. Hver finger spores i
-  `fingers`/`fingerInfo`, nyeste vinder. Hop går via `requestJump()` (husket kort før landing + `coyoteT` efter en kant).
+- **Touch (`pointer: coarse`):** to lige store ◀ ▶-knapper i hele bredden nederst; venstre/højre halvdel af skærmen styrer.
+  Hver finger spores i `fingers`, nyeste vinder, man kan glide fra side til side.
 
 ### Tjekliste for hver ændring
 
@@ -61,10 +61,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Æble-power-up:** dukker af og til op på vejen (svæver, gylden ring, lysstråle – skal altid tydeligt se ud
   som noget man samler op). Giver et stort hop (`JUMP_TIME`, `JUMP_H`), hvor bolden styres ind over vejen
   og lander sikkert, efterfulgt af kort beskyttelse (`GRACE_TIME`). Forhindringer må aldrig ligne et æble.
-- **Hop:** mellemrum / ↑ / W, på touch ⤒-knappen (#tpJump) eller stryg opad (doJump(), ca. 2 m højt).
-  Man kan hoppe over huller og lave forhindringer (oh = forhindringens højde). Æblet giver et meget større hop.
-- **Huller i vejen:** `seg.hole = [nærmeste z, fjerneste z, venstre x, højre x]` dækker kun den ene side af vejen,
-  så man kan styre udenom. Aldrig to i træk, aldrig ved målportalen, ingen ting i et hul-stykke.
+- **Ingen almindeligt hop og ingen huller** – ejeren har prøvet det og valgt det fra. Kun æblet får bolden til at hoppe.
 - **Pung og mønter:** mønter man samler (`runCoins`) er IKKE gemt, før man samler en pung (`makeWallet3D`, grøn glorie)
   op på vejen – så kalder `lockInCoins()` en animation, hvor mønterne flyver fra tælleren over i pungen.
   Dør man først, er de tabt. Pung-ikonet `WALLET_ICON` (SVG) bruges overalt i interfacet – men aldrig i `showBanner()`,
