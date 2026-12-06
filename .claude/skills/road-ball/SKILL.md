@@ -186,6 +186,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Brug aldrig/bed aldrig om service_role- eller secret-nøglen.
 - **Sikkerhed:** Tekst fra databasen indsættes altid med `textContent`, aldrig `innerHTML`.
 
+## Deling af linket (forhåndsvisning)
+
+`<head>` har Open Graph/Twitter-tags, så linket viser et billede i SMS, iMessage, WhatsApp, Messenger, Discord osv.
+`og-image.jpg` (1200×630, under ~300 KB) er lavet af rigtige skærmbilleder fra fire baner + logoet + bolden; logo og bold står i den
+midterste firkant, fordi WhatsApp beskærer til kvadrat. Ikoner: `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`, `favicon-32.png`.
+`og:image` skal være en fuld URL. Tjenesterne gemmer forhåndsvisninger længe – ved et nyt billede: giv filen et nyt navn (fx `og-image-2.jpg`).
+
 ## Udgivelse
 
 Commit med en dansk besked, push til `main`, og vent på at GitHub Pages er bygget:
