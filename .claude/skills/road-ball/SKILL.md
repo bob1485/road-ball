@@ -53,7 +53,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Gemte data i browseren (localStorage):** `roadball-coins`, `roadball-owned` (købte skins),
   `rullebane-bold` (boldens style), `roadball-avatar` (avatar-kode), `roadball-player` (spiller-id),
   `rullebane-best`, `roadball-top5`, `roadball-volume`, `roadball-jungle` ('1' = Jungle låst op),
-  `roadball-level` (valgt startbane). Omdøb dem aldrig – så mister spillerne deres ting.
+  `roadball-level` (valgt startbane), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-jump-tip`. Omdøb dem aldrig – så mister spillerne deres ting.
 - **Baner:** Bane 1 City (dag) slutter ved `LEVEL1_LEN` meter med en målportal; derefter ruller man direkte
   ind i bane 2 Jungle (nat, stjerner, måne, jordsti, rumvæsner og kæmpebananer). `isJungleZ(z)` bestemmer
   temaet per vejstykke, og `applyTheme(t)` skifter blødt fra dag til nat. Jungle kan kun vælges i menuen,
@@ -61,7 +61,14 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Æble-power-up:** dukker af og til op på vejen (svæver, gylden ring, lysstråle – skal altid tydeligt se ud
   som noget man samler op). Giver et stort hop (`JUMP_TIME`, `JUMP_H`), hvor bolden styres ind over vejen
   og lander sikkert, efterfulgt af kort beskyttelse (`GRACE_TIME`). Forhindringer må aldrig ligne et æble.
-- **Mønter og shop:** pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun via
+- **Ingen almindeligt hop** – det har ejeren fravalgt. Kun æblet får bolden til at hoppe.
+- **Huller i vejen:** `seg.hole = [nærmeste z, fjerneste z, venstre x, højre x]` dækker kun den ene side af vejen,
+  så man kan styre udenom. Aldrig to i træk, aldrig ved målportalen, ingen ting i et hul-stykke.
+- **Pung og mønter:** mønter man samler (`runCoins`) er IKKE gemt, før man samler en pung (`makeWallet3D`, grøn glorie)
+  op på vejen – så kalder `lockInCoins()` en animation, hvor mønterne flyver fra tælleren over i pungen.
+  Dør man først, er de tabt. Pung-ikonet `WALLET_ICON` (SVG) bruges overalt i interfacet – men aldrig i `showBanner()`,
+  som bruger `textContent` (brug 👛 dér).
+- **Shop:** pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun via
   `showWallet()`. Alt, der koster mønter, købes i shoppen (`#shopPanel`, `SHOP_ITEMS`, `tryBuy()`); køb giver
   `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`. "Style your ball" viser kun det, man ejer.
 - **Menuen** er et gitter af fliser (`#grid`, `.tile`): 4 kolonner på desktop, 2 på mobil.

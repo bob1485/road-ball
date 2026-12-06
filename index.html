@@ -155,6 +155,14 @@
                   background: #0005; border: 3px solid #fff6; transition: transform .08s, background .08s; }
   #tpLeft { left: max(18px, env(safe-area-inset-left)); }
   #tpRight { right: max(18px, env(safe-area-inset-right)); }
+  /* Pung-ikon (går igen overalt) */
+  .wicon { width: 1.2em; height: 1.2em; vertical-align: -0.25em; }
+  #walletPill .wicon { width: 32px; height: 32px; vertical-align: middle; filter: drop-shadow(0 1px 0 #fff8); }
+  #walletIcon { display: flex; }
+  /* Usikrede mønter blinker, indtil de låses inde i en pung */
+  #runCoins small { font-size: 13px; opacity: .9; }
+  #runCoins.atRisk { color: #ffe066; animation: atRisk 1.1s ease-in-out infinite; }
+  @keyframes atRisk { 50% { text-shadow: 0 0 10px #ff4d4d, 0 2px 6px #0009; } }
   #touchPad div.down { background: #ffd23f88; transform: scale(.92); }
   @media (pointer: coarse) {
     body.playing #touchPad { display: block; }
@@ -281,12 +289,12 @@
     <div class="words"><span class="word" id="w1"></span><span class="word" id="w2"></span></div>
     <div id="introRoad"><canvas id="introBall" width="56" height="56"></canvas></div>
     <div class="tag" id="tag">ROLL · DODGE · SURVIVE</div>
-    <div class="by" id="by">by <b>bob1485</b></div>
+    <div class="by" id="by">lavet af <b>peter</b></div>
   </div>
   <div id="flash"></div>
   <div id="skip" class="hidden">Click to skip</div>
 </div>
-<div id="walletPill" title="Your coins"><span class="coin"></span><span id="walletNum">0</span></div>
+<div id="walletPill" title="Your wallet – saved coins"><span id="walletIcon"></span><span id="walletNum">0</span></div>
 <div id="hud"><div><div id="scoreLine"><canvas id="hudAvatar" width="88" height="88"></canvas><span id="score">0</span></div><div id="runCoins"><span class="coin"></span> 0</div></div></div>
 <div id="board">
   <h3>SCOREBOARD</h3>
@@ -336,7 +344,7 @@
     <h2>Music</h2>
     <div class="row">
       <button id="mTrack">🎧 Soundtrack: beat p n</button>
-      <button id="mBeat">🥁 Built-in beat</button>
+      <button id="mBeat">🌙 Chill lo-fi beat</button>
       <button id="mOwn">📁 Pick your own music file…</button>
     </div>
     <div class="row" id="mNow"></div>
@@ -369,7 +377,7 @@
   <button id="pickMusic">🎵 Pick your own music</button>
   <button id="mute">🔊</button>
   <input id="musicFile" type="file" accept="audio/*" class="hidden">
-  <div id="songName">Music: built-in beat</div>
+  <div id="songName">Music: chill lo-fi beat</div>
 </div>
 <audio id="customAudio" loop></audio>
 
@@ -593,6 +601,48 @@ function makeApple() {
   g.userData.spin = spin;
   return g;
 }
+// ---------- Pung (samles op på vejen og låser mønterne inde) ----------
+// Grøn glorie og grøn lysstråle, så den ikke forveksles med æblet (gylden) eller en forhindring.
+const walletBodyMat = std(0x8b5a2b, { roughness: 0.6 });
+const walletFlapMat = std(0xa86b35, { roughness: 0.6 });
+const walletStrapMat = std(0x6b4220, { roughness: 0.6 });
+const walletGoldMat = std(0xffd23f, { metalness: 0.6, roughness: 0.3, emissive: 0x6a4500 });
+const walletBodyGeo = new THREE.BoxGeometry(1.0, 0.68, 0.28);
+const walletFlapGeo = new THREE.BoxGeometry(1.03, 0.24, 0.31);
+const walletStrapGeo = new THREE.BoxGeometry(0.36, 0.24, 0.33);
+const walletClaspGeo = new THREE.SphereGeometry(0.07, 10, 8);
+const walletRingMat = new THREE.MeshBasicMaterial({ color: 0x3dff8a });
+const walletBeamMat = new THREE.MeshBasicMaterial({ color: 0x7dffb0, transparent: true, opacity: 0.22,
+  blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+function makeWallet3D() {
+  const g = new THREE.Group(), spin = new THREE.Group();
+  spin.add(new THREE.Mesh(walletBodyGeo, walletBodyMat));
+  const flap = new THREE.Mesh(walletFlapGeo, walletFlapMat); flap.position.y = 0.22; spin.add(flap);
+  const strap = new THREE.Mesh(walletStrapGeo, walletStrapMat); strap.position.set(0.32, 0, 0); spin.add(strap);
+  const clasp = new THREE.Mesh(walletClaspGeo, walletGoldMat); clasp.position.set(0.38, 0, 0.18); spin.add(clasp);
+  for (const [cx, rz] of [[-0.18, 0.3], [0.05, -0.2]]) { // mønter, der stikker op
+    const c = new THREE.Mesh(coinGeo, coinMat); c.position.set(cx, 0.42, 0); c.rotation.z = rz; spin.add(c);
+  }
+  const ring = new THREE.Mesh(appleRingGeo, walletRingMat); ring.rotation.x = Math.PI / 2 - 0.25; ring.scale.setScalar(1.05); spin.add(ring);
+  g.add(spin);
+  const beam = new THREE.Mesh(appleBeamGeo, walletBeamMat); beam.position.y = 2.5; g.add(beam);
+  g.userData.spin = spin;
+  return g;
+}
+// Gul-sorte advarselsstriber ved huller
+const hazardCanvas = document.createElement('canvas');
+hazardCanvas.width = 64; hazardCanvas.height = 16;
+{
+  const g = hazardCanvas.getContext('2d');
+  g.fillStyle = '#ffd23f'; g.fillRect(0, 0, 64, 16);
+  g.fillStyle = '#111';
+  for (let i = -16; i < 64; i += 16) { g.beginPath(); g.moveTo(i, 16); g.lineTo(i + 8, 16); g.lineTo(i + 16, 0); g.lineTo(i + 8, 0); g.fill(); }
+}
+const hazardTex = new THREE.CanvasTexture(hazardCanvas);
+hazardTex.wrapS = THREE.RepeatWrapping; hazardTex.repeat.set(4, 1);
+const hazardGeo = new THREE.BoxGeometry(1, 0.03, 0.55);
+const hazardMat = new THREE.MeshBasicMaterial({ map: hazardTex });
+
 // Glød rundt om bolden, mens den hopper / er beskyttet
 const shield = new THREE.Mesh(new THREE.SphereGeometry(0.78, 20, 14),
   new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -752,10 +802,63 @@ const LABELS = { 'Striber': 'Stripes', 'Ensfarvet': 'Solid', 'Prikker': 'Dots', 
                  'Regnbue': 'Rainbow', 'Galakse': 'Galaxy', 'Glød': 'Glow' };
 const label = item => LABELS[item] || item;
 const COIN = '<span class="coin"></span>';
+// Pung-ikonet, der går igen overalt i interfacet
+const WALLET_ICON = '<svg class="wicon" viewBox="0 0 32 32" aria-hidden="true">' +
+  '<path d="M8 9 L19 3.5 L23 9 Z" fill="#ffd23f" stroke="#a87000" stroke-width="1.2"/>' +
+  '<rect x="3" y="8" width="26" height="19" rx="4" fill="#8b5a2b"/>' +
+  '<rect x="3" y="8" width="26" height="6" rx="3" fill="#a86b35"/>' +
+  '<rect x="18" y="14" width="12" height="8" rx="3" fill="#6b4220"/>' +
+  '<circle cx="24" cy="18" r="2.3" fill="#ffd23f" stroke="#a87000" stroke-width=".8"/></svg>';
 let wallet = Number(localStorage.getItem('roadball-coins') || 0);
 // Pungen øverst til højre – altid synlig. Hopper, når tallet ændrer sig.
-let shownWallet = null;
+let shownWallet = null, lockAnimating = false;
+
+// Lås mønterne inde: de flyver fra tælleren (øverst til venstre) over i pungen (øverst til højre)
+function lockInCoins() {
+  const n = runCoins;
+  if (n === 0) {
+    sfxLockIn(true);
+    showBanner('👛 Wallet', 'Nothing to save yet – collect some coins!');
+    return;
+  }
+  const before = wallet;
+  wallet += n; runCoins = 0; lockedRun += n;
+  localStorage.setItem('roadball-coins', wallet); // gemt med det samme, selv hvis man dør under animationen
+  sfxLockIn();
+  showBanner('👛 LOCKED IN!', `${n} coin${n === 1 ? '' : 's'} saved in your wallet`);
+  const from = el('runCoins').getBoundingClientRect(), to = el('walletPill').getBoundingClientRect();
+  const fx = from.left + 14, fy = from.top + from.height / 2, tx = to.left + 22, ty = to.top + to.height / 2;
+  const visual = Math.min(n, 24);
+  let shown = before, left = n;
+  lockAnimating = true;
+  for (let i = 0; i < visual; i++) {
+    const add = i === visual - 1 ? left : Math.max(1, Math.round(n / visual));
+    left -= add;
+    setTimeout(() => {
+      const c = document.createElement('span');
+      c.className = 'coin flyCoin';
+      c.style.left = fx + 'px'; c.style.top = fy + 'px';
+      document.body.appendChild(c);
+      const dx = tx - fx, dy = ty - fy, lift = 60 + Math.random() * 60;
+      c.animate([
+        { transform: 'translate(0,0) scale(.6)', opacity: 1 },
+        { transform: `translate(${dx * 0.5}px, ${dy * 0.5 + lift}px) scale(1.3)`, offset: 0.5 },
+        { transform: `translate(${dx}px, ${dy}px) scale(.7)`, opacity: 1 },
+      ], { duration: 650, easing: 'cubic-bezier(.4,.1,.5,1)' }).onfinish = () => {
+        c.remove();
+        shown += add;
+        el('walletNum').textContent = shown;
+        const p = el('walletPill'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump');
+        sfxCoinTick();
+        if (i === visual - 1) { lockAnimating = false; showWallet(); }
+      };
+    }, i * 55);
+  }
+  updateHud();
+}
 function showWallet() {
+  if (!el('walletIcon').innerHTML) el('walletIcon').innerHTML = WALLET_ICON;
+  if (lockAnimating) return; // tallet tælles op af animationen
   el('bWallet').textContent = wallet;
   el('walletNum').textContent = wallet;
   if (shownWallet !== null && shownWallet !== wallet) {
@@ -864,8 +967,8 @@ function updateShopUI() {
     btn.classList.toggle('on', name === ballStyle.pattern);
   });
   el('glowPrice').innerHTML = owned.has('Glød') ? '' : '🔒';
-  el('walletLine').innerHTML = `Your coins: ${COIN} ${wallet}`;
-  el('shopTileCoins').innerHTML = `${COIN} ${wallet}`;
+  el('walletLine').innerHTML = `${WALLET_ICON} Your wallet: ${COIN} ${wallet}`;
+  el('shopTileCoins').innerHTML = `${WALLET_ICON} ${wallet}`;
   showWallet();
   if (!el('shopPanel').classList.contains('hidden')) renderShop();
 }
@@ -926,7 +1029,7 @@ ballPivot.add(ball);
 scene.add(ballPivot);
 
 // ---------- Vejen og byen ----------
-let segs = [], nextZ, lastX, lastW, segCount;
+let segs = [], nextZ, lastX, lastW, segCount, lastHole = false;
 
 function place(group, obj, x, y, z, tilted = true) {
   obj.position.set(x, y, z);
@@ -950,10 +1053,41 @@ function spawnSeg() {
   const jungle = isJungleZ(zc);
 
   // Vej/sti, kant, midterstribe og jord – City: asfalt og fortov, Jungle: jordsti og træstammer
-  const road = place(group, new THREE.Mesh(roadGeo, jungle ? pathMat : roadMat), x, h(zc) - 0.25, zc);
-  road.scale.x = w;
-  for (const s of [-1, 1]) place(group, new THREE.Mesh(curbGeo, jungle ? logMat : curbMat), x + s * (w / 2 + 0.25), h(zc) - 0.475, zc);
-  if (!jungle) place(group, new THREE.Mesh(dashGeo, dashMat), x, h(zc) + 0.01, zc);
+  // Huller i vejen: dækker den ene side af vejen, så man skal styre udenom (eller flyve over med et æble).
+  // Aldrig to i træk og ikke ved målportalen.
+  const nearGate = z0 >= -LEVEL1_LEN - SEG_LEN && z0 - SEG_LEN < -LEVEL1_LEN + SEG_LEN;
+  let hole = null;
+  if (segCount > 15 && !lastHole && !nearGate && w >= 6.5 && Math.random() < THREE.MathUtils.lerp(0.1, 0.2, diff)) {
+    const len = rand(3.5, 5), start = z0 - rand(1.5, SEG_LEN - len - 1.5);
+    const hw = Math.min(w * rand(0.45, 0.6), w - 3.2), side = Math.random() < 0.5 ? -1 : 1;
+    const xa = side < 0 ? x - w / 2 : x + w / 2 - hw;
+    hole = [start, start - len, xa, xa + hw]; // [nærmeste kant, fjerneste kant, venstre x, højre x]
+  }
+  lastHole = !!hole;
+  const roadPiece = (za, zb, xa, xb, curbs) => { // et stykke vej fra za til zb, mellem xa og xb
+    const mid = (za + zb) / 2, k = (za - zb) / SEG_LEN, cx = (xa + xb) / 2;
+    const r = place(group, new THREE.Mesh(roadGeo, jungle ? pathMat : roadMat), cx, h(mid) - 0.25, mid);
+    r.scale.set(xb - xa, 1, k);
+    for (const s of curbs) {
+      const c = place(group, new THREE.Mesh(curbGeo, jungle ? logMat : curbMat), x + s * (w / 2 + 0.25), h(mid) - 0.475, mid);
+      c.scale.z = k;
+    }
+  };
+  const L = x - w / 2, Rr = x + w / 2;
+  if (hole) {
+    roadPiece(z0, hole[0], L, Rr, [-1, 1]); roadPiece(hole[1], z0 - SEG_LEN, L, Rr, [-1, 1]);
+    const holeLeft = hole[2] <= L + 0.01;
+    roadPiece(hole[0], hole[1], holeLeft ? hole[3] : L, holeLeft ? Rr : hole[2], [holeLeft ? 1 : -1]);
+    // Gul-sorte advarselsstriber rundt om hullet
+    const hcx = (hole[2] + hole[3]) / 2, hwid = hole[3] - hole[2];
+    for (const ez of [hole[0] + 0.3, hole[1] - 0.3]) {
+      const st = place(group, new THREE.Mesh(hazardGeo, hazardMat), hcx, h(ez) + 0.02, ez);
+      st.scale.x = hwid;
+    }
+  } else {
+    roadPiece(z0, z0 - SEG_LEN, L, Rr, [-1, 1]);
+    if (!jungle) place(group, new THREE.Mesh(dashGeo, dashMat), x, h(zc) + 0.01, zc);
+  }
   place(group, new THREE.Mesh(groundGeo, jungle ? jungleGroundMat : groundMat), x, h(zc) - 1.25, zc);
   const lava = place(group, new THREE.Mesh(lavaGeo, lavaMat), x, h(zc) - 1.2, zc);
   lava.scale.x = w + 2 * LAVA_W;
@@ -1006,26 +1140,26 @@ function spawnSeg() {
 
   // Forhindringer på vejen
   const obstacles = [];
-  if (segCount > 8 && Math.random() < THREE.MathUtils.lerp(0.3, 0.8, diff)) {
+  if (!hole && segCount > 8 && Math.random() < THREE.MathUtils.lerp(0.3, 0.8, diff)) {
     const r = Math.random();
-    let obj, hx, hz, name;
+    let obj, hx, hz, name, oh; // oh = højde: hopper man højere end den, kommer man over
     if (jungle) {
-      if (r < 0.55) { obj = makeAlien(); hx = hz = 0.5; name = 'an alien'; }
-      else { obj = makeBanana(); hx = 1.25; hz = 0.5; name = 'a giant banana'; }
+      if (r < 0.55) { obj = makeAlien(); hx = hz = 0.5; oh = 1.8; name = 'an alien'; }
+      else { obj = makeBanana(); hx = 1.25; hz = 0.5; oh = 0.65; name = 'a giant banana'; }
     }
-    else if (r < 0.45) { obj = makeCar(); hx = 0.8; hz = 1.6; name = 'a car'; }
-    else if (r < 0.75) { obj = makeTree(); hx = hz = 0.45; name = 'a tree'; }
-    else { obj = makeLamp(Math.random() < 0.5 ? -1 : 1); hx = hz = 0.3; name = 'a lamp post'; }
+    else if (r < 0.45) { obj = makeCar(); hx = 0.8; hz = 1.6; oh = 1.3; name = 'a car'; }
+    else if (r < 0.75) { obj = makeTree(); hx = hz = 0.45; oh = 99; name = 'a tree'; }
+    else { obj = makeLamp(Math.random() < 0.5 ? -1 : 1); hx = hz = 0.3; oh = 99; name = 'a lamp post'; }
     const ox = x + (Math.random() - 0.5) * (w - 2 * hx - 0.4);
     const oz = z0 - hz - 0.5 - Math.random() * (SEG_LEN - 2 * hz - 1);
     place(group, obj, ox, h(oz), oz);
     if (name === 'a car' && Math.random() < 0.5) obj.rotation.y = Math.PI;
-    obstacles.push({ x: ox, z: oz, hx, hz, name, alien: obj.userData.body, phase: rand(0, 6) });
+    obstacles.push({ x: ox, z: oz, hx, hz, oh, name, alien: obj.userData.body, phase: rand(0, 6) });
   }
 
   // Mønter i en lille række (uden om forhindringen)
   const coins = [];
-  if (segCount > 3 && Math.random() < 0.45) {
+  if (!hole && segCount > 3 && Math.random() < 0.45) {
     let cx = x + (Math.random() - 0.5) * (w - 1.6);
     const o = obstacles[0];
     if (o && Math.abs(cx - o.x) < o.hx + 1) {
@@ -1044,7 +1178,7 @@ function spawnSeg() {
 
   // En gang imellem: et æble (aldrig samme sted som mønter, og uden om forhindringen)
   let apple = null;
-  if (segCount > 10 && !coins.length && Math.random() < 0.07) {
+  if (!hole && segCount > 10 && !coins.length && Math.random() < 0.07) {
     let ax = x + (Math.random() - 0.5) * (w - 1.6);
     const o = obstacles[0];
     if (o && Math.abs(ax - o.x) < o.hx + 1) {
@@ -1057,8 +1191,23 @@ function spawnSeg() {
     apple = { mesh: m, x: ax, z: zc, baseY: h(zc) + 1, taken: false };
   }
 
+  // En gang imellem: en pung, der låser ens mønter inde
+  let walletItem = null;
+  if (!hole && !apple && segCount > 6 && !coins.length && Math.random() < 0.06) {
+    let wx = x + (Math.random() - 0.5) * (w - 1.8);
+    const o = obstacles[0];
+    if (o && Math.abs(wx - o.x) < o.hx + 1.1) {
+      const leftRoom = (o.x - o.hx) - (x - w / 2), rightRoom = (x + w / 2) - (o.x + o.hx);
+      wx = leftRoom > rightRoom ? (x - w / 2 + o.x - o.hx) / 2 : (o.x + o.hx + x + w / 2) / 2;
+    }
+    const m = makeWallet3D();
+    m.position.set(wx, h(zc) + 1, zc);
+    group.add(m);
+    walletItem = { mesh: m, x: wx, z: zc, baseY: h(zc) + 1, taken: false };
+  }
+
   scene.add(group);
-  segs.push({ z0, x, w, group, obstacles, coins, apple });
+  segs.push({ z0, x, w, group, obstacles, coins, apple, hole, wallet: walletItem });
   nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
 }
 
@@ -1069,6 +1218,13 @@ function removeSeg(s) {
 // ---------- Spiltilstand ----------
 let bx, by, bz, vx, vy, speed, fallen, playing = false, score = 0, screechCooldown = 0;
 let jumpT = 0, graceT = 0; // æble-hop: tid tilbage i luften / tid med beskyttelse efter landing
+// air = boldens højde over vejen, airV = fart opad (bruges når man falder)
+let air = 0, airV = 0;
+const GRAVITY = 26;
+let jumpTipShown = localStorage.getItem('roadball-jump-tip') === '1';
+let walletTipShown = localStorage.getItem('roadball-wallet-tip') === '1';
+let lockedRun = 0; // mønter låst inde i pungen på denne tur
+
 let runCoins = 0, bonus = 0;
 const COIN_POINTS = 10;
 let best = Number(localStorage.getItem('rullebane-best') || 0);
@@ -1094,7 +1250,11 @@ function updateHud() {
   $('score').textContent = score;
   $('bScore').textContent = score;
   $('bCoins').textContent = runCoins;
-  $('runCoins').innerHTML = `${COIN} ${runCoins}`;
+  // Usikrede mønter: blinker, indtil de er låst inde i en pung
+  $('runCoins').innerHTML = runCoins > 0
+    ? `${COIN} ${runCoins} <small>→ ${WALLET_ICON}</small>`
+    : `${COIN} 0`;
+  $('runCoins').classList.toggle('atRisk', runCoins > 0);
 }
 renderBoard();
 
@@ -1108,10 +1268,10 @@ function reset() {
   segs.forEach(removeSeg);
   segs = [];
   startZ = startLevel === 'jungle' ? -LEVEL1_LEN - 100 : 0; // langt nok inde i junglen til fuld nat
-  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0;
+  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastHole = false;
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; bonus = 0; levelDone = false;
-  jumpT = 0; graceT = 0;
+  jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0;
   camX = 0; camY = by;
   while (nextZ > bz - 160) spawnSeg();
   updateHud();
@@ -1126,7 +1286,7 @@ function levelComplete() {
   localStorage.setItem('roadball-coins', wallet);
   showWallet();
   sfxBuy(); setTimeout(sfxShine, 300);
-  showBanner('CITY COMPLETE!', `+500 points · +50 ${COIN}${first ? ' · Jungle unlocked!' : ''} · Into the jungle…`);
+  showBanner('CITY COMPLETE!', `+500 points · +50 coins${first ? ' · Jungle unlocked!' : ''} · Into the jungle…`);
   updateLevelUI();
 }
 let bannerTimer;
@@ -1170,7 +1330,8 @@ function gameOver(reason, kind) {
     });
   }
   const where = levelDone || startLevel === 'jungle' ? '🌴 Jungle' : `🏙️ City ${Math.floor(THREE.MathUtils.clamp((startZ - bz) / LEVEL1_LEN, 0, 1) * 100)}%`;
-  $('msg').innerHTML = `${where}   ·   Score: ${score}   ·   Coins: ${COIN} ${runCoins}   ·   Best: ${best}`;
+  $('msg').innerHTML = `${where}   ·   Score: ${score}   ·   Best: ${best}<br>` +
+    `${WALLET_ICON} Saved: ${COIN} ${lockedRun}` + (runCoins > 0 ? `   ·   💸 Lost: ${COIN} ${runCoins} (no wallet)` : '');
   updateHud();
   $('overlay').classList.remove('hidden');
 }
@@ -1182,15 +1343,14 @@ let muted = false, useCustom = false;
 const customAudio = $('customAudio');
 // Afspil soundtracket – hvis browseren blokerer lyd (før et klik), sker der bare ingenting
 const playCustom = () => customAudio.play().catch(() => {});
-const BPM = 90, STEP = 60 / BPM / 4;
-const CHORDS = [ // Am – F – C – G
-  { bass: 55.0, notes: [220.0, 261.6, 329.6] },
-  { bass: 43.65, notes: [174.6, 220.0, 261.6] },
-  { bass: 65.41, notes: [196.0, 261.6, 329.6] },
-  { bass: 49.0, notes: [196.0, 246.9, 293.7] },
-];
-
-function env(gainNode, t, peak, decay) {
+// Roligt lo-fi-beat: langsomt, swing, bløde trommer, varme jazz-akkorder og knitren som en gammel plade
+const BPM = 74, STEP = 60 / BPM / 4, SWING = STEP * 0.18;
+const CHORDS = [ // Fmaj7 – Em7 – Dm7 – Cmaj7
+  { bass: 87.31, notes: [174.6, 220.0, 261.6, 329.6] },
+  { bass: 82.41, notes: [164.8, 196.0, 246.9, 293.7] },
+  { bass: 73.42, notes: [146.8, 174.6, 220.0, 261.6] },
+  { bass: 65.41, notes: [130.8, 164.8, 196.0, 246.9] },
+];function env(gainNode, t, peak, decay) {
   gainNode.gain.setValueAtTime(peak, t);
   gainNode.gain.exponentialRampToValueAtTime(0.001, t + decay);
 }
@@ -1212,14 +1372,42 @@ function tone(t, freq, type, peak, decay, lp) {
   if (lp) { const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; node = g.connect(f); }
   node.connect(master); o.start(t); o.stop(t + decay + 0.05);
 }
+function softKick(t) {
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.18);
+  env(g, t, 0.6, 0.3); o.connect(g).connect(master); o.start(t); o.stop(t + 0.35);
+}
+function brush(t, freq, q, peak, decay) {
+  const s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
+  const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+  const g = audioCtx.createGain(); env(g, t, peak, decay);
+  s.connect(f).connect(g).connect(master); s.start(t, Math.random() * 0.5); s.stop(t + decay + 0.05);
+}
+// Elektrisk-klaver-agtig tone: blødt anslag og lang, varm udklingning
+function epiano(t, f, peak, decay) {
+  const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1600;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.025);
+  g.gain.exponentialRampToValueAtTime(0.001, t + decay);
+  for (const [mult, type, lvl] of [[1, 'sine', 1], [2, 'triangle', 0.18]]) {
+    const o = audioCtx.createOscillator(); o.type = type; o.frequency.value = f * mult; o.detune.value = Math.random() * 8 - 4;
+    const og = audioCtx.createGain(); og.gain.value = lvl;
+    o.connect(og).connect(g); o.start(t); o.stop(t + decay + 0.05);
+  }
+  g.connect(lp).connect(master);
+}
 function playStep(i, t) {
   const s = i % 16, chord = CHORDS[Math.floor(i / 16) % 4];
-  if ([0, 7, 10].includes(s)) { kick(t); tone(t, chord.bass, 'sawtooth', 0.35, 0.4, 350); }
-  if (s === 4 || s === 12) { noise(t, 1200, 0.5, 0.18); tone(t, 190, 'triangle', 0.25, 0.08); }
-  if (s % 2 === 0 || s === 15) noise(t, 7000, s % 4 === 2 ? 0.14 : 0.08, 0.04);
-  if (s === 0 || s === 6 || s === 11) chord.notes.forEach(f => tone(t, f, 'triangle', 0.07, 0.7));
-}
-// ---------- Lydeffekter ----------
+  if (s % 2 === 1) t += SWING;                                     // swing
+  if (s === 0 || s === 10) { softKick(t); tone(t, chord.bass, 'sine', 0.32, 0.7, 300); }
+  if (s === 7 && Math.random() < 0.4) softKick(t);
+  if (s === 4 || s === 12) { brush(t, 1800, 0.9, 0.16, 0.14); tone(t, 220, 'triangle', 0.05, 0.06); }
+  if (s % 2 === 0) brush(t, 8000, 0.7, s % 4 === 2 ? 0.05 : 0.03, 0.035);
+  if (s === 0) chord.notes.forEach((f, k) => epiano(t + k * 0.018, f, 0.055, 2.6)); // akkord, let "brudt"
+  if (s === 10) chord.notes.slice(1).forEach(f => epiano(t, f, 0.03, 1.2));
+  if ((s === 3 || s === 9 || s === 14) && Math.random() < 0.35) epiano(t, pick(chord.notes) * 2, 0.035, 0.9); // lille melodi
+  for (let k = 0; k < 2; k++) if (Math.random() < 0.5) brush(t + Math.random() * STEP, 3500, 0.5, rand(0.01, 0.035), 0.012); // pladeknitren
+}// ---------- Lydeffekter ----------
 let sfx = null;
 function sfxOut() {
   if (!sfx) { sfx = audioCtx.createGain(); sfx.connect(audioCtx.destination); }
@@ -1276,12 +1464,28 @@ function sfxApple() {
   sfxTone(t, 'sine', 260, 980, 0.35, 0.45);
   [784, 988, 1175, 1568].forEach((f, i) => sfxTone(t + 0.05 + i * 0.06, 'triangle', f, f, 0.12, 0.3));
 }
-// Blød landing
-function sfxLand() {
+// Blød landing (soft = efter et almindeligt hop)
+function sfxLand(soft) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime, v = soft ? 0.4 : 1;
+  sfxTone(t, 'sine', 140, 50, 0.6 * v, 0.25);
+  sfxNoise(t, 'lowpass', 900, 1, 0.25 * v, 0.15);
+}
+// Pung: lynlås + klik ("låst!") – empty = ingen mønter at gemme
+function sfxLockIn(empty) {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
-  sfxTone(t, 'sine', 140, 50, 0.6, 0.25);
-  sfxNoise(t, 'lowpass', 900, 1, 0.25, 0.15);
+  const z = sfxNoise(t, 'bandpass', 1800, 6, 0.35, 0.28);
+  z.frequency.linearRampToValueAtTime(4200, t + 0.28);           // zzzip
+  sfxTone(t + 0.3, 'square', 1400, 900, 0.15, 0.06);              // klik
+  sfxTone(t + 0.3, 'sine', 160, 70, 0.5, 0.18);                   // bump
+  if (!empty) [659, 880, 1318].forEach((f, i) => sfxTone(t + 0.38 + i * 0.08, 'triangle', f, f, 0.18, 0.3));
+}
+// En mønt lander i pungen
+function sfxCoinTick() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime, f = 2400 + Math.random() * 900;
+  sfxTone(t, 'sine', f, f * 0.97, 0.12, 0.08);
 }
 // Fed købelyd: kasseapparat-"ka-ching" + klokker + mønter der klirrer + lille fanfare
 function sfxPurchase() {
@@ -1350,7 +1554,7 @@ let volume = Number(localStorage.getItem('roadball-volume') ?? 70) / 100;
 const SOUNDTRACK = { src: 'music/beat-p-n.mp3', name: 'beat p n' };
 let customName = SOUNDTRACK.name;
 customAudio.src = SOUNDTRACK.src;
-useCustom = true;
+useCustom = localStorage.getItem('roadball-music') === 'track'; // standard: det rolige lo-fi-beat
 function applyVolume() {
   const v = muted ? 0 : volume;
   if (master) master.gain.value = 0.35 * v;
@@ -1361,7 +1565,7 @@ function applyVolume() {
   $('mMute').textContent = muted ? '🔇 Sound off' : '🔊 Sound on';
 }
 function updateMusicUI() {
-  const name = useCustom ? customName : 'Built-in beat';
+  const name = useCustom ? customName : 'Chill lo-fi beat';
   $('songName').textContent = 'Music: ' + name;
   $('mNow').textContent = 'Now playing: ' + name;
   const isTrack = useCustom && customName === SOUNDTRACK.name;
@@ -1370,7 +1574,7 @@ function updateMusicUI() {
   $('mOwn').classList.toggle('on', useCustom && !isTrack);
 }
 function useBeat() {
-  useCustom = false;
+  useCustom = false; localStorage.setItem('roadball-music', 'beat');
   customAudio.pause();
   updateMusicUI();
 }
@@ -1382,7 +1586,7 @@ $('mBeat').addEventListener('click', useBeat);
 $('mTrack').addEventListener('click', () => {
   customAudio.src = SOUNDTRACK.src;
   customName = SOUNDTRACK.name;
-  useCustom = true;
+  useCustom = true; localStorage.setItem('roadball-music', 'track');
   updateMusicUI();
   if (audioCtx && !muted) playCustom();
 });
@@ -1597,7 +1801,9 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') toggleMute();
   // Mellemrum starter – men ikke hvis man står i en knap eller et felt i menuen
   const inField = e.target.closest && e.target.closest('button, input, label');
-  if (e.code === 'Space' && !playing && !inField) { e.preventDefault(); start(); }
+  // Mellemrum eller Enter starter et nyt spil fra menuen
+  if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') && !playing && !inField) { e.preventDefault(); start(); return; }
+  // Hop: mellemrum, pil op eller W
 });
 addEventListener('keyup', e => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
@@ -1648,9 +1854,10 @@ function update(dt) {
   bz -= speed * dt;
   bx += vx * dt;
 
-  // Er kuglen på vejen?
+  // Er kuglen på vejen? (huller tæller ikke som vej)
   const seg = segs.find(s => bz <= s.z0 && bz > s.z0 - SEG_LEN);
-  const groundY = h(bz) + R;
+  const overHole = seg && seg.hole && bz < seg.hole[0] && bz > seg.hole[1] && bx > seg.hole[2] - R * 0.3 && bx < seg.hole[3] + R * 0.3;
+  const onTrack = seg && !overHole && Math.abs(bx - seg.x) <= seg.w / 2 + 0.1;
   graceT = Math.max(0, graceT - dt);
   if (jumpT > 0) {
     // Æble-hop: bolden flyver over alt og bliver styret blødt ind over vejen, så den lander sikkert
@@ -1661,23 +1868,40 @@ function update(dt) {
       bx += (safeX - bx) * (1 - Math.exp(-8 * dt));
     }
     const p = THREE.MathUtils.clamp(1 - jumpT / JUMP_TIME, 0, 1);
-    by = groundY + Math.sin(Math.PI * p) * JUMP_H;
-    vy = -speed * SLOPE;
-    if (jumpT <= 0) {
+    air = Math.max(Math.sin(Math.PI * p) * JUMP_H, overHole ? 0.6 : 0);
+    if (jumpT <= 0 && overHole) jumpT = 0.05; // lander aldrig i et hul – svæv videre til vejen
+    else if (jumpT <= 0) {
       if (seg) bx = THREE.MathUtils.clamp(bx, seg.x - seg.w / 2 + 0.6, seg.x + seg.w / 2 - 0.6);
-      by = groundY; fallen = false; graceT = GRACE_TIME; sfxLand();
+      air = 0; airV = 0; fallen = false; graceT = GRACE_TIME; sfxLand();
     }
+  } else if (!fallen && onTrack && air <= 0.001 && airV <= 0) {
+    air = 0; airV = 0; // ruller på vejen
   } else {
-    const onTrack = seg && Math.abs(bx - seg.x) <= seg.w / 2 + 0.1;
-    if (!fallen && onTrack && by <= groundY + 0.3 && by >= groundY - 0.5) {
-      by = groundY;
-      vy = -speed * SLOPE;
-    } else {
-      if (onTrack && by < groundY - 0.5) fallen = true;
-      vy -= 30 * dt;
-      by += vy * dt;
+    // I luften: eget hop, ud over kanten eller ned i et hul
+    airV -= GRAVITY * dt;
+    air += airV * dt;
+    if (!fallen && onTrack && air <= 0 && air > -0.5) { air = 0; airV = 0; sfxLand(true); }
+    else if (air < -0.5) fallen = true; // under vejen – ingen vej tilbage
+    if (air < -1) return gameOver(overHole || (seg && seg.hole && bz < seg.hole[0] + 1) ? 'You fell into a hole!' : 'You fell into the lava!', 'lava');
+  }
+  by = h(bz) + R + air;
+
+  // Første gang der er et hul forude: forklar hoppet
+  if (!jumpTipShown) for (const s of segs) {
+    if (s.hole && s.hole[0] < bz && s.hole[0] > bz - 30) {
+      jumpTipShown = true; localStorage.setItem('roadball-jump-tip', '1');
+      showBanner('⚠️ HOLES!', 'Steer around the holes – or grab an apple and fly over!');
+      break;
     }
-    if (by < h(bz) - 1 + R) return gameOver('You fell into the lava!', 'lava');
+  }
+
+  // Samlede vi en pung op? Så låses mønterne inde
+  if (!fallen) for (const s of segs) {
+    const wl = s.wallet;
+    if (wl && !wl.taken && Math.abs(bx - wl.x) < 1 && Math.abs(bz - wl.z) < 1 && air < 2.5) {
+      wl.taken = true; wl.mesh.visible = false;
+      lockInCoins();
+    }
   }
 
   // Samlede vi et æble op?
@@ -1691,11 +1915,11 @@ function update(dt) {
     }
   }
 
-  // Ramte vi noget? (ikke mens man hopper eller lige er landet)
+  // Ramte vi noget? (ikke under æble-hop, lige efter landing, eller hvis man hopper højt nok over)
   if (!fallen && jumpT <= 0 && graceT <= 0) for (const s of segs) {
     if (s.z0 < bz - SEG_LEN || s.z0 - SEG_LEN > bz + SEG_LEN) continue;
     for (const o of s.obstacles) {
-      if (Math.abs(bx - o.x) < o.hx + R * 0.8 && Math.abs(bz - o.z) < o.hz + R * 0.8) {
+      if (air < o.oh && Math.abs(bx - o.x) < o.hx + R * 0.8 && Math.abs(bz - o.z) < o.hz + R * 0.8) {
         return gameOver('Bang! You hit ' + o.name, 'crash');
       }
     }
@@ -1709,13 +1933,16 @@ function update(dt) {
   if (!fallen) for (const s of segs) {
     if (s.z0 < bz - SEG_LEN || s.z0 - SEG_LEN > bz + SEG_LEN) continue;
     for (const c of s.coins) {
-      if (!c.taken && Math.abs(bx - c.x) < 0.8 && Math.abs(bz - c.z) < 0.8) {
+      if (!c.taken && Math.abs(bx - c.x) < 0.8 && Math.abs(bz - c.z) < 0.8 && air < 1.6) {
         c.taken = true; c.mesh.visible = false;
-        runCoins++; wallet++; bonus += COIN_POINTS;
-        localStorage.setItem('roadball-coins', wallet);
-        showWallet();
+        // Mønten er IKKE gemt endnu – den skal låses inde i en pung
+        runCoins++; bonus += COIN_POINTS;
         sfxCoin();
         const rc = $('runCoins'); rc.classList.remove('bump'); void rc.offsetWidth; rc.classList.add('bump');
+        if (!walletTipShown) {
+          walletTipShown = true; localStorage.setItem('roadball-wallet-tip', '1');
+          showBanner('👛 Find a wallet!', 'Coins are only saved when you grab a wallet');
+        }
       }
     }
   }
@@ -1733,7 +1960,7 @@ function updateCamera(dt) {
   const k = 1 - Math.exp(-6 * dt);
   camX += (bx - camX) * k;
   // Under et æble-hop følger kameraet kun halvt med op, så man kan se, hvor man lander
-  const targetY = jumpT > 0 ? h(bz) + R + (by - h(bz) - R) * 0.4 : by;
+  const targetY = air > 0 ? h(bz) + R + air * 0.4 : by;
   if (!fallen) camY += (targetY - camY) * k;
   camera.position.set(camX, camY + 3.5, bz + 7);
   camera.lookAt(camX, camY, bz - 6);
@@ -1751,8 +1978,7 @@ function loop() {
   // Mønterne snurrer, rumvæsnerne hopper
   for (const s of segs) {
     for (const c of s.coins) if (!c.taken) c.mesh.rotation.y = time * 3 + c.z * 0.3;
-    const a = s.apple;
-    if (a && !a.taken) {
+    for (const a of [s.apple, s.wallet]) if (a && !a.taken) {
       a.mesh.position.y = a.baseY + Math.sin(time * 3 + a.z) * 0.22;
       a.mesh.userData.spin.rotation.y = time * 2.5;
     }
