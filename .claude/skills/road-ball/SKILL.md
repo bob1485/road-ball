@@ -36,6 +36,9 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   `scheduler()` skifter efter `levelAt(bz)` ved starten af en takt. Ny bane = nyt nummer i `LEVEL_MUSIC`.
 - **Musik og lyd** ligger kun i menuen: rækkerne Music (undermenu), Own music (`#btnOwnMusic`, vælg egen fil) og Sound on/off (`#btnSound`, kontakt). Ingen svævende knapper på skærmen.
 - **Kamera på mobil:** `fitScreen()` zoomer ind på høje skærme (`camUp`/`camBack`/`camAhead`, smallere synsfelt), så banen er stor; desktop er uændret.
+- **Ingen zoom på iPhone:** Safari ignorerer `user-scalable=no`. Derfor `touch-action: manipulation` på alt (intet dobbelttryk-zoom),
+  `touch-action: none` på alt under spillet (`body.playing`), og i JS stoppes `gesturestart/change/end`, `touchmove` med to fingre
+  og hurtige dobbelttryk under spillet. Styringen bruger pointer-hændelser og mærker intet til det. Kan kun prøves rigtigt på en iPhone.
 - **Touch (`pointer: coarse`):** tre lige store knapper i hele bredden nederst: ◀, ⭐ (stjerne), ▶. KUN ◀ ▶ styrer (`padSide()`) –
   ikke tryk eller træk på selve skærmen (ejeren har valgt det fra). En finger, der glider fra ◀ til ▶, skifter retning; glider den væk, stopper den.
   Hver finger spores i `fingers`, nyeste vinder, man kan glide fra side til side.
@@ -225,9 +228,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Lyssøjler:** æble, slim og stjerne kan tages i HELE deres lyssøjle (op til `BEAM_TOP` over vejen), også midt i et hop.
 - **Slim (bremse):** grøn slim i en grøn lyssøjle (`makeSlime`). Kører man ind i den, bliver bolden slimet i `SLIME_TIME`
   sekunder: farten falder til under det halve, og bagefter kommer den hurtigt tilbage til den gamle fart (`slimeBack`).
-  Lyden (`sfxSlime`) skal være våd og klistret: splat + gurglende "glorp" (savtak gennem vrikkende lavpas) + bobler, der popper.
-  Mens bolden er slimet, efterlader den et LILLE spor af slimdråber på vejen, der tørrer ind (`slimeTrail`, én InstancedMesh med
-  genbrugte dråber, `updateSlimeTrail`, `clearSlimeTrail` ved ny tur) – ejeren ville have et lille spor, ikke et tykt bånd.
+  Lyden (`sfxSlime`) skal være våd og klistret: kort splat, to "squish" (støj gennem smalt båndpas, der glider op) og små klistrede klik.
+  INGEN dybe toner, savtak-brum eller dump bund – det lød som en prut (ejeren). Tjek med `sndcheck.mjs`-tanken: under ~5 % af
+  lyden under 300 Hz. Mens bolden er slimet, efterlader den et MEGET diskret, kort spor: få små, halvgennemsigtige dråber lige bag
+  bolden, der tørrer ind på under ½ s (`slimeTrail`, én InstancedMesh, `TRAIL_LIFE`, `updateSlimeTrail`, `clearSlimeTrail` ved ny tur).
 - **Shop:** pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun via
   `showWallet()`. Alt, der koster mønter, købes i shoppen (`#shopPanel`, `SHOP_ITEMS`, `tryBuy()`); køb giver
   `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`. "Style your ball" viser kun det, man ejer.

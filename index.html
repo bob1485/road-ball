@@ -492,6 +492,10 @@
 
   /* ---------- Mobil ---------- */
   body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  /* Ingen zoom på iPhone (Safari ignorerer user-scalable=no): dobbelttryk zoomer aldrig (manipulation), og under spillet
+     er alle fingerbevægelser slået fra (none) – så to tommelfingre på ◀ ▶ eller hurtige tryk ikke zoomer skærmen. Se også gesturestart i JS. */
+  html, body, * { touch-action: manipulation; }
+  body.playing, body.playing * { touch-action: none; }
   canvas { touch-action: none; }
   input { -webkit-user-select: text; user-select: text; }
   /* Menuen kan scrolles, hvis skærmen er for lav */
@@ -2950,9 +2954,9 @@ const slimeCoat = new THREE.Group();
 }
 // Slimspor (ejerens ønske): mens bolden er slimet, efterlader den små blanke klatter slim på vejen, der plasker ud og så
 // langsomt tørrer ind og forsvinder. Én InstancedMesh (ét tegnekald) med genbrugte klatter – intet nyt laves under spillet.
-const TRAIL_N = 40, TRAIL_LIFE = 1.0, TRAIL_GAP = 0.6; // et LILLE spor: små dråber med luft imellem
+const TRAIL_N = 24, TRAIL_LIFE = 0.45, TRAIL_GAP = 0.7; // MEGET diskret og kort (ejerens ønske): få små dråber lige bag bolden
 const slimeTrail = new THREE.InstancedMesh(slimeBlobGeo, new THREE.MeshStandardMaterial({ color: 0x5dff3a, roughness: 0.12, emissive: 0x1f7a10,
-  emissiveIntensity: 0.6, transparent: true, opacity: 0.72, depthWrite: false }), TRAIL_N);
+  emissiveIntensity: 0.3, transparent: true, opacity: 0.5, depthWrite: false }), TRAIL_N);
 slimeTrail.frustumCulled = false; slimeTrail.visible = false; scene.add(slimeTrail);
 const trailDrops = Array.from({ length: TRAIL_N }, () => ({ x: 0, z: 0, sx: 0, sz: 0, r: 0, age: TRAIL_LIFE }));
 let trailI = 0, trailLastZ = Infinity;
@@ -2966,8 +2970,8 @@ function updateSlimeTrail(dt) {
   if (playing && slimeT > 0 && air <= 0 && !fallen) {
     if (trailLastZ - bz > TRAIL_GAP) { // en ny klat for hvert lille stykke, bolden ruller
       trailLastZ = bz;
-      dropSlime(bx + rand(-0.1, 0.1), bz + 0.15, rand(0.12, 0.18));
-      if (Math.random() < 0.3) dropSlime(bx + rand(-0.4, 0.4), bz + rand(-0.2, 0.3), rand(0.045, 0.08)); // små stænk ved siden af
+      dropSlime(bx + rand(-0.08, 0.08), bz + 0.15, rand(0.08, 0.12));
+      if (Math.random() < 0.15) dropSlime(bx + rand(-0.35, 0.35), bz + rand(-0.2, 0.3), rand(0.035, 0.055)); // et sjældent lille stænk
     }
   } else trailLastZ = Infinity;
   if (!slimeTrail.visible && trailLastZ === Infinity) return; // intet spor at opdatere
@@ -5016,26 +5020,18 @@ function sfxStarOn() {
 }
 // Udødeligheden løber ud
 // Slim: et klæbrigt "splotsh" med bobler
-// Slim! Vådt og klistret (ejerens ønske): et vådt "splat", et dybt gurglende "glorp" og bobler, der popper i slimen bagefter
+// Slim! Vådt og klistret (ejerens ønske). INGEN dybe toner eller savtak-brum – det lyder som en prut (ejeren har hørt det).
+// Kun lyse, våde lyde: et kort splat, to "squish", der glider op (slim, der klemmes), og små klistrede klik, når slimen trækker tråde.
 function sfxSlime() {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
-  // 1) Splat: støj gennem et smalt båndpas, der glider ned – som en våd klat, der rammer
-  sfxNoise(t, 'bandpass', 1700, 5, 0.85, 0.2).frequency.exponentialRampToValueAtTime(300, t + 0.18);
-  sfxTone(t, 'sine', 160, 60, 0.4, 0.16); // dump bund i klasket
-  // 2) Glorp: savtak gennem et lavpas, der vrikker hurtigt (gurgler) og lukker sig – tyk slim, der trækker sig
-  const o = audioCtx.createOscillator(); o.type = 'sawtooth';
-  o.frequency.setValueAtTime(150, t + 0.05); o.frequency.exponentialRampToValueAtTime(70, t + 0.75);
-  const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 10;
-  lp.frequency.setValueAtTime(1300, t + 0.05); lp.frequency.exponentialRampToValueAtTime(420, t + 0.75);
-  const lfo = audioCtx.createOscillator(), lg = audioCtx.createGain(); lfo.frequency.value = 13; lg.gain.value = 260;
-  lfo.connect(lg).connect(lp.frequency);
-  const g = audioCtx.createGain();
-  g.gain.setValueAtTime(0.0001, t + 0.05); g.gain.exponentialRampToValueAtTime(0.28, t + 0.1); g.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
-  o.connect(lp).connect(g).connect(sfxOut()); o.start(t + 0.05); lfo.start(t + 0.05); o.stop(t + 0.85); lfo.stop(t + 0.85);
-  // 3) Bobler, der popper i slimen: hurtigt stigende toner lyder som våde bobler
-  let bt = t + 0.16;
-  for (let i = 0; i < 7; i++) { bt += rand(0.05, 0.11); sfxTone(bt, 'sine', rand(170, 320), rand(650, 1300), 0.14, rand(0.045, 0.075)); }
+  sfxNoise(t, 'bandpass', 2200, 1.4, 0.6, 0.09).frequency.exponentialRampToValueAtTime(1000, t + 0.08); // splat
+  for (const [d, f0, f1, pk] of [[0.06, 600, 2600, 0.5], [0.19, 800, 3200, 0.38]]) { // squish, squish
+    const f = sfxNoise(t + d, 'bandpass', f0, 9, pk, 0.12);
+    f.frequency.setValueAtTime(f0, t + d); f.frequency.exponentialRampToValueAtTime(f1, t + d + 0.11);
+  }
+  let bt = t + 0.26; // klistrede klik
+  for (let i = 0; i < 6; i++) { bt += rand(0.035, 0.08); sfxTone(bt, 'sine', rand(800, 1200), rand(1900, 3000), 0.08, rand(0.022, 0.035)); }
 }
 // Slimen falder af: et lille "plop" opad
 function sfxUnslime() {
@@ -5720,6 +5716,17 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 }
 addEventListener('blur', clearFingers);
 addEventListener('contextmenu', e => e.preventDefault()); // langt tryk åbner ikke en menu
+// Ingen zoom på iPhone (ejerens ønske): Safari ignorerer user-scalable=no, så knib-zoom stoppes her (gesture*-hændelserne findes kun i Safari),
+// to fingre, der bevæger sig, må ikke zoome, og under spillet må to hurtige tryk lige efter hinanden ikke blive et dobbelttryk-zoom.
+// Styringen bruger pointer-hændelser, som kommer før touch-hændelserne, så den mærker intet til det.
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale !== undefined && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => {
+  const now = performance.now();
+  if (playing && now - lastTouchEnd < 350 && !e.target.closest('button, a, input, select, textarea, label')) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
 
 // ---------- Opdatering ----------
 function update(dt) {
