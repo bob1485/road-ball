@@ -36,7 +36,8 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   `scheduler()` skifter efter `levelAt(bz)` ved starten af en takt. Ny bane = nyt nummer i `LEVEL_MUSIC`.
 - **Musik og lyd** ligger kun i menuen: rækkerne Music (undermenu), Own music (`#btnOwnMusic`, vælg egen fil) og Sound on/off (`#btnSound`, kontakt). Ingen svævende knapper på skærmen.
 - **Kamera på mobil:** `fitScreen()` zoomer ind på høje skærme (`camUp`/`camBack`/`camAhead`, smallere synsfelt), så banen er stor; desktop er uændret.
-- **Touch (`pointer: coarse`):** tre lige store knapper i hele bredden nederst: ◀, ⭐ (stjerne), ▶; venstre/højre halvdel af skærmen styrer.
+- **Touch (`pointer: coarse`):** tre lige store knapper i hele bredden nederst: ◀, ⭐ (stjerne), ▶. KUN ◀ ▶ styrer (`padSide()`) –
+  ikke tryk eller træk på selve skærmen (ejeren har valgt det fra). En finger, der glider fra ◀ til ▶, skifter retning; glider den væk, stopper den.
   Hver finger spores i `fingers`, nyeste vinder, man kan glide fra side til side.
 
 ### Tjekliste for hver ændring
@@ -57,6 +58,9 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   - Geometri, der laves per vejstykke, skal have `userData.ownGeo = true` så `removeSeg()` frigiver den.
   - Rør ikke DOM'en hver frame – `updateHud()`/`updateStarUI()` opdaterer kun, når værdien ændrer sig.
   - Effekter skal være lette: få DOM-elementer, kun `transform`/`opacity`-animationer (ingen `filter` på hele skærmen).
+  - **Menuen skal åbne glat:** ingen `backdrop-filter` på fliserne i menuen, stjernehimlen glider med `transform` (`#overlay::before/::after`),
+    3D-scenen tegnes ikke, mens menuen dækker skærmen, `warmMenu()` forbereder menuen usynligt ved start, og hall of fame hentes i baggrunden
+    (bygges kun om, hvis top 3 har ændret sig). Undgå tunge ting, der først sker, når man trykker Menu.
   - Opløsningen tilpasses automatisk (`adaptResolution`). Mål tegnekald med `renderer.info.render.calls` (mål: ~200 eller færre).
   - Vejstykker helt inde i tågen skjules (sidst i `loop`: `scene.fog.far + 15`). Vejstykker med lyssøjle eller målportal (`beacon`) skjules aldrig.
   - Husene i City deler ÉN tekstur (`buildingMat`, atlas med 6 farver; `buildingGeos` peger på hver sit felt), så de smeltes til ét tegnekald.
@@ -183,7 +187,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   efterhånden (`pendingBonus`). `flushBonus()` i `gameOver()` sikrer, at alle point tæller, selv hvis man dør midt i animationen.
 - **Tal i top-rammen** har fast bredde (`#score` min-width + tabular-nums, `#runCoins` min-width på desktop), så chips ikke hopper.
 - **Mønter giver point – flere, jo flere man samler:** +10 for de første 10 på turen, så +20, +30 … op til +50 (`COIN_POINTS`, `COIN_STEP`, `COIN_MAX_MULT`,
-  `runCoinTotal` nulstilles kun ved en ny tur). "+20" svæver op over bolden (`coinPop`, ét genbrugt element), og "COINS ×2!" når mønterne stiger i værdi.
+  `runCoinTotal` nulstilles kun ved en ny tur). "+20" hopper op over bolden og flyver op i scoren, som hopper, når de lander (`coinPop`, 6 genbrugte elementer) –
+  så det er tydeligt, at det er point (mønt-tælleren tæller 1 per mønt). Når mønterne stiger i værdi, står et lille "×2" i det gyldne tal.
+  Ingen stor hvid/rød tekst midt i spillet – ejeren synes, den var for stor og forstyrrende.
 - **Mønter låses inde ved målstregen:** mønter man samler (`runCoins`) er IKKE gemt, før man gennemfører en bane
   (`levelComplete()` → `lockInCoins()`: mønterne flyver fra tælleren over i pungen). Dør man først, er de tabt.
   Der er INGEN punge på banen længere. Isverdenen har også en målstreg (`GOALS`), så mønter der kan gemmes.
