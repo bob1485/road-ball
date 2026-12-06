@@ -63,7 +63,7 @@
   .menuBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0006; }
   .menuBtn.play { background: linear-gradient(180deg, #ffd23f, #ff7a00); color: #2a1200; font-size: 24px; padding: 14px 34px; }
   .menuBtn.play:hover { background: linear-gradient(180deg, #ffe066, #ff8c1a); }
-  .menuBtn.open { background: #ffd16655; outline: 2px solid #ffd166; }
+  .menuBtn.open { background: #ffffff33; outline: 2px solid #ffffffb0; }
   #overlay .hint { font-size: 14px; opacity: .7; }
 
   /* ---------- Forside: Start + Menu ---------- */
@@ -78,11 +78,11 @@
   .bigBtn.play { background: linear-gradient(180deg, #ffd23f, #ff7a00); color: #2a1200; }
   .bigBtn.menu { background: linear-gradient(160deg, #ffffff38, #ffffff14); box-shadow: 0 6px 0 #0006, inset 0 1px 0 #ffffff50;
                  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-  #menuHead { position: relative; width: min(542px, 100%); text-align: center; }
-  #menuHead h2 { margin: 6px 0 0; font-size: 32px; letter-spacing: 1px; text-shadow: 0 0 18px #9db7ff88, 0 2px 6px #000; }
-  #menuHead .closeX { top: 4px; right: 0; width: 46px; height: 46px; font-size: 20px !important; }
+  #menuHead { position: relative; width: min(542px, 100%); text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 8px 0 18px; }
+  #menuHead h2 { margin: 0; font-size: 32px; letter-spacing: 1px; text-shadow: 0 0 18px #9db7ff88, 0 2px 6px #000; }
+  #menuHead .closeX { position: static; flex: none; width: 48px; height: 48px; font-size: 20px !important; }
   /* Forside vs. menu: kun én af dem ad gangen */
-  body:not(.menuOpen) #menuHead, body:not(.menuOpen) #grid, body:not(.menuOpen) #levelHint,
+  body:not(.menuOpen) #menuHead, body:not(.menuOpen) #grid, body:not(.menuOpen) #menuList,
   body:not(.menuOpen) #overlay .panel { display: none !important; }
   body.menuOpen #quick, body.menuOpen #title, body.menuOpen #msg,
   body.menuOpen #deathHead, body.menuOpen #deathCard { display: none !important; }
@@ -200,8 +200,23 @@
   #grid #btnMusic { grid-column: span 6; flex-direction: row; gap: 10px; } /* sidste række: Music (bred) · Own music · Sound */
   #btnSound.off { opacity: .7; }
   .tile.lvl.on { outline: 3px solid #ffd23f; outline-offset: 2px; }
-  .tile.locked { filter: grayscale(.75) brightness(.7); }
-  .tile.locked:hover { filter: grayscale(.75) brightness(.8); }
+  /* Låste baner: indholdet bliver gråt og flisen mørk, og en STOR lås sidder i hjørnet (i fuld farve) */
+  .tile.locked > * { position: relative; z-index: 1; filter: grayscale(.85) brightness(.75); }
+  .tile.locked::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #1c1f2ab3; z-index: 0; pointer-events: none; }
+  .tile.locked::after { content: '🔒'; position: absolute; z-index: 2; top: 8px; right: 8px; width: 48px; height: 48px; border-radius: 50%;
+                        display: flex; align-items: center; justify-content: center; font-size: 28px; line-height: 1;
+                        background: #0b0f18e6; box-shadow: 0 3px 8px #000a, inset 0 0 0 1.5px #ffffff30; pointer-events: none; }
+  .tile.locked:hover::before { background: #1c1f2a99; }
+  /* Baner, der kan købes: lysere, og en gylden Buy-pille (som i shoppen) – et tryk åbner shoppen med banen valgt */
+  .tile.locked.buyable::before { background: #1c1f2a73; }
+  .tile.locked.buyable > .sub { filter: none; opacity: 1; }
+  .tileBuy { display: inline-flex; align-items: center; gap: 5px; margin-top: 2px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 900;
+             background: linear-gradient(180deg, #ffd23f, #ff9f1a); color: #2a1200; box-shadow: 0 3px 0 #a85d00; white-space: nowrap; }
+  .tileBuy .coin { width: 14px; height: 14px; }
+  .tile.buyable:active .tileBuy { transform: translateY(2px); box-shadow: 0 1px 0 #a85d00; }
+  /* Banen, man kom fra, er fremhævet i shoppen */
+  .shopCard.focus { box-shadow: 0 0 0 3px #ffffffd9, 0 0 26px #ffffff55; animation: cardFocus .7s ease-in-out 3; }
+  @keyframes cardFocus { 50% { transform: scale(1.04); } }
   .tile.open { outline: 3px solid #ffd166; outline-offset: 2px; }
   .tile.nope { animation: shake .3s; }
   /* Pungen – altid synlig øverst til højre */
@@ -240,6 +255,77 @@
   @media (max-width: 700px) {
     #shopGrid { grid-template-columns: repeat(2, 1fr); width: 100%; }
   }
+  /* ---------- Forsidens lille logo ---------- */
+  .miniLogo { display: flex; flex-direction: column; align-items: center; margin: 0 0 14px; }
+  .mlWords { display: flex; gap: .28em; font-size: clamp(42px, 11.5vw, 68px); font-weight: 900; font-style: italic; line-height: 1; }
+  .mlWords span { padding: 0 .07em; background: linear-gradient(180deg, #fff6c2 0%, #ffd23f 35%, #ff7a00 65%, #c81d00 100%);
+                  -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 #000) drop-shadow(0 0 14px #ff6a00aa); }
+  /* Bolden står stille midt på vejen og ruller (mønstret drejer, stregerne glider forbi) – farten skifter tilfældigt i JS */
+  .mlStage { --ball: clamp(54px, 14vw, 70px); display: flex; flex-direction: column; align-items: center; margin-top: 16px; }
+  .mlBallWrap { position: relative; width: var(--ball); height: var(--ball); margin-bottom: 7px; z-index: 1; }
+  #mlBall { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  .mlShade { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+             background: radial-gradient(circle at 36% 32%, #ffffff70 0, #ffffff00 38%), radial-gradient(circle at 50% 50%, #0000 52%, #00000066 100%); }
+  .mlRoad { position: relative; overflow: hidden; width: min(84vw, 600px); height: 26px; border-radius: 4px; background: #4b4e52;
+            box-shadow: 0 0 30px #ff5a0066, 0 7px 0 #ff5a00, 0 -7px 0 #ff5a00; }
+  .mlDash { --p: 88px; position: absolute; left: 0; top: 11px; height: 4px; width: calc(100% + var(--p));
+            background: repeating-linear-gradient(90deg, #fff 0 calc(var(--p) / 2), transparent calc(var(--p) / 2) var(--p)); will-change: transform; }
+  /* ---------- Menu-listen (alt undtagen banevalget) i interface-stil: mørke rækker med gylden kant ---------- */
+  #menuList { width: 542px; display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+  .listLabel { display: flex; align-items: center; gap: 12px; margin-top: 10px; color: #fff; text-align: left;
+               font-size: 13px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 2px 6px #000a; }
+  .listLabel::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #ffffff66, #ffffff00); }
+  .mRow { display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 8px 16px 8px 10px; box-sizing: border-box; width: 100%;
+          border-radius: 16px; border: 1px solid #ffffff1f; cursor: pointer; color: #fff; font-family: inherit; text-align: left;
+          background: linear-gradient(180deg, #0b0f18f2, #18203ae8); box-shadow: 0 4px 0 #0007, inset 0 1px 0 #ffffff14;
+          transition: transform .1s, border-color .15s, box-shadow .15s; }
+  .mRow:hover { border-color: #ffffff40; background: linear-gradient(180deg, #121828f2, #222b4ae8); }
+  .mRow:active { transform: translateY(2px); box-shadow: 0 1px 0 #0007; }
+  .mRow .rIco { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 28px;
+                border-radius: 12px; background: #ffffff12; box-shadow: inset 0 0 0 1px #ffffff1f; }
+  #menuBall { border-radius: 50%; }
+  .mRow .rIco canvas, #menuList #menuAvatar { width: 40px !important; height: 40px !important; border-radius: 50%; box-shadow: 0 0 0 1.5px #ffffff55; }
+  .mRow .rTxt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .mRow .lbl { font-size: 18px; font-weight: 800; letter-spacing: .3px; }
+  .mRow .sub { font-size: 12.5px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mRow .rEnd { display: flex; align-items: center; gap: 8px; font-size: 26px; font-weight: 900; color: #ffd23f; text-shadow: 0 0 10px #ff9a0088; }
+  .mRow.shopRow { background: linear-gradient(180deg, #2a1d05f2, #3a2808e8); }
+  .mRow.shopRow .rIco { background: linear-gradient(160deg, #ffe066, #d99a00); }
+  #shopTileCoins { font-size: 16px; color: #fff; text-shadow: none; display: flex; align-items: center; gap: 4px; }
+  #shopTileCoins .wicon { width: 22px; height: 22px; }
+  .toggle { position: relative; width: 50px; height: 28px; border-radius: 99px; background: #06d6a0; box-shadow: inset 0 0 0 2px #ffffff40; transition: background .15s; }
+  .toggle::after { content: ''; position: absolute; top: 3px; left: 25px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px #0006; transition: left .15s; }
+  #btnSound.off .toggle { background: #ffffff30; }
+  #btnSound.off .toggle::after { left: 3px; }
+  #btnSound.off { opacity: 1; }
+  /* ---------- Undermenu: et åbent punkt får hele skærmen, med en Back-knap ---------- */
+  body.subOpen #menuHead, body.subOpen #grid, body.subOpen #menuList, body.subOpen #board { display: none !important; }
+  body.subOpen #overlayInner { justify-content: flex-start; }
+  body.subOpen .panel { width: min(660px, 100%); box-sizing: border-box; margin-top: 0; padding: 16px 18px 20px; border-radius: 22px;
+                        background: linear-gradient(180deg, #0b0f18e6, #18203ad9); border: 1px solid #ffffff1f; box-shadow: 0 10px 30px #0008; }
+  body.subOpen .panel h2 { font-size: 24px; margin: 6px 0 14px; letter-spacing: .5px; }
+  .backBtn { position: absolute; top: 12px; left: 12px; display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 16px 0 12px !important;
+             border-radius: 999px !important; border: 0 !important; background: #222a40f2 !important; color: #fff !important;
+             font: 900 16px system-ui, sans-serif !important; cursor: pointer; box-shadow: 0 3px 0 #0007; }
+  .backBtn .ico { font-size: 20px; line-height: 1; }
+  .backBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0007; }
+  /* Style your ball: stor bold i midten, der snurrer, når man ændrer noget */
+  .previewWrap { position: relative; width: 150px; height: 150px; margin: 6px auto 16px; }
+  #preview { display: block; width: 100%; height: 100%; border-radius: 50%; transition: transform .9s cubic-bezier(.15,.75,.25,1); }
+  /* Danger zone: rød i stedet for guld, og nulstil kræver to tryk */
+  .mRow.dangerRow .rIco { background: #ef476f33; }
+  .mRow.dangerRow .lbl { color: #ff8fa6; }
+  .dangerBox { max-width: 460px; margin: 0 auto; text-align: left; font-size: 15px; line-height: 1.45; }
+  .dangerBox ul { margin: 6px 0 10px; padding-left: 4px; list-style: none; }
+  .dangerBox li { margin: 4px 0; }
+  .dangerBox .dz-note { opacity: .7; font-size: 13px; }
+  .panel button.resetBtn { display: block; width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; border: 0; font-size: 18px; font-weight: 900;
+                           background: linear-gradient(180deg, #ef476f, #c9184a); color: #fff; box-shadow: 0 4px 0 #7a0f2c; }
+  .panel button.resetBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 #7a0f2c; }
+  .panel button.resetBtn.armed { background: linear-gradient(180deg, #ff1f4f, #a3002e); animation: shake .3s; }
+  /* Pungen åbner shoppen, når man ikke er midt i et spil */
+  body:not(.playing) #walletPill { pointer-events: auto; cursor: pointer; }
+  body:not(.playing) #walletPill:active { transform: translateY(2px); }
   /* Luk-kryds på panelerne */
   .panel { position: relative; }
   .closeX { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border-radius: 50% !important; padding: 0 !important;
@@ -272,8 +358,10 @@
     #grid #btnMusic { grid-column: span 2; }
     #grid .tile { height: 84px; }
     #grid .tile canvas { width: 40px; height: 40px; }
-    #grid .tile.lvl { height: 100px; }
+    #grid .tile.lvl { height: 110px; }
+    .tileBuy { padding: 5px 11px; font-size: 12.5px; }
     #grid .tile.lvl .ico { font-size: 36px; }
+    .tile.locked::after { top: 5px; right: 5px; width: 38px; height: 38px; font-size: 21px; }
     .gridLabel { margin-top: 8px; font-size: 12px; letter-spacing: 2px; }
     .gridLabel.lvlLabel { font-size: 14px; }
     .tile.play { grid-row: span 1; flex-direction: row; gap: 12px; }
@@ -343,7 +431,7 @@
   .panel h2 { margin: 0 0 10px; font-size: 18px; }
   .panel .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0; align-items: center; }
   .panel button { font-size: 15px; padding: 6px 12px; border: 2px solid transparent; border-radius: 8px; background: #fff2; color: #fff; cursor: pointer; }
-  .panel button.on { border-color: #ffd166; background: #ffd16633; }
+  .panel button.on { border-color: #ffffffb0; background: #ffffff33; }
   .panel label { font-size: 15px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
   #mNow { font-size: 15px; color: #ffd23f; }
   /* Avatar */
@@ -425,7 +513,7 @@
     .tag { font-size: 14px; letter-spacing: 3px; }
     .tag.in { letter-spacing: 5px; }
   }
-  .by { margin-top: 14px; color: #fff; font-size: clamp(15px, 4vw, 20px); letter-spacing: 3px; opacity: 0;
+  .by { margin-top: 40px; color: #fff; font-size: clamp(15px, 4vw, 20px); letter-spacing: 3px; opacity: 0;
         transform: translateY(8px); transition: opacity .7s, transform .7s; }
   .by b { color: #ffd23f; text-shadow: 0 0 14px #ff7a0088; }
   .by.in { opacity: .85; transform: none; }
@@ -454,18 +542,31 @@
   #walletPill { top: calc(12px + env(safe-area-inset-top)); }
   /* Scoreboard-kortet i menuen (desktop) – hvidt glas som de andre kort */
   #board { display: none; }
-  body.menuOpen #board { display: block; width: 542px; box-sizing: border-box; margin-top: 12px; padding: 12px 20px 14px; border-radius: 18px;
+  body.menuOpen #board { display: block; width: 542px; box-sizing: border-box; margin: 0 0 22px; padding: 18px 22px 20px; border-radius: 18px;
                          color: #fff; text-align: left; background: linear-gradient(160deg, #ffffff30, #ffffff10);
                          border: 1px solid #ffffff40; box-shadow: 0 4px 0 #0006, inset 0 1px 0 #ffffff40; }
   body.menuOpen #overlayInner:has(.panel:not(.hidden)) #board { display: none; } /* et åbent panel får pladsen */
-  #board h3 { margin: 0 0 8px; font-size: 15px; letter-spacing: 3px; text-transform: uppercase; text-align: center; }
-  #board .bCols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  #board .r { display: flex; justify-content: space-between; gap: 16px; padding: 5px 10px; margin-bottom: 5px; border-radius: 10px; background: #0b0f1840; }
+  #board h3 { margin: 0 0 16px; font-size: 15px; letter-spacing: 3px; text-transform: uppercase; text-align: left; }
+  #board .bCols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  #board .r { display: flex; justify-content: space-between; align-items: center; gap: 16px; height: 28px; box-sizing: border-box; padding: 0 10px; margin-bottom: 5px; border-radius: 10px; background: #0b0f1840; font-size: 15px; line-height: 1; }
   #board .r span { opacity: .8; }
   #board .r-best b { color: #ffd23f; }
-  #board h4 { margin: 0 0 4px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; opacity: .8; }
-  #board ol { margin: 0; padding-left: 22px; font-size: 15px; columns: 2; }
+  #board h4 { margin: 0 0 9px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; opacity: .8; }
+  #board #top5 { margin: 0; padding: 0; list-style: none; font-size: inherit; }
   #board li.new { color: #ffd23f; font-weight: 800; }
+  #board #top5 li.new b { color: #ffd23f; }
+  /* Hall of fame: de 3 bedste i hele verden (online) */
+  #board .bFame { margin-top: 16px; padding-top: 16px; border-top: 1px solid #ffffff1f; }
+  #board .bFame[hidden] { display: none; }
+  #board #fameList { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; columns: auto; list-style: none; padding: 0; margin: 0; }
+  #board #fameList li { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px 8px; border-radius: 10px; background: #0b0f1840; }
+  #board #fameList li::before { content: none; }
+  #board #fameList li.me { box-shadow: inset 0 0 0 1px #ffffff55; }
+  #fameList .medal { font-size: 20px; line-height: 1; }
+  #fameList canvas, #fameList .noav { width: 28px; height: 28px; flex: none; border-radius: 50%; }
+  #fameList .noav { display: flex; align-items: center; justify-content: center; background: #ffffff22; font-weight: 800; }
+  #fameList b { font-size: 16px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+  #fameList .you { margin-left: auto; padding: 1px 5px; border-radius: 6px; background: #ffd23f; color: #2a1200; font-size: 9px; font-weight: 900; letter-spacing: 1px; }
   @media (max-width: 700px), (max-height: 500px) {
     /* Mobil: to rækker i rammen – avatar/score · fremskridt · pung, og under dem mønter · rekord */
     #topFrame { height: calc(max(8px, env(safe-area-inset-top)) + 86px); }
@@ -479,14 +580,34 @@
     #walletPill .wicon { width: 26px; height: 26px; }
     /* rekorden står i højre side af rammens anden række */
     #bestChip { position: fixed; top: calc(max(8px, env(safe-area-inset-top)) + 54px); right: max(12px, env(safe-area-inset-right)); padding: 2px 10px; font-size: 16px; }
-    body.menuOpen #board { display: none; } /* mobil: intet scoreboard i menuen */
+    /* Mobil: et kompakt scoreboard øverst i menuen – tre tal på en række og top 5 som en linje */
+    #menuHead { max-width: 360px; margin: 4px 0 14px; } /* samme bredde som resten af menuen (også på skrå skærm) */
+    body.menuOpen #board { width: 100%; max-width: 360px; padding: 14px 14px 16px; margin: 0 0 18px; }
+    #board h3 { font-size: 12px; margin-bottom: 14px; }
+    #board .bCols { grid-template-columns: 1fr; gap: 0; }
+    #board .bCol + .bCol { margin-top: 14px; padding-top: 14px; border-top: 1px solid #ffffff1f; }
+    #board .bStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    #board .r { flex-direction: column; justify-content: center; align-items: center; gap: 3px; height: 54px; margin: 0; padding: 4px; font-size: 11px; }
+    #board .r b { font-size: 20px; }
+    #board h4 { margin: 0 0 8px; font-size: 10px; }
+    #board .bFame { margin-top: 14px; padding-top: 14px; }
+    #board #fameList { gap: 6px; }
+    #board #fameList li { flex-direction: column; gap: 2px; padding: 5px 4px; position: relative; }
+    #fameList .medal { position: absolute; top: 3px; left: 5px; font-size: 15px; }
+    #fameList canvas, #fameList .noav { width: 32px; height: 32px; }
+    #fameList .you { position: absolute; top: 4px; right: 4px; margin: 0; }
     /* Menu-knappen sidder i øverste venstre hjørne, og når menuen er åben, sidder Close-knappen samme sted.
        Pungen har højre hjørne, så intet ligger oven på hinanden. */
     #btnMenu, #menuHead #menuClose { position: fixed; z-index: 41; top: max(8px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: auto;
       width: auto !important; height: 46px !important; padding: 0 18px 0 14px !important; gap: 8px; display: flex; align-items: center; border-radius: 999px !important;
       background: #0b0f18d9 !important; border: 2px solid #ffd23f !important; color: #fff; font-family: inherit; font-weight: 900; cursor: pointer;
       box-shadow: 0 3px 0 #0007, 0 0 14px #ffd23f55; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    #menuHead #menuClose { border: 0 !important; background: #222a40f2 !important; box-shadow: 0 3px 0 #0007; } /* i menuen: ingen kanter (kun den valgte bane har guldkant) */
     #btnMenu .ico, #menuClose .ico { font-size: 20px !important; line-height: 1; }
+    .panel .backBtn { position: fixed; z-index: 41; top: max(8px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left));
+      height: 46px; padding: 0 18px 0 14px !important; font-size: 18px !important; box-shadow: 0 3px 0 #0007; }
+    #menuList { width: 100%; max-width: 360px; }
+    body.subOpen .panel { padding: 14px 12px 18px; }
     #btnMenu .lbl, #menuClose .lbl { display: inline; font-size: 18px !important; letter-spacing: .5px; }
     #btnMenu:active, #menuClose:active { transform: translateY(2px); box-shadow: 0 1px 0 #0007; }
     /* Indholdet starter under hjørneknapperne, og paneler scrolles frem lige under dem */
@@ -513,13 +634,14 @@
   <div id="skip" class="hidden">Click to skip</div>
 </div>
 <div id="topFrame"></div>
-<div id="walletPill" title="Your wallet – saved coins"><span id="walletIcon"></span><span id="walletNum">0</span></div>
+<div id="walletPill" title="Your wallet – tap to open the Shop" role="button" aria-label="Wallet – open the Shop"><span id="walletIcon"></span><span id="walletNum">0</span></div>
 <div id="hud"><div><div id="scoreLine"><canvas id="hudAvatar" width="88" height="88"></canvas><span id="score">0</span></div><div id="runCoins"><span class="coin"></span> 0</div><div id="bestChip"><span>Best</span><b id="hudBest">0</b></div><div id="starPill"></div></div></div>
 <div id="progress"><div class="pl">🏙️ CITY → 🌴 JUNGLE</div><div class="bar"><div id="progressFill"></div></div></div>
 <div id="starFlash"></div><div id="slimeFx"></div><div id="crazyFx"></div><div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
 <div id="touchPad"><div id="tpLeft">◀</div><div id="tpStar"><b>⭐</b><small id="tpStarN">×0</small></div><div id="tpRight">▶</div></div>
 <div id="overlay"><div id="overlayInner">
-  <h1 id="title">Road Ball</h1>
+  <!-- Lille udgave af intro-logoet: ROAD BALL + en vej, hvor ens egen bold ruller frem og tilbage -->
+  <div id="title" class="miniLogo" role="img" aria-label="Road Ball"><div class="mlWords"><span>ROAD</span><span>BALL</span></div><div class="mlStage"><div class="mlBallWrap"><canvas id="mlBall" width="128" height="128"></canvas><div class="mlShade"></div></div><div class="mlRoad"><div class="mlDash"></div></div></div></div>
   <p id="msg"><span class="onDesk">Steer with ← → or A / D</span><span class="onTouch">Steer with the ◀ ▶ buttons</span></p>
   <!-- Efter død: flot dødsbesked + statistik i et kort (vises kun med body.dead) -->
   <div id="deathHead"><div id="dIco"></div><div id="dKick"></div><div id="dReason"></div></div>
@@ -543,6 +665,19 @@
   </div>
   <!-- Menuen (over en stjernehimmel) -->
   <div id="menuHead"><h2>☰ Menu</h2><button id="menuClose" class="closeX" aria-label="Close menu"><span class="ico">✕</span><span class="lbl">Close</span></button></div>
+  <div id="board">
+    <h3>🏆 Scoreboard</h3>
+    <div class="bCols">
+      <div class="bCol"><h4>Your scores</h4><div class="bStats">
+        <div class="r r-score"><span>Last score</span><b id="bScore">0</b></div>
+        <div class="r r-coins"><span>Coins (run)</span><b id="bCoins">0</b></div>
+        <div class="r r-best"><span>Best</span><b id="best">0</b></div>
+        <span id="bWallet" hidden>0</span>
+      </div></div>
+      <div class="bCol"><h4>Your top 3</h4><ol id="top5" class="bStats"></ol></div>
+    </div>
+    <div class="bFame" id="bFame" hidden><h4>🏆 Hall of fame</h4><ol id="fameList"></ol></div>
+  </div>
   <div id="grid">
     <div class="gridLabel lvlLabel"><span>🏁 Levels</span></div>
     <button id="lvlCity" class="tile lvl city"><span class="ico">🏙️</span><span class="lbl">City</span><span class="sub">Level 1</span></button>
@@ -551,32 +686,23 @@
     <button id="lvlCandy" class="tile lvl candy"><span class="ico">🍭</span><span class="lbl">Candy Land</span><span class="sub" id="candySub">Level 4</span></button>
     <button id="lvlDesert" class="tile lvl desert"><span class="ico">🏜️</span><span class="lbl">Desert</span><span class="sub" id="desertSub">Level 5</span></button>
     <button id="lvlSea" class="tile lvl sea"><span class="ico">🐠</span><span class="lbl">Underwater</span><span class="sub" id="seaSub">Level 6</span></button>
-    <div class="gridLabel"><span>⭐ Your stuff</span></div>
-    <button id="btnAvatar" class="tile"><canvas id="menuAvatar" width="160" height="160"></canvas><span class="lbl">Avatar</span></button>
-    <button id="btnStyle" class="tile"><span class="ico">🎨</span><span class="lbl">Ball</span></button>
-    <button id="btnShop" class="tile shopTile"><span class="ico">🛒</span><span class="lbl">Shop</span><span class="sub" id="shopTileCoins"></span></button>
-    <button id="btnScores" class="tile"><span class="ico">🏆</span><span class="lbl">Leaderboard</span></button>
-    <div class="gridLabel"><span>🎵 Music &amp; sound</span></div>
-    <button id="btnMusic" class="tile"><span class="ico">🎵</span><span class="lbl">Music</span></button>
-    <button id="btnOwnMusic" class="tile"><span class="ico">📁</span><span class="lbl">Own music</span></button>
-    <button id="btnSound" class="tile"><span class="ico">🔊</span><span class="lbl">Sound on</span></button>
+  </div>
+  <!-- Resten af menuen er en liste i interface-stilen. Hver række åbner sin egen skærm med en Back-knap. -->
+  <div id="menuList">
+    <div class="listLabel">⭐ Your stuff</div>
+    <button id="btnAvatar" class="mRow"><span class="rIco"><canvas id="menuAvatar" width="160" height="160"></canvas></span><span class="rTxt"><span class="lbl">Avatar</span><span class="sub">Make your own look</span></span><span class="rEnd">›</span></button>
+    <button id="btnStyle" class="mRow"><span class="rIco"><canvas id="menuBall" width="96" height="96"></canvas></span><span class="rTxt"><span class="lbl">Ball</span><span class="sub">Patterns, colors and glow</span></span><span class="rEnd">›</span></button>
+    <button id="btnShop" class="mRow shopRow"><span class="rIco">🛒</span><span class="rTxt"><span class="lbl">Shop</span><span class="sub">New levels and ball styles</span></span><span class="rEnd"><span id="shopTileCoins"></span>›</span></button>
+    <button id="btnScores" class="mRow"><span class="rIco">🏆</span><span class="rTxt"><span class="lbl">Leaderboard</span><span class="sub">The best players online</span></span><span class="rEnd">›</span></button>
+    <button id="btnDanger" class="mRow dangerRow"><span class="rIco">⚠️</span><span class="rTxt"><span class="lbl">Danger zone</span><span class="sub">Reset the game on this device</span></span><span class="rEnd">›</span></button>
+    <div class="listLabel">🎵 Music &amp; sound</div>
+    <button id="btnMusic" class="mRow"><span class="rIco">🎵</span><span class="rTxt"><span class="lbl">Music</span><span class="sub" id="musicSub"></span></span><span class="rEnd">›</span></button>
+    <button id="btnOwnMusic" class="mRow"><span class="rIco">📁</span><span class="rTxt"><span class="lbl">Own music</span><span class="sub">Play a song from your device</span></span><span class="rEnd">＋</span></button>
+    <button id="btnSound" class="mRow"><span class="rIco ico">🔊</span><span class="rTxt"><span class="lbl">Sound on</span><span class="sub">Tap to turn the sound off</span></span><span class="rEnd"><span class="toggle"></span></span></button>
   </div>
   <!-- Scoreboard: et kort i menuen (kun desktop). Under spillet står kun "Best" i top-rammen. -->
-  <div id="board">
-    <h3>🏆 Scoreboard</h3>
-    <div class="bCols">
-      <div class="bStats">
-        <div class="r r-score"><span>Last score</span><b id="bScore">0</b></div>
-        <div class="r r-coins"><span>Coins (run)</span><b id="bCoins">0</b></div>
-        <div class="r r-best"><span>Best</span><b id="best">0</b></div>
-        <span id="bWallet" hidden>0</span>
-      </div>
-      <div class="bTop"><h4>Your top 5</h4><ol id="top5"></ol></div>
-    </div>
-  </div>
-  <p class="hint" id="levelHint">Pick a level, style your ball and visit the shop</p>
   <div id="avatarPanel" class="panel hidden">
-    <button class="closeX" aria-label="Close">✕</button>
+    <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
     <h2>Your avatar</h2>
     <canvas id="bigAvatar" width="240" height="240"></canvas>
     <div class="row">
@@ -586,14 +712,29 @@
     <div id="avOptions"></div>
   </div>
   <div id="scoresPanel" class="panel hidden">
-    <button class="closeX" aria-label="Close">✕</button>
+    <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
     <h2>🏆 Online leaderboard</h2>
     <ol id="onlineList"></ol>
     <div class="row" id="onlineStatus"></div>
     <div class="row"><button id="refreshScores">↻ Refresh</button></div>
   </div>
+  <div id="dangerPanel" class="panel hidden">
+    <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
+    <h2>⚠️ Danger zone</h2>
+    <div class="dangerBox">
+      <p><b>Reset game</b> starts everything over on this device, as if you had never played:</p>
+      <ul>
+        <li>💰 Your coins and everything you bought in the shop</li>
+        <li>🏁 Unlocked levels</li>
+        <li>🏆 Your best score and your top 5</li>
+        <li>🙂 Your avatar, your ball style and your settings</li>
+      </ul>
+      <p class="dz-note">Scores already on the online leaderboard stay there. This cannot be undone.</p>
+      <button id="btnReset" class="resetBtn">🗑️ Reset game</button>
+    </div>
+  </div>
   <div id="musicPanel" class="panel hidden">
-    <button class="closeX" aria-label="Close">✕</button>
+    <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
     <h2>Music</h2>
     <div class="row">
       <button id="mTrack">🎧 Soundtrack: beat p n</button>
@@ -607,9 +748,9 @@
     </div>
   </div>
   <div id="style" class="panel hidden">
-    <button class="closeX" aria-label="Close">✕</button>
+    <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
     <h2>Style your ball</h2>
-    <canvas id="preview" width="90" height="90"></canvas>
+    <div class="previewWrap"><canvas id="preview" width="220" height="220"></canvas><div class="mlShade"></div></div>
     <div class="row" id="patterns"></div>
     <div class="row">
       <label>Color 1 <input type="color" id="c1"></label>
@@ -619,7 +760,7 @@
     <div class="row"><button id="toShop">🛒 Get more styles in the Shop</button></div>
   </div>
   <div id="shopPanel" class="panel hidden">
-    <button class="closeX" aria-label="Close">✕</button>
+    <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
     <h2>🛒 Shop</h2>
     <div class="row"><span id="walletLine"></span></div>
     <div id="shopGrid"></div>
@@ -1462,6 +1603,134 @@ function makeBarrel() {
   g.add(spin); g.userData.spin = spin;
   return g;
 }
+// ---------- Sunkne borgruiner (Undervandsverdenen) ----------
+// Tre slags, man skal igennem eller under:
+//  • Borgport: en mur på tværs af vejen med ÉN åbning (og et hejst faldgitter med pigge over) – rul igennem.
+//  • Borgbro: en dyb bro med buer på tværs af vejen – søjlerne står på vejen, rul under broen gennem en bue.
+//  • Væltet søjle: en marmorsøjle ligger skråt hen over vejen – den lave ende spærrer, rul under den høje ende.
+// Kameraet dukker sig under port og bro og løfter sig over søjlen (se updateCamera / seg.over).
+const castleTex = canvasTex(256, (g, S) => {
+  g.fillStyle = '#56685f'; g.fillRect(0, 0, S, S); // fuger
+  const rows = 4, bh = S / rows;
+  for (let r = 0; r < rows; r++) {
+    const bw = S / 2, off = r % 2 ? bw / 2 : 0;
+    for (let c = -1; c < 3; c++) {
+      const x = c * bw + off;
+      const l = 52 + Math.random() * 14, hue = 150 + Math.random() * 30;
+      g.fillStyle = `hsl(${hue}, 12%, ${l}%)`; g.fillRect(x + 3, r * bh + 3, bw - 6, bh - 6);
+      g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x + 3, r * bh + 3, bw - 6, 5);
+    }
+  }
+  for (let i = 0; i < 26; i++) { // alger og tang i pletter
+    const x = Math.random() * S, y = Math.random() * S, rr = 6 + Math.random() * 20;
+    const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(70,140,80,0.55)'); gr.addColorStop(1, 'rgba(70,140,80,0)');
+    g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+  }
+}, 1 / 2.6, 1 / 2.6); // én tekstur-flise = 2,6 m (formerne har UV i meter)
+const castleMat = new THREE.MeshStandardMaterial({ color: 0xd2e4dc, map: castleTex, roughness: 0.95 });
+const marbleMat = std(0xe0ddd0, { flatShading: true, roughness: 0.6 });
+const glowStoneMat = std(0x6ee7ff, { emissive: 0x6ee7ff, emissiveIntensity: 0.9 });
+// Kasser med UV i meter, så murstenene får samme størrelse overalt
+function stoneBox(w, h, d, x, y, z, ry = 0) {
+  const b = new THREE.BoxGeometry(w, h, d).toNonIndexed(), uv = b.attributes.uv, n = b.attributes.normal;
+  for (let i = 0; i < uv.count; i++) {
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i));
+    const su = ax > 0.5 ? d : w, sv = ay > 0.5 ? d : h;
+    uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+  }
+  if (ry) b.rotateY(ry);
+  b.translate(x, y, z);
+  return b;
+}
+// Murens omrids med buer: åbninger = [[midte, halv bredde, lodret højde]], bunden ligger under vejen
+function archWallGeo(half, top, depth, openings, merlonGap = []) {
+  const sh = new THREE.Shape(), BOT = -1.7;
+  const lineTo = sh.lineTo.bind(sh);
+  sh.lineTo = (x, y) => { const p = sh.currentPoint; if (Math.abs(p.x - x) > 1e-4 || Math.abs(p.y - y) > 1e-4) lineTo(x, y); return sh; };
+  sh.moveTo(-half, BOT); sh.lineTo(-half, top);
+  for (let x = -half, i = 0; x < half - 0.01; x += 1.8, i++) { // tinder (nogle er faldet ned)
+    const x1 = Math.min(x + 0.9, half);
+    if (!merlonGap.includes(i)) { sh.lineTo(x, top + 0.75); sh.lineTo(x1, top + 0.75); }
+    sh.lineTo(x1, top); sh.lineTo(Math.min(x + 1.8, half), top);
+  }
+  sh.lineTo(half, BOT);
+  for (const [cx, hw, hy] of [...openings].sort((a, b) => b[0] - a[0])) { // fra højre mod venstre langs bunden
+    sh.lineTo(cx + hw, BOT); sh.lineTo(cx + hw, hy);
+    sh.absarc(cx, hy, hw, 0, Math.PI, false);
+    sh.lineTo(cx - hw, BOT);
+  }
+  sh.lineTo(-half, BOT);
+  const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false, curveSegments: 10 });
+  g.translate(0, 0, -depth / 2);
+  return g;
+}
+// Borgport: åbningen er 3 m bred (midt i porten), murens ender har tårne
+const GATE_HALF = 15, GATE_OPEN = 1.5, GATE_DEPTH = 1.4;
+const gateGeo = mergeGeometries([
+  archWallGeo(GATE_HALF, 5.6, GATE_DEPTH, [[0, GATE_OPEN, 3.2]], [2, 3, 12]),
+  ...[-1, 1].flatMap(sd => [stoneBox(3.6, 10, 3.6, sd * (GATE_HALF + 1.2), 3.3, 0),
+    ...[-1, 1].flatMap(a => [-1, 1].map(b => stoneBox(0.9, 0.8, 0.9, sd * (GATE_HALF + 1.2) + a * 1.35, 8.7, b * 1.35)))]),
+  stoneBox(4.2, 0.5, GATE_DEPTH + 0.3, 0, 5.05, 0), // overligger over buen
+]);
+// Faldgitteret er hejst halvt op: piggene hænger 2,5 m over vejen
+const portcullisGeo = (() => {
+  const parts = [];
+  for (let x = -1.3; x <= 1.31; x += 0.43) {
+    const bar = new THREE.BoxGeometry(0.1, 2.6, 0.1); bar.translate(x, 4.1, 0); parts.push(bar);
+    const spike = new THREE.ConeGeometry(0.09, 0.3, 4); spike.rotateX(Math.PI); spike.translate(x, 2.65, 0); parts.push(spike);
+  }
+  for (const y of [3.05, 3.7, 4.35]) { const b = new THREE.BoxGeometry(2.9, 0.09, 0.09); b.translate(0, y, 0); parts.push(b); }
+  return mergeGeometries(parts);
+})();
+const lanternGeo = (() => { // lysende krystaller i holdere ved siden af buerne
+  const a = new THREE.OctahedronGeometry(0.22); a.scale(1, 1.5, 1);
+  return a;
+})();
+function makeCastleGate() {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(gateGeo, castleMat));
+  g.add(new THREE.Mesh(portcullisGeo, anchorMat));
+  for (const sd of [-1, 1]) { const l = new THREE.Mesh(lanternGeo, glowStoneMat); l.position.set(sd * 2.2, 2.6, GATE_DEPTH / 2 + 0.15); g.add(l); }
+  return g;
+}
+// Borgbro: søjler hver 4. meter (1 m brede), buer 3 m brede, 3 m dyb
+const BRIDGE_HALF = 16.5, BRIDGE_P = 4, BRIDGE_DEPTH = 3;
+const bridgeGeo = (() => {
+  const openings = [];
+  for (let k = -4; k < 4; k++) openings.push([k * BRIDGE_P + BRIDGE_P / 2, 1.5, 2.4]);
+  return archWallGeo(BRIDGE_HALF, 4.9, BRIDGE_DEPTH, openings, [1, 6, 7, 15]);
+})();
+function makeCastleBridge() {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(bridgeGeo, castleMat));
+  const lights = [];
+  for (let k = -4; k <= 4; k++) { const l = lanternGeo.clone(); l.translate(k * BRIDGE_P, 2.2, BRIDGE_DEPTH / 2 + 0.15); lights.push(l); }
+  const lm = new THREE.Mesh(mergeGeometries(lights), glowStoneMat); lm.userData.ownGeo = true; g.add(lm);
+  return g;
+}
+// Væltet marmorsøjle (radius 0,5) med kapitæl, hvilende på en stenstabel i graven
+const COL_R = 0.5;
+const columnGeo = new THREE.CylinderGeometry(COL_R, COL_R, 1, 12); columnGeo.rotateZ(Math.PI / 2); // akse langs x, længde 1 (skaleres)
+const capitalGeo = new THREE.BoxGeometry(0.5, 1.35, 1.35);
+const stackGeo = mergeGeometries([stoneBox(1.9, 2.1, 1.9, 0, 1.05, 0), stoneBox(1.6, 1.7, 1.6, 0.1, 2.95, 0, 0.3)]);
+function makeFallenColumn(len, ang) {
+  const g = new THREE.Group(), col = new THREE.Group();
+  const c = new THREE.Mesh(columnGeo, marbleMat); c.scale.x = len; col.add(c);
+  const cap = new THREE.Mesh(capitalGeo, marbleMat); cap.position.x = len / 2 - 0.25; col.add(cap); // kapitælet sidder i den høje ende
+  col.rotation.z = ang; g.add(col);
+  return g;
+}
+// Borgruiner langs graven (pynt): et knækket tårn og et stykke mur
+const ruinGeos = [
+  mergeGeometries([stoneBox(3, 7, 3, 0, 2.5, 0), stoneBox(0.8, 0.8, 0.8, -1.1, 6.4, -1.1), stoneBox(0.8, 0.8, 0.8, 1.1, 6.4, -1.1), stoneBox(0.8, 0.8, 0.8, 1.1, 6.4, 1.1)]),
+  mergeGeometries([stoneBox(3, 4.5, 3, 0, 1.25, 0), stoneBox(2.2, 1.4, 2.2, 0.2, 4.2, 0.1, 0.4)]),
+  mergeGeometries([stoneBox(6, 3.2, 1, 0, 0.6, 0), stoneBox(2.6, 1.2, 1, -1.7, 2.8, 0), stoneBox(0.8, 0.8, 1, 1.4, 2.6, 0)]),
+];
+function makeRuin() {
+  const m = new THREE.Mesh(pick(ruinGeos), castleMat);
+  m.rotation.y = rand(-0.5, 0.5);
+  return m;
+}
 // ---------- Udødeligheds-stjerne (sjælden) ----------
 // Samles op og gemmes. Bruges med mellemrum (desktop) eller ⭐-knappen (mobil):
 // så får bolden pigge, bliver udødelig i STAR_TIME sekunder og smadrer alt, den rammer.
@@ -2048,6 +2317,7 @@ function buyLevel(it, btn) {
   sfxPurchase();
   saveWallet();
   updateLevelUI();
+  loadStartLevel();
   shopMsg(`🎉 ${it.name} unlocked! Press Start to play it`);
 }
 // Mønter springer ud fra knappen i en bue og falder ned
@@ -2093,6 +2363,7 @@ function renderShop() {
     const has = unlocked[it.level];
     const card = document.createElement('div');
     card.className = 'shopCard' + (has ? ' isOwned' : '');
+    card.dataset.level = it.level;
     const badge = document.createElement('div'); badge.className = 'lvlBadge ' + it.level; badge.textContent = it.ico;
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = it.name;
     const n = document.createElement('div'); n.className = 'lvlN'; n.textContent = `Level ${it.n}`;
@@ -2156,21 +2427,31 @@ const ballStyle = Object.assign({ pattern: 'Striber', c1: '#ffd166', c2: '#ef476
 if (!owned.has(ballStyle.pattern)) ballStyle.pattern = 'Striber';
 if (ballStyle.glow && !owned.has('Glød')) ballStyle.glow = false;
 
-function applyBallStyle() {
+// Forsidens logo: spillerens egen bold (kun mønstret – skyggen ligger fast ovenpå, så den ser ud til at rulle)
+function drawLogoBall() {
+  const cv = document.getElementById('mlBall'), p = cv.getContext('2d'), S = cv.width;
+  p.clearRect(0, 0, S, S);
+  p.save(); p.beginPath(); p.arc(S / 2, S / 2, S / 2, 0, 7); p.clip();
+  p.drawImage(tc, 0, 0, 128, 128, 0, 0, S, S);
+  p.restore();
+  cv.parentElement.style.filter = ballStyle.glow ? `drop-shadow(0 0 12px ${ballStyle.c1})` : 'drop-shadow(0 5px 4px #0008)';
+}
+let previewRot = 0;
+function applyBallStyle(spin = 300) {
   const g = tc.getContext('2d');
   g.clearRect(0, 0, 256, 128);
   (PATTERNS[ballStyle.pattern] || PATTERNS['Striber'])(g, ballStyle.c1, ballStyle.c2);
   ballTex.needsUpdate = true;
-  // Forhåndsvisning af bolden i menuen
-  const p = document.getElementById('preview').getContext('2d');
-  p.clearRect(0, 0, 90, 90);
-  p.save(); p.beginPath(); p.arc(45, 45, 42, 0, 7); p.clip();
-  p.drawImage(tc, 0, 0, 128, 128, 0, 0, 90, 90);
-  const shade = p.createRadialGradient(32, 30, 5, 45, 45, 45);
-  shade.addColorStop(0, 'rgba(255,255,255,0.35)'); shade.addColorStop(1, 'rgba(0,0,0,0.35)');
-  p.fillStyle = shade; p.fillRect(0, 0, 90, 90);
+  // Forhåndsvisning af bolden i "Style your ball": kun mønstret drejer (skyggen ligger fast ovenpå)
+  const pv = document.getElementById('preview'), p = pv.getContext('2d'), S = pv.width;
+  p.clearRect(0, 0, S, S);
+  p.save(); p.beginPath(); p.arc(S / 2, S / 2, S / 2, 0, 7); p.clip();
+  p.drawImage(tc, 0, 0, 128, 128, 0, 0, S, S);
   p.restore();
-  p.canvas.style.filter = ballStyle.glow ? `drop-shadow(0 0 10px ${ballStyle.c1})` : 'none';
+  pv.parentElement.style.filter = ballStyle.glow ? `drop-shadow(0 0 16px ${ballStyle.c1})` : 'drop-shadow(0 6px 6px #0008)';
+  if (spin) { previewRot += spin; pv.style.transform = `rotate(${previewRot}deg)`; } // snurr lidt ved hver ændring
+  drawLogoBall(); // bolden i forsidens logo
+  drawBallIcon(document.getElementById('menuBall'), ballStyle.pattern, ballStyle.glow); // og i menuens Ball-række
   ballMat.emissive.set(ballStyle.glow ? ballStyle.c1 : 0x000000);
   ballMat.emissiveIntensity = ballStyle.glow ? 0.6 : 0;
   localStorage.setItem('rullebane-bold', JSON.stringify(ballStyle));
@@ -2188,8 +2469,8 @@ for (const name of Object.keys(PATTERNS)) {
 document.getElementById('c1').value = ballStyle.c1;
 document.getElementById('c2').value = ballStyle.c2;
 document.getElementById('glow').checked = ballStyle.glow;
-document.getElementById('c1').oninput = e => { ballStyle.c1 = e.target.value; applyBallStyle(); };
-document.getElementById('c2').oninput = e => { ballStyle.c2 = e.target.value; applyBallStyle(); };
+document.getElementById('c1').oninput = e => { ballStyle.c1 = e.target.value; applyBallStyle(35); };
+document.getElementById('c2').oninput = e => { ballStyle.c2 = e.target.value; applyBallStyle(35); };
 document.getElementById('glow').onchange = e => {
   if (e.target.checked && !owned.has('Glød')) { e.target.checked = false; openShopFor('Glow'); return; }
   ballStyle.glow = e.target.checked; applyBallStyle();
@@ -2201,7 +2482,7 @@ function openShopFor(what) {
   if (what) shopMsg(`🔒 ${what} is sold here in the Shop`);
 }
 document.getElementById('toShop').onclick = () => openShopFor();
-applyBallStyle();
+applyBallStyle(0);
 const ballPivot = new THREE.Group();
 ballPivot.add(ball);
 ballPivot.add(spikes);
@@ -2217,23 +2498,28 @@ function place(group, obj, x, y, z, tilted = true) {
   return obj;
 }
 
+let lastCastleSeg = -99, lastAppleSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
 function spawnSeg() {
   // Sværhedsgraden starter forfra på hver bane: ls = antal vejstykker inde i den bane, man er på
   // (eller fra turens start, hvis man startede midt i en bane fra menuen).
   const zc0 = nextZ - SEG_LEN / 2, lvl0 = levelAt(zc0);
   const levelBegin = LEVEL_BEGIN[lvl0];
   const ls = Math.min(segCount, Math.floor((levelBegin - zc0) / SEG_LEN));
-  const hard = lvl0 === 'candy'; // Candy Land er den svære bane: smallere, mere sving, flere forhindringer
-  const diff = Math.min(ls / (hard ? 90 : 150), 1); // 0 = let, 1 = svær
+  const hard = lvl0 === 'candy'; // Candy Land er den svære bane: smallere, mere sving, flere forhindringer (gjort ~30 % lettere i dec. 2026)
+  const diff = Math.min(ls / (hard ? 125 : 150), 1); // 0 = let, 1 = svær
+  // Undervandsverdenen: en gang imellem en borgruin på tværs af vejen (port, bro eller væltet søjle)
+  const castle = lvl0 === 'sea' && ls > 14 && segCount - lastCastleSeg >= 5 && segCount - lastAppleSeg > 10
+    && !GOALS.some(g => Math.abs(g.z - zc0) < 30) && Math.random() < THREE.MathUtils.lerp(0.14, 0.24, diff);
   let w, x;
   if (segCount < 6) { w = 10; x = 0; }
   else if (ls < 10) { w = 10; x = lastX; } // rolig start på en ny bane: bred, lige vej uden forhindringer
   else {
-    w = hard ? THREE.MathUtils.lerp(7.5, 3.8, diff) + Math.random() * 1.5 : THREE.MathUtils.lerp(9, 4.5, diff) + Math.random() * 2;
+    w = hard ? THREE.MathUtils.lerp(8.2, 4.6, diff) + Math.random() * 1.8 : THREE.MathUtils.lerp(9, 4.5, diff) + Math.random() * 2;
     const maxShift = Math.max(0, (w + lastW) / 2 - 2);
-    const shift = (Math.random() * 2 - 1) * THREE.MathUtils.lerp(hard ? 2 : 1.5, hard ? 3.6 : 3, diff);
+    const shift = (Math.random() * 2 - 1) * THREE.MathUtils.lerp(hard ? 1.6 : 1.5, hard ? 3 : 3, diff);
     x = lastX + THREE.MathUtils.clamp(shift, -maxShift, maxShift);
   }
+  if (castle) { w = Math.max(w, 8.5); x = lastX; } // lige og bred vej gennem borgruinen
   const z0 = nextZ, zc = z0 - SEG_LEN / 2;
   const group = new THREE.Group();
   const lvl = levelAt(zc), jungle = lvl === 'jungle', ice = lvl === 'ice', candy = lvl === 'candy', desert = lvl === 'desert', sea = lvl === 'sea';
@@ -2282,17 +2568,19 @@ function spawnSeg() {
       if (Math.random() < 0.32) { const mz = zc + rand(-2.5, 2.5); const m = makeMelonPatch(); m.position.set(x + s * (side + rand(2, 7)), h(mz) - 1, mz); m.rotation.y = rand(0, 6.3); group.add(m); }
     }
   } else if (sea) {
+    const seaZ = () => castle ? zc + pick([-1, 1]) * rand(2.6, 3.8) : zc + rand(-3.5, 3.5); // aldrig inde i borgmuren
     // Sunkne skibe langt ude, tang og koraller langs graven, sten – og en gang imellem en skattekiste
     for (const s of [-1, 1]) {
-      if (Math.random() < 0.13) { const sz = zc + rand(-3, 3); const sh = makeShip(); sh.position.set(x + s * (side + 5 + sh.userData.rad + rand(0, 14)), h(sz) - 1 - sh.scale.x * 0.55, sz); group.add(sh); }
-      for (let i = 0; i < 2; i++) if (Math.random() < 0.55) { const kz = zc + rand(-3.5, 3.5); const k = makeKelp(); k.position.set(x + s * (side + rand(0.8, 14)), h(kz) - 1, kz); group.add(k); }
-      for (let i = 0; i < 2; i++) if (Math.random() < 0.6) { const cz = zc + rand(-3.5, 3.5); const c = makeCoral(); c.position.set(x + s * (side + rand(0.6, 8)), h(cz) - 1, cz); group.add(c); }
+      if (!castle && Math.random() < 0.08) { const rz = zc + rand(-2, 2); const ru = makeRuin(); ru.position.set(x + s * (side + rand(3, 18)), h(rz) - 1.2, rz); group.add(ru); }
+      if (!castle && Math.random() < 0.13) { const sz = zc + rand(-3, 3); const sh = makeShip(); sh.position.set(x + s * (side + 5 + sh.userData.rad + rand(0, 14)), h(sz) - 1 - sh.scale.x * 0.55, sz); group.add(sh); }
+      for (let i = 0; i < 2; i++) if (Math.random() < 0.55) { const kz = seaZ(); const k = makeKelp(); k.position.set(x + s * (side + rand(0.8, 14)), h(kz) - 1, kz); group.add(k); }
+      for (let i = 0; i < 2; i++) if (Math.random() < 0.6) { const cz = seaZ(); const c = makeCoral(); c.position.set(x + s * (side + rand(0.6, 8)), h(cz) - 1, cz); group.add(c); }
       if (Math.random() < 0.3) {
-        const rz = zc + rand(-3, 3), sc = rand(0.6, 1.8);
+        const rz = seaZ(), sc = rand(0.6, 1.8);
         const r = new THREE.Mesh(rockGeo, pick(seaRockMats)); r.scale.set(sc * rand(1, 1.5), sc * 0.8, sc); r.rotation.set(rand(0, 3), rand(0, 3), 0);
         r.position.set(x + s * (side + rand(1, 12)), h(rz) - 1 + sc * 0.25, rz); group.add(r);
       }
-      if (Math.random() < 0.04) { const tz = zc + rand(-3, 3); const t = makeChest(); t.position.set(x + s * (side + rand(1.5, 5)), h(tz) - 1, tz); group.add(t); }
+      if (Math.random() < 0.04) { const tz = seaZ(); const t = makeChest(); t.position.set(x + s * (side + rand(1.5, 5)), h(tz) - 1, tz); group.add(t); }
     }
   } else if (candy) {
     // Lagkager langt ude, cupcakes og slikkepinde langs floden, slikstokke og gumdrops tæt på
@@ -2355,7 +2643,50 @@ function spawnSeg() {
 
   // Forhindringer på vejen
   const obstacles = [];
-  if (ls > (hard ? 8 : 12) && Math.random() < THREE.MathUtils.lerp(hard ? 0.55 : 0.3, hard ? 0.95 : 0.8, diff)) { // ingen forhindringer de første ~100 m af en bane (~65 m i Candy Land)
+  let over = null, castleCoinX = null; // over = noget, kameraet skal under/over
+  if (castle) {
+    lastCastleSeg = segCount;
+    const r = Math.random(), cz = zc;
+    if (r < 0.36) {
+      // Borgport: én åbning, et sted på vejen – resten af muren dræber
+      const gx = x + rand(-1, 1) * (w / 2 - GATE_OPEN - 0.6);
+      const gate = place(group, makeCastleGate(), gx, h(cz), cz, false);
+      const lh = (GATE_HALF - GATE_OPEN) / 2;
+      const wall = [-1, 1].map(sd => ({ x: gx + sd * (GATE_OPEN + lh), z: cz, hx: lh, hz: GATE_DEPTH / 2, oh: 99, name: 'a castle wall', mesh: gate }));
+      for (const o of wall) { o.links = wall; obstacles.push(o); }
+      over = { z: cz, hd: GATE_DEPTH / 2 + 0.3, ceil: 2.2, mesh: gate };
+      castleCoinX = gx;
+    } else if (r < 0.7) {
+      // Borgbro: søjler på vejen, rul under broen gennem en af buerne
+      const bx0 = x + rand(-BRIDGE_P / 2, BRIDGE_P / 2);
+      const br = place(group, makeCastleBridge(), bx0, h(cz), cz, false);
+      const pillars = [];
+      for (let k = -4; k <= 4; k++) {
+        const px = bx0 + k * BRIDGE_P;
+        if (Math.abs(px - x) < w / 2 + 0.6) pillars.push({ x: px, z: cz, hx: 0.5, hz: BRIDGE_DEPTH / 2, oh: 99, name: 'a bridge pillar', mesh: br });
+      }
+      for (const o of pillars) { o.links = pillars; obstacles.push(o); }
+      over = { z: cz, hd: BRIDGE_DEPTH / 2 + 0.3, ceil: 2.2, mesh: br };
+      let best = Infinity; // mønterne går gennem buen nærmest vejens midte
+      for (let k = -4; k < 4; k++) { const ox = bx0 + k * BRIDGE_P + BRIDGE_P / 2; if (Math.abs(ox - x) < Math.abs(best - x)) best = ox; }
+      castleCoinX = best;
+    } else {
+      // Væltet søjle: høj ende på en stenstabel i graven, lav ende på kanten i den anden side
+      const sd = Math.random() < 0.5 ? -1 : 1;
+      const xHi = x + sd * (w / 2 + 1.2), xLo = x - sd * (w / 2 + 0.25), yHi = 2.5 + COL_R, yLo = 0.05 + COL_R;
+      const dx = xHi - xLo, dy = yHi - yLo, dist = Math.hypot(dx, dy), cosA = Math.abs(dx) / dist;
+      const xm = (xHi + xLo) / 2, ym = (yHi + yLo) / 2;
+      const col = makeFallenColumn(dist + 0.8, Math.atan2(dy, dx));
+      const stack = new THREE.Mesh(stackGeo, castleMat); stack.position.set(xHi - xm, -1.3 - ym, 0); col.add(stack);
+      place(group, col, xm, h(cz) + ym, cz, false);
+      // Den lave del (hvor søjlen er under 1,15 m over vejen) kan man ikke komme under
+      const yCut = 1.15 + COL_R / cosA, xCut = xLo + (yCut - yLo) / dy * dx, xEdge = x - sd * (w / 2 + 0.5);
+      obstacles.push({ x: (xCut + xEdge) / 2, z: cz, hx: Math.abs(xCut - xEdge) / 2, hz: COL_R + 0.05, oh: 99, name: 'a fallen pillar', mesh: col });
+      over = { z: cz, hd: COL_R + 0.3, floor: { xLo, xHi, yLo, yHi, add: COL_R / cosA + 0.45 }, mesh: col };
+      castleCoinX = (xCut + sd * 0.4 + x + sd * w / 2) / 2;
+    }
+  }
+  if (!castle && ls > (hard ? 10 : 12) && Math.random() < THREE.MathUtils.lerp(hard ? 0.4 : 0.3, hard ? 0.7 : 0.8, diff)) { // ingen forhindringer de første ~100 m af en bane (~80 m i Candy Land)
     const r = Math.random();
     let obj, hx, hz, name, oh; // oh = højde: hopper man højere end den, kommer man over
     let move = null;
@@ -2371,7 +2702,7 @@ function spawnSeg() {
     }
     else if (candy) {
       if (r < 0.5 || diff < 0.15) { obj = makeWrappedCandy(); hx = 0.85; hz = 0.45; oh = 1.45; name = 'a wrapped candy'; }
-      else { obj = makeDonut(); hx = 1.05; hz = 0.4; oh = 2.2; name = 'a rolling donut'; move = { amp: Math.max(0, w / 2 - 1.15), sp: rand(1.2, 2) + diff }; }
+      else { obj = makeDonut(); hx = 1.05; hz = 0.4; oh = 2.2; name = 'a rolling donut'; move = { amp: Math.max(0, w / 2 - 1.15), sp: rand(1, 1.6) + diff * 0.7 }; }
     }
     else if (ice) {
       if (r < 0.55) { obj = makeSnowman(); hx = hz = 0.55; oh = 2.3; name = 'a snowman'; }
@@ -2390,7 +2721,7 @@ function spawnSeg() {
     if (name === 'a car' && Math.random() < 0.5) obj.rotation.y = Math.PI;
     obstacles.push({ x: ox, z: oz, hx, hz, oh, name, mesh: obj, alien: obj.userData.body, jelly: obj.userData.float, phase: rand(0, 6), move, x0: ox });
     // Candy Land: længere inde i banen kommer der tit et ekstra bolsje på den anden side
-    if (hard && ls > 25 && !move && Math.random() < 0.15 + 0.35 * diff) {
+    if (hard && ls > 35 && !move && Math.random() < 0.1 + 0.25 * diff) {
       const side2 = ox > x ? -1 : 1, room = w / 2 - 0.85;
       if (room > 1.2) {
         const bx2 = x + side2 * rand(0.6, room), bz2 = z0 - 0.8 - Math.random() * (SEG_LEN - 1.6);
@@ -2404,10 +2735,10 @@ function spawnSeg() {
 
   // Mønter i en lille række (uden om forhindringen)
   const coins = [];
-  if (segCount > 3 && Math.random() < 0.45) {
-    let cx = x + (Math.random() - 0.5) * (w - 1.6);
+  if (castleCoinX !== null ? Math.random() < 0.85 : segCount > 3 && Math.random() < 0.45) {
+    let cx = castleCoinX ?? x + (Math.random() - 0.5) * (w - 1.6);
     const o = obstacles[0];
-    if (o && Math.abs(cx - o.x) < o.hx + 1) {
+    if (castleCoinX === null && o && Math.abs(cx - o.x) < o.hx + 1) {
       const leftRoom = (o.x - o.hx) - (x - w / 2), rightRoom = (x + w / 2) - (o.x + o.hx);
       cx = leftRoom > rightRoom ? (x - w / 2 + o.x - o.hx) / 2 : (o.x + o.hx + x + w / 2) / 2;
     }
@@ -2423,7 +2754,8 @@ function spawnSeg() {
 
   // En gang imellem: et æble (aldrig samme sted som mønter, og uden om forhindringen)
   let apple = null;
-  if (segCount > 10 && !coins.length && Math.random() < 0.07) {
+  if (!castle && segCount > 10 && !coins.length && Math.random() < 0.07) {
+    lastAppleSeg = segCount;
     let ax = x + (Math.random() - 0.5) * (w - 1.6);
     const o = obstacles[0];
     if (o && Math.abs(ax - o.x) < o.hx + 1) {
@@ -2438,7 +2770,7 @@ function spawnSeg() {
 
   // En gang imellem: slim, der virker som en bremse
   let slime = null;
-  if (!apple && segCount > 6 && !coins.length && Math.random() < 0.07) {
+  if (!castle && !apple && segCount > 6 && !coins.length && Math.random() < 0.07) {
     let wx = x + (Math.random() - 0.5) * (w - 1.8);
     const o = obstacles[0];
     if (o && Math.abs(wx - o.x) < o.hx + 1.1) {
@@ -2452,7 +2784,7 @@ function spawnSeg() {
   }
   // Meget sjældent: en udødeligheds-stjerne
   let starItem = null;
-  if (!apple && !slime && segCount > 12 && !coins.length && Math.random() < 0.025) {
+  if (!castle && !apple && !slime && segCount > 12 && !coins.length && Math.random() < 0.025) {
     let sx = x + (Math.random() - 0.5) * (w - 1.8);
     const o = obstacles[0];
     if (o && Math.abs(sx - o.x) < o.hx + 1.1) {
@@ -2474,7 +2806,7 @@ function spawnSeg() {
   bakeStatic(group, keep);
 
   scene.add(group);
-  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem });
+  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem, over });
   nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
 }
 
@@ -2589,9 +2921,11 @@ function starCelebration() {
 }
 const SMASH_COLORS = { 'a wrapped candy': 0xff2d55, 'a rolling donut': 0xd9975a, 'a snowman': 0xffffff, 'an ice crystal': 0x9fe8ff,
   'a giant banana': 0xffd23f, 'an alien': 0x8a3ffc, 'a tree': 0x3c9a3f, 'a watermelon slice': 0xff4d5e, 'a rolling watermelon': 0x2e8b3a,
-  'a cactus': 0x3f9a4a, 'a jellyfish': 0xff6ec7, 'an anchor': 0x3b4650, 'a rolling barrel': 0x8a5a2b };
+  'a cactus': 0x3f9a4a, 'a jellyfish': 0xff6ec7, 'an anchor': 0x3b4650, 'a rolling barrel': 0x8a5a2b,
+  'a castle wall': 0x7f978c, 'a bridge pillar': 0x7f978c, 'a fallen pillar': 0xe0ddd0 };
 function smash(o) {
   o.smashed = true; o.mesh.visible = false;
+  if (o.links) for (const l of o.links) l.smashed = true; // fx begge sider af en borgport
   bonus += 50;
   burstDebris(o.x, h(o.z), o.z, SMASH_COLORS[o.name] ?? 0x888888);
   sfxSmash();
@@ -2607,9 +2941,16 @@ const $ = id => document.getElementById(id);
 function renderBoard(newScore) {
   $('best').textContent = best; $('hudBest').textContent = best;
   showWallet();
-  $('top5').innerHTML = top5.length
-    ? top5.map(s => `<li${s === newScore ? ' class="new"' : ''}>${s}</li>`).join('')
-    : '<li>None yet</li>';
+  const t = $('top5'); t.replaceChildren();
+  let marked = false;
+  for (let i = 0; i < 3; i++) {
+    const v = top5[i], li = document.createElement('li');
+    li.className = 'r';
+    if (v !== undefined && v === newScore && !marked) { li.classList.add('new'); marked = true; }
+    const a = document.createElement('span'); a.textContent = ['🥇 1st', '🥈 2nd', '🥉 3rd'][i];
+    const b = document.createElement('b'); b.textContent = v === undefined ? '–' : String(v);
+    li.append(a, b); t.appendChild(li);
+  }
 }
 const hudCache = {};
 function updateHud() {
@@ -2664,7 +3005,7 @@ function reset() {
   segs = [];
   startZ = LEVEL_START[startLevel];
   goalIdx = GOALS.findIndex(g => g.z < startZ); if (goalIdx < 0) goalIdx = GOALS.length;
-  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0;
+  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = -99;
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; bonus = 0; pendingBonus = 0;
   jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; slowDown = false; stopCrazy(); slimeT = 0; slimeBack = 0; document.body.classList.remove('slimed'); starCharges = 0; starT = 0; updateStarUI();
@@ -2758,7 +3099,6 @@ function gameOver(reason, kind) {
   localStorage.setItem('roadball-top5', JSON.stringify(top5));
   renderBoard(top5.includes(score) ? score : undefined);
   updateShopUI();
-  $('title').textContent = reason;
   $('btnPlay').querySelector('.ico').textContent = '↻';
   $('btnPlay').querySelector('.lbl').textContent = 'Restart';
   closeMenu();
@@ -2766,6 +3106,7 @@ function gameOver(reason, kind) {
   if (online && score > 0) {
     submitOnlineScore(score).then(ok => {
       if (!$('scoresPanel').classList.contains('hidden')) loadOnlineScores();
+      if (ok) loadHallOfFame(true);
       if (!ok) $('dcNote').textContent = 'Could not send your score online';
     });
   }
@@ -3276,12 +3617,14 @@ function applyVolume() {
   customAudio.muted = muted;
   $('btnSound').querySelector('.ico').textContent = muted ? '🔇' : '🔊';
   $('btnSound').querySelector('.lbl').textContent = muted ? 'Sound off' : 'Sound on';
+  $('btnSound').querySelector('.sub').textContent = muted ? 'Tap to turn the sound on' : 'Tap to turn the sound off';
   $('btnSound').classList.toggle('off', muted);
   $('mMute').textContent = muted ? '🔇 Sound off' : '🔊 Sound on';
 }
 function updateMusicUI() {
   const name = useCustom ? customName : 'Level music · ' + LEVEL_MUSIC[musicLevel].name;
   $('mNow').textContent = 'Now playing: ' + name;
+  $('musicSub').textContent = name; // undertekst i menu-listen
   const isTrack = useCustom && customName === SOUNDTRACK.name;
   $('mTrack').classList.toggle('on', isTrack);
   $('mBeat').classList.toggle('on', !useCustom);
@@ -3337,25 +3680,28 @@ function openPanel(which) {
     scores: [$('scoresPanel'), $('btnScores')],
     avatar: [$('avatarPanel'), $('btnAvatar')],
     shop: [$('shopPanel'), $('btnShop')],
+    danger: [$('dangerPanel'), $('btnDanger')],
   };
   if (which) document.body.classList.add('menuOpen'); // paneler ligger i menuen
   if (which === 'scores' && $('scoresPanel').classList.contains('hidden')) loadOnlineScores();
+  let any = false;
   for (const [key, [panel, btn]] of Object.entries(panels)) {
     const show = key === which && panel.classList.contains('hidden');
     panel.classList.toggle('hidden', !show);
     btn.classList.toggle('open', show);
-    // På små skærme ligger panelet under gitteret – scroll det frem
-    if (show && innerHeight < 900) setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+    any = any || show;
   }
+  disarmReset();
+  // Et åbent punkt er en undermenu: resten af menuen skjules, og man starter øverst
+  document.body.classList.toggle('subOpen', any);
+  $('overlay').scrollTop = 0;
 }
-// Luk-krydset lukker panelet og scroller tilbage til menuen
-document.querySelectorAll('.closeX').forEach(b => b.addEventListener('click', () => {
-  openPanel(null);
-  $('overlay').scrollTo({ top: 0, behavior: 'smooth' });
-}));
+// Back-knappen lukker undermenuen og viser menuen igen
+document.querySelectorAll('.panel .backBtn').forEach(b => b.addEventListener('click', () => openPanel(null)));
 // Menuen: åbnes med Menu-knappen, lukkes med krydset eller Escape
 function openMenu() {
   document.body.classList.add('menuOpen');
+  loadHallOfFame();
   $('overlay').scrollTop = 0;
 }
 function closeMenu() {
@@ -3395,28 +3741,45 @@ function updateLevelUI() {
     $(info.tile).classList.toggle('on', startLevel === k);
     if (info.sub) {
       $(info.tile).classList.toggle('locked', !unlocked[k]);
+      $(info.tile).classList.toggle('buyable', !unlocked[k] && !!info.price);
       // Baner, der kan købes, viser prisen, når de er låst
-      $(info.sub).innerHTML = unlocked[k] ? `Level ${info.n}` : info.price ? `🔒 ${COIN} ${info.price}` : `🔒 ${info.need}`;
+      $(info.sub).innerHTML = unlocked[k] ? `Level ${info.n}` : info.price ? `<span class="tileBuy">🛒 Buy · ${info.price} ${COIN}</span>` : info.need; // den store lås sidder på flisen (CSS)
     }
   }
 }
 function pickLevel(lvl) {
   const info = LEVEL_INFO[lvl];
   if (!unlocked[lvl]) {
-    const t = $(info.tile); t.classList.remove('nope'); void t.offsetWidth; t.classList.add('nope');
-    $('levelHint').textContent = info.lockedHint;
-    sfxNope();
-    if (info.price) { // kan købes: åbn shoppen
-      if (el('shopPanel').classList.contains('hidden')) openPanel('shop');
-      renderShop();
-      shopMsg(info.shopHint);
+    if (!info.price) { // kan kun låses op ved at gennemføre banen før
+      const t = $(info.tile); t.classList.remove('nope'); void t.offsetWidth; t.classList.add('nope');
+      sfxNope();
+      return;
     }
+    // Kan købes: åbn shoppen med banen valgt
+    if (el('shopPanel').classList.contains('hidden')) openPanel('shop');
+    renderShop();
+    shopMsg(info.shopHint);
+    const card = el('shopGrid').querySelector(`.shopCard[data-level="${lvl}"]`);
+    if (card) { card.classList.add('focus'); setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); }
     return;
   }
   startLevel = lvl;
   localStorage.setItem('roadball-level', lvl);
-  $('levelHint').textContent = info.hint;
   updateLevelUI();
+  showStartScreen();
+}
+// Tilbage til forsiden (logo, Start og Menu) med den valgte bane klar i baggrunden – ingen gammel dødsskærm eller score
+function showStartScreen() {
+  if (playing) return;
+  closeMenu();
+  loadStartLevel();
+}
+function loadStartLevel() { // den valgte bane lægges klar bag forsiden/menuen
+  if (playing) return;
+  document.body.classList.remove('dead');
+  $('btnPlay').querySelector('.ico').textContent = '▶';
+  $('btnPlay').querySelector('.lbl').textContent = 'Start';
+  reset();
 }
 for (const lvl of Object.keys(LEVEL_INFO)) $(LEVEL_INFO[lvl].tile).addEventListener('click', () => pickLevel(lvl));
 updateLevelUI();
@@ -3424,7 +3787,57 @@ $('btnPlay').addEventListener('click', () => start());
 $('btnStyle').addEventListener('click', () => openPanel('style'));
 $('btnMusic').addEventListener('click', () => openPanel('music'));
 $('btnScores').addEventListener('click', () => openPanel('scores'));
+// Danger zone: nulstil spillet på denne enhed. Første tryk "spænder" knappen, andet tryk (inden 4 sek.) sletter alt.
+$('btnDanger').addEventListener('click', () => openPanel('danger'));
+let resetArmed = 0;
+function disarmReset() {
+  clearTimeout(resetArmed); resetArmed = 0;
+  const b = $('btnReset'); b.classList.remove('armed'); b.textContent = '🗑️ Reset game';
+}
+$('btnReset').addEventListener('click', () => {
+  const b = $('btnReset');
+  if (!resetArmed) {
+    sfxNope();
+    b.classList.remove('armed'); void b.offsetWidth; b.classList.add('armed');
+    b.textContent = '⚠️ Tap again to delete everything';
+    resetArmed = setTimeout(disarmReset, 4000);
+    return;
+  }
+  // Alt spillet gemmer i browseren hedder roadball-… eller rullebane-…
+  for (const k of Object.keys(localStorage)) if (k.startsWith('roadball-') || k.startsWith('rullebane-')) localStorage.removeItem(k);
+  location.reload();
+});
 $('btnShop').addEventListener('click', () => { openPanel('shop'); renderShop(); });
+// Forsidens logo: bolden står stille og ruller. Vejens streger glider forbi med præcis boldens omkreds per omgang,
+// og farten skifter tilfældigt (kun når forsiden kan ses – ellers står animationerne stille).
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const ballEl = $('mlBall'), dash = document.querySelector('.mlDash'), REV = 1000;
+  let anims = [], size = 0, rate = 1, target = 1, nextPick = 0;
+  const build = () => {
+    size = ballEl.offsetWidth; if (!size) return;
+    const p = Math.PI * size / 2; // to streg-perioder per omgang
+    dash.style.setProperty('--p', p + 'px');
+    for (const a of anims) a.cancel();
+    anims = [ballEl.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: REV, iterations: Infinity }),
+             dash.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-p}px)` }], { duration: REV / 2, iterations: Infinity })];
+  };
+  setInterval(() => {
+    const b = document.body.classList, visible = !b.contains('playing') && !b.contains('menuOpen') && !b.contains('dead') && ballEl.offsetWidth > 0;
+    if (!visible) { for (const a of anims) a.pause(); return; }
+    if (ballEl.offsetWidth !== size) build();
+    const now = performance.now();
+    if (now > nextPick) { target = 0.35 + Math.random() * 1.6; nextPick = now + 900 + Math.random() * 2200; } // ny tilfældig fart
+    rate += (target - rate) * 0.18; // blødt over mod den nye fart
+    for (const a of anims) { a.playbackRate = rate; if (a.playState === 'paused') a.play(); }
+  }, 100);
+})();
+// Pungen øverst til højre åbner shoppen, når man ikke er midt i et spil
+$('walletPill').addEventListener('click', () => {
+  if (playing) return;
+  openMenu();
+  openShopFor();
+});
 $('refreshScores').addEventListener('click', () => loadOnlineScores());
 
 // ---------- Online highscores (Supabase) ----------
@@ -3527,6 +3940,37 @@ async function loadOnlineScores() {
   }
 }
 
+// Hall of fame i scoreboardet: de 3 bedste online (hentes når menuen åbnes, højst én gang i minuttet)
+// Tekst fra databasen sættes altid med textContent.
+let fameAt = -Infinity;
+async function loadHallOfFame(force = false) {
+  if (!online) return;
+  if (!force && performance.now() - fameAt < 60000) return;
+  fameAt = performance.now();
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/highscores?select=username,score,avatar&order=score.desc&limit=3`, { headers: sbHeaders });
+    if (!res.ok) throw new Error(res.status);
+    const rows = await res.json();
+    const list = $('fameList'); list.replaceChildren();
+    rows.forEach((r, i) => {
+      const li = document.createElement('li');
+      const medal = document.createElement('span'); medal.className = 'medal'; medal.textContent = ['🥇', '🥈', '🥉'][i];
+      const av = AV.decode(r.avatar || '');
+      let pic;
+      if (av) { pic = document.createElement('canvas'); pic.width = pic.height = 64; AV.draw(pic, av); }
+      else { pic = document.createElement('span'); pic.className = 'noav'; pic.textContent = '?'; }
+      const sc = document.createElement('b'); sc.textContent = String(Number(r.score) || 0);
+      li.append(medal, pic, sc);
+      if (r.username === playerId) {
+        li.classList.add('me');
+        const you = document.createElement('span'); you.className = 'you'; you.textContent = 'YOU'; li.appendChild(you);
+      }
+      list.appendChild(li);
+    });
+    $('bFame').hidden = !rows.length;
+  } catch { fameAt = -Infinity; } // prøv igen, næste gang menuen åbnes
+}
+
 async function submitOnlineScore(points) {
   if (!online || points <= 0) return false;
   try {
@@ -3613,7 +4057,7 @@ function update(dt) {
     // Slimen er væk: farten kommer hurtigt tilbage til det, den var
     speed = Math.min(slimeBack, speed + 20 * dt);
     if (speed >= slimeBack) slimeBack = 0;
-  } else speed = Math.min(speed + dt * (levelAt(bz) === 'candy' ? 1 : 0.6), MAX_SPEED); // Candy Land: farten stiger hurtigere
+  } else speed = Math.min(speed + dt * (levelAt(bz) === 'candy' ? 0.75 : 0.6), MAX_SPEED); // Candy Land: farten stiger lidt hurtigere
   const steer = THREE.MathUtils.clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + touchSteer, -1, 1);
   const maxVx = 9 + speed * 0.15;
   const targetVx = steer * maxVx;
@@ -3749,12 +4193,25 @@ function update(dt) {
 }
 
 function updateCamera(dt) {
+  // Borgruiner: kameraet dukker sig under port og bro og løfter sig over den væltede søjle.
+  // Tæt på følger det også bolden helt til siden, så det går gennem samme bue som bolden.
+  const cz = bz + camBack;
+  let ceil = Infinity, floor = -Infinity, tight = false;
+  for (const s of segs) {
+    const o = s.over; if (!o || !o.mesh.visible) continue;
+    const d = Math.max(0, Math.abs(cz - o.z) - o.hd); if (d > 9) continue;
+    if (o.floor) {
+      const f = o.floor, t = THREE.MathUtils.clamp((camX - f.xLo) / (f.xHi - f.xLo), 0, 1);
+      floor = Math.max(floor, f.yLo + t * (f.yHi - f.yLo) + f.add - d * 0.45);
+    } else { ceil = Math.min(ceil, o.ceil + d * 0.45); if (d < 6) tight = true; }
+  }
   const k = 1 - Math.exp(-6 * dt);
-  camX += (bx - camX) * k;
+  camX += (bx - camX) * (tight ? 1 - Math.exp(-30 * dt) : k);
   // Under et æble-hop følger kameraet kun halvt med op, så man kan se, hvor man lander
   const targetY = air > 0 ? h(bz) + R + air * 0.4 : by;
   if (!fallen) camY += (targetY - camY) * k;
-  camera.position.set(camX, camY + camUp, bz + camBack);
+  const road = h(cz);
+  camera.position.set(camX, Math.max(Math.min(camY + camUp, road + ceil), road + floor), cz);
   camera.lookAt(camX, camY, bz - camAhead);
 }
 
@@ -3943,7 +4400,7 @@ function playIntro() {
 
   // Din egen bold ruller ind på vejen
   const ib = $('introBall');
-  ib.getContext('2d').drawImage($('preview'), 0, 0, 56, 56);
+  drawBallIcon(ib, ballStyle.pattern, ballStyle.glow);
   ib.style.filter = ballStyle.glow ? `drop-shadow(0 0 12px ${ballStyle.c1})` : 'drop-shadow(0 4px 4px #0008)';
   const road = $('introRoad');
   at(50, () => {

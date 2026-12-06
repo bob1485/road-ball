@@ -19,16 +19,18 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
 - **Top-ramme (`#topFrame`):** mørk bjælke i hele bredden med gylden, glødende kant (ejeren foretrækker den mørke frem for hvid glas; intet scoreboard hænger ned fra den);
   avatar/score/mønter/best (`#bestChip`) til venstre, fremskridt i midten (med en fane under, kun under spil), pung til højre.
   På mobil har rammen to rækker (best står til højre i række 2) og vises kun under spil.
-- **Desktop:** scoreboardet (`#board`: last score, coins, best, "Your top 5") er et glas-kort i menuen under fliserne – ikke i spillet.
+- **Scoreboard (`#board`)** er et glas-kort øverst i menuen, OVER banerne – på både desktop og mobil (aldrig i spillet). Tre grupper med luft og
+  tynde streger imellem: "Your scores" (last score, coins, best), "Your top 3" (🥇🥈🥉 – `roadball-top5` gemmer stadig 5, kun 3 vises) og
+  "Hall of fame" (de 3 bedste online, `loadHallOfFame()`, hentes når menuen åbnes, højst én gang i minuttet). Desktop: to kolonner, hvor rækkerne flugter; mobil: rækker af tre chips.
   Tastaturstyring (← → / A D, mellemrum, M = mute). Musen er skjult under spil (`body.playing`), synlig ved død og i menuen.
-- **Mobil (`max-width: 700px` / `max-height: 500px`):** intet scoreboard-kort i menuen; HUD skjules i menuen (`body:not(.playing)`), så menuen får hele skærmen.
+- **Mobil (`max-width: 700px` / `max-height: 500px`):** HUD skjules i menuen (`body:not(.playing)`), så menuen får hele skærmen.
   Menu-knappen (`#btnMenu`) sidder i øverste venstre hjørne, og når menuen er åben, sidder "✕ Close" (`#menuClose`) samme sted –
-  pungen har højre hjørne, så intet ligger under den. Paneler har `scroll-margin-top`, så deres kryds aldrig havner bag pungen eller top-rammen.
+  pungen har højre hjørne, så intet ligger under den. I en undermenu sidder "← Back" (`.backBtn`) samme sted. Back og Close har ingen kant.
 - **Musik per bane:** "Level music" (standard, `roadball-music` = 'beat') spiller et eget Web Audio-nummer per bane (`LEVEL_MUSIC`):
   City = chill lo-fi (`playStep`), Jungle = tromme-groove (`playJungle`), Ice = klokker (`playIce`), Candy = slik-pop (`playCandy`),
   Desert = darbuka-groove med oud-melodi (`playDesert`), Underwater = drømmende klokker med ekko og bobler (`playSea`).
   `scheduler()` skifter efter `levelAt(bz)` ved starten af en takt. Ny bane = nyt nummer i `LEVEL_MUSIC`.
-- **Musik og lyd** ligger kun i menuen: fliserne Music (panel), Own music (`#btnOwnMusic`, vælg egen fil) og Sound on/off (`#btnSound`). Ingen svævende knapper på skærmen.
+- **Musik og lyd** ligger kun i menuen: rækkerne Music (undermenu), Own music (`#btnOwnMusic`, vælg egen fil) og Sound on/off (`#btnSound`, kontakt). Ingen svævende knapper på skærmen.
 - **Kamera på mobil:** `fitScreen()` zoomer ind på høje skærme (`camUp`/`camBack`/`camAhead`, smallere synsfelt), så banen er stor; desktop er uændret.
 - **Touch (`pointer: coarse`):** tre lige store knapper i hele bredden nederst: ◀, ⭐ (stjerne), ▶; venstre/højre halvdel af skærmen styrer.
   Hver finger spores i `fingers`, nyeste vinder, man kan glide fra side til side.
@@ -61,7 +63,7 @@ Kør testscriptet. Det tager skærmbilleder i mobil- og desktopstørrelse og vis
 powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 -States menu,play,avatar
 ```
 
-Mulige states: `menu`, `fullmenu`, `play`, `dead` (dødsskærmen), `finish` (magien ved målstregen, midt i animationen), `jungle`, `ice`, `candy`, `desert`, `sea` (starter i den bane), `shop`, `avatar`, `style`, `music`, `scores`. Kig på **alle** billederne
+Mulige states: `menu`, `fullmenu`, `play`, `dead` (dødsskærmen), `finish` (magien ved målstregen, midt i animationen), `jungle`, `ice`, `candy`, `desert`, `sea` (starter i den bane), `shop`, `avatar`, `style`, `music`, `scores`, `danger`. Kig på **alle** billederne
 (`mobile-*.png` og `desktop-*.png`) med Read-værktøjet, før du siger, at noget er færdigt.
 Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør prøves på en rigtig telefon.
 
@@ -84,7 +86,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (`flossClouds`, følger kameraet, fader ind med `v` i `applyTheme`), lagkager, cupcakes,
   slikkepinde, slikstokke og gumdrops. Forhindringer: hoppende bolsjer i papir med snoede ender (`makeWrappedCandy`, sammensmeltet geometri)
   og donuts, der ruller fra side til side (`o.move`, `o.x` opdateres i loop). Svær via `hard` i `spawnSeg`: smallere vej,
-  flere sving og forhindringer, ofte et ekstra bolsje, kortere rolig start, og farten stiger hurtigere. Slik-materialer deler
+  flere sving og forhindringer, af og til et ekstra bolsje, og farten stiger lidt hurtigere. (Gjort ca. 30 % lettere i dec. 2026 – ejeren syntes, den var for svær.) Slik-materialer deler
   `CANDY_R`-glans, så de kan smeltes sammen (hold tegnekald ~200-250).
 - **Bane 5 Ørkenen:** starter ved `CANDY_END`. Sandvej med klitriller (`sandRoadMat`), sandstens-kanter, mørkt kviksand i siderne
   (`quickMat`, hvirvler langsomt – skal tydeligt se farligt ud), klitter, pyramider, kaktusser, klipper, vandmelon-marker og en stor sol (`desertSun`).
@@ -92,15 +94,29 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Død i kviksandet: GULP! (`kind 'sand'`).
 - **Bane 6 Undervandsverdenen:** starter ved `DESERT_END`, og fortsætter i det uendelige efter sin målstreg. Havbund med muslingeskaller (`seabedMat`),
   lyserøde koral-kanter, en dyb havgrav i siderne (`abyssMat`), blågrøn tæt "tåge", bobler (`bubbleMat` – ét tegnekald, beregnet i shaderen) og lysstråler (`seaFx`).
-  Pynt: sunkne skibe (`makeShip`), koraller, tang, sten og sjældne skattekister. Forhindringer: vandmænd, der svæver (`o.jelly`), ankre og rullende tønder.
+  Pynt: sunkne skibe (`makeShip`), koraller, tang, sten, borgruiner (`makeRuin`) og sjældne skattekister. Forhindringer: vandmænd, der svæver (`o.jelly`), ankre og rullende tønder.
+  **Sunkne borgruiner på tværs af vejen** (højst hver 5. vejstykke, aldrig lige efter et æble – hoppet ville gå gennem stenen; vejen er lige og bred der):
+  borgport med ÉN åbning og et hejst faldgitter (rul igennem), borgbro med søjler på vejen (rul under broen gennem en bue) og en væltet søjle,
+  der ligger skråt hen over vejen (den lave ende spærrer – rul under den høje ende). Mønterne viser vejen igennem. Flere kollisions-kasser deler én mesh
+  (`o.links`, så stjernen smadrer hele ruinen). Kameraet dukker sig under port/bro og løfter sig over søjlen (`seg.over` i `updateCamera()`).
   Styringen er lidt blødere under vandet. Død i graven: BLUB! (`kind 'deep'`).
 - **Baner i shoppen:** Ørkenen og Undervandsverdenen kan købes (`LEVEL_PRICES`, `SHOP_LEVELS`, `buyLevel()`) – eller låses op ved at gennemføre banen før.
   Låste banefliser viser prisen, og et tryk åbner shoppen. Køb vælger banen som startbane med det samme.
   Alt fast i de nye baner deler materiale-indstillinger (`DESERT_P`/`SEA_P`), så hvert vejstykke smeltes til få tegnekald (~150-200 i alt).
 - **Dødsskærm (alle baner):** `showDeathScreen()` – stort udråb efter dødsmåde (BANG!/SIZZLE!/SPLASH!/SPLAT!, `#deathHead`),
   beskeden i en pille og statistik i et kort (`#deathCard`: banens fremskridt, score, best + NEW!, gemte/tabte mønter). Vises med `body.dead`.
-- **Forside og menu:** forsiden har kun Start og Menu (`#quick`), ingen "Space / Enter"-tekst. Menu åbner gitteret over en stjernehimmel
-  (`body.menuOpen`, `openMenu()`/`closeMenu()`, kryds eller Escape lukker). Efter død: kun Restart og Menu.
+- **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
+  og farten skifter tilfældigt; animationerne står stille, når forsiden ikke kan ses), Start og Menu (`#quick`). Efter død: Restart og Menu.
+  Pungen (`#walletPill`) åbner shoppen, når man ikke spiller.
+- **Menu** (`body.menuOpen`, `openMenu()`/`closeMenu()`, Close eller Escape lukker): overskriften "☰ Menu" til venstre, scoreboard, banefliser (`#grid`),
+  og resten som en liste i interface-stil (`#menuList`, `.mRow`: mørke rækker, ingen guldkant – KUN den valgte bane har guldkant).
+  Hver række åbner en **undermenu**, der får hele skærmen (`openPanel()` sætter `body.subOpen`; "← Back" går tilbage). Ball-rækken viser ens egen bold (`#menuBall`).
+  Vælger man en (åben) bane, lukker menuen, og forsiden vises med den bane klar i baggrunden (`showStartScreen()`/`loadStartLevel()` – ingen gammel dødsskærm/score).
+- **Låste baner:** stor 🔒 i hjørnet af flisen (fuld farve; flisens indhold er gråt). Baner, der kan købes, viser en gylden "🛒 Buy · pris"-pille,
+  og et tryk åbner shoppen med banens kort fremhævet (`.shopCard.focus`). Baner, der ikke kan købes, ryster bare (`nope`).
+- **Danger zone** (rækken under Your stuff, `#dangerPanel`): "Reset game" sletter ALT spillet har gemt i browseren (nøgler, der starter med
+  `roadball-` eller `rullebane-`) og genindlæser. Knappen kræver to tryk (første tryk "spænder" den i 4 sek.). Online-scores bliver liggende.
+- **Style your ball:** stor bold i midten (`#preview`, skyggen ligger fast ovenpå), der snurrer lidt ved hver ændring (`applyBallStyle(spin)`).
 - **Udødeligheds-stjerne:** sjælden pickup (`makeStarPickup`, lyserød ring). Gemmes (max `STAR_MAX`, kun på denne tur) og
   bruges med MELLEMRUM på desktop / ⭐-knappen (`#tpStar`) midt i touch-knapperne. `STAR_TIME` sekunder med pigge
   (`spikes`) og regnbue-aura: forhindringer smadres (`smash()`, stumper + lyd), og kanterne virker som vægge.
@@ -124,9 +140,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Shop:** pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun via
   `showWallet()`. Alt, der koster mønter, købes i shoppen (`#shopPanel`, `SHOP_ITEMS`, `tryBuy()`); køb giver
   `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`. "Style your ball" viser kun det, man ejer.
-- **Menuen** er et gitter af fliser (`#grid`, `.tile`): 12 kolonner på desktop (banefliser fylder 4 = 3 per række, andre fliser 3 = 4 per række), 2 på mobil. Den er delt i afsnit med overskrifter
-  (`.gridLabel`): Levels (store fliser, gul overskrift), Your stuff og Music & sound. Nye fliser skal ind under det rigtige afsnit.
-  Alle paneler har et luk-kryds (`.closeX`), og Escape lukker dem også.
+- **Banefliserne** (`#grid`, `.tile.lvl`): 3 per række på desktop, 2 på mobil. Nye menupunkter er rækker i `#menuList` under det rigtige afsnit
+  (`.listLabel`: Your stuff, Music & sound), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage.
 - **Skins** har danske interne navne (`Striber`, `Prikker` …) og engelske visningsnavne i `LABELS`.
 - **Avatar** (`avatar.js`): én kode-karakter per kategori i `FIELDS`. Tilføj kun nye kategorier/muligheder
   til **sidst**, ellers ændres gamle avatarer. Spillere kan ikke skrive tekst – kun vælge.
