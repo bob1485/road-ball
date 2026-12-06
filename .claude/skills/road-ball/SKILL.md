@@ -44,7 +44,7 @@ Kør testscriptet. Det tager skærmbilleder i mobil- og desktopstørrelse og vis
 powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 -States menu,play,avatar
 ```
 
-Mulige states: `menu`, `play`, `avatar`, `style`, `music`, `scores`. Kig på **alle** billederne
+Mulige states: `menu`, `play`, `jungle` (starter i junglen), `avatar`, `style`, `music`, `scores`. Kig på **alle** billederne
 (`mobile-*.png` og `desktop-*.png`) med Read-værktøjet, før du siger, at noget er færdigt.
 Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør prøves på en rigtig telefon.
 
@@ -52,10 +52,24 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 
 - **Gemte data i browseren (localStorage):** `roadball-coins`, `roadball-owned` (købte skins),
   `rullebane-bold` (boldens style), `roadball-avatar` (avatar-kode), `roadball-player` (spiller-id),
-  `rullebane-best`, `roadball-top5`, `roadball-volume`. Omdøb dem aldrig – så mister spillerne deres ting.
+  `rullebane-best`, `roadball-top5`, `roadball-volume`, `roadball-jungle` ('1' = Jungle låst op),
+  `roadball-level` (valgt startbane). Omdøb dem aldrig – så mister spillerne deres ting.
+- **Baner:** Bane 1 City (dag) slutter ved `LEVEL1_LEN` meter med en målportal; derefter ruller man direkte
+  ind i bane 2 Jungle (nat, stjerner, måne, jordsti, rumvæsner og kæmpebananer). `isJungleZ(z)` bestemmer
+  temaet per vejstykke, og `applyTheme(t)` skifter blødt fra dag til nat. Jungle kan kun vælges i menuen,
+  når City er gennemført. Nye baner: tilføj et nyt tema efter junglen på samme måde.
+- **Æble-power-up:** dukker af og til op på vejen (svæver, gylden ring, lysstråle – skal altid tydeligt se ud
+  som noget man samler op). Giver et stort hop (`JUMP_TIME`, `JUMP_H`), hvor bolden styres ind over vejen
+  og lander sikkert, efterfulgt af kort beskyttelse (`GRACE_TIME`). Forhindringer må aldrig ligne et æble.
+- **Mønter og shop:** pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun via
+  `showWallet()`. Alt, der koster mønter, købes i shoppen (`#shopPanel`, `SHOP_ITEMS`, `tryBuy()`); køb giver
+  `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`. "Style your ball" viser kun det, man ejer.
+- **Menuen** er et gitter af fliser (`#grid`, `.tile`): 4 kolonner på desktop, 2 på mobil.
+  Alle paneler har et luk-kryds (`.closeX`), og Escape lukker dem også.
 - **Skins** har danske interne navne (`Striber`, `Prikker` …) og engelske visningsnavne i `LABELS`.
 - **Avatar** (`avatar.js`): én kode-karakter per kategori i `FIELDS`. Tilføj kun nye kategorier/muligheder
   til **sidst**, ellers ændres gamle avatarer. Spillere kan ikke skrive tekst – kun vælge.
+  Avatarer har **ingen navne** – online-listen viser kun placering, avatar, score og "YOU".
 - **Online leaderboard:** Supabase (`SUPABASE_URL`/`SUPABASE_KEY` i `index.html`, den offentlige publishable key).
   Scores sendes med `rpc/submit_score_v2` (spiller-id + score + avatar). SQL ligger i `supabase/`.
   Databaseændringer skal ejeren selv køre i Supabase SQL Editor – skriv en ny `.sql`-fil og forklar trinnene.

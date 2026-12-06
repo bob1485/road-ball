@@ -46,6 +46,97 @@
   .menuBtn.play:hover { background: linear-gradient(180deg, #ffe066, #ff8c1a); }
   .menuBtn.open { background: #ffd16655; outline: 2px solid #ffd166; }
   #overlay .hint { font-size: 14px; opacity: .7; }
+
+  /* ---------- Menu-gitter ---------- */
+  #grid { display: grid; grid-template-columns: repeat(4, 128px); grid-auto-rows: 104px; gap: 10px; margin-top: 16px; }
+  .tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+          border: 0; border-radius: 18px; cursor: pointer; color: #fff; font-family: inherit;
+          background: linear-gradient(160deg, #ffffff30, #ffffff10); box-shadow: 0 4px 0 #0006, inset 0 1px 0 #ffffff40;
+          -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: transform .1s, filter .15s; }
+  .tile:hover { transform: translateY(-3px); filter: brightness(1.12); }
+  .tile:active { transform: translateY(2px); box-shadow: 0 1px 0 #0006; }
+  .tile .ico { font-size: 34px; line-height: 1; }
+  .tile .lbl { font-size: 16px; font-weight: 800; letter-spacing: .5px; }
+  .tile .sub { font-size: 12px; opacity: .85; }
+  .tile canvas { width: 52px; height: 52px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
+  .tile.play { grid-column: span 2; grid-row: span 2; background: linear-gradient(180deg, #ffd23f, #ff7a00); color: #2a1200; }
+  .tile.play .ico { font-size: 64px; }
+  .tile.play .lbl { font-size: 28px; }
+  .tile.wide { grid-column: span 2; flex-direction: row; gap: 10px; }
+  .tile.city { background: linear-gradient(160deg, #7fb3e0, #3d5a80); }
+  .tile.jungle { background: radial-gradient(circle at 70% 25%, #fff6 0 2px, transparent 3px), radial-gradient(circle at 25% 35%, #fff5 0 1.5px, transparent 2.5px), linear-gradient(160deg, #1f6b3a, #0b1d3a); }
+  .tile.lvl.on { outline: 3px solid #ffd23f; outline-offset: 2px; }
+  .tile.locked { filter: grayscale(.75) brightness(.7); }
+  .tile.locked:hover { filter: grayscale(.75) brightness(.8); }
+  .tile.open { outline: 3px solid #ffd166; outline-offset: 2px; }
+  .tile.nope { animation: shake .3s; }
+  /* Pungen – altid synlig øverst til højre */
+  #walletPill { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 40;
+                display: flex; align-items: center; gap: 8px; padding: 7px 16px 7px 10px; border-radius: 999px; pointer-events: none;
+                background: linear-gradient(180deg, #ffe066, #ffb703); color: #2a1200; font-size: 22px; font-weight: 900;
+                box-shadow: 0 3px 0 #a85d00, 0 4px 14px #0007; }
+  #walletPill .coin { font-size: 26px; box-shadow: inset 0 0 0 2px #a87000, 0 0 0 2px #fff8; }
+  #walletPill.bump { animation: walletBump .35s; }
+  #walletPill.spend { animation: walletSpend .45s; }
+  @keyframes walletBump { 40% { transform: scale(1.25); } }
+  @keyframes walletSpend { 30% { transform: scale(.85); filter: brightness(1.4); } 60% { transform: scale(1.12); } }
+  #board { top: 70px !important; }
+  #board .r-wallet { display: none; }
+  .tile.shopTile { background: linear-gradient(160deg, #ffe066, #d99a00 60%, #8a5a00); color: #2a1200; }
+  .tile.shopTile .sub { font-weight: 800; opacity: 1; }
+  /* ---------- Shop ---------- */
+  #walletLine { font-size: 20px; font-weight: 900; }
+  #shopGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; width: min(620px, 86vw); margin: 8px auto 0; }
+  .shopCard { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; border-radius: 16px;
+              background: linear-gradient(160deg, #ffffff22, #ffffff0c); box-shadow: inset 0 1px 0 #ffffff30; }
+  .shopCard canvas { width: 70px; height: 70px; }
+  .shopCard .nm { font-weight: 800; font-size: 15px; }
+  .shopCard.isOwned { background: linear-gradient(160deg, #06d6a033, #ffffff0c); }
+  .buyBtn { width: 100%; min-height: 44px; font-size: 16px !important; font-weight: 900; border-radius: 12px !important; border: 0 !important;
+            background: linear-gradient(180deg, #ffd23f, #ff9f1a) !important; color: #2a1200 !important; box-shadow: 0 3px 0 #a85d00; }
+  .buyBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a85d00; }
+  .buyBtn.cant { filter: grayscale(.6) brightness(.85); }
+  .buyBtn.nope { animation: shake .3s; }
+  .ownedTag { min-height: 44px; display: flex; align-items: center; font-weight: 800; color: #06d6a0; }
+  .flyCoin { position: fixed; width: 24px; height: 24px; z-index: 100; pointer-events: none; margin: -12px 0 0 -12px; }
+  @media (max-width: 700px) {
+    #grid .tile.shopTile { grid-column: span 2; flex-direction: row; gap: 10px; }
+    #shopGrid { grid-template-columns: repeat(2, 1fr); width: 100%; }
+  }
+  /* Luk-kryds på panelerne */
+  .panel { position: relative; }
+  .closeX { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border-radius: 50% !important; padding: 0 !important;
+            font-size: 18px !important; font-weight: 800; background: #ffffff22 !important; border: 0 !important; color: #fff; cursor: pointer; }
+  .closeX:hover { background: #ef476f !important; }
+  /* Fremskridt mod målet + banner */
+  #progress { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(300px, 36vw);
+              z-index: 5; pointer-events: none; display: none; text-align: center; color: #fff; font-size: 11px; font-weight: 800;
+              letter-spacing: 1px; text-shadow: 0 1px 4px #000; }
+  #progress.show { display: block; }
+  #progress .bar { margin-top: 4px; height: 8px; border-radius: 99px; background: #0007; overflow: hidden; box-shadow: inset 0 0 0 1px #fff4; }
+  #progressFill { height: 100%; width: 0; background: linear-gradient(90deg, #ffd23f, #ff7a00); border-radius: 99px; }
+  #banner { position: fixed; left: 50%; top: 26%; width: 92vw; transform: translate(-50%, -50%) scale(.6); opacity: 0; z-index: 6;
+            pointer-events: none; text-align: center; color: #fff; transition: opacity .35s, transform .45s cubic-bezier(.2,1.6,.4,1); }
+  #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #bannerTitle { font-size: clamp(30px, 8vw, 64px); font-weight: 900; font-style: italic;
+                 background: linear-gradient(180deg, #fff6c2, #ffd23f 40%, #ff7a00); -webkit-background-clip: text; background-clip: text;
+                 color: transparent; filter: drop-shadow(0 4px 0 #000) drop-shadow(0 0 20px #ff7a00aa); }
+  #bannerSub { font-size: clamp(14px, 3.6vw, 20px); font-weight: 700; text-shadow: 0 2px 6px #000; margin-top: 6px; }
+  /* Online-listen uden navne */
+  #onlineList { list-style: none; padding-left: 0; }
+  #onlineList .rank { width: 34px; font-weight: 800; opacity: .7; }
+  #onlineList .you { font-size: 11px; font-weight: 800; background: #ffd23f; color: #2a1200; border-radius: 6px; padding: 2px 6px; }
+  #onlineList .noav { width: 34px; height: 34px; border-radius: 50%; background: #fff3; display: flex; align-items: center; justify-content: center; flex: none; }
+  @media (max-width: 700px) {
+    #grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 86px; gap: 8px; width: 100%; max-width: 360px; }
+    .tile.play { grid-row: span 1; flex-direction: row; gap: 12px; }
+    .tile.play .ico { font-size: 34px; }
+    .tile.play .lbl { font-size: 24px; }
+    .tile.wide { grid-column: span 1; flex-direction: column; gap: 5px; }
+    .tile .ico { font-size: 28px; }
+    .tile canvas { width: 44px; height: 44px; }
+    #progress { top: calc(max(8px, env(safe-area-inset-top)) + 4px); }
+  }
   #overlay { cursor: default; }
 
   /* ---------- Mobil ---------- */
@@ -90,7 +181,7 @@
     .menuBtn { font-size: 16px; padding: 11px 16px; }
     .menuBtn.play { font-size: 20px; padding: 12px 26px; flex-basis: 100%; max-width: 320px; }
     #hudAvatar { width: 34px; height: 34px; }
-    #menuAvatar { width: 64px; height: 64px; }
+    #menuAvatar { width: 42px; height: 42px; }
     #nickName { font-size: 17px; }
     #avOptions { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
     #avOptions canvas { width: 46px; height: 46px; }
@@ -110,7 +201,7 @@
   #scoreLine { display: flex; align-items: center; gap: 8px; }
   #hudAvatar { width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 2px 6px #0008; }
   #avatarRow { display: flex; align-items: center; gap: 14px; margin-top: 8px; text-align: left; }
-  #menuAvatar { width: 80px; height: 80px; border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 4px 14px #0008; cursor: pointer; }
+  #menuAvatar { width: 52px; height: 52px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
   #nickName, #nickName2 { font-size: 20px; font-weight: 800; margin-bottom: 6px; text-shadow: 0 2px 6px #0008; }
   #nickName2 { text-align: center; margin: 8px 0 4px; }
   .menuBtn.small { font-size: 15px; padding: 8px 14px; }
@@ -195,6 +286,7 @@
   <div id="flash"></div>
   <div id="skip" class="hidden">Click to skip</div>
 </div>
+<div id="walletPill" title="Your coins"><span class="coin"></span><span id="walletNum">0</span></div>
 <div id="hud"><div><div id="scoreLine"><canvas id="hudAvatar" width="88" height="88"></canvas><span id="score">0</span></div><div id="runCoins"><span class="coin"></span> 0</div></div></div>
 <div id="board">
   <h3>SCOREBOARD</h3>
@@ -205,42 +297,42 @@
   <h4>YOUR TOP 5</h4>
   <ol id="top5"></ol>
 </div>
+<div id="progress"><div class="pl">🏙️ CITY → 🌴 JUNGLE</div><div class="bar"><div id="progressFill"></div></div></div>
+<div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
 <div id="touchPad"><div id="tpLeft">◀</div><div id="tpRight">▶</div></div>
 <div id="overlay"><div id="overlayInner">
   <h1 id="title">Road Ball</h1>
   <p id="msg">Steer with ← → or A / D (on mobile: tap left/right side)</p>
-  <div id="avatarRow">
-    <canvas id="menuAvatar" width="160" height="160"></canvas>
-    <div>
-      <div id="nickName"></div>
-      <button id="btnAvatar" class="menuBtn small">✏️ Customize avatar</button>
-    </div>
+  <div id="grid">
+    <button id="btnPlay" class="tile play"><span class="ico">▶</span><span class="lbl">Start</span></button>
+    <button id="lvlCity" class="tile lvl city"><span class="ico">🏙️</span><span class="lbl">City</span><span class="sub">Level 1</span></button>
+    <button id="lvlJungle" class="tile lvl jungle"><span class="ico">🌴</span><span class="lbl">Jungle</span><span class="sub" id="jungleSub">Level 2</span></button>
+    <button id="btnAvatar" class="tile"><canvas id="menuAvatar" width="160" height="160"></canvas><span class="lbl">Avatar</span></button>
+    <button id="btnStyle" class="tile"><span class="ico">🎨</span><span class="lbl">Ball</span></button>
+    <button id="btnShop" class="tile wide shopTile"><span class="ico">🛒</span><span class="lbl">Shop</span><span class="sub" id="shopTileCoins"></span></button>
+    <button id="btnScores" class="tile"><span class="ico">🏆</span><span class="lbl">Leaderboard</span></button>
+    <button id="btnMusic" class="tile"><span class="ico">🎵</span><span class="lbl">Music</span></button>
   </div>
-  <div id="menu">
-    <button id="btnPlay" class="menuBtn play">▶ Start</button>
-    <button id="btnScores" class="menuBtn">🏆 Leaderboard</button>
-    <button id="btnStyle" class="menuBtn">🎨 Style your ball</button>
-    <button id="btnMusic" class="menuBtn">🎵 Music</button>
-  </div>
-  <p class="hint">Space = start / try again</p>
+  <p class="hint" id="levelHint">Space = start / try again</p>
   <div id="avatarPanel" class="panel hidden">
+    <button class="closeX" aria-label="Close">✕</button>
     <h2>Your avatar</h2>
     <canvas id="bigAvatar" width="240" height="240"></canvas>
-    <div id="nickName2"></div>
     <div class="row">
-      <button id="newName">🎲 New name</button>
       <button id="randomAvatar">🎲 Randomize everything</button>
     </div>
     <div id="avTabs"></div>
     <div id="avOptions"></div>
   </div>
   <div id="scoresPanel" class="panel hidden">
+    <button class="closeX" aria-label="Close">✕</button>
     <h2>🏆 Online leaderboard</h2>
     <ol id="onlineList"></ol>
     <div class="row" id="onlineStatus"></div>
     <div class="row"><button id="refreshScores">↻ Refresh</button></div>
   </div>
   <div id="musicPanel" class="panel hidden">
+    <button class="closeX" aria-label="Close">✕</button>
     <h2>Music</h2>
     <div class="row">
       <button id="mTrack">🎧 Soundtrack: beat p n</button>
@@ -254,6 +346,7 @@
     </div>
   </div>
   <div id="style" class="panel hidden">
+    <button class="closeX" aria-label="Close">✕</button>
     <h2>Style your ball</h2>
     <canvas id="preview" width="90" height="90"></canvas>
     <div class="row" id="patterns"></div>
@@ -262,7 +355,13 @@
       <label>Color 2 <input type="color" id="c2"></label>
       <label><input type="checkbox" id="glow"> Glow <span id="glowPrice"></span></label>
     </div>
+    <div class="row"><button id="toShop">🛒 Get more styles in the Shop</button></div>
+  </div>
+  <div id="shopPanel" class="panel hidden">
+    <button class="closeX" aria-label="Close">✕</button>
+    <h2>🛒 Shop</h2>
     <div class="row"><span id="walletLine"></span></div>
+    <div id="shopGrid"></div>
     <div class="row"><span id="shopMsg"></span></div>
   </div>
 </div></div>
@@ -301,7 +400,8 @@ scene.background = sky;
 scene.fog = new THREE.Fog(sky, 35, 140);
 
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.4));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x445566, 1.4);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2dd, 1.5);
 sun.position.set(6, 10, 4);
 scene.add(sun);
@@ -346,6 +446,218 @@ const LAVA_W = 5; // lavabredde på hver side af vejen
 const coinGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.07, 24);
 coinGeo.rotateX(Math.PI / 2); // så mønten vender mod kameraet
 const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.6, roughness: 0.3, emissive: 0x6a4500 });
+
+// ---------- Bane 2: Junglen (nat) ----------
+const LEVEL1_LEN = 1800; // så langt skal man rulle for at gennemføre City
+const isJungleZ = z => z < -LEVEL1_LEN;
+
+const pathMat = std(0x7a5a32, { roughness: 1 });       // jordsti
+const logMat = std(0x4a3420, { roughness: 0.9 });       // træstammer i kanten af stien
+const jungleGroundMat = std(0x1d3b1f, { roughness: 1 });
+
+// Palmer
+const palmTrunkGeo = new THREE.CylinderGeometry(0.2, 0.32, 1, 7);
+palmTrunkGeo.translate(0, 0.5, 0);
+const palmTrunkMat = std(0x6b4a2b);
+const palmLeafGeo = new THREE.BoxGeometry(0.9, 0.06, 3.6);
+palmLeafGeo.translate(0, 0, 1.8);
+const palmLeafMats = [0x2f7d32, 0x3c9a3f, 0x23652a].map(c => std(c, { flatShading: true }));
+const coconutGeo = new THREE.SphereGeometry(0.22, 8, 6);
+const coconutMat = std(0x5a3b1e);
+function makePalm() {
+  const g = new THREE.Group();
+  const hgt = rand(5, 9), lean = rand(-0.25, 0.25);
+  const trunk = new THREE.Mesh(palmTrunkGeo, palmTrunkMat);
+  trunk.scale.y = hgt; trunk.rotation.z = lean; g.add(trunk);
+  const top = new THREE.Vector3(-Math.sin(lean) * hgt, Math.cos(lean) * hgt, 0);
+  const mat = pick(palmLeafMats);
+  for (let i = 0; i < 7; i++) {
+    const pivot = new THREE.Group();
+    pivot.position.copy(top); pivot.rotation.y = (i / 7) * Math.PI * 2 + rand(0, 0.4);
+    const leaf = new THREE.Mesh(palmLeafGeo, mat); leaf.rotation.x = rand(0.35, 0.7);
+    pivot.add(leaf); g.add(pivot);
+  }
+  for (let i = 0; i < 3; i++) {
+    const c = new THREE.Mesh(coconutGeo, coconutMat);
+    c.position.set(top.x + rand(-0.3, 0.3), top.y - 0.3, rand(-0.3, 0.3)); g.add(c);
+  }
+  return g;
+}
+// Store jungletræer og buske
+const jTrunkGeo = new THREE.CylinderGeometry(0.4, 0.7, 6, 8);
+jTrunkGeo.translate(0, 3, 0);
+const jLeafGeo = new THREE.IcosahedronGeometry(1, 0);
+const jLeafMats = [0x1f5a2a, 0x2a6e33, 0x174a22, 0x2f7a3a].map(c => std(c, { flatShading: true }));
+function makeJungleTree() {
+  const g = new THREE.Group();
+  const s = rand(0.8, 1.4);
+  g.add(new THREE.Mesh(jTrunkGeo, palmTrunkMat));
+  for (let i = 0; i < 4; i++) {
+    const l = new THREE.Mesh(jLeafGeo, pick(jLeafMats));
+    l.position.set(rand(-1.5, 1.5), rand(5.5, 7.5), rand(-1.5, 1.5)); l.scale.setScalar(rand(1.6, 2.6));
+    g.add(l);
+  }
+  g.scale.setScalar(s);
+  return g;
+}
+function makeBush() {
+  const g = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const l = new THREE.Mesh(jLeafGeo, pick(jLeafMats));
+    l.position.set(rand(-0.8, 0.8), rand(0.4, 0.8), rand(-0.6, 0.6)); l.scale.setScalar(rand(0.6, 1.1));
+    g.add(l);
+  }
+  return g;
+}
+// Selvlysende svampe (flotte om natten)
+const stemGeo = new THREE.CylinderGeometry(0.08, 0.1, 0.5, 6);
+stemGeo.translate(0, 0.25, 0);
+const capGeo = new THREE.SphereGeometry(0.3, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+const stemMat = std(0xe8e0d0);
+const capMats = [0x34e0ff, 0xff4fd8, 0x9dff4f].map(c => std(c, { emissive: c, emissiveIntensity: 0.9 }));
+function makeMushrooms() {
+  const g = new THREE.Group(), mat = pick(capMats);
+  for (let i = 0; i < 3; i++) {
+    const m = new THREE.Group(), sc = rand(0.7, 1.4);
+    m.add(new THREE.Mesh(stemGeo, stemMat));
+    const cap = new THREE.Mesh(capGeo, mat); cap.position.y = 0.48; m.add(cap);
+    m.position.set(rand(-0.6, 0.6), 0, rand(-0.6, 0.6)); m.scale.setScalar(sc);
+    g.add(m);
+  }
+  return g;
+}
+// Ildfluer
+const fireflyMat = new THREE.PointsMaterial({ color: 0xd8ff6a, size: 0.22 });
+
+// Rumvæsner (forhindring) – små runde væsner med tre lysende øjne og en antenne
+const alienBodyGeo = new THREE.SphereGeometry(0.45, 14, 10);
+const alienHeadGeo = new THREE.SphereGeometry(0.42, 14, 10);
+const alienEyeGeo = new THREE.SphereGeometry(0.1, 8, 6);
+const alienLimbGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.55, 6);
+const alienAntGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.45, 5);
+const alienBallGeo = new THREE.SphereGeometry(0.09, 8, 6);
+const alienMats = [0x8a3ffc, 0x14b8a6, 0xff5ca8].map(c => std(c, { roughness: 0.4 }));
+const alienEyeMat = std(0xccff00, { emissive: 0xccff00, emissiveIntensity: 1 });
+function makeAlien() {
+  const g = new THREE.Group(), body = new THREE.Group(), mat = pick(alienMats);
+  const b = new THREE.Mesh(alienBodyGeo, mat); b.scale.set(1, 1.15, 0.9); b.position.y = 0.55; body.add(b);
+  const head = new THREE.Mesh(alienHeadGeo, mat); head.scale.set(1.15, 0.9, 1); head.position.y = 1.25; body.add(head);
+  for (const x of [-0.18, 0, 0.18]) {
+    const e = new THREE.Mesh(alienEyeGeo, alienEyeMat); e.position.set(x, 1.3 + (x === 0 ? 0.08 : 0), 0.36); body.add(e);
+  }
+  for (const s of [-1, 1]) {
+    const arm = new THREE.Mesh(alienLimbGeo, mat); arm.position.set(s * 0.5, 0.85, 0); arm.rotation.z = -s * 0.9; body.add(arm);
+    const ant = new THREE.Mesh(alienAntGeo, mat); ant.position.set(s * 0.15, 1.75, 0); ant.rotation.z = -s * 0.3; body.add(ant);
+    const ball = new THREE.Mesh(alienBallGeo, alienEyeMat); ball.position.set(s * 0.22, 1.97, 0); body.add(ball);
+  }
+  g.add(body);
+  g.userData.body = body;
+  return g;
+}
+// Kæmpebanan (forhindring), ligger på tværs af stien
+const bananaGeo = new THREE.TorusGeometry(1.0, 0.3, 10, 22, Math.PI * 0.75);
+const bananaMat = std(0xffd23f, { roughness: 0.5 });
+const bananaTipGeo = new THREE.SphereGeometry(0.16, 8, 6);
+const bananaTipMat = std(0x4a3214);
+function makeBanana() {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(bananaGeo, bananaMat);
+  m.rotation.set(-Math.PI / 2, 0, Math.PI * 0.125);
+  m.position.set(0, 0.3, 0.7);
+  g.add(m);
+  for (const s of [-1, 1]) { const t = new THREE.Mesh(bananaTipGeo, bananaTipMat); t.position.set(s * 0.93, 0.3, 0.32); g.add(t); }
+  if (Math.random() < 0.5) g.rotation.y = Math.PI;
+  return g;
+}
+
+// ---------- Æble-power-up: et stort, sikkert hop ----------
+// Skal tydeligt se ud som noget, man samler op: svæver, snurrer, gylden glorie og en lysstråle.
+const appleGeo = new THREE.SphereGeometry(0.42, 20, 16);
+const appleMat = std(0xe8162b, { roughness: 0.3, emissive: 0x7a0010, emissiveIntensity: 1 });
+const appleStemGeo = new THREE.CylinderGeometry(0.035, 0.05, 0.28, 6);
+const appleLeafGeo = new THREE.SphereGeometry(0.17, 8, 6);
+const appleLeafMat = std(0x3ccf4e, { emissive: 0x145c1d });
+const appleRingGeo = new THREE.TorusGeometry(0.78, 0.055, 8, 36);
+const appleRingMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+const appleBeamGeo = new THREE.CylinderGeometry(0.55, 0.55, 7, 20, 1, true);
+const appleBeamMat = new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0.22,
+  blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+function makeApple() {
+  const g = new THREE.Group(), spin = new THREE.Group();
+  const a = new THREE.Mesh(appleGeo, appleMat); a.scale.set(1, 0.92, 1); spin.add(a);
+  const st = new THREE.Mesh(appleStemGeo, palmTrunkMat); st.position.y = 0.45; st.rotation.z = 0.2; spin.add(st);
+  const lf = new THREE.Mesh(appleLeafGeo, appleLeafMat); lf.scale.set(1, 0.3, 0.55); lf.position.set(0.16, 0.48, 0); lf.rotation.z = -0.5; spin.add(lf);
+  const ring = new THREE.Mesh(appleRingGeo, appleRingMat); ring.rotation.x = Math.PI / 2 - 0.25; spin.add(ring);
+  g.add(spin);
+  const beam = new THREE.Mesh(appleBeamGeo, appleBeamMat); beam.position.y = 2.5; g.add(beam);
+  g.userData.spin = spin;
+  return g;
+}
+// Glød rundt om bolden, mens den hopper / er beskyttet
+const shield = new THREE.Mesh(new THREE.SphereGeometry(0.78, 20, 14),
+  new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
+shield.visible = false;
+scene.add(shield);
+const JUMP_TIME = 1.6, JUMP_H = 5, GRACE_TIME = 0.6;
+
+// Målportal ved slutningen af City
+function makeFinishGate(width) {
+  const g = new THREE.Group();
+  const pillarGeo = new THREE.BoxGeometry(0.8, 9, 0.8);
+  const pillarMat = std(0xffffff);
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(pillarGeo, pillarMat); p.position.set(s * width / 2, 3.5, 0); g.add(p); }
+  const c = document.createElement('canvas'); c.width = 512; c.height = 112;
+  const x = c.getContext('2d');
+  for (let i = 0; i < 32; i++) for (let r = 0; r < 2; r++) {
+    x.fillStyle = (i + r) % 2 ? '#111' : '#fff';
+    x.fillRect(i * 16, r * 16, 16, 16); x.fillRect(i * 16, 80 + r * 16, 16, 16);
+  }
+  x.fillStyle = '#ff7a00'; x.fillRect(0, 32, 512, 48);
+  x.fillStyle = '#fff'; x.font = 'bold 40px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('FINISH  ·  CITY COMPLETE', 256, 57);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(width, width * 112 / 512),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  banner.position.y = 7.2; g.add(banner);
+  return g;
+}
+
+// Stjernehimmel og måne (følger kameraet, så de altid er "uendeligt" langt væk)
+const starGeo = new THREE.BufferGeometry();
+{
+  const pts = [];
+  for (let i = 0; i < 1400; i++) {
+    const t = Math.random() * Math.PI * 2, y = rand(0.02, 1), r = Math.sqrt(1 - y * y);
+    pts.push(Math.cos(t) * r * 220, y * 220, Math.sin(t) * r * 220);
+  }
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+}
+const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0 });
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+const moon = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 16),
+  new THREE.MeshBasicMaterial({ color: 0xfff5d6, fog: false, transparent: true, opacity: 0 }));
+scene.add(moon);
+
+// Dag (City) → nat (Jungle). t = 0 er dag, 1 er nat.
+const DAY = { sky: new THREE.Color(0xa9c4dc), hemiSky: new THREE.Color(0xffffff), hemiGround: new THREE.Color(0x445566), sun: new THREE.Color(0xfff2dd) };
+const NIGHT = { sky: new THREE.Color(0x070b1f), hemiSky: new THREE.Color(0x7f8fff), hemiGround: new THREE.Color(0x102a14), sun: new THREE.Color(0x9fb4ff) };
+let themeT = -1;
+function applyTheme(t) {
+  if (Math.abs(t - themeT) < 0.001) return;
+  themeT = t;
+  const L = THREE.MathUtils.lerp;
+  sky.copy(DAY.sky).lerp(NIGHT.sky, t);
+  scene.fog.color.copy(sky);
+  scene.fog.near = L(35, 18, t); scene.fog.far = L(140, 105, t);
+  hemi.color.copy(DAY.hemiSky).lerp(NIGHT.hemiSky, t);
+  hemi.groundColor.copy(DAY.hemiGround).lerp(NIGHT.hemiGround, t);
+  hemi.intensity = L(1.4, 0.6, t);
+  sun.color.copy(DAY.sun).lerp(NIGHT.sun, t);
+  sun.intensity = L(1.5, 0.7, t);
+  starMat.opacity = t; moon.material.opacity = t;
+  stars.visible = moon.visible = t > 0.01;
+}
 
 // Lejlighedsblokke med vinduer
 function windowTexture(base) {
@@ -441,6 +753,18 @@ const LABELS = { 'Striber': 'Stripes', 'Ensfarvet': 'Solid', 'Prikker': 'Dots', 
 const label = item => LABELS[item] || item;
 const COIN = '<span class="coin"></span>';
 let wallet = Number(localStorage.getItem('roadball-coins') || 0);
+// Pungen øverst til højre – altid synlig. Hopper, når tallet ændrer sig.
+let shownWallet = null;
+function showWallet() {
+  el('bWallet').textContent = wallet;
+  el('walletNum').textContent = wallet;
+  if (shownWallet !== null && shownWallet !== wallet) {
+    const p = el('walletPill');
+    p.classList.remove('bump', 'spend'); void p.offsetWidth;
+    p.classList.add(wallet > shownWallet ? 'bump' : 'spend');
+  }
+  shownWallet = wallet;
+}
 const owned = new Set(JSON.parse(localStorage.getItem('roadball-owned') || '["Striber","Ensfarvet"]'));
 
 function saveWallet() {
@@ -454,12 +778,14 @@ function shopMsg(text) {
   clearTimeout(shopMsgTimer);
   shopMsgTimer = setTimeout(() => el('shopMsg').innerHTML = '', 2500);
 }
-// Køb en ting, hvis man har råd. Returnerer true, hvis man ejer den bagefter.
+// Køb en ting i shoppen, hvis man har råd. Returnerer true, hvis man ejer den bagefter.
 function tryBuy(item, price, btn) {
   if (owned.has(item)) return true;
   if (wallet >= price) {
     wallet -= price; owned.add(item); saveWallet();
-    sfxBuy(); shopMsg(`You bought ${label(item)}!`);
+    if (btn) coinBurst(btn);
+    sfxPurchase();
+    shopMsg(`🎉 You bought ${label(item)}!`);
     return true;
   }
   sfxNope();
@@ -467,16 +793,81 @@ function tryBuy(item, price, btn) {
   if (btn) { btn.classList.remove('nope'); void btn.offsetWidth; btn.classList.add('nope'); }
   return false;
 }
+// Mønter springer ud fra knappen i en bue og falder ned
+function coinBurst(fromEl) {
+  const r = fromEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  for (let i = 0; i < 22; i++) {
+    const c = document.createElement('span');
+    c.className = 'coin flyCoin';
+    c.style.left = cx + 'px'; c.style.top = cy + 'px';
+    document.body.appendChild(c);
+    const dx = (Math.random() - 0.5) * 320, up = 90 + Math.random() * 170, fall = 160 + Math.random() * 220;
+    const spin = (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 720);
+    c.animate([
+      { transform: 'translate(0,0) scale(.4) rotate(0deg)', opacity: 1 },
+      { transform: `translate(${dx * 0.55}px, ${-up}px) scale(1.15) rotate(${spin * 0.5}deg)`, opacity: 1, offset: 0.4 },
+      { transform: `translate(${dx}px, ${fall - up}px) scale(.8) rotate(${spin}deg)`, opacity: 0 },
+    ], { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.25,.6,.4,1)', delay: Math.random() * 120 })
+      .onfinish = () => c.remove();
+  }
+}
+// Det, man kan købe: alle mønstre, der koster noget, + Glow
+const SHOP_ITEMS = [...Object.keys(PRICES).filter(n => PRICES[n] > 0).map(n => ({ id: n, price: PRICES[n] })),
+                    { id: 'Glød', price: GLOW_PRICE }].sort((a, b) => a.price - b.price);
+function drawBallIcon(cv, pattern, glow) {
+  const tmp = document.createElement('canvas'); tmp.width = 256; tmp.height = 128;
+  (PATTERNS[pattern] || PATTERNS['Striber'])(tmp.getContext('2d'), ballStyle.c1, ballStyle.c2);
+  const p = cv.getContext('2d'), s = cv.width, r = s / 2 - 4;
+  p.clearRect(0, 0, s, s);
+  p.save(); p.beginPath(); p.arc(s / 2, s / 2, r, 0, 7); p.clip();
+  p.drawImage(tmp, 0, 0, 128, 128, 0, 0, s, s);
+  const shade = p.createRadialGradient(s * .36, s * .33, 4, s / 2, s / 2, s / 2);
+  shade.addColorStop(0, 'rgba(255,255,255,0.4)'); shade.addColorStop(1, 'rgba(0,0,0,0.35)');
+  p.fillStyle = shade; p.fillRect(0, 0, s, s); p.restore();
+  cv.style.filter = glow ? `drop-shadow(0 0 10px ${ballStyle.c1})` : 'drop-shadow(0 3px 4px #0008)';
+}
+function renderShop() {
+  const grid = el('shopGrid');
+  grid.innerHTML = '';
+  for (const it of SHOP_ITEMS) {
+    const has = owned.has(it.id);
+    const card = document.createElement('div');
+    card.className = 'shopCard' + (has ? ' isOwned' : '');
+    const cv = document.createElement('canvas'); cv.width = cv.height = 140;
+    drawBallIcon(cv, it.id === 'Glød' ? ballStyle.pattern : it.id, it.id === 'Glød');
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = label(it.id);
+    card.append(cv, nm);
+    if (has) {
+      const tag = document.createElement('div'); tag.className = 'ownedTag'; tag.textContent = '✓ Owned';
+      card.appendChild(tag);
+    } else {
+      const b = document.createElement('button');
+      b.className = 'buyBtn' + (wallet < it.price ? ' cant' : '');
+      b.innerHTML = `Buy · ${it.price} ${COIN}`;
+      b.onclick = () => {
+        if (!tryBuy(it.id, it.price, b)) return;
+        // Tag det nye i brug med det samme
+        if (it.id === 'Glød') { ballStyle.glow = true; el('glow').checked = true; } else ballStyle.pattern = it.id;
+        applyBallStyle();
+      };
+      card.appendChild(b);
+    }
+    grid.appendChild(card);
+  }
+}
 function updateShopUI() {
+  // I "Style your ball" kan man kun vælge det, man ejer – resten købes i shoppen
   document.querySelectorAll('#patterns button').forEach(btn => {
     const name = btn.dataset.name, has = owned.has(name);
-    btn.innerHTML = has ? label(name) : `🔒 ${label(name)} · ${PRICES[name]} ${COIN}`;
+    btn.innerHTML = has ? label(name) : `🔒 ${label(name)}`;
     btn.classList.toggle('locked', !has);
     btn.classList.toggle('on', name === ballStyle.pattern);
   });
-  el('glowPrice').innerHTML = owned.has('Glød') ? '' : `(🔒 ${GLOW_PRICE} ${COIN})`;
+  el('glowPrice').innerHTML = owned.has('Glød') ? '' : '🔒';
   el('walletLine').innerHTML = `Your coins: ${COIN} ${wallet}`;
-  el('bWallet').textContent = wallet;
+  el('shopTileCoins').innerHTML = `${COIN} ${wallet}`;
+  showWallet();
+  if (!el('shopPanel').classList.contains('hidden')) renderShop();
 }
 
 const ballStyle = Object.assign({ pattern: 'Striber', c1: '#ffd166', c2: '#ef476f', glow: false },
@@ -507,7 +898,10 @@ function applyBallStyle() {
 for (const name of Object.keys(PATTERNS)) {
   const btn = document.createElement('button');
   btn.dataset.name = name;
-  btn.onclick = () => { if (tryBuy(name, PRICES[name], btn)) { ballStyle.pattern = name; applyBallStyle(); } };
+  btn.onclick = () => {
+    if (!owned.has(name)) { openShopFor(label(name)); return; } // låste ting købes i shoppen
+    ballStyle.pattern = name; applyBallStyle();
+  };
   document.getElementById('patterns').appendChild(btn);
 }
 document.getElementById('c1').value = ballStyle.c1;
@@ -516,9 +910,16 @@ document.getElementById('glow').checked = ballStyle.glow;
 document.getElementById('c1').oninput = e => { ballStyle.c1 = e.target.value; applyBallStyle(); };
 document.getElementById('c2').oninput = e => { ballStyle.c2 = e.target.value; applyBallStyle(); };
 document.getElementById('glow').onchange = e => {
-  if (e.target.checked && !tryBuy('Glød', GLOW_PRICE, e.target.parentElement)) { e.target.checked = false; return; }
+  if (e.target.checked && !owned.has('Glød')) { e.target.checked = false; openShopFor('Glow'); return; }
   ballStyle.glow = e.target.checked; applyBallStyle();
 };
+// Åbn shoppen (fx når man trykker på noget låst i "Style your ball")
+function openShopFor(what) {
+  if (el('shopPanel').classList.contains('hidden')) openPanel('shop');
+  renderShop();
+  if (what) shopMsg(`🔒 ${what} is sold here in the Shop`);
+}
+document.getElementById('toShop').onclick = () => openShopFor();
 applyBallStyle();
 const ballPivot = new THREE.Group();
 ballPivot.add(ball);
@@ -546,19 +947,43 @@ function spawnSeg() {
   }
   const z0 = nextZ, zc = z0 - SEG_LEN / 2;
   const group = new THREE.Group();
+  const jungle = isJungleZ(zc);
 
-  // Vej, kantsten, midterstribe og fortov
-  const road = place(group, new THREE.Mesh(roadGeo, roadMat), x, h(zc) - 0.25, zc);
+  // Vej/sti, kant, midterstribe og jord – City: asfalt og fortov, Jungle: jordsti og træstammer
+  const road = place(group, new THREE.Mesh(roadGeo, jungle ? pathMat : roadMat), x, h(zc) - 0.25, zc);
   road.scale.x = w;
-  for (const s of [-1, 1]) place(group, new THREE.Mesh(curbGeo, curbMat), x + s * (w / 2 + 0.25), h(zc) - 0.475, zc);
-  place(group, new THREE.Mesh(dashGeo, dashMat), x, h(zc) + 0.01, zc);
-  place(group, new THREE.Mesh(groundGeo, groundMat), x, h(zc) - 1.25, zc);
+  for (const s of [-1, 1]) place(group, new THREE.Mesh(curbGeo, jungle ? logMat : curbMat), x + s * (w / 2 + 0.25), h(zc) - 0.475, zc);
+  if (!jungle) place(group, new THREE.Mesh(dashGeo, dashMat), x, h(zc) + 0.01, zc);
+  place(group, new THREE.Mesh(groundGeo, jungle ? jungleGroundMat : groundMat), x, h(zc) - 1.25, zc);
   const lava = place(group, new THREE.Mesh(lavaGeo, lavaMat), x, h(zc) - 1.2, zc);
   lava.scale.x = w + 2 * LAVA_W;
+  const side = w / 2 + LAVA_W; // hvor fortovet/junglebunden begynder
 
-  // Lejligheder, parkerede biler og lygtepæle langs vejen (uden for lavaen)
-  const side = w / 2 + LAVA_W; // hvor fortovet begynder
-  for (const s of [-1, 1]) {
+  // Målportalen, der hvor City slutter
+  if (z0 >= -LEVEL1_LEN && z0 - SEG_LEN < -LEVEL1_LEN) {
+    const gate = makeFinishGate(2 * side + 2);
+    gate.position.set(x, h(-LEVEL1_LEN) - 1, -LEVEL1_LEN);
+    group.add(gate);
+  }
+
+  if (jungle) {
+    // Palmer, store træer, buske, lysende svampe og ildfluer
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const tz = zc + rand(-3.5, 3.5), tx = x + s * (side + rand(1, 16));
+        const t = Math.random() < 0.55 ? makePalm() : makeJungleTree();
+        t.position.set(tx, h(tz) - 1, tz); t.rotation.y = rand(0, 6.3);
+        group.add(t);
+      }
+      if (Math.random() < 0.7) { const bz2 = zc + rand(-3, 3); const b = makeBush(); b.position.set(x + s * (side + rand(0.5, 3)), h(bz2) - 1, bz2); group.add(b); }
+      if (Math.random() < 0.4) { const mz = zc + rand(-3, 3); const m = makeMushrooms(); m.position.set(x + s * (side + rand(0.6, 2.5)), h(mz) - 1, mz); group.add(m); }
+    }
+    const ff = [];
+    for (let i = 0; i < 6; i++) { const fz = zc + rand(-4, 4); ff.push(x + (Math.random() < 0.5 ? -1 : 1) * (side + rand(0, 8)), h(fz) + rand(0, 3), fz); }
+    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(ff, 3));
+    group.add(new THREE.Points(fg, fireflyMat));
+  } else for (const s of [-1, 1]) {
+    // Lejligheder, parkerede biler og lygtepæle langs vejen (uden for lavaen)
     const inner = side + rand(3.5, 6);
     for (let row = 0; row < 2; row++) {
       if (row === 1 && Math.random() < 0.3) continue;
@@ -584,14 +1009,18 @@ function spawnSeg() {
   if (segCount > 8 && Math.random() < THREE.MathUtils.lerp(0.3, 0.8, diff)) {
     const r = Math.random();
     let obj, hx, hz, name;
-    if (r < 0.45) { obj = makeCar(); hx = 0.8; hz = 1.6; name = 'a car'; }
+    if (jungle) {
+      if (r < 0.55) { obj = makeAlien(); hx = hz = 0.5; name = 'an alien'; }
+      else { obj = makeBanana(); hx = 1.25; hz = 0.5; name = 'a giant banana'; }
+    }
+    else if (r < 0.45) { obj = makeCar(); hx = 0.8; hz = 1.6; name = 'a car'; }
     else if (r < 0.75) { obj = makeTree(); hx = hz = 0.45; name = 'a tree'; }
     else { obj = makeLamp(Math.random() < 0.5 ? -1 : 1); hx = hz = 0.3; name = 'a lamp post'; }
     const ox = x + (Math.random() - 0.5) * (w - 2 * hx - 0.4);
     const oz = z0 - hz - 0.5 - Math.random() * (SEG_LEN - 2 * hz - 1);
     place(group, obj, ox, h(oz), oz);
     if (name === 'a car' && Math.random() < 0.5) obj.rotation.y = Math.PI;
-    obstacles.push({ x: ox, z: oz, hx, hz, name });
+    obstacles.push({ x: ox, z: oz, hx, hz, name, alien: obj.userData.body, phase: rand(0, 6) });
   }
 
   // Mønter i en lille række (uden om forhindringen)
@@ -613,8 +1042,23 @@ function spawnSeg() {
     }
   }
 
+  // En gang imellem: et æble (aldrig samme sted som mønter, og uden om forhindringen)
+  let apple = null;
+  if (segCount > 10 && !coins.length && Math.random() < 0.07) {
+    let ax = x + (Math.random() - 0.5) * (w - 1.6);
+    const o = obstacles[0];
+    if (o && Math.abs(ax - o.x) < o.hx + 1) {
+      const leftRoom = (o.x - o.hx) - (x - w / 2), rightRoom = (x + w / 2) - (o.x + o.hx);
+      ax = leftRoom > rightRoom ? (x - w / 2 + o.x - o.hx) / 2 : (o.x + o.hx + x + w / 2) / 2;
+    }
+    const m = makeApple();
+    m.position.set(ax, h(zc) + 1, zc);
+    group.add(m);
+    apple = { mesh: m, x: ax, z: zc, baseY: h(zc) + 1, taken: false };
+  }
+
   scene.add(group);
-  segs.push({ z0, x, w, group, obstacles, coins });
+  segs.push({ z0, x, w, group, obstacles, coins, apple });
   nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
 }
 
@@ -624,6 +1068,7 @@ function removeSeg(s) {
 
 // ---------- Spiltilstand ----------
 let bx, by, bz, vx, vy, speed, fallen, playing = false, score = 0, screechCooldown = 0;
+let jumpT = 0, graceT = 0; // æble-hop: tid tilbage i luften / tid med beskyttelse efter landing
 let runCoins = 0, bonus = 0;
 const COIN_POINTS = 10;
 let best = Number(localStorage.getItem('rullebane-best') || 0);
@@ -633,12 +1078,19 @@ const $ = id => document.getElementById(id);
 
 function renderBoard(newScore) {
   $('best').textContent = best;
-  $('bWallet').textContent = wallet;
+  showWallet();
   $('top5').innerHTML = top5.length
     ? top5.map(s => `<li${s === newScore ? ' class="new"' : ''}>${s}</li>`).join('')
     : '<li>None yet</li>';
 }
 function updateHud() {
+  // Fremskridt mod målet i City
+  const showProgress = playing && startLevel === 'city' && !levelDone;
+  $('progress').classList.toggle('show', showProgress);
+  if (showProgress) {
+    const pct = THREE.MathUtils.clamp((startZ - bz) / LEVEL1_LEN, 0, 1);
+    $('progressFill').style.width = (pct * 100).toFixed(1) + '%';
+  }
   $('score').textContent = score;
   $('bScore').textContent = score;
   $('bCoins').textContent = runCoins;
@@ -646,15 +1098,45 @@ function updateHud() {
 }
 renderBoard();
 
+// ---------- Baner ----------
+// City skal gennemføres (rul LEVEL1_LEN meter), før Jungle låses op.
+let jungleUnlocked = localStorage.getItem('roadball-jungle') === '1';
+let startLevel = localStorage.getItem('roadball-level') === 'jungle' && jungleUnlocked ? 'jungle' : 'city';
+let startZ = 0, levelDone = false;
+
 function reset() {
   segs.forEach(removeSeg);
   segs = [];
-  nextZ = 6; lastX = 0; lastW = 10; segCount = 0;
-  bx = 0; bz = 0; by = h(0) + R; vx = 0; vy = 0;
-  speed = START_SPEED; fallen = false; score = 0; runCoins = 0; bonus = 0;
+  startZ = startLevel === 'jungle' ? -LEVEL1_LEN - 100 : 0; // langt nok inde i junglen til fuld nat
+  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0;
+  bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
+  speed = START_SPEED; fallen = false; score = 0; runCoins = 0; bonus = 0; levelDone = false;
+  jumpT = 0; graceT = 0;
   camX = 0; camY = by;
   while (nextZ > bz - 160) spawnSeg();
   updateHud();
+}
+
+function levelComplete() {
+  levelDone = true;
+  const first = !jungleUnlocked;
+  jungleUnlocked = true;
+  localStorage.setItem('roadball-jungle', '1');
+  wallet += 50; bonus += 500;
+  localStorage.setItem('roadball-coins', wallet);
+  showWallet();
+  sfxBuy(); setTimeout(sfxShine, 300);
+  showBanner('CITY COMPLETE!', `+500 points · +50 ${COIN}${first ? ' · Jungle unlocked!' : ''} · Into the jungle…`);
+  updateLevelUI();
+}
+let bannerTimer;
+function showBanner(title, sub) {
+  $('bannerTitle').textContent = title;
+  $('bannerSub').innerHTML = sub;
+  const b = $('banner');
+  b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => b.classList.remove('show'), 3200);
 }
 
 function start() {
@@ -678,7 +1160,8 @@ function gameOver(reason, kind) {
   renderBoard(top5.includes(score) ? score : undefined);
   updateShopUI();
   $('title').textContent = reason;
-  $('btnPlay').textContent = '↻ Try again';
+  $('btnPlay').querySelector('.ico').textContent = '↻';
+  $('btnPlay').querySelector('.lbl').textContent = 'Try again';
   // Send scoren til den fælles online-liste
   if (online && score > 0) {
     submitOnlineScore(score).then(ok => {
@@ -686,7 +1169,9 @@ function gameOver(reason, kind) {
       if (!ok) $('msg').insertAdjacentHTML('beforeend', '<br>Could not send your score online');
     });
   }
-  $('msg').innerHTML = `Score: ${score}   ·   Coins: ${COIN} ${runCoins}   ·   Best: ${best}`;
+  const where = levelDone || startLevel === 'jungle' ? '🌴 Jungle' : `🏙️ City ${Math.floor(THREE.MathUtils.clamp((startZ - bz) / LEVEL1_LEN, 0, 1) * 100)}%`;
+  $('msg').innerHTML = `${where}   ·   Score: ${score}   ·   Coins: ${COIN} ${runCoins}   ·   Best: ${best}`;
+  updateHud();
   $('overlay').classList.remove('hidden');
 }
 
@@ -783,6 +1268,36 @@ function sfxCoin() {
   const t = audioCtx.currentTime;
   sfxTone(t, 'square', 1046, 1046, 0.08, 0.07);
   sfxTone(t + 0.07, 'square', 1568, 1568, 0.08, 0.18);
+}
+// Æble: glad "boing" opad + glimmer
+function sfxApple() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  sfxTone(t, 'sine', 260, 980, 0.35, 0.45);
+  [784, 988, 1175, 1568].forEach((f, i) => sfxTone(t + 0.05 + i * 0.06, 'triangle', f, f, 0.12, 0.3));
+}
+// Blød landing
+function sfxLand() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  sfxTone(t, 'sine', 140, 50, 0.6, 0.25);
+  sfxNoise(t, 'lowpass', 900, 1, 0.25, 0.15);
+}
+// Fed købelyd: kasseapparat-"ka-ching" + klokker + mønter der klirrer + lille fanfare
+function sfxPurchase() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  sfxNoise(t, 'highpass', 4500, 0.8, 0.5, 0.07);                 // "ka" – skuffen klikker
+  sfxTone(t, 'sine', 90, 45, 0.7, 0.2);                           // lille bump
+  for (const [f, d] of [[1568, 0.06], [2093, 0.13]]) {            // "ching" – to klokketoner med overtoner
+    sfxTone(t + d, 'triangle', f, f, 0.32, 0.9);
+    sfxTone(t + d, 'sine', f * 2.76, f * 2.76, 0.1, 0.5);
+  }
+  for (let i = 0; i < 9; i++) {                                    // mønter der klirrer
+    const f = 2600 + Math.random() * 2200;
+    sfxTone(t + 0.18 + i * 0.045 + Math.random() * 0.02, 'sine', f, f * 0.98, 0.09, 0.09);
+  }
+  [523, 659, 784, 1046, 1318].forEach((f, i) => sfxTone(t + 0.35 + i * 0.07, 'square', f, f, 0.07, 0.22)); // fanfare
 }
 // Køb i butikken
 function sfxBuy() {
@@ -903,18 +1418,51 @@ function openPanel(which) {
     music: [$('musicPanel'), $('btnMusic')],
     scores: [$('scoresPanel'), $('btnScores')],
     avatar: [$('avatarPanel'), $('btnAvatar')],
+    shop: [$('shopPanel'), $('btnShop')],
   };
   if (which === 'scores' && $('scoresPanel').classList.contains('hidden')) loadOnlineScores();
   for (const [key, [panel, btn]] of Object.entries(panels)) {
     const show = key === which && panel.classList.contains('hidden');
     panel.classList.toggle('hidden', !show);
     btn.classList.toggle('open', show);
+    // På små skærme ligger panelet under gitteret – scroll det frem
+    if (show && innerHeight < 900) setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
   }
 }
+// Luk-krydset lukker panelet og scroller tilbage til menuen
+document.querySelectorAll('.closeX').forEach(b => b.addEventListener('click', () => {
+  openPanel(null);
+  $('overlay').scrollTo({ top: 0, behavior: 'smooth' });
+}));
+addEventListener('keydown', e => { if (e.code === 'Escape' && !playing) openPanel(null); });
+
+// ---------- Banevalg ----------
+function updateLevelUI() {
+  $('lvlCity').classList.toggle('on', startLevel === 'city');
+  $('lvlJungle').classList.toggle('on', startLevel === 'jungle');
+  $('lvlJungle').classList.toggle('locked', !jungleUnlocked);
+  $('jungleSub').textContent = jungleUnlocked ? 'Level 2' : '🔒 Finish City';
+}
+function pickLevel(lvl) {
+  if (lvl === 'jungle' && !jungleUnlocked) {
+    const t = $('lvlJungle'); t.classList.remove('nope'); void t.offsetWidth; t.classList.add('nope');
+    $('levelHint').textContent = 'Roll all the way through the City to unlock the Jungle!';
+    sfxNope();
+    return;
+  }
+  startLevel = lvl;
+  localStorage.setItem('roadball-level', lvl);
+  $('levelHint').textContent = lvl === 'jungle' ? '🌴 Night in the jungle – watch out for aliens and bananas!' : '🏙️ Reach the finish line to unlock the Jungle';
+  updateLevelUI();
+}
+$('lvlCity').addEventListener('click', () => pickLevel('city'));
+$('lvlJungle').addEventListener('click', () => pickLevel('jungle'));
+updateLevelUI();
 $('btnPlay').addEventListener('click', () => start());
 $('btnStyle').addEventListener('click', () => openPanel('style'));
 $('btnMusic').addEventListener('click', () => openPanel('music'));
 $('btnScores').addEventListener('click', () => openPanel('scores'));
+$('btnShop').addEventListener('click', () => { openPanel('shop'); renderShop(); });
 $('refreshScores').addEventListener('click', () => loadOnlineScores());
 
 // ---------- Online highscores (Supabase) ----------
@@ -945,8 +1493,6 @@ let avTab = 'hair';
 function saveAvatar() {
   localStorage.setItem('roadball-avatar', AV.encode(avatar));
   for (const id of ['menuAvatar', 'bigAvatar', 'hudAvatar']) AV.draw($(id), avatar);
-  $('nickName').textContent = AV.nickname(avatar);
-  $('nickName2').textContent = AV.nickname(avatar);
   renderAvatarOptions();
 }
 function renderAvatarTabs() {
@@ -977,19 +1523,7 @@ function renderAvatarOptions() {
     box.appendChild(b);
   }
 }
-$('btnAvatar').addEventListener('click', () => {
-  openPanel('avatar'); renderAvatarTabs(); renderAvatarOptions();
-  // På små skærme ligger panelet langt nede – scroll det frem
-  if (!$('avatarPanel').classList.contains('hidden') && innerHeight < 900) {
-    $('avatarPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-});
-$('menuAvatar').addEventListener('click', () => $('btnAvatar').click());
-$('newName').addEventListener('click', () => {
-  avatar.adj = Math.floor(Math.random() * AV.ADJ.length);
-  avatar.noun = Math.floor(Math.random() * AV.NOUN.length);
-  saveAvatar();
-});
+$('btnAvatar').addEventListener('click', () => { openPanel('avatar'); renderAvatarTabs(); renderAvatarOptions(); });
 $('randomAvatar').addEventListener('click', () => {
   const keepName = { adj: avatar.adj, noun: avatar.noun };
   avatar = { ...AV.random(), ...keepName };
@@ -1006,21 +1540,25 @@ async function loadOnlineScores() {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/highscores?select=username,score,avatar&order=score.desc&limit=10`, { headers: sbHeaders });
     if (!res.ok) throw new Error(res.status);
     const rows = await res.json();
-    for (const r of rows) {
+    // Ingen navne – kun placering, avatar og score
+    rows.forEach((r, i) => {
       const li = document.createElement('li');
       const row = document.createElement('div');
+      const rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = '#' + (i + 1);
       const av = AV.decode(r.avatar || '');
-      const cv = document.createElement('canvas');
-      cv.width = cv.height = 68;
-      if (av) AV.draw(cv, av);
+      let pic;
+      if (av) { pic = document.createElement('canvas'); pic.width = pic.height = 68; AV.draw(pic, av); }
+      else { pic = document.createElement('span'); pic.className = 'noav'; pic.textContent = '?'; }
       const n = document.createElement('span'); n.className = 'n';
-      n.textContent = av ? AV.nickname(av) : r.username; // textContent, så ingen kan putte kode ind
+      if (r.username === playerId) {
+        li.classList.add('me');
+        const you = document.createElement('span'); you.className = 'you'; you.textContent = 'YOU'; n.appendChild(you);
+      }
       const s = document.createElement('span'); s.className = 's'; s.textContent = r.score;
-      row.append(cv, n, s);
+      row.append(rank, pic, n, s);
       li.appendChild(row);
-      if (r.username === playerId) li.classList.add('me');
       list.appendChild(li);
-    }
+    });
     status.textContent = rows.length ? '' : 'No scores yet – be the first!';
   } catch (err) {
     status.textContent = 'Could not load the list (' + err.message + ')';
@@ -1113,19 +1651,48 @@ function update(dt) {
   // Er kuglen på vejen?
   const seg = segs.find(s => bz <= s.z0 && bz > s.z0 - SEG_LEN);
   const groundY = h(bz) + R;
-  const onTrack = seg && Math.abs(bx - seg.x) <= seg.w / 2 + 0.1;
-  if (!fallen && onTrack && by <= groundY + 0.3 && by >= groundY - 0.5) {
-    by = groundY;
+  graceT = Math.max(0, graceT - dt);
+  if (jumpT > 0) {
+    // Æble-hop: bolden flyver over alt og bliver styret blødt ind over vejen, så den lander sikkert
+    jumpT -= dt;
+    if (seg) {
+      const lim = Math.max(0, seg.w / 2 - 0.7);
+      const safeX = THREE.MathUtils.clamp(bx, seg.x - lim, seg.x + lim);
+      bx += (safeX - bx) * (1 - Math.exp(-8 * dt));
+    }
+    const p = THREE.MathUtils.clamp(1 - jumpT / JUMP_TIME, 0, 1);
+    by = groundY + Math.sin(Math.PI * p) * JUMP_H;
     vy = -speed * SLOPE;
+    if (jumpT <= 0) {
+      if (seg) bx = THREE.MathUtils.clamp(bx, seg.x - seg.w / 2 + 0.6, seg.x + seg.w / 2 - 0.6);
+      by = groundY; fallen = false; graceT = GRACE_TIME; sfxLand();
+    }
   } else {
-    if (onTrack && by < groundY - 0.5) fallen = true;
-    vy -= 30 * dt;
-    by += vy * dt;
+    const onTrack = seg && Math.abs(bx - seg.x) <= seg.w / 2 + 0.1;
+    if (!fallen && onTrack && by <= groundY + 0.3 && by >= groundY - 0.5) {
+      by = groundY;
+      vy = -speed * SLOPE;
+    } else {
+      if (onTrack && by < groundY - 0.5) fallen = true;
+      vy -= 30 * dt;
+      by += vy * dt;
+    }
+    if (by < h(bz) - 1 + R) return gameOver('You fell into the lava!', 'lava');
   }
-  if (by < h(bz) - 1 + R) return gameOver('You fell into the lava!', 'lava');
 
-  // Ramte vi noget?
+  // Samlede vi et æble op?
   if (!fallen) for (const s of segs) {
+    const a = s.apple;
+    if (a && !a.taken && Math.abs(bx - a.x) < 0.95 && Math.abs(bz - a.z) < 0.95) {
+      a.taken = true; a.mesh.visible = false;
+      jumpT = JUMP_TIME; bonus += 25;
+      sfxApple();
+      showBanner('🍎 APPLE JUMP!', 'You fly over everything and land safely');
+    }
+  }
+
+  // Ramte vi noget? (ikke mens man hopper eller lige er landet)
+  if (!fallen && jumpT <= 0 && graceT <= 0) for (const s of segs) {
     if (s.z0 < bz - SEG_LEN || s.z0 - SEG_LEN > bz + SEG_LEN) continue;
     for (const o of s.obstacles) {
       if (Math.abs(bx - o.x) < o.hx + R * 0.8 && Math.abs(bz - o.z) < o.hz + R * 0.8) {
@@ -1146,14 +1713,16 @@ function update(dt) {
         c.taken = true; c.mesh.visible = false;
         runCoins++; wallet++; bonus += COIN_POINTS;
         localStorage.setItem('roadball-coins', wallet);
-        $('bWallet').textContent = wallet;
+        showWallet();
         sfxCoin();
         const rc = $('runCoins'); rc.classList.remove('bump'); void rc.offsetWidth; rc.classList.add('bump');
       }
     }
   }
 
-  score = Math.floor(-bz) + bonus;
+  if (startLevel === 'city' && !levelDone && bz < -LEVEL1_LEN) levelComplete();
+
+  score = Math.floor(startZ - bz) + bonus;
   updateHud();
 
   ballPivot.rotation.x -= speed * dt / R;
@@ -1163,7 +1732,9 @@ function update(dt) {
 function updateCamera(dt) {
   const k = 1 - Math.exp(-6 * dt);
   camX += (bx - camX) * k;
-  if (!fallen) camY += (by - camY) * k;
+  // Under et æble-hop følger kameraet kun halvt med op, så man kan se, hvor man lander
+  const targetY = jumpT > 0 ? h(bz) + R + (by - h(bz) - R) * 0.4 : by;
+  if (!fallen) camY += (targetY - camY) * k;
   camera.position.set(camX, camY + 3.5, bz + 7);
   camera.lookAt(camX, camY, bz - 6);
 }
@@ -1177,10 +1748,28 @@ function loop() {
   const time = clock.elapsedTime;
   lavaTex.offset.set(Math.sin(time * 0.3) * 0.05, time * 0.08);
   lavaMat.color.setScalar(0.85 + 0.15 * Math.sin(time * 3));
-  // Mønterne snurrer
-  for (const s of segs) for (const c of s.coins) if (!c.taken) c.mesh.rotation.y = time * 3 + c.z * 0.3;
+  // Mønterne snurrer, rumvæsnerne hopper
+  for (const s of segs) {
+    for (const c of s.coins) if (!c.taken) c.mesh.rotation.y = time * 3 + c.z * 0.3;
+    const a = s.apple;
+    if (a && !a.taken) {
+      a.mesh.position.y = a.baseY + Math.sin(time * 3 + a.z) * 0.22;
+      a.mesh.userData.spin.rotation.y = time * 2.5;
+    }
+    for (const o of s.obstacles) if (o.alien) {
+      o.alien.position.y = Math.abs(Math.sin(time * 3 + o.phase)) * 0.35;
+      o.alien.rotation.y = Math.sin(time * 2 + o.phase) * 0.4;
+    }
+  }
   ballPivot.position.set(bx, by, bz);
+  // Gylden glød om bolden under hop (blinker i beskyttelsestiden efter landing)
+  shield.visible = playing && (jumpT > 0 || (graceT > 0 && Math.floor(time * 12) % 2 === 0));
+  shield.position.set(bx, by, bz);
   updateCamera(dt);
+  // Dag → nat: skifter blødt omkring målstregen
+  applyTheme(THREE.MathUtils.smoothstep(-LEVEL1_LEN + 40 - bz, 0, 80));
+  stars.position.copy(camera.position);
+  moon.position.set(camera.position.x - 25, camera.position.y + 80, camera.position.z - 170);
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }

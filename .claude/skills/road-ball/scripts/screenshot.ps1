@@ -25,14 +25,23 @@ window.addEventListener('load', () => {
   const state = location.search.slice(1);
   setTimeout(() => document.getElementById('intro')?.click(), 300);
   setTimeout(() => document.getElementById('intro')?.click(), 600);
-  const panelButtons = { avatar: 'btnAvatar', style: 'btnStyle', music: 'btnMusic', scores: 'btnScores' };
+  const panelButtons = { avatar: 'btnAvatar', style: 'btnStyle', music: 'btnMusic', scores: 'btnScores', shop: 'btnShop' };
   if (panelButtons[state]) setTimeout(() => document.getElementById(panelButtons[state]).click(), 1500);
-  if (state === 'play') setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })), 1500);
+  if (state === 'play' || state === 'jungle') setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })), 1500);
   window.addEventListener('error', e => console.error('PAGE ERROR: ' + e.message));
 });
 </script>
 </body>
 '@
+# Vælg bane, før spillet læser localStorage: state 'jungle' låser junglen op og starter der
+$head = @'
+<head>
+<script>
+  if (location.search.slice(1) === 'jungle') { localStorage.setItem('roadball-jungle', '1'); localStorage.setItem('roadball-level', 'jungle'); }
+  else localStorage.setItem('roadball-level', 'city');
+</script>
+'@
+$src = ([regex]'<head>').Replace($src, $head, 1)
 $test = "$root\_shot.html"
 $temp = @($test)
 [IO.File]::WriteAllText($test, $src.Replace('</body>', $inject), (New-Object Text.UTF8Encoding $false))
