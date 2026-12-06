@@ -34,6 +34,10 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   City = chill lo-fi (`playStep`), Jungle = tromme-groove (`playJungle`), Ice = klokker (`playIce`), Candy = slik-pop (`playCandy`),
   Desert = darbuka-groove med oud-melodi (`playDesert`), Underwater = drømmende klokker med ekko og bobler (`playSea`).
   `scheduler()` skifter efter `levelAt(bz)` ved starten af en takt. Ny bane = nyt nummer i `LEVEL_MUSIC`.
+  Ved målstregen må den gamle banes musik ALDRIG fortsætte ind i den nye (ejeren): `musicLevelChange()` toner musikken ud på
+  `MUSIC_OUT` s via `musicFade` (GainNode mellem `master` og højttaleren; `applyVolume` styrer stadig `master`), `musicHoldUntil`
+  stopper nye toner, mens fanfaren spiller, og så starter den nye banes nummer forfra og toner ind (`MUSIC_IN`).
+  `snapMusic()` (i `reset()`) annullerer pausen med `cancelMusicHold()`, så en ny tur aldrig er tavs.
 - **Musik og lyd** ligger kun i menuen: rækkerne Music (undermenu), Own music (`#btnOwnMusic`, vælg egen fil) og Sound on/off (`#btnSound`, kontakt). Ingen svævende knapper på skærmen.
 - **Kamera på mobil:** `fitScreen()` zoomer ind på høje skærme (`camUp`/`camBack`/`camAhead`, smallere synsfelt), så banen er stor; desktop er uændret.
 - **Ingen zoom på iPhone:** Safari ignorerer `user-scalable=no`. Derfor `touch-action: manipulation` på alt (intet dobbelttryk-zoom),
@@ -206,6 +210,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Ingen almindeligt hop og ingen huller** – ejeren har prøvet det og valgt det fra. Kun æblet får bolden til at hoppe.
 - **Magi ved målstregen:** `levelMagic()` – guldringe og gnister, og "+500" + stjerner flyver op til scoren, som tæller op
   efterhånden (`pendingBonus`). `flushBonus()` i `gameOver()` sikrer, at alle point tæller, selv hvis man dør midt i animationen.
+  Derudover en sejrs-fanfare (`sfxWin()`: dur-arpeggio op, holdt akkord, glimmer) og konfetti (`confettiBurst()`: 44 genbrugte
+  `.paper`-stykker skudt op fra de nederste hjørner, baner udregnet med tyngde/luftmodstand, WAAPI med px-værdier).
+  Konfettien bygges på forhånd i `start()` (idle) og startes over 4 frames – målstregens frame er i forvejen tung.
+  `showBanner()` må ikke tvinge layout (`void offsetWidth`) – det kostede ~5 ms og gav et hak ved målstregen.
 - **Tal i top-rammen** har fast bredde (`#score` min-width + tabular-nums, `#runCoins` min-width på desktop), så chips ikke hopper.
 - **Mønter giver point – flere, jo flere man samler:** +10 for de første 10 på turen, så +20, +30 … op til +50 (`COIN_POINTS`, `COIN_STEP`, `COIN_MAX_MULT`,
   `runCoinTotal` nulstilles kun ved en ny tur). To små tal dukker op over bolden, over hinanden: hvide point ("+20", øverst) og gyldne mønter
@@ -228,10 +236,12 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Lyssøjler:** æble, slim og stjerne kan tages i HELE deres lyssøjle (op til `BEAM_TOP` over vejen), også midt i et hop.
 - **Slim (bremse):** grøn slim i en grøn lyssøjle (`makeSlime`). Kører man ind i den, bliver bolden slimet i `SLIME_TIME`
   sekunder: farten falder til under det halve, og bagefter kommer den hurtigt tilbage til den gamle fart (`slimeBack`).
-  Lyden (`sfxSlime`) skal være våd og klistret: kort splat, to "squish" (støj gennem smalt båndpas, der glider op) og små klistrede klik.
-  INGEN dybe toner, savtak-brum eller dump bund – det lød som en prut (ejeren). Tjek med `sndcheck.mjs`-tanken: under ~5 % af
-  lyden under 300 Hz. Mens bolden er slimet, efterlader den et MEGET diskret, kort spor: få små, halvgennemsigtige dråber lige bag
-  bolden, der tørrer ind på under ½ s (`slimeTrail`, én InstancedMesh, `TRAIL_LIFE`, `updateSlimeTrail`, `clearSlimeTrail` ved ny tur).
+  Lyden (`sfxSlime`) skal være en kølig, LANGSOM klistret "shlooop" (~1 s): støj gennem et resonant båndpas, der glider langsomt ned
+  og vugger blødt, plus en sagte tone, der glider ned med vibrato. INGEN bobler/klik (ejeren fravalgte "boble"-lyden) og INGEN dybe
+  toner, savtak-brum eller dump bund – det lød som en prut. Tjek med `sndcheck.mjs`-tanken: under ~5 % af lyden under 300 Hz.
+  Sporet er et SNEGLESPOR (ejerens ønske): ét blankt, halvgennemsigtigt bånd, lige så bredt som bolden ved bolden og spidst/tyndt
+  i enden, ca. `TRAIL_LEN` m langt; det trækker sig ind, når slimen er væk (`slimeTrail`, én Mesh med faste buffere, `trailPath`,
+  `updateSlimeTrail`, `clearSlimeTrail` ved ny tur). Ikke længere, tykkere eller dråber.
 - **Shop:** pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun via
   `showWallet()`. Alt, der koster mønter, købes i shoppen (`#shopPanel`, `SHOP_ITEMS`, `tryBuy()`); køb giver
   `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`. "Style your ball" viser kun det, man ejer.

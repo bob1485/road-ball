@@ -40,6 +40,8 @@
   #starFlash.go { animation: starFlash .45s ease-out; will-change: opacity; }
   @keyframes starFlash { 0% { opacity: 0; } 15% { opacity: .55; } 100% { opacity: 0; } }
   .confetti { position: fixed; z-index: 8; pointer-events: none; font-size: 26px; will-change: transform, opacity; }
+  /* Konfetti ved målstregen (confettiBurst): små farvede papirstykker, genbruges, kun transform/opacity */
+  .paper { position: fixed; left: 0; top: 0; z-index: 8; pointer-events: none; border-radius: 2px; opacity: 0; will-change: transform, opacity; }
   #crazyFx { position: fixed; inset: 0; pointer-events: none; z-index: 3; display: none; }
   body.crazy #crazyFx { display: block; animation: crazyPump .35s ease-in-out infinite; will-change: opacity;
                         box-shadow: inset 0 0 50px 12px #ff4fd8, inset 0 0 110px 22px #3ad1ff66; }
@@ -2952,41 +2954,56 @@ const slimeCoat = new THREE.Group();
   slimeCoat.visible = false;
   scene.add(slimeCoat);
 }
-// Slimspor (ejerens ønske): mens bolden er slimet, efterlader den små blanke klatter slim på vejen, der plasker ud og så
-// langsomt tørrer ind og forsvinder. Én InstancedMesh (ét tegnekald) med genbrugte klatter – intet nyt laves under spillet.
-const TRAIL_N = 24, TRAIL_LIFE = 0.45, TRAIL_GAP = 0.7; // MEGET diskret og kort (ejerens ønske): få små dråber lige bag bolden
-const slimeTrail = new THREE.InstancedMesh(slimeBlobGeo, new THREE.MeshStandardMaterial({ color: 0x5dff3a, roughness: 0.12, emissive: 0x1f7a10,
-  emissiveIntensity: 0.3, transparent: true, opacity: 0.5, depthWrite: false }), TRAIL_N);
-slimeTrail.frustumCulled = false; slimeTrail.visible = false; scene.add(slimeTrail);
-const trailDrops = Array.from({ length: TRAIL_N }, () => ({ x: 0, z: 0, sx: 0, sz: 0, r: 0, age: TRAIL_LIFE }));
-let trailI = 0, trailLastZ = Infinity;
-const trailM = new THREE.Matrix4(), trailQ = new THREE.Quaternion(), trailE = new THREE.Euler(), trailP = new THREE.Vector3(), trailS = new THREE.Vector3();
-function dropSlime(x, z, sc) {
-  const d = trailDrops[trailI++ % TRAIL_N];
-  d.x = x; d.z = z; d.sx = sc * rand(0.8, 1.15); d.sz = sc * rand(1.2, 1.7); d.r = rand(-0.5, 0.5); d.age = 0;
-}
-function clearSlimeTrail() { for (const d of trailDrops) d.age = TRAIL_LIFE; trailLastZ = Infinity; slimeTrail.visible = false; }
+// Slimspor (ejerens ønske): et blankt SNEGLESPOR bag bolden – lige så bredt som bolden, hvor det starter, og tyndt ude i enden.
+// Kort og diskret: følger boldens vej de sidste TRAIL_LEN meter, og når slimen er væk, trækker sporet sig ind og forsvinder.
+// Ét bånd (én mesh, ét tegnekald) med faste buffere, der bare opdateres – intet nyt laves under spillet.
+const TRAIL_P = 40, TRAIL_LEN = 3.8, TRAIL_STEP = 0.15;
+const trailPos = new Float32Array(TRAIL_P * 2 * 3), trailNrm = new Float32Array(TRAIL_P * 2 * 3);
+{ const ny = 1 / Math.hypot(1, SLOPE), nz = -SLOPE / Math.hypot(1, SLOPE); for (let i = 0; i < TRAIL_P * 2; i++) { trailNrm[i * 3 + 1] = ny; trailNrm[i * 3 + 2] = nz; } } // vejens normal
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3).setUsage(THREE.DynamicDrawUsage));
+trailGeo.setAttribute('normal', new THREE.BufferAttribute(trailNrm, 3));
+{ const idx = []; for (let i = 0; i < TRAIL_P - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } trailGeo.setIndex(idx); }
+const slimeTrail = new THREE.Mesh(trailGeo, new THREE.MeshStandardMaterial({ color: 0x7dff5a, roughness: 0.08, metalness: 0, emissive: 0x1f7a10,
+  emissiveIntensity: 0.25, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
+slimeTrail.frustumCulled = false; slimeTrail.visible = false; slimeTrail.renderOrder = 1; scene.add(slimeTrail);
+const trailPath = []; // [x, z] – nyeste (under bolden) først
+let trailLen = 0;     // hvor langt sporet er lige nu (vokser, mens man ruller slimet, og trækker sig ind bagefter)
+function clearSlimeTrail() { trailPath.length = 0; trailLen = 0; slimeTrail.visible = false; }
 function updateSlimeTrail(dt) {
-  if (playing && slimeT > 0 && air <= 0 && !fallen) {
-    if (trailLastZ - bz > TRAIL_GAP) { // en ny klat for hvert lille stykke, bolden ruller
-      trailLastZ = bz;
-      dropSlime(bx + rand(-0.08, 0.08), bz + 0.15, rand(0.08, 0.12));
-      if (Math.random() < 0.15) dropSlime(bx + rand(-0.35, 0.35), bz + rand(-0.2, 0.3), rand(0.035, 0.055)); // et sjældent lille stænk
+  const laying = playing && slimeT > 0 && air <= 0 && !fallen;
+  if (!laying && !slimeTrail.visible) return;
+  if (laying) {
+    const last = trailPath[1];
+    if (last && Math.hypot(bx - last[0], bz - last[1]) > 1.2) trailPath.length = 0; // et hop: start et nyt spor
+    if (!trailPath.length) trailPath.push([bx, bz], [bx, bz]);
+    trailPath[0][0] = bx; trailPath[0][1] = bz;                                            // hovedet følger bolden
+    if (Math.hypot(bx - trailPath[1][0], bz - trailPath[1][1]) > TRAIL_STEP) trailPath.splice(1, 0, [bx, bz]);
+    if (trailPath.length > TRAIL_P) trailPath.length = TRAIL_P;
+    trailLen = Math.min(TRAIL_LEN, trailLen + 30 * dt);
+  } else trailLen = Math.max(0, trailLen - 7 * dt); // tørrer ind fra enden
+  if (trailLen <= 0.02 || trailPath.length < 2) { slimeTrail.visible = false; if (!laying) trailPath.length = 0; return; }
+  // Byg båndet: gå fra bolden bagud, bredde fra boldens bredde ned til næsten ingenting
+  let sAcc = 0, n = 0;
+  for (let i = 0; i < trailPath.length && n < TRAIL_P; i++) {
+    let [x, z] = trailPath[i];
+    if (i > 0) {
+      const [px, pz] = trailPath[i - 1], seg = Math.hypot(x - px, z - pz);
+      if (sAcc + seg >= trailLen) { const f = (trailLen - sAcc) / (seg || 1); x = px + (x - px) * f; z = pz + (z - pz) * f; sAcc = trailLen; }
+      else sAcc += seg;
     }
-  } else trailLastZ = Infinity;
-  if (!slimeTrail.visible && trailLastZ === Infinity) return; // intet spor at opdatere
-  let live = 0;
-  for (let i = 0; i < TRAIL_N; i++) {
-    const d = trailDrops[i];
-    if (d.age < TRAIL_LIFE) d.age += dt;
-    const a = d.age / TRAIL_LIFE, k = a >= 1 ? 0 : Math.min(1, d.age / 0.07) * (1 - a * a); // plasker ud, tørrer langsomt ind
-    if (k > 0) live++;
-    trailE.set(tilt, d.r, 0); trailQ.setFromEuler(trailE); // ligger fladt på den skrå vej
-    trailS.set(d.sx * k + 1e-4, 0.05 * k + 1e-4, d.sz * k + 1e-4); trailP.set(d.x, h(d.z) + 0.01, d.z);
-    slimeTrail.setMatrixAt(i, trailM.compose(trailP, trailQ, trailS));
+    const [ax, az] = trailPath[Math.max(0, i - 1)], [cx, cz] = trailPath[Math.min(trailPath.length - 1, i + 1)];
+    let dx = cx - ax, dz = cz - az; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    const half = R * 0.95 * Math.pow(1 - sAcc / TRAIL_LEN, 1.3) + 0.012, y = h(z) + 0.012;
+    const o = n * 6;
+    trailPos[o] = x - dz * half; trailPos[o + 1] = y; trailPos[o + 2] = z + dx * half;
+    trailPos[o + 3] = x + dz * half; trailPos[o + 4] = y; trailPos[o + 5] = z - dx * half;
+    n++;
+    if (sAcc >= trailLen) break;
   }
-  slimeTrail.instanceMatrix.needsUpdate = true;
-  slimeTrail.visible = live > 0;
+  trailGeo.setDrawRange(0, Math.max(0, n - 1) * 6);
+  trailGeo.attributes.position.needsUpdate = true;
+  slimeTrail.visible = n > 1;
 }// Glød rundt om bolden, mens den hopper / er beskyttet
 const shield = new THREE.Mesh(new THREE.SphereGeometry(0.78, 20, 14),
   new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -4554,6 +4571,46 @@ function reset() {
   updateHud();
 }
 
+// Konfetti ved målstregen: to "kanoner" i de nederste hjørner skyder farvede papirstykker op mod midten, og de daler ned igen
+// og blafrer (luftmodstand → de svæver nedad). Banerne beregnes én gang per skud; elementerne bygges første gang og genbruges.
+// Kun transform/opacity med faste pixel-værdier (Web Animations) – kører på grafikkortet, så spillet ikke hakker.
+const CONFETTI_COLORS = ['#ff4d6d', '#ffd23f', '#4dd0ff', '#7cff6b', '#c77dff', '#ff9f1c', '#ffffff'];
+let confettiPool = null;
+function makeConfetti() { // bygges én gang – helst på forhånd, når browseren har tid (se start())
+  if (confettiPool) return;
+  confettiPool = Array.from({ length: 44 }, (_, i) => {
+    const e = document.createElement('i'); e.className = 'paper';
+    e.style.width = rand(7, 11).toFixed(1) + 'px'; e.style.height = rand(11, 17).toFixed(1) + 'px';
+    e.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+    document.body.appendChild(e); return { e, anim: null };
+  });
+}
+// Ydelse: målstregen laver i forvejen meget i samme frame (levelMagic), så konfettien startes i de næste frames,
+// fordelt på 4 små hold – ellers kan der falde en frame ud.
+function confettiBurst() {
+  makeConfetti();
+  const next = b => requestAnimationFrame(() => { confettiBatch(b, 4); if (b < 3) next(b + 1); }); // ét hold per frame
+  next(0);
+}
+function confettiBatch(b, of) {
+  const W = innerWidth, H = innerHeight, G = H * 2.2, K = 2.4; // tyngde og luftmodstand (px/s², 1/s)
+  confettiPool.forEach((c, i) => {
+    if (i % of !== b) return;
+    const side = i % 2 ? 1 : -1, dir = -side;            // venstre kanon skyder mod højre og omvendt
+    const a = rand(0.12, 0.62), v = H * rand(2.6, 3.6);  // vinkel fra lodret og fart
+    let x = side < 0 ? W * 0.03 : W * 0.97, y = H + 12, vx = dir * Math.sin(a) * v, vy = -Math.cos(a) * v;
+    const D = rand(2.2, 3.1), N = 12, kf = [], spin = rand(-720, 720), flip = rand(540, 1260) * (Math.random() < 0.5 ? -1 : 1);
+    for (let k = 0, tt = 0; k <= N; k++) {
+      const target = D * k / N;
+      while (tt < target) { const dt = Math.min(1 / 60, target - tt); vy += (G - K * vy) * dt; vx -= K * vx * dt; x += vx * dt; y += vy * dt; tt += dt; }
+      const p = k / N;
+      kf.push({ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(spin * p).toFixed(1)}deg) rotateX(${(flip * p).toFixed(1)}deg)`,
+                opacity: p > 0.82 ? Math.max(0, (1 - p) / 0.18) : 1 });
+    }
+    c.anim?.cancel();
+    c.anim = c.e.animate(kf, { duration: D * 1000, delay: rand(0, 220), easing: 'linear' });
+  });
+}
 function levelComplete(g) {
   const first = g.unlock && !unlocked[g.unlock];
   if (g.unlock) { unlocked[g.unlock] = true; localStorage.setItem(g.key, '1'); }
@@ -4563,7 +4620,7 @@ function levelComplete(g) {
   pendingBonus += LEVEL_BONUS; levelMagic(); // de 500 point flyver op til scoren og lægges til, når de rammer
   localStorage.setItem('roadball-coins', wallet);
   showWallet();
-  sfxBuy(); setTimeout(sfxShine, 300);
+  sfxWin(); confettiBurst(); musicLevelChange(); // sejrs-fanfare, konfetti og et rent skift til den nye banes musik
   showBanner(`${g.name} COMPLETE!`, `🔒 ${locked} coins saved · +50 bonus · +500 points${first ? ` · ${g.next} unlocked!` : ''}`);
   updateLevelUI();
 }
@@ -4573,12 +4630,17 @@ function showBanner(title, sub) {
   $('bannerTitle').textContent = title;
   $('bannerSub').innerHTML = sub;
   const b = $('banner');
-  b.classList.remove('show', 'instant'); void b.offsetWidth; b.classList.add('show');
+  // Ingen tvungen genberegning af siden (void offsetWidth) – den kostede flere ms i målstregens frame og kunne give et hak.
+  // Er banneret skjult, starter overgangen bare; står der allerede et, tages det af og sættes på igen to frames senere.
+  b.classList.remove('instant');
+  if (b.classList.contains('show')) { b.classList.remove('show'); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('show'))); }
+  else b.classList.add('show');
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => b.classList.remove('show'), 3200);
 }
 
 function start() {
+  if (!confettiPool) (window.requestIdleCallback || setTimeout)(makeConfetti); // konfettien er klar, før man når målstregen
   closeMenu();
   reset();
   playing = true;
@@ -4658,7 +4720,7 @@ function gameOver(reason, kind) {
 
 // ---------- Musik ----------
 // Et eget, enkelt hiphop-beat lavet med Web Audio – eller din egen musikfil.
-let audioCtx = null, master = null, noiseBuf = null, nextNoteTime = 0, step = 0;
+let audioCtx = null, master = null, musicFade = null, noiseBuf = null, nextNoteTime = 0, step = 0;
 let muted = false, useCustom = false;
 const customAudio = $('customAudio');
 // Afspil soundtracket – hvis browseren blokerer lyd (før et klik), sker der bare ingenting
@@ -5020,18 +5082,24 @@ function sfxStarOn() {
 }
 // Udødeligheden løber ud
 // Slim: et klæbrigt "splotsh" med bobler
-// Slim! Vådt og klistret (ejerens ønske). INGEN dybe toner eller savtak-brum – det lyder som en prut (ejeren har hørt det).
-// Kun lyse, våde lyde: et kort splat, to "squish", der glider op (slim, der klemmes), og små klistrede klik, når slimen trækker tråde.
+// Slim! En kølig, langsom, klistret "shlooop" (ejerens ønske): støj gennem et resonant båndpas, der glider langsomt ned og lidt op
+// igen og vugger blødt (sejt slim), plus en sagte tone, der glider ned med vibrato. INGEN bobler/klik og INGEN dybe toner eller
+// savtak-brum (lød som en prut). Tjek med sndcheck.mjs: under ~5 % af lyden under 300 Hz.
 function sfxSlime() {
   if (!audioCtx) return;
-  const t = audioCtx.currentTime;
-  sfxNoise(t, 'bandpass', 2200, 1.4, 0.6, 0.09).frequency.exponentialRampToValueAtTime(1000, t + 0.08); // splat
-  for (const [d, f0, f1, pk] of [[0.06, 600, 2600, 0.5], [0.19, 800, 3200, 0.38]]) { // squish, squish
-    const f = sfxNoise(t + d, 'bandpass', f0, 9, pk, 0.12);
-    f.frequency.setValueAtTime(f0, t + d); f.frequency.exponentialRampToValueAtTime(f1, t + d + 0.11);
-  }
-  let bt = t + 0.26; // klistrede klik
-  for (let i = 0; i < 6; i++) { bt += rand(0.035, 0.08); sfxTone(bt, 'sine', rand(800, 1200), rand(1900, 3000), 0.08, rand(0.022, 0.035)); }
+  const t = audioCtx.currentTime, out = sfxOut();
+  const n = audioCtx.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
+  const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 7;
+  bp.frequency.setValueAtTime(2600, t); bp.frequency.exponentialRampToValueAtTime(560, t + 0.6); bp.frequency.exponentialRampToValueAtTime(850, t + 1.0);
+  const lfo = audioCtx.createOscillator(), lg = audioCtx.createGain(); lfo.frequency.value = 5; lg.gain.value = 110; lfo.connect(lg).connect(bp.frequency);
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.07); g.gain.exponentialRampToValueAtTime(0.38, t + 0.55); g.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
+  n.connect(bp).connect(g).connect(out); n.start(t); lfo.start(t); n.stop(t + 1.15); lfo.stop(t + 1.15);
+  const o = audioCtx.createOscillator(), og = audioCtx.createGain(), vib = audioCtx.createOscillator(), vg = audioCtx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(780, t + 0.05); o.frequency.exponentialRampToValueAtTime(340, t + 0.9);
+  vib.frequency.value = 5; vg.gain.value = 16; vib.connect(vg).connect(o.frequency);
+  og.gain.setValueAtTime(0.0001, t + 0.05); og.gain.exponentialRampToValueAtTime(0.12, t + 0.15); og.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
+  o.connect(og).connect(out); o.start(t + 0.05); vib.start(t + 0.05); o.stop(t + 1); vib.stop(t + 1);
 }
 // Slimen falder af: et lille "plop" opad
 function sfxUnslime() {
@@ -5136,6 +5204,23 @@ function sfxPurchase() {
   [523, 659, 784, 1046, 1318].forEach((f, i) => sfxTone(t + 0.35 + i * 0.07, 'square', f, f, 0.07, 0.22)); // fanfare
 }
 // Køb i butikken
+// Sejrs-fanfare ved målstregen: ta-da-da-DAAA (hurtig dur-arpeggio op), en klar holdt akkord, glimmer og et bækken-sus
+function sfxWin() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime + 0.05, out = sfxOut();
+  const note = (at, f, dur, vol, type = 'triangle') => {
+    for (const [mult, v, ty] of [[1, vol, type], [2, vol * 0.3, 'sine']]) { // grundtone + lys overtone
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = ty; o.frequency.value = f * mult;
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(v, at + 0.015); g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+      o.connect(g).connect(out); o.start(at); o.stop(at + dur + 0.05);
+    }
+  };
+  for (const [d, f] of [[0, 392], [0.11, 523], [0.22, 659], [0.33, 784]]) note(t + d, f, 0.24, 0.24); // G C E G
+  for (const f of [523, 659, 784, 1047]) note(t + 0.47, f, 1.35, 0.12);                               // C-dur-akkord
+  note(t + 0.47, 131, 1.2, 0.16, 'sine'); note(t + 0.47, 262, 1.2, 0.1, 'sine');                     // bund
+  for (let i = 0; i < 8; i++) sfxTone(t + 0.5 + i * 0.09, 'sine', 2200 + i * 180, 3200 + i * 220, 0.045, 0.12); // glimmer
+  sfxNoise(t + 0.47, 'highpass', 6000, 0.7, 0.1, 0.9); // bækken-sus
+}
 function sfxBuy() {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
@@ -5189,6 +5274,8 @@ function stopCrazy() {
 function scheduler() {
   if (crazy) while (crazyNext < audioCtx.currentTime + 0.12) { if (!muted) playCrazy(crazyStep, crazyNext); crazyNext += CRAZY_STEP; crazyStep++; }
   while (nextNoteTime < audioCtx.currentTime + 0.12) {
+    // Målstreg: ingen nye toner, mens fanfaren spiller – bagefter starter den nye banes nummer forfra (step 0 → skiftet herunder)
+    if (nextNoteTime < musicHoldUntil) { nextNoteTime = musicHoldUntil; step = 0; break; }
     // Skift til den nye banes musik ved starten af en takt, så skiftet ikke hakker
     if (step % 16 === 0) {
       const want = levelAt(bz);
@@ -5203,7 +5290,8 @@ function ensureAudio() {
   if (!audioCtx) {
     audioCtx = new AudioContext();
     master = audioCtx.createGain(); master.gain.value = muted ? 0 : 0.35 * volume;
-    master.connect(audioCtx.destination);
+    musicFade = audioCtx.createGain(); musicFade.connect(audioCtx.destination); // til at tone banemusikken ud/ind ved målstregen
+    master.connect(musicFade);
     noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -5214,9 +5302,27 @@ function ensureAudio() {
   audioCtx.resume();
 }
 let musicStarted = false;
+// Målstreg (ejerens ønske): den gamle banes musik toner hurtigt ud (også toner, der klinger), sejrs-fanfaren spiller alene,
+// og så toner den nye banes musik blødt ind fra starten af nummeret – den gamle musik må ikke fortsætte ind i den nye bane.
+let musicHoldUntil = 0;
+const MUSIC_OUT = 0.35, MUSIC_HOLD = 1.9, MUSIC_IN = 1.6;
+function musicLevelChange() {
+  if (!audioCtx || !musicFade) return;
+  const now = audioCtx.currentTime, g = musicFade.gain;
+  g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + MUSIC_OUT);
+  musicHoldUntil = now + MUSIC_HOLD;
+  g.setValueAtTime(0, musicHoldUntil); g.linearRampToValueAtTime(1, musicHoldUntil + MUSIC_IN);
+}
+function cancelMusicHold() {
+  if (!audioCtx || !musicFade || !musicHoldUntil) return;
+  musicHoldUntil = 0;
+  const g = musicFade.gain, now = audioCtx.currentTime;
+  g.cancelScheduledValues(now); g.setValueAtTime(1, now);
+}
 // Bolden er flyttet til en anden bane (valgt i menuen, Start/Restart): skift nummer MED DET SAMME i stedet for at vente på næste takt.
 // (Ruller man selv ind i næste bane, skifter scheduler() stadig blødt på takten.)
 function snapMusic() {
+  cancelMusicHold(); // Start/Restart midt i en målstregs-fanfare: musikken spiller med det samme
   const want = levelAt(bz);
   if (want === musicLevel || !LEVEL_MUSIC[want]) return;
   musicLevel = want; step = 0;
