@@ -258,8 +258,14 @@
   /* ---------- Forsidens lille logo ---------- */
   .miniLogo { display: flex; flex-direction: column; align-items: center; margin: 0 0 14px; }
   .mlWords { display: flex; gap: .28em; font-size: clamp(42px, 11.5vw, 68px); font-weight: 900; font-style: italic; line-height: 1; }
-  .mlWords span { padding: 0 .07em; background: linear-gradient(180deg, #fff6c2 0%, #ffd23f 35%, #ff7a00 65%, #c81d00 100%);
-                  -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 #000) drop-shadow(0 0 14px #ff6a00aa); }
+  /* Graffiti: tyk sort kant, en 3D-"klods" bagud i mørkerød med sort kant, og ordene lidt på skrå (samme stil i introen) */
+  .mlWords, .words { --graffiti: drop-shadow(.028em .028em 0 #8a1a00) drop-shadow(.028em .028em 0 #8a1a00) drop-shadow(.028em .028em 0 #6a1200)
+                     drop-shadow(.028em .028em 0 #000) drop-shadow(-.018em -.01em 0 #000) drop-shadow(0 0 .18em #ff6a0080); }
+  .mlWords span { display: inline-block; padding: 0 .07em; background: linear-gradient(180deg, #fff6c2 0%, #ffd23f 35%, #ff7a00 65%, #c81d00 100%);
+                  -webkit-background-clip: text; background-clip: text; color: transparent;
+                  -webkit-text-stroke: .05em #000; paint-order: stroke fill; filter: var(--graffiti); }
+  .mlWords span:first-child { transform: rotate(-4deg); }
+  .mlWords span:last-child { transform: rotate(3deg) translateY(.05em); }
   /* Bolden står stille midt på vejen og ruller (mønstret drejer, stregerne glider forbi) – farten skifter tilfældigt i JS */
   .mlStage { --ball: clamp(54px, 14vw, 70px); display: flex; flex-direction: column; align-items: center; margin-top: 16px; }
   .mlBallWrap { position: relative; width: var(--ball); height: var(--ball); margin-bottom: 7px; z-index: 1; }
@@ -491,10 +497,12 @@
   .letter { display: inline-block; opacity: 0; transform: scale(3) rotate(-10deg);
             background: linear-gradient(180deg, #fff6c2 0%, #ffd23f 35%, #ff7a00 65%, #c81d00 100%);
             -webkit-background-clip: text; background-clip: text; color: transparent;
-            filter: drop-shadow(0 6px 0 #000) drop-shadow(0 0 22px #ff6a00aa); }
+            -webkit-text-stroke: .05em #000; paint-order: stroke fill; filter: var(--graffiti); }
+  #w1 { transform: rotate(-4deg); }
+  #w2 { transform: rotate(3deg) translateY(.05em); }
   .letter.in { animation: slam .38s cubic-bezier(.2,1.7,.4,1) forwards; }
   @keyframes slam { to { opacity: 1; transform: scale(1) rotate(0); } }
-  .word { position: relative; overflow: hidden; padding: 0 .08em; }
+  .word { position: relative; overflow: hidden; padding: .65em .65em; margin: -.65em -.57em; } /* luft, så gløden og 3D-kanten ikke klippes som en kasse */
   .word::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
                  background: linear-gradient(100deg, transparent, #ffffffcc, transparent); mix-blend-mode: overlay; }
   #logo.shine .word::after { animation: shine 1s ease-in-out forwards; }
@@ -2486,7 +2494,23 @@ applyBallStyle(0);
 const ballPivot = new THREE.Group();
 ballPivot.add(ball);
 ballPivot.add(spikes);
-scene.add(ballPivot);
+// ballRoot bærer boldens position (og hop-ind/klem), ballPivot drejer (ruller)
+const ballRoot = new THREE.Group();
+ballRoot.add(ballPivot);
+scene.add(ballRoot);
+// Hop ind: når man trykker Start/Restart, springer bolden blødt ind på vejen – en bue op og frem, en blød landing og et par små hop.
+// Kun det, man ser: fysik, kamera og styring er uændrede (og starten af en bane er altid fri for forhindringer).
+const HOP_IN = 1.05, HOP_T1 = 0.55, HOP_T2 = 0.85;
+let hopT = HOP_IN;
+const bump = (t, at, w) => Math.max(0, 1 - Math.abs(t - at) / w);
+function hopInPose(t) { // → [højde, ekstra afstand bagud, klem]
+  let y, z = 0;
+  if (t < HOP_T1) { const u = t / HOP_T1; y = 0.8 * (1 - u) + 5 * u * (1 - u); z = 2.6 * (1 - u); }
+  else if (t < HOP_T2) { const v = (t - HOP_T1) / (HOP_T2 - HOP_T1); y = 1.6 * v * (1 - v); }
+  else { const w = (t - HOP_T2) / (HOP_IN - HOP_T2); y = 0.4 * w * (1 - w); }
+  const k = 0.18 * bump(t, HOP_T1, 0.08) + 0.09 * bump(t, HOP_T2, 0.06) + 0.04 * bump(t, HOP_IN, 0.05);
+  return [y, z, k];
+}
 
 // ---------- Vejen og byen ----------
 let segs = [], nextZ, lastX, lastW, segCount;
@@ -2904,7 +2928,7 @@ function updateStarUI() {
 // Pickup: guld-blitz over skærmen og stjerner, der eksploderer ud fra bolden
 function starCelebration() {
   const fl = $('starFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
-  const p = ballPivot.position.clone().project(camera);
+  const p = ballRoot.position.clone().project(camera);
   const cx = (p.x + 1) / 2 * innerWidth, cy = (1 - p.y) / 2 * innerHeight;
   for (let i = 0; i < 10; i++) { // få stykker = let for telefonen
     const s = document.createElement('span');
@@ -3008,7 +3032,7 @@ function reset() {
   nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = -99;
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; bonus = 0; pendingBonus = 0;
-  jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; slowDown = false; stopCrazy(); slimeT = 0; slimeBack = 0; document.body.classList.remove('slimed'); starCharges = 0; starT = 0; updateStarUI();
+  jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; snapMusic(); slowDown = false; stopCrazy(); slimeT = 0; slimeBack = 0; document.body.classList.remove('slimed'); starCharges = 0; starT = 0; updateStarUI();
   camX = 0; camY = by;
   while (nextZ > bz - 160) spawnSeg();
   updateHud();
@@ -3042,6 +3066,7 @@ function start() {
   closeMenu();
   reset();
   playing = true;
+  hopT = 0; // bolden hopper blødt ind
   document.body.classList.remove('dead');
   document.body.classList.add('playing');
   $('overlay').classList.add('hidden');
@@ -3596,6 +3621,15 @@ function ensureAudio() {
   audioCtx.resume();
 }
 let musicStarted = false;
+// Bolden er flyttet til en anden bane (valgt i menuen, Start/Restart): skift nummer MED DET SAMME i stedet for at vente på næste takt.
+// (Ruller man selv ind i næste bane, skifter scheduler() stadig blødt på takten.)
+function snapMusic() {
+  const want = levelAt(bz);
+  if (want === musicLevel || !LEVEL_MUSIC[want]) return;
+  musicLevel = want; step = 0;
+  if (audioCtx) nextNoteTime = audioCtx.currentTime + 0.03;
+  updateMusicUI();
+}
 function startMusic() {
   ensureAudio();
   if (!musicStarted) { musicStarted = true; nextNoteTime = audioCtx.currentTime + 0.1; step = 0; }
@@ -4114,6 +4148,10 @@ function update(dt) {
       : lvNow === 'candy' ? gameOver('You fell into the chocolate river!', 'water') : lvNow === 'ice' ? gameOver('You fell into the icy water!', 'water') : gameOver('You fell into the lava!', 'lava');
   }
   by = h(bz) + R + air;
+  if (hopT < HOP_IN) {
+    const was = hopT; hopT += dt;
+    if (was < HOP_T1 && hopT >= HOP_T1) sfxLand(true);
+  }
 
   // Kørte vi ind i slim? Så bremser bolden i kort tid
   if (!fallen) for (const s of segs) {
@@ -4263,7 +4301,14 @@ function loop() {
       o.alien.rotation.y = Math.sin(time * 2 + o.phase) * 0.4;
     }
   }
-  ballPivot.position.set(bx, by, bz);
+  if (playing && hopT < HOP_IN) {
+    const [hy, hz, k] = hopInPose(hopT);
+    ballRoot.position.set(bx, by + hy - R * k, bz + hz);
+    ballRoot.scale.set(1 + k * 0.5, 1 - k, 1 + k * 0.5); // klemmes lidt, når den lander
+  } else {
+    ballRoot.position.set(bx, by, bz);
+    ballRoot.scale.set(1, 1, 1);
+  }
   // Gylden glød om bolden under hop (blinker i beskyttelsestiden efter landing)
   shield.visible = playing && (jumpT > 0 || (graceT > 0 && Math.floor(time * 12) % 2 === 0));
   shield.position.set(bx, by, bz);

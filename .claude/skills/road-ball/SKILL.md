@@ -105,6 +105,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Alt fast i de nye baner deler materiale-indstillinger (`DESERT_P`/`SEA_P`), så hvert vejstykke smeltes til få tegnekald (~150-200 i alt).
 - **Dødsskærm (alle baner):** `showDeathScreen()` – stort udråb efter dødsmåde (BANG!/SIZZLE!/SPLASH!/SPLAT!, `#deathHead`),
   beskeden i en pille og statistik i et kort (`#deathCard`: banens fremskridt, score, best + NEW!, gemte/tabte mønter). Vises med `body.dead`.
+- **Logoet** (intro og forside) er i graffiti-stil: tyk sort kant (`-webkit-text-stroke`), en 3D-klods bagud (`--graffiti`, flere drop-shadows) og ordene lidt på skrå.
+- **Hop ind:** ved Start/Restart hopper bolden blødt ind på vejen (`hopT`, `hopInPose()`, kun det visuelle via `ballRoot` – fysik og kamera er uændrede).
+- **Musik skifter med det samme**, når bolden flyttes til en anden bane (`snapMusic()` i `reset()`); ruller man selv ind i næste bane, skifter den blødt på takten.
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
   og farten skifter tilfældigt; animationerne står stille, når forsiden ikke kan ses), Start og Menu (`#quick`). Efter død: Restart og Menu.
   Pungen (`#walletPill`) åbner shoppen, når man ikke spiller.
