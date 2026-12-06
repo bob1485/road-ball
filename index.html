@@ -108,6 +108,7 @@
   .tile.play .lbl { font-size: 28px; }
   .tile.wide { grid-column: span 2; flex-direction: row; gap: 10px; }
   .tile.city { background: linear-gradient(160deg, #7fb3e0, #3d5a80); }
+  .tile.ice { background: radial-gradient(circle at 30% 80%, #fff9 0 2px, transparent 3px), radial-gradient(circle at 75% 30%, #fffa 0 1.5px, transparent 2.5px), linear-gradient(160deg, #c9ecff, #4f8fd6 60%, #2b5a9e); }
   .tile.jungle { background: radial-gradient(circle at 70% 25%, #fff6 0 2px, transparent 3px), radial-gradient(circle at 25% 35%, #fff5 0 1.5px, transparent 2.5px), linear-gradient(160deg, #1f6b3a, #0b1d3a); }
   .tile.lvl.on { outline: 3px solid #ffd23f; outline-offset: 2px; }
   .tile.locked { filter: grayscale(.75) brightness(.7); }
@@ -144,7 +145,6 @@
   .ownedTag { min-height: 44px; display: flex; align-items: center; font-weight: 800; color: #06d6a0; }
   .flyCoin { position: fixed; width: 24px; height: 24px; z-index: 100; pointer-events: none; margin: -12px 0 0 -12px; }
   @media (max-width: 700px) {
-    #grid .tile.shopTile { grid-column: span 2; flex-direction: row; gap: 10px; }
     #shopGrid { grid-template-columns: repeat(2, 1fr); width: 100%; }
   }
   /* Luk-kryds på panelerne */
@@ -370,9 +370,10 @@
   <div id="grid">
     <button id="lvlCity" class="tile lvl city"><span class="ico">🏙️</span><span class="lbl">City</span><span class="sub">Level 1</span></button>
     <button id="lvlJungle" class="tile lvl jungle"><span class="ico">🌴</span><span class="lbl">Jungle</span><span class="sub" id="jungleSub">Level 2</span></button>
+    <button id="lvlIce" class="tile lvl ice"><span class="ico">🧊</span><span class="lbl">Ice World</span><span class="sub" id="iceSub">Level 3</span></button>
     <button id="btnAvatar" class="tile"><canvas id="menuAvatar" width="160" height="160"></canvas><span class="lbl">Avatar</span></button>
     <button id="btnStyle" class="tile"><span class="ico">🎨</span><span class="lbl">Ball</span></button>
-    <button id="btnShop" class="tile wide shopTile"><span class="ico">🛒</span><span class="lbl">Shop</span><span class="sub" id="shopTileCoins"></span></button>
+    <button id="btnShop" class="tile shopTile"><span class="ico">🛒</span><span class="lbl">Shop</span><span class="sub" id="shopTileCoins"></span></button>
     <button id="btnScores" class="tile"><span class="ico">🏆</span><span class="lbl">Leaderboard</span></button>
     <button id="btnMusic" class="tile"><span class="ico">🎵</span><span class="lbl">Music</span></button>
   </div>
@@ -512,7 +513,6 @@ const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.6
 
 // ---------- Bane 2: Junglen (nat) ----------
 const LEVEL1_LEN = 1000; // så langt skal man rulle for at gennemføre City
-const isJungleZ = z => z < -LEVEL1_LEN;
 
 const pathMat = std(0x7a5a32, { roughness: 1 });       // jordsti
 const logMat = std(0x4a3420, { roughness: 0.9 });       // træstammer i kanten af stien
@@ -633,6 +633,99 @@ function makeBanana() {
   return g;
 }
 
+// ---------- Bane 3: Isverdenen (lang isbane med iskoldt vand og sneklædte bjerge) ----------
+const LEVEL2_LEN = 1000;                          // så langt er Junglen
+const JUNGLE_END = -(LEVEL1_LEN + LEVEL2_LEN);    // her begynder isen
+const levelAt = z => z < JUNGLE_END ? 'ice' : z < -LEVEL1_LEN ? 'jungle' : 'city';
+const iceMat = std(0xbfe6ff, { roughness: 0.06, metalness: 0.2, emissive: 0x1a3a55, emissiveIntensity: 0.35 });
+const iceLineMat = new THREE.MeshBasicMaterial({ color: 0xeaf8ff, transparent: true, opacity: 0.55 });
+const snowMat = std(0xf4f9ff, { roughness: 0.9 });
+const snowGroundMat = std(0xe3eef9, { roughness: 1 });
+// Iskoldt vand i siderne (i stedet for lava) – mørkeblåt med krusninger og små isflager
+const waterCanvas = document.createElement('canvas');
+waterCanvas.width = waterCanvas.height = 128;
+{
+  const g = waterCanvas.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, '#0d5b8f'); grad.addColorStop(1, '#0a3f6b');
+  g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = 'rgba(170,225,255,0.35)'; g.lineWidth = 2;
+  for (let i = 0; i < 26; i++) {
+    const x = Math.random() * 128, y = Math.random() * 128, r = rand(5, 14);
+    g.beginPath(); g.arc(x, y, r, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+  }
+  g.fillStyle = 'rgba(235,248,255,0.8)';
+  for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(Math.random() * 128, Math.random() * 128, rand(3, 7), rand(2, 4), rand(0, 3), 0, 7); g.fill(); }
+}
+const waterTex = new THREE.CanvasTexture(waterCanvas);
+waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping;
+waterTex.repeat.set(4, 1);
+const waterMat = new THREE.MeshBasicMaterial({ map: waterTex });
+// Sneklædte bjerge
+const mountainGeo = new THREE.ConeGeometry(1, 1, 7);
+mountainGeo.translate(0, 0.5, 0);
+const mountainMats = [0x6f7f95, 0x5c6b80, 0x7d8ca3].map(c => std(c, { flatShading: true }));
+const snowCapMat = std(0xffffff, { flatShading: true, roughness: 0.8 });
+function makeMountain() {
+  const g = new THREE.Group();
+  const H = rand(16, 42), Rad = H * rand(0.6, 0.85);
+  const base = new THREE.Mesh(mountainGeo, pick(mountainMats)); base.scale.set(Rad, H, Rad); g.add(base);
+  const cap = new THREE.Mesh(mountainGeo, snowCapMat); cap.scale.set(Rad * 0.44, H * 0.44, Rad * 0.44); cap.position.y = H * 0.565; g.add(cap);
+  g.rotation.y = rand(0, 6.3);
+  return g;
+}
+// Graner med sne
+const pineGeo = new THREE.ConeGeometry(1, 1.6, 7);
+const pineMat = std(0x1f4d3a, { flatShading: true });
+function makeSnowPine() {
+  const g = new THREE.Group(), s = rand(0.8, 1.5);
+  const trunk = new THREE.Mesh(jTrunkGeo, palmTrunkMat); trunk.scale.set(0.35, 0.25, 0.35); g.add(trunk);
+  for (let i = 0; i < 3; i++) {
+    const r = 1.3 - i * 0.35, y = 1.6 + i * 0.95;
+    const c = new THREE.Mesh(pineGeo, pineMat); c.scale.set(r, 1, r); c.position.y = y; g.add(c);
+    const sn = new THREE.Mesh(pineGeo, snowMat); sn.scale.set(r * 0.62, 0.5, r * 0.62); sn.position.y = y + 0.45; g.add(sn);
+  }
+  g.scale.setScalar(s);
+  return g;
+}
+// Isflager, der flyder på vandet
+const floeGeo = new THREE.CylinderGeometry(1, 1, 0.2, 6);
+// Snemand (forhindring)
+const snowBallGeo = new THREE.SphereGeometry(1, 16, 12);
+const coalMat = std(0x111111);
+const carrotGeo = new THREE.ConeGeometry(0.07, 0.4, 8);
+carrotGeo.rotateX(Math.PI / 2);
+const carrotMat = std(0xff7a1a);
+const scarfGeo = new THREE.TorusGeometry(0.33, 0.08, 8, 18);
+const scarfMats = [0xe63946, 0x2a9d8f, 0x8a3ffc].map(c => std(c));
+const hatGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.32, 14);
+const brimGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.04, 14);
+function makeSnowman() {
+  const g = new THREE.Group();
+  for (const [r, y] of [[0.55, 0.5], [0.4, 1.25], [0.3, 1.8]]) {
+    const b = new THREE.Mesh(snowBallGeo, snowMat); b.scale.setScalar(r); b.position.y = y; g.add(b);
+  }
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(alienEyeGeo, coalMat); e.scale.setScalar(0.5); e.position.set(s * 0.1, 1.88, 0.26); g.add(e); }
+  for (const y of [1.15, 1.3, 1.45]) { const b = new THREE.Mesh(alienEyeGeo, coalMat); b.scale.setScalar(0.45); b.position.set(0, y, 0.39); g.add(b); }
+  const nose = new THREE.Mesh(carrotGeo, carrotMat); nose.position.set(0, 1.8, 0.45); g.add(nose);
+  const scarf = new THREE.Mesh(scarfGeo, pick(scarfMats)); scarf.rotation.x = Math.PI / 2; scarf.position.y = 1.55; g.add(scarf);
+  const hat = new THREE.Mesh(hatGeo, coalMat); hat.position.y = 2.22; g.add(hat);
+  const brim = new THREE.Mesh(brimGeo, coalMat); brim.position.y = 2.07; g.add(brim);
+  g.rotation.y = rand(-0.4, 0.4);
+  return g;
+}
+// Iskrystaller (forhindring)
+const crystalGeo = new THREE.OctahedronGeometry(0.5, 0);
+const crystalMat = std(0x9fe8ff, { roughness: 0.1, metalness: 0.1, emissive: 0x2a8fd0, emissiveIntensity: 0.6, transparent: true, opacity: 0.88, flatShading: true });
+function makeIceCrystal() {
+  const g = new THREE.Group();
+  for (const [x, z, sy, rz] of [[0, 0, 2.6, 0], [-0.32, 0.12, 1.7, 0.35], [0.3, -0.1, 1.9, -0.3], [0.05, 0.3, 1.2, 0.15]]) {
+    const c = new THREE.Mesh(crystalGeo, crystalMat);
+    c.scale.set(0.7, sy, 0.7); c.position.set(x, sy * 0.4, z); c.rotation.z = rz; g.add(c);
+  }
+  g.rotation.y = rand(0, 6.3);
+  return g;
+}
 // ---------- Æble-power-up: et stort, sikkert hop ----------
 // Skal tydeligt se ud som noget, man samler op: svæver, snurrer, gylden glorie og en lysstråle.
 const appleGeo = new THREE.SphereGeometry(0.42, 20, 16);
@@ -691,8 +784,8 @@ shield.visible = false;
 scene.add(shield);
 const JUMP_TIME = 1.6, JUMP_H = 5, GRACE_TIME = 0.6;
 
-// Målportal ved slutningen af City
-function makeFinishGate(width) {
+// Målportal ved slutningen af en bane
+function makeFinishGate(width, text) {
   const g = new THREE.Group();
   const pillarGeo = new THREE.BoxGeometry(0.8, 9, 0.8);
   const pillarMat = std(0xffffff);
@@ -705,7 +798,7 @@ function makeFinishGate(width) {
   }
   x.fillStyle = '#ff7a00'; x.fillRect(0, 32, 512, 48);
   x.fillStyle = '#fff'; x.font = 'bold 40px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText('FINISH  ·  CITY COMPLETE', 256, 57);
+  x.fillText(text, 256, 57);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(width, width * 112 / 512),
     new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
@@ -730,24 +823,26 @@ const moon = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 16),
   new THREE.MeshBasicMaterial({ color: 0xfff5d6, fog: false, transparent: true, opacity: 0 }));
 scene.add(moon);
 
-// Dag (City) → nat (Jungle). t = 0 er dag, 1 er nat.
+// Dag (City) → nat (Jungle) → klar, kold dag (Is). t: 0 = dag, 1 = nat. u: 0 = ikke is, 1 = is.
 const DAY = { sky: new THREE.Color(0xa9c4dc), hemiSky: new THREE.Color(0xffffff), hemiGround: new THREE.Color(0x445566), sun: new THREE.Color(0xfff2dd) };
 const NIGHT = { sky: new THREE.Color(0x070b1f), hemiSky: new THREE.Color(0x7f8fff), hemiGround: new THREE.Color(0x102a14), sun: new THREE.Color(0x9fb4ff) };
-let themeT = -1;
-function applyTheme(t) {
-  if (Math.abs(t - themeT) < 0.001) return;
-  themeT = t;
+const ICE = { sky: new THREE.Color(0xcfe7f7), hemiSky: new THREE.Color(0xffffff), hemiGround: new THREE.Color(0xa9c6e2), sun: new THREE.Color(0xf2f8ff) };
+let themeT = -1, themeU = -1;
+function applyTheme(t, u = 0) {
+  if (Math.abs(t - themeT) < 0.001 && Math.abs(u - themeU) < 0.001) return;
+  themeT = t; themeU = u;
   const L = THREE.MathUtils.lerp;
-  sky.copy(DAY.sky).lerp(NIGHT.sky, t);
+  sky.copy(DAY.sky).lerp(NIGHT.sky, t).lerp(ICE.sky, u);
   scene.fog.color.copy(sky);
-  scene.fog.near = L(35, 18, t); scene.fog.far = L(140, 105, t);
-  hemi.color.copy(DAY.hemiSky).lerp(NIGHT.hemiSky, t);
-  hemi.groundColor.copy(DAY.hemiGround).lerp(NIGHT.hemiGround, t);
-  hemi.intensity = L(1.4, 0.6, t);
-  sun.color.copy(DAY.sun).lerp(NIGHT.sun, t);
-  sun.intensity = L(1.5, 0.7, t);
-  starMat.opacity = t; moon.material.opacity = t;
-  stars.visible = moon.visible = t > 0.01;
+  scene.fog.near = L(L(35, 18, t), 30, u); scene.fog.far = L(L(140, 105, t), 160, u);
+  hemi.color.copy(DAY.hemiSky).lerp(NIGHT.hemiSky, t).lerp(ICE.hemiSky, u);
+  hemi.groundColor.copy(DAY.hemiGround).lerp(NIGHT.hemiGround, t).lerp(ICE.hemiGround, u);
+  hemi.intensity = L(L(1.4, 0.6, t), 1.25, u);
+  sun.color.copy(DAY.sun).lerp(NIGHT.sun, t).lerp(ICE.sun, u);
+  sun.intensity = L(L(1.5, 0.7, t), 1.35, u);
+  const night = t * (1 - u);
+  starMat.opacity = night; moon.material.opacity = night;
+  stars.visible = moon.visible = night > 0.01;
 }
 
 // Lejlighedsblokke med vinduer
@@ -1091,34 +1186,47 @@ function spawnSeg() {
   }
   const z0 = nextZ, zc = z0 - SEG_LEN / 2;
   const group = new THREE.Group();
-  const jungle = isJungleZ(zc);
+  const lvl = levelAt(zc), jungle = lvl === 'jungle', ice = lvl === 'ice';
 
   // Vej/sti, kant, midterstribe og jord – City: asfalt og fortov, Jungle: jordsti og træstammer
   const roadPiece = (za, zb, xa, xb, curbs) => { // et stykke vej fra za til zb, mellem xa og xb
     const mid = (za + zb) / 2, k = (za - zb) / SEG_LEN, cx = (xa + xb) / 2;
-    const r = place(group, new THREE.Mesh(roadGeo, jungle ? pathMat : roadMat), cx, h(mid) - 0.25, mid);
+    const r = place(group, new THREE.Mesh(roadGeo, ice ? iceMat : jungle ? pathMat : roadMat), cx, h(mid) - 0.25, mid);
     r.scale.set(xb - xa, 1, k);
     for (const s of curbs) {
-      const c = place(group, new THREE.Mesh(curbGeo, jungle ? logMat : curbMat), x + s * (w / 2 + 0.25), h(mid) - 0.475, mid);
+      const c = place(group, new THREE.Mesh(curbGeo, ice ? snowMat : jungle ? logMat : curbMat), x + s * (w / 2 + 0.25), h(mid) - 0.475, mid);
       c.scale.z = k;
     }
   };
   const L = x - w / 2, Rr = x + w / 2;
   roadPiece(z0, z0 - SEG_LEN, L, Rr, [-1, 1]);
-  if (!jungle) place(group, new THREE.Mesh(dashGeo, dashMat), x, h(zc) + 0.01, zc);
-  place(group, new THREE.Mesh(groundGeo, jungle ? jungleGroundMat : groundMat), x, h(zc) - 1.25, zc);
-  const lava = place(group, new THREE.Mesh(lavaGeo, lavaMat), x, h(zc) - 1.2, zc);
+  if (lvl === 'city') place(group, new THREE.Mesh(dashGeo, dashMat), x, h(zc) + 0.01, zc);
+  if (ice) for (const s of [-1, 1]) { const ln = place(group, new THREE.Mesh(dashGeo, iceLineMat), x + s * w * 0.22, h(zc) + 0.01, zc); ln.scale.z = SEG_LEN / 3; } // isbanens riller
+  place(group, new THREE.Mesh(groundGeo, ice ? snowGroundMat : jungle ? jungleGroundMat : groundMat), x, h(zc) - 1.25, zc);
+  const lava = place(group, new THREE.Mesh(lavaGeo, ice ? waterMat : lavaMat), x, h(zc) - 1.2, zc);
   lava.scale.x = w + 2 * LAVA_W;
   const side = w / 2 + LAVA_W; // hvor fortovet/junglebunden begynder
 
-  // Målportalen, der hvor City slutter
-  if (z0 >= -LEVEL1_LEN && z0 - SEG_LEN < -LEVEL1_LEN) {
-    const gate = makeFinishGate(2 * side + 2);
-    gate.position.set(x, h(-LEVEL1_LEN) - 1, -LEVEL1_LEN);
+  // Målportaler, der hvor City og Jungle slutter
+  for (const g of GOALS) if (z0 >= g.z && z0 - SEG_LEN < g.z) {
+    const gate = makeFinishGate(2 * side + 2, g.gateText);
+    gate.position.set(x, h(g.z) - 1, g.z);
     group.add(gate);
   }
 
-  if (jungle) {
+  if (ice) {
+    // Sneklædte bjerge langt ude, graner med sne og isflager på vandet
+    for (const s of [-1, 1]) {
+      if (Math.random() < 0.45) { const mz = zc + rand(-3, 3); const m = makeMountain(); m.position.set(x + s * (side + rand(16, 50)), h(mz) - 3, mz); group.add(m); }
+      for (let i = 0; i < 2; i++) if (Math.random() < 0.6) {
+        const pz = zc + rand(-3.5, 3.5); const p = makeSnowPine(); p.position.set(x + s * (side + rand(1.5, 12)), h(pz) - 1, pz); group.add(p);
+      }
+      if (Math.random() < 0.35) {
+        const fz = zc + rand(-3, 3); const fl = place(group, new THREE.Mesh(floeGeo, snowMat), x + s * (w / 2 + rand(1.2, LAVA_W - 1)), h(fz) - 0.92, fz, false);
+        fl.scale.set(rand(0.5, 1.1), 1, rand(0.4, 0.9)); fl.rotation.y = rand(0, 6.3);
+      }
+    }
+  } else if (jungle) {
     // Palmer, store træer, buske, lysende svampe og ildfluer
     for (const s of [-1, 1]) {
       for (let i = 0; i < 3; i++) {
@@ -1161,7 +1269,11 @@ function spawnSeg() {
   if (segCount > 8 && Math.random() < THREE.MathUtils.lerp(0.3, 0.8, diff)) {
     const r = Math.random();
     let obj, hx, hz, name, oh; // oh = højde: hopper man højere end den, kommer man over
-    if (jungle) {
+    if (ice) {
+      if (r < 0.55) { obj = makeSnowman(); hx = hz = 0.55; oh = 2.3; name = 'a snowman'; }
+      else { obj = makeIceCrystal(); hx = hz = 0.5; oh = 2; name = 'an ice crystal'; }
+    }
+    else if (jungle) {
       if (r < 0.55) { obj = makeAlien(); hx = hz = 0.5; oh = 1.8; name = 'an alien'; }
       else { obj = makeBanana(); hx = 1.25; hz = 0.5; oh = 0.65; name = 'a giant banana'; }
     }
@@ -1257,12 +1369,13 @@ function renderBoard(newScore) {
     : '<li>None yet</li>';
 }
 function updateHud() {
-  // Fremskridt mod målet i City
-  const showProgress = playing && startLevel === 'city' && !levelDone;
-  $('progress').classList.toggle('show', showProgress);
-  if (showProgress) {
-    const pct = THREE.MathUtils.clamp((startZ - bz) / LEVEL1_LEN, 0, 1);
-    $('progressFill').style.width = (pct * 100).toFixed(1) + '%';
+  // Fremskridt mod næste målstreg
+  const g = GOALS[goalIdx];
+  $('progress').classList.toggle('show', playing && !!g);
+  if (playing && g) {
+    const pl = $('progress').querySelector('.pl');
+    if (pl.textContent !== g.label) pl.textContent = g.label;
+    $('progressFill').style.width = (goalPct(g) * 100).toFixed(1) + '%';
   }
   $('score').textContent = score;
   $('bScore').textContent = score;
@@ -1276,34 +1389,43 @@ function updateHud() {
 renderBoard();
 
 // ---------- Baner ----------
-// City skal gennemføres (rul LEVEL1_LEN meter), før Jungle låses op.
-let jungleUnlocked = localStorage.getItem('roadball-jungle') === '1';
-let startLevel = localStorage.getItem('roadball-level') === 'jungle' && jungleUnlocked ? 'jungle' : 'city';
-let startZ = 0, levelDone = false;
+// Banerne ligger i forlængelse af hinanden: City → Jungle → Is. En bane låses op, når den forrige er gennemført.
+const GOALS = [
+  { from: 0, z: -LEVEL1_LEN, name: 'CITY', unlock: 'jungle', key: 'roadball-jungle', next: 'Jungle', into: 'the jungle',
+    label: '🏙️ CITY → 🌴 JUNGLE', gateText: 'FINISH  ·  CITY COMPLETE' },
+  { from: -LEVEL1_LEN, z: JUNGLE_END, name: 'JUNGLE', unlock: 'ice', key: 'roadball-ice', next: 'Ice World', into: 'the ice',
+    label: '🌴 JUNGLE → 🧊 ICE', gateText: 'FINISH  ·  JUNGLE COMPLETE' },
+];
+const LEVEL_START = { city: 0, jungle: -LEVEL1_LEN - 100, ice: JUNGLE_END - 100 }; // langt nok inde til fuldt tema
+const LEVEL_NAMES = { city: '🏙️ City', jungle: '🌴 Jungle', ice: '🧊 Ice World' };
+const unlocked = { city: true, jungle: localStorage.getItem('roadball-jungle') === '1', ice: localStorage.getItem('roadball-ice') === '1' };
+let startLevel = unlocked[localStorage.getItem('roadball-level')] ? localStorage.getItem('roadball-level') : 'city';
+let startZ = 0, goalIdx = 0;
+function goalPct(g) { return THREE.MathUtils.clamp((g.from - bz) / (g.from - g.z), 0, 1); }
 
 function reset() {
   segs.forEach(removeSeg);
   segs = [];
-  startZ = startLevel === 'jungle' ? -LEVEL1_LEN - 100 : 0; // langt nok inde i junglen til fuld nat
+  startZ = LEVEL_START[startLevel];
+  goalIdx = GOALS.findIndex(g => g.z < startZ); if (goalIdx < 0) goalIdx = GOALS.length;
   nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0;
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
-  speed = START_SPEED; fallen = false; score = 0; runCoins = 0; bonus = 0; levelDone = false;
+  speed = START_SPEED; fallen = false; score = 0; runCoins = 0; bonus = 0;
   jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0;
   camX = 0; camY = by;
   while (nextZ > bz - 160) spawnSeg();
   updateHud();
 }
 
-function levelComplete() {
-  levelDone = true;
-  const first = !jungleUnlocked;
-  jungleUnlocked = true;
-  localStorage.setItem('roadball-jungle', '1');
+function levelComplete(g) {
+  const first = !unlocked[g.unlock];
+  unlocked[g.unlock] = true;
+  localStorage.setItem(g.key, '1');
   wallet += 50; bonus += 500;
   localStorage.setItem('roadball-coins', wallet);
   showWallet();
   sfxBuy(); setTimeout(sfxShine, 300);
-  showBanner('CITY COMPLETE!', `+500 points · +50 coins${first ? ' · Jungle unlocked!' : ''} · Into the jungle…`);
+  showBanner(`${g.name} COMPLETE!`, `+500 points · +50 coins${first ? ` · ${g.next} unlocked!` : ''} · Into ${g.into}…`);
   updateLevelUI();
 }
 let bannerTimer;
@@ -1331,7 +1453,7 @@ function gameOver(reason, kind) {
   document.body.classList.remove('playing');
   clearFingers();
   $('overlay').scrollTop = 0;
-  if (audioCtx) { kind === 'lava' ? sfxLava() : sfxCrash(); sfxLose(); }
+  if (audioCtx) { kind === 'lava' ? sfxLava() : kind === 'water' ? sfxSplash() : sfxCrash(); sfxLose(); }
   if (score > best) { best = score; localStorage.setItem('rullebane-best', best); }
   top5 = [...top5, score].sort((a, b) => b - a).slice(0, 5);
   localStorage.setItem('roadball-top5', JSON.stringify(top5));
@@ -1348,7 +1470,8 @@ function gameOver(reason, kind) {
       if (!ok) $('msg').insertAdjacentHTML('beforeend', '<br>Could not send your score online');
     });
   }
-  const where = levelDone || startLevel === 'jungle' ? '🌴 Jungle' : `🏙️ City ${Math.floor(THREE.MathUtils.clamp((startZ - bz) / LEVEL1_LEN, 0, 1) * 100)}%`;
+  const lv = levelAt(bz), g = GOALS[goalIdx];
+  const where = g && levelAt(g.z + 1) === lv ? `${LEVEL_NAMES[lv]} ${Math.floor(goalPct(g) * 100)}%` : LEVEL_NAMES[lv];
   $('msg').innerHTML = `${where}   ·   Score: ${score}   ·   Best: ${best}<br>` +
     `${WALLET_ICON} Saved: ${COIN} ${lockedRun}` + (runCoins > 0 ? `   ·   💸 Lost: ${COIN} ${runCoins} (no wallet)` : '');
   updateHud();
@@ -1463,6 +1586,15 @@ function sfxCrash() {
   sfxNoise(t + 0.08, 'highpass', 4000, 1, 0.35, 0.6); // glasskår
 }
 // Plask og syden når man falder i lava
+// Plask i iskoldt vand
+function sfxSplash() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const f = sfxNoise(t, 'lowpass', 2500, 1, 0.9, 0.6);
+  f.frequency.exponentialRampToValueAtTime(300, t + 0.6);
+  sfxTone(t, 'sine', 300, 80, 0.5, 0.35);
+  for (let i = 0; i < 5; i++) sfxTone(t + 0.15 + i * 0.07, 'sine', rand(900, 1600), rand(400, 700), 0.12, 0.1); // bobler
+}
 function sfxLava() {
   const t = audioCtx.currentTime;
   sfxTone(t, 'sine', 500, 70, 0.7, 0.35);
@@ -1678,26 +1810,36 @@ addEventListener('keydown', e => {
 });
 
 // ---------- Banevalg ----------
+const LEVEL_INFO = {
+  city: { tile: 'lvlCity', hint: '🏙️ Reach the finish line to unlock the Jungle' },
+  jungle: { tile: 'lvlJungle', sub: 'jungleSub', n: 2, need: 'Finish City',
+    hint: '🌴 Night in the jungle – watch out for aliens and bananas!', lockedHint: 'Roll all the way through the City to unlock the Jungle!' },
+  ice: { tile: 'lvlIce', sub: 'iceSub', n: 3, need: 'Finish Jungle',
+    hint: '🧊 A long, slippery ice slide – don’t fall into the freezing water!', lockedHint: 'Roll all the way through the Jungle to unlock the Ice World!' },
+};
 function updateLevelUI() {
-  $('lvlCity').classList.toggle('on', startLevel === 'city');
-  $('lvlJungle').classList.toggle('on', startLevel === 'jungle');
-  $('lvlJungle').classList.toggle('locked', !jungleUnlocked);
-  $('jungleSub').textContent = jungleUnlocked ? 'Level 2' : '🔒 Finish City';
+  for (const [k, info] of Object.entries(LEVEL_INFO)) {
+    $(info.tile).classList.toggle('on', startLevel === k);
+    if (info.sub) {
+      $(info.tile).classList.toggle('locked', !unlocked[k]);
+      $(info.sub).textContent = unlocked[k] ? `Level ${info.n}` : `🔒 ${info.need}`;
+    }
+  }
 }
 function pickLevel(lvl) {
-  if (lvl === 'jungle' && !jungleUnlocked) {
-    const t = $('lvlJungle'); t.classList.remove('nope'); void t.offsetWidth; t.classList.add('nope');
-    $('levelHint').textContent = 'Roll all the way through the City to unlock the Jungle!';
+  const info = LEVEL_INFO[lvl];
+  if (!unlocked[lvl]) {
+    const t = $(info.tile); t.classList.remove('nope'); void t.offsetWidth; t.classList.add('nope');
+    $('levelHint').textContent = info.lockedHint;
     sfxNope();
     return;
   }
   startLevel = lvl;
   localStorage.setItem('roadball-level', lvl);
-  $('levelHint').textContent = lvl === 'jungle' ? '🌴 Night in the jungle – watch out for aliens and bananas!' : '🏙️ Reach the finish line to unlock the Jungle';
+  $('levelHint').textContent = info.hint;
   updateLevelUI();
 }
-$('lvlCity').addEventListener('click', () => pickLevel('city'));
-$('lvlJungle').addEventListener('click', () => pickLevel('jungle'));
+for (const lvl of Object.keys(LEVEL_INFO)) $(LEVEL_INFO[lvl].tile).addEventListener('click', () => pickLevel(lvl));
 updateLevelUI();
 $('btnPlay').addEventListener('click', () => start());
 $('btnStyle').addEventListener('click', () => openPanel('style'));
@@ -1881,7 +2023,8 @@ function update(dt) {
   const maxVx = 9 + speed * 0.15;
   const targetVx = steer * maxVx;
   const oldVx = vx;
-  vx += (targetVx - vx) * (1 - Math.exp(-10 * dt));
+  // På isen er det glat: bolden reagerer langsommere på styringen
+  vx += (targetVx - vx) * (1 - Math.exp(-(levelAt(bz) === 'ice' ? 4.5 : 10) * dt));
 
   // Skarpt sving: hurtigt op i fart sidelæns, eller skifte retning brat
   screechCooldown -= dt;
@@ -1917,7 +2060,7 @@ function update(dt) {
     air += airV * dt;
     if (!fallen && onTrack && air <= 0 && air > -0.5) { air = 0; airV = 0; }
     else if (air < -0.5) fallen = true; // under vejen – ingen vej tilbage
-    if (air < -1) return gameOver('You fell into the lava!', 'lava');
+    if (air < -1) return levelAt(bz) === 'ice' ? gameOver('You fell into the icy water!', 'water') : gameOver('You fell into the lava!', 'lava');
   }
   by = h(bz) + R + air;
 
@@ -1973,7 +2116,7 @@ function update(dt) {
     }
   }
 
-  if (startLevel === 'city' && !levelDone && bz < -LEVEL1_LEN) levelComplete();
+  while (goalIdx < GOALS.length && bz < GOALS[goalIdx].z) levelComplete(GOALS[goalIdx++]);
 
   score = Math.floor(startZ - bz) + bonus;
   updateHud();
@@ -2001,6 +2144,7 @@ function loop() {
   const time = clock.elapsedTime;
   lavaTex.offset.set(Math.sin(time * 0.3) * 0.05, time * 0.08);
   lavaMat.color.setScalar(0.85 + 0.15 * Math.sin(time * 3));
+  waterTex.offset.set(time * 0.015, time * 0.04); // vandet bølger stille
   // Mønterne snurrer, rumvæsnerne hopper
   for (const s of segs) {
     for (const c of s.coins) if (!c.taken) c.mesh.rotation.y = time * 3 + c.z * 0.3;
@@ -2018,8 +2162,8 @@ function loop() {
   shield.visible = playing && (jumpT > 0 || (graceT > 0 && Math.floor(time * 12) % 2 === 0));
   shield.position.set(bx, by, bz);
   updateCamera(dt);
-  // Dag → nat: skifter blødt omkring målstregen
-  applyTheme(THREE.MathUtils.smoothstep(-LEVEL1_LEN + 40 - bz, 0, 80));
+  // Dag → nat → is: skifter blødt omkring målstregerne
+  applyTheme(THREE.MathUtils.smoothstep(-LEVEL1_LEN + 40 - bz, 0, 80), THREE.MathUtils.smoothstep(JUNGLE_END + 40 - bz, 0, 80));
   stars.position.copy(camera.position);
   moon.position.set(camera.position.x - 25, camera.position.y + 80, camera.position.z - 170);
   renderer.render(scene, camera);

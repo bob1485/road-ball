@@ -27,7 +27,7 @@ window.addEventListener('load', () => {
   setTimeout(() => document.getElementById('intro')?.click(), 600);
   const panelButtons = { avatar: 'btnAvatar', style: 'btnStyle', music: 'btnMusic', scores: 'btnScores', shop: 'btnShop', fullmenu: 'btnMenu' };
   if (panelButtons[state]) setTimeout(() => document.getElementById(panelButtons[state]).click(), 1500);
-  if (state === 'play' || state === 'jungle') setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })), 1500);
+  if (state === 'play' || state === 'jungle' || state === 'ice') setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })), 1500);
   window.addEventListener('error', e => console.error('PAGE ERROR: ' + e.message));
 });
 </script>
@@ -37,7 +37,9 @@ window.addEventListener('load', () => {
 $head = @'
 <head>
 <script>
-  if (location.search.slice(1) === 'jungle') { localStorage.setItem('roadball-jungle', '1'); localStorage.setItem('roadball-level', 'jungle'); }
+  const st = location.search.slice(1);
+  if (st === 'jungle') { localStorage.setItem('roadball-jungle', '1'); localStorage.setItem('roadball-level', 'jungle'); }
+  else if (st === 'ice') { localStorage.setItem('roadball-jungle', '1'); localStorage.setItem('roadball-ice', '1'); localStorage.setItem('roadball-level', 'ice'); }
   else localStorage.setItem('roadball-level', 'city');
 </script>
 '@
