@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rullebane</title>
+<title>Road Ball</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #a9c4dc; font-family: system-ui, sans-serif; }
   canvas { display: block; }
@@ -17,15 +17,83 @@
   #controls button { font-size: 16px; padding: 8px 14px; border: 0; border-radius: 10px; background: #000a; color: #fff; cursor: pointer; }
   #controls button:hover { background: #000d; }
   #songName { position: fixed; bottom: 22px; left: 260px; color: #fff; font-size: 14px; text-shadow: 0 1px 4px #000; pointer-events: none; }
+  #style { margin-top: 22px; padding: 14px 18px; background: #0008; border-radius: 14px; cursor: default; }
+  #style h2 { margin: 0 0 10px; font-size: 18px; }
+  #style .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0; align-items: center; }
+  #style button { font-size: 15px; padding: 6px 12px; border: 2px solid transparent; border-radius: 8px; background: #fff2; color: #fff; cursor: pointer; }
+  #style button.on { border-color: #ffd166; background: #ffd16633; }
+  #style label { font-size: 15px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  #style input[type=color] { width: 36px; height: 28px; border: 0; padding: 0; background: none; cursor: pointer; }
   .hidden { display: none !important; }
+
+  /* ---------- Intro ---------- */
+  #intro { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; overflow: hidden;
+           background: radial-gradient(circle at 50% 55%, #2a1a12 0%, #0b0c10 60%, #000 100%); cursor: pointer; user-select: none;
+           transition: opacity .6s; }
+  #intro.out { opacity: 0; pointer-events: none; }
+  #gate { color: #fff; font-size: 26px; font-weight: 800; letter-spacing: 3px; animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+  #logo { position: relative; display: flex; flex-direction: column; align-items: center; }
+  #logo.shake { animation: shake .3s; }
+  #logo.bigshake { animation: shake .55s; }
+  @keyframes shake {
+    0%,100% { transform: translate(0,0); } 20% { transform: translate(-9px,5px) rotate(-1deg); }
+    40% { transform: translate(8px,-6px) rotate(1deg); } 60% { transform: translate(-6px,-3px); } 80% { transform: translate(5px,4px); }
+  }
+  .words { display: flex; gap: .35em; font-size: min(15vw, 150px); font-weight: 900; font-style: italic; line-height: 1; }
+  .letter { display: inline-block; opacity: 0; transform: scale(3) rotate(-10deg);
+            background: linear-gradient(180deg, #fff6c2 0%, #ffd23f 35%, #ff7a00 65%, #c81d00 100%);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            filter: drop-shadow(0 6px 0 #000) drop-shadow(0 0 22px #ff6a00aa); }
+  .letter.in { animation: slam .38s cubic-bezier(.2,1.7,.4,1) forwards; }
+  @keyframes slam { to { opacity: 1; transform: scale(1) rotate(0); } }
+  .word { position: relative; overflow: hidden; padding: 0 .08em; }
+  .word::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+                 background: linear-gradient(100deg, transparent, #ffffffcc, transparent); mix-blend-mode: overlay; }
+  #logo.shine .word::after { animation: shine 1s ease-in-out forwards; }
+  @keyframes shine { to { left: 130%; } }
+  #introRoad { position: relative; width: min(80vw, 760px); height: 26px; margin-top: 18px; border-radius: 4px;
+               background: #4b4e52; transform: scaleX(0); transform-origin: left; transition: transform .9s cubic-bezier(.3,.8,.3,1);
+               box-shadow: 0 0 30px #ff5a0066, 0 8px 0 #ff5a00, 0 -8px 0 #ff5a00; }
+  #introRoad.in { transform: scaleX(1); }
+  #introRoad::before { content: ''; position: absolute; left: 0; right: 0; top: 11px; height: 4px;
+                       background: repeating-linear-gradient(90deg, #fff 0 40px, transparent 40px 80px); }
+  #introBall { position: absolute; top: -52px; left: 0; width: 56px; height: 56px; border-radius: 50%; }
+  .tag { margin-top: 26px; color: #fff; font-size: 22px; letter-spacing: 8px; font-weight: 700; opacity: 0; transition: opacity .8s, letter-spacing 1.2s; }
+  .tag.in { opacity: .9; letter-spacing: 12px; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  #flash.go { animation: flash .5s ease-out; }
+  @keyframes flash { 0% { opacity: .9; } 100% { opacity: 0; } }
+  .spark { position: fixed; width: 6px; height: 6px; border-radius: 50%; background: #ffd23f; box-shadow: 0 0 8px #ff7a00; pointer-events: none; }
+  #skip { position: fixed; bottom: 18px; right: 22px; color: #fff8; font-size: 14px; }
 </style>
 </head>
 <body>
+<div id="intro">
+  <div id="gate">KLIK FOR AT STARTE</div>
+  <div id="logo" class="hidden">
+    <div class="words"><span class="word" id="w1"></span><span class="word" id="w2"></span></div>
+    <div id="introRoad"><canvas id="introBall" width="56" height="56"></canvas></div>
+    <div class="tag" id="tag">RUL · UNDVIG · OVERLEV</div>
+  </div>
+  <div id="flash"></div>
+  <div id="skip" class="hidden">Klik for at springe over</div>
+</div>
 <div id="hud"><span id="score">0</span><span id="best">Rekord: 0</span></div>
 <div id="overlay">
-  <h1 id="title">Rullebane</h1>
+  <h1 id="title">Road Ball</h1>
   <p id="msg">Styr med ← → eller A / D (på mobil: tryk venstre/højre side)</p>
   <p>Tryk på mellemrum eller klik for at starte</p>
+  <div id="style">
+    <h2>Style din bold</h2>
+    <canvas id="preview" width="90" height="90"></canvas>
+    <div class="row" id="patterns"></div>
+    <div class="row">
+      <label>Farve 1 <input type="color" id="c1"></label>
+      <label>Farve 2 <input type="color" id="c2"></label>
+      <label><input type="checkbox" id="glow"> Glød</label>
+    </div>
+  </div>
 </div>
 <div id="controls">
   <button id="pickMusic">🎵 Vælg din egen musik</button>
@@ -79,6 +147,28 @@ const groundGeo = new THREE.BoxGeometry(70, 0.5, L);
 const groundMat = std(0x8a8d90, { roughness: 0.95 });
 const dashGeo = new THREE.BoxGeometry(0.15, 0.02, 3.5);
 const dashMat = std(0xf2f2f2);
+
+// Lava langs vejen (selvlysende og flydende)
+const lavaCanvas = document.createElement('canvas');
+lavaCanvas.width = lavaCanvas.height = 128;
+{
+  const g = lavaCanvas.getContext('2d');
+  g.fillStyle = '#a81e00'; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 60; i++) {
+    const x = Math.random() * 128, y = Math.random() * 128, r = rand(4, 16);
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, Math.random() < 0.4 ? '#ffe066' : '#ff7a00');
+    grad.addColorStop(1, 'rgba(255,60,0,0)');
+    g.fillStyle = grad;
+    for (const dx of [-128, 0, 128]) for (const dy of [-128, 0, 128]) { g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); }
+  }
+}
+const lavaTex = new THREE.CanvasTexture(lavaCanvas);
+lavaTex.wrapS = lavaTex.wrapT = THREE.RepeatWrapping;
+lavaTex.repeat.set(4, 1);
+const lavaMat = new THREE.MeshBasicMaterial({ map: lavaTex });
+const lavaGeo = new THREE.BoxGeometry(1, 0.5, L);
+const LAVA_W = 5; // lavabredde på hver side af vejen
 
 // Lejlighedsblokke med vinduer
 function windowTexture(base) {
@@ -140,16 +230,66 @@ function makeLamp(dir) {
   return g;
 }
 
-// Kuglen (med striber, så man kan se den rulle)
+// ---------- Kuglen og dens style ----------
 const tc = document.createElement('canvas');
-tc.width = 128; tc.height = 64;
-const tg = tc.getContext('2d');
-for (let i = 0; i < 8; i++) { tg.fillStyle = i % 2 ? '#ffd166' : '#ef476f'; tg.fillRect(i * 16, 0, 16, 64); }
-const ball = new THREE.Mesh(
-  new THREE.SphereGeometry(R, 32, 16),
-  new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(tc), roughness: 0.3 })
-);
+tc.width = 256; tc.height = 128;
+const ballTex = new THREE.CanvasTexture(tc);
+ballTex.colorSpace = THREE.SRGBColorSpace;
+const ballMat = new THREE.MeshStandardMaterial({ map: ballTex, roughness: 0.3 });
+const ball = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 16), ballMat);
 ball.rotation.z = Math.PI / 2;
+
+const PATTERNS = {
+  'Striber': (g, a, b) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? a : b; g.fillRect(i * 32, 0, 32, 128); } },
+  'Prikker': (g, a, b) => {
+    g.fillStyle = a; g.fillRect(0, 0, 256, 128); g.fillStyle = b;
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) { g.beginPath(); g.arc(x * 32 + 16 + (y % 2) * 16, y * 32 + 16, 9, 0, 7); g.fill(); }
+  },
+  'Tern': (g, a, b) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? a : b; g.fillRect(x * 32, y * 32, 32, 32); } },
+  'Ensfarvet': (g, a, b) => { g.fillStyle = a; g.fillRect(0, 0, 256, 128); g.fillStyle = b; g.fillRect(0, 58, 256, 12); },
+  'Regnbue': g => { for (let i = 0; i < 12; i++) { g.fillStyle = `hsl(${i * 30},90%,55%)`; g.fillRect(i * 256 / 12, 0, 256 / 12 + 1, 128); } },
+  'Galakse': (g, a, b) => {
+    const grad = g.createLinearGradient(0, 0, 256, 128); grad.addColorStop(0, a); grad.addColorStop(1, b);
+    g.fillStyle = grad; g.fillRect(0, 0, 256, 128); g.fillStyle = '#fff';
+    for (let i = 0; i < 70; i++) g.fillRect(Math.random() * 256, Math.random() * 128, rand(1, 3), rand(1, 3));
+  },
+};
+const ballStyle = Object.assign({ pattern: 'Striber', c1: '#ffd166', c2: '#ef476f', glow: false },
+  JSON.parse(localStorage.getItem('rullebane-bold') || '{}'));
+
+function applyBallStyle() {
+  const g = tc.getContext('2d');
+  g.clearRect(0, 0, 256, 128);
+  (PATTERNS[ballStyle.pattern] || PATTERNS['Striber'])(g, ballStyle.c1, ballStyle.c2);
+  ballTex.needsUpdate = true;
+  // Forhåndsvisning af bolden i menuen
+  const p = document.getElementById('preview').getContext('2d');
+  p.clearRect(0, 0, 90, 90);
+  p.save(); p.beginPath(); p.arc(45, 45, 42, 0, 7); p.clip();
+  p.drawImage(tc, 0, 0, 128, 128, 0, 0, 90, 90);
+  const shade = p.createRadialGradient(32, 30, 5, 45, 45, 45);
+  shade.addColorStop(0, 'rgba(255,255,255,0.35)'); shade.addColorStop(1, 'rgba(0,0,0,0.35)');
+  p.fillStyle = shade; p.fillRect(0, 0, 90, 90);
+  p.restore();
+  p.canvas.style.filter = ballStyle.glow ? `drop-shadow(0 0 10px ${ballStyle.c1})` : 'none';
+  ballMat.emissive.set(ballStyle.glow ? ballStyle.c1 : 0x000000);
+  ballMat.emissiveIntensity = ballStyle.glow ? 0.6 : 0;
+  localStorage.setItem('rullebane-bold', JSON.stringify(ballStyle));
+  document.querySelectorAll('#patterns button').forEach(btn => btn.classList.toggle('on', btn.textContent === ballStyle.pattern));
+}
+for (const name of Object.keys(PATTERNS)) {
+  const btn = document.createElement('button');
+  btn.textContent = name;
+  btn.onclick = () => { ballStyle.pattern = name; applyBallStyle(); };
+  document.getElementById('patterns').appendChild(btn);
+}
+document.getElementById('c1').value = ballStyle.c1;
+document.getElementById('c2').value = ballStyle.c2;
+document.getElementById('glow').checked = ballStyle.glow;
+document.getElementById('c1').oninput = e => { ballStyle.c1 = e.target.value; applyBallStyle(); };
+document.getElementById('c2').oninput = e => { ballStyle.c2 = e.target.value; applyBallStyle(); };
+document.getElementById('glow').onchange = e => { ballStyle.glow = e.target.checked; applyBallStyle(); };
+applyBallStyle();
 const ballPivot = new THREE.Group();
 ballPivot.add(ball);
 scene.add(ballPivot);
@@ -183,10 +323,13 @@ function spawnSeg() {
   for (const s of [-1, 1]) place(group, new THREE.Mesh(curbGeo, curbMat), x + s * (w / 2 + 0.25), h(zc) - 0.475, zc);
   place(group, new THREE.Mesh(dashGeo, dashMat), x, h(zc) + 0.01, zc);
   place(group, new THREE.Mesh(groundGeo, groundMat), x, h(zc) - 1.25, zc);
+  const lava = place(group, new THREE.Mesh(lavaGeo, lavaMat), x, h(zc) - 1.2, zc);
+  lava.scale.x = w + 2 * LAVA_W;
 
-  // Lejligheder, parkerede biler og lygtepæle langs vejen
+  // Lejligheder, parkerede biler og lygtepæle langs vejen (uden for lavaen)
+  const side = w / 2 + LAVA_W; // hvor fortovet begynder
   for (const s of [-1, 1]) {
-    const inner = w / 2 + rand(3.5, 7);
+    const inner = side + rand(3.5, 6);
     for (let row = 0; row < 2; row++) {
       if (row === 1 && Math.random() < 0.3) continue;
       const bw = rand(5, 10), bh = row ? rand(20, 45) : rand(8, 26);
@@ -197,12 +340,12 @@ function spawnSeg() {
     }
     if (Math.random() < 0.4) {
       const cz = zc + rand(-2, 2);
-      const car = place(group, makeCar(), x + s * (w / 2 + 1.7), h(cz) - 1, cz);
+      const car = place(group, makeCar(), x + s * (side + 1.6), h(cz) - 1, cz);
       if (Math.random() < 0.5) car.rotation.y = Math.PI;
     }
     if (Math.random() < 0.35) {
       const lz = zc + rand(-3, 3);
-      place(group, makeLamp(-s), x + s * (w / 2 + 0.8), h(lz) - 1, lz);
+      place(group, makeLamp(-s), x + s * (side + 0.5), h(lz) - 1, lz);
     }
   }
 
@@ -231,7 +374,7 @@ function removeSeg(s) {
 }
 
 // ---------- Spiltilstand ----------
-let bx, by, bz, vx, vy, speed, fallen, playing = false, score = 0;
+let bx, by, bz, vx, vy, speed, fallen, playing = false, score = 0, screechCooldown = 0;
 let best = Number(localStorage.getItem('rullebane-best') || 0);
 let camX = 0, camY = 0;
 const $ = id => document.getElementById(id);
@@ -255,8 +398,9 @@ function start() {
   startMusic();
 }
 
-function gameOver(reason) {
+function gameOver(reason, kind) {
   playing = false;
+  if (audioCtx) { kind === 'lava' ? sfxLava() : sfxCrash(); sfxLose(); }
   if (score > best) { best = score; localStorage.setItem('rullebane-best', best); }
   $('best').textContent = 'Rekord: ' + best;
   $('title').textContent = reason;
@@ -306,13 +450,62 @@ function playStep(i, t) {
   if (s % 2 === 0 || s === 15) noise(t, 7000, s % 4 === 2 ? 0.14 : 0.08, 0.04);
   if (s === 0 || s === 6 || s === 11) chord.notes.forEach(f => tone(t, f, 'triangle', 0.07, 0.7));
 }
+// ---------- Lydeffekter ----------
+let sfx = null;
+function sfxOut() {
+  if (!sfx) { sfx = audioCtx.createGain(); sfx.connect(audioCtx.destination); }
+  sfx.gain.value = muted ? 0 : 0.6;
+  return sfx;
+}
+function sfxNoise(t, type, freq, q, peak, decay) {
+  const s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
+  const f = audioCtx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = audioCtx.createGain(); env(g, t, peak, decay);
+  s.connect(f).connect(g).connect(sfxOut()); s.start(t); s.stop(t + decay + 0.05);
+  return f;
+}
+function sfxTone(t, type, f0, f1, peak, decay) {
+  const o = audioCtx.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + decay);
+  const g = audioCtx.createGain(); env(g, t, peak, decay);
+  o.connect(g).connect(sfxOut()); o.start(t); o.stop(t + decay + 0.05);
+}
+// Dækhvin når man drejer skarpt
+function sfxScreech() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const f = sfxNoise(t, 'bandpass', 2600, 12, 0.9, 0.45);
+  f.frequency.linearRampToValueAtTime(1900, t + 0.45);
+  sfxTone(t, 'sawtooth', 1150, 900, 0.06, 0.4);
+}
+// Brag når man rammer noget
+function sfxCrash() {
+  const t = audioCtx.currentTime;
+  sfxTone(t, 'sine', 120, 35, 1, 0.5);
+  sfxNoise(t, 'lowpass', 1800, 1, 0.9, 0.5);
+  sfxTone(t + 0.02, 'square', 340, 180, 0.12, 0.35);
+  sfxNoise(t + 0.08, 'highpass', 4000, 1, 0.35, 0.6); // glasskår
+}
+// Plask og syden når man falder i lava
+function sfxLava() {
+  const t = audioCtx.currentTime;
+  sfxTone(t, 'sine', 500, 70, 0.7, 0.35);
+  sfxNoise(t + 0.1, 'highpass', 3000, 0.7, 0.4, 1.2);
+  sfxNoise(t + 0.1, 'bandpass', 900, 3, 0.3, 0.8);
+}
+// Lille "game over"-melodi
+function sfxLose() {
+  const t = audioCtx.currentTime + 0.35;
+  [392, 330, 262].forEach((f, i) => sfxTone(t + i * 0.18, 'triangle', f, f * 0.97, 0.25, 0.3));
+}
+
 function scheduler() {
   while (nextNoteTime < audioCtx.currentTime + 0.12) {
-    if (!useCustom) playStep(step, nextNoteTime);
+    if (!useCustom && musicStarted) playStep(step, nextNoteTime);
     nextNoteTime += STEP; step = (step + 1) % 64;
   }
 }
-function startMusic() {
+function ensureAudio() {
   if (!audioCtx) {
     audioCtx = new AudioContext();
     master = audioCtx.createGain(); master.gain.value = muted ? 0 : 0.35;
@@ -322,8 +515,14 @@ function startMusic() {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     nextNoteTime = audioCtx.currentTime + 0.1;
     setInterval(scheduler, 25);
+    musicStarted = false;
   }
   audioCtx.resume();
+}
+let musicStarted = false;
+function startMusic() {
+  ensureAudio();
+  if (!musicStarted) { musicStarted = true; nextNoteTime = audioCtx.currentTime + 0.1; step = 0; }
   if (useCustom && !muted) customAudio.play();
 }
 
@@ -340,6 +539,7 @@ function toggleMute() {
   muted = !muted;
   $('mute').textContent = muted ? '🔇' : '🔊';
   if (master) master.gain.value = muted ? 0 : 0.35;
+  if (sfx) sfx.gain.value = muted ? 0 : 0.6;
   customAudio.muted = muted;
   if (!muted && useCustom && playing) customAudio.play();
 }
@@ -349,6 +549,13 @@ $('mute').addEventListener('click', toggleMute);
 const keys = { left: false, right: false };
 let touchSteer = 0;
 addEventListener('keydown', e => {
+  if (introState !== 'done') {
+    if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') {
+      e.preventDefault();
+      introState === 'gate' ? playIntro() : finishIntro();
+    }
+    return;
+  }
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
   if (e.code === 'KeyM') toggleMute();
@@ -359,7 +566,7 @@ addEventListener('keyup', e => {
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
 });
 addEventListener('pointerdown', e => {
-  if (e.target.closest('#controls')) return;
+  if (introState !== 'done' || e.target.closest('#controls') || e.target.closest('#style')) return;
   if (!playing) { start(); return; }
   touchSteer = e.clientX < innerWidth / 2 ? -1 : 1;
 });
@@ -370,8 +577,15 @@ addEventListener('pointercancel', () => touchSteer = 0);
 function update(dt) {
   speed = Math.min(speed + dt * 0.6, MAX_SPEED);
   const steer = THREE.MathUtils.clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + touchSteer, -1, 1);
-  const targetVx = steer * (9 + speed * 0.15);
+  const maxVx = 9 + speed * 0.15;
+  const targetVx = steer * maxVx;
+  const oldVx = vx;
   vx += (targetVx - vx) * (1 - Math.exp(-10 * dt));
+
+  // Skarpt sving: hurtigt op i fart sidelæns, eller skifte retning brat
+  screechCooldown -= dt;
+  const sharp = steer !== 0 && Math.sign(steer) !== Math.sign(oldVx) && Math.abs(oldVx) > maxVx * 0.5;
+  if (sharp && screechCooldown <= 0 && speed > 18) { sfxScreech(); screechCooldown = 0.5; }
 
   bz -= speed * dt;
   bx += vx * dt;
@@ -388,14 +602,14 @@ function update(dt) {
     vy -= 30 * dt;
     by += vy * dt;
   }
-  if (by < h(bz) - 1 + R) return gameOver('Du rullede af vejen!');
+  if (by < h(bz) - 1 + R) return gameOver('Du faldt i lavaen!', 'lava');
 
   // Ramte vi noget?
   if (!fallen) for (const s of segs) {
     if (s.z0 < bz - SEG_LEN || s.z0 - SEG_LEN > bz + SEG_LEN) continue;
     for (const o of s.obstacles) {
       if (Math.abs(bx - o.x) < o.hx + R * 0.8 && Math.abs(bz - o.z) < o.hz + R * 0.8) {
-        return gameOver('Bang! Du ramte ' + o.name);
+        return gameOver('Bang! Du ramte ' + o.name, 'crash');
       }
     }
   }
@@ -424,6 +638,10 @@ const clock = new THREE.Clock();
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (playing) update(dt);
+  // Lavaen flyder og pulserer
+  const time = clock.elapsedTime;
+  lavaTex.offset.set(Math.sin(time * 0.3) * 0.05, time * 0.08);
+  lavaMat.color.setScalar(0.85 + 0.15 * Math.sin(time * 3));
   ballPivot.position.set(bx, by, bz);
   updateCamera(dt);
   renderer.render(scene, camera);
@@ -435,6 +653,117 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
+
+// ---------- Intro: Road Ball-logo ----------
+function sfxWhoosh(d) {
+  const t = audioCtx.currentTime;
+  const f = sfxNoise(t, 'bandpass', 300, 2, 0.5, d);
+  f.frequency.exponentialRampToValueAtTime(3500, t + d);
+}
+function sfxRumble() { sfxNoise(audioCtx.currentTime, 'lowpass', 180, 1, 0.8, 1.1); }
+function sfxSlam(p) {
+  const t = audioCtx.currentTime;
+  sfxTone(t, 'sine', 190 * p, 45, 0.8, 0.28);
+  sfxNoise(t, 'lowpass', 2500, 1, 0.45, 0.15);
+}
+function sfxStinger() {
+  const t = audioCtx.currentTime;
+  sfxTone(t, 'sine', 70, 28, 1, 1.2);                                   // dyb bom
+  [110, 164.8, 220, 277.2, 329.6].forEach(f => sfxTone(t, 'sawtooth', f, f * 0.995, 0.07, 2.2)); // stor akkord
+  sfxNoise(t, 'highpass', 6000, 0.7, 0.35, 2);                          // bækken
+}
+function sfxShine() {
+  const t = audioCtx.currentTime;
+  [1760, 2217, 2637, 3520].forEach((f, i) => sfxTone(t + i * 0.07, 'sine', f, f, 0.08, 0.5));
+}
+
+const introEl = $('intro');
+let introState = 'gate'; // gate → playing → done
+const introTimers = [];
+const at = (ms, fn) => introTimers.push(setTimeout(fn, ms));
+
+function buildWord(el, text) {
+  return [...text].map(c => {
+    const s = document.createElement('span');
+    s.className = 'letter'; s.textContent = c;
+    el.appendChild(s);
+    return s;
+  });
+}
+const L1 = buildWord($('w1'), 'ROAD'), L2 = buildWord($('w2'), 'BALL');
+
+function sparks(el, n) {
+  const r = el.getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('div');
+    d.className = 'spark';
+    d.style.left = (r.left + r.width / 2) + 'px';
+    d.style.top = (r.top + r.height / 2) + 'px';
+    if (Math.random() < 0.4) d.style.background = '#fff';
+    introEl.appendChild(d);
+    const a = Math.random() * Math.PI * 2, dist = rand(60, 220);
+    d.animate([
+      { transform: 'translate(0,0) scale(1.4)', opacity: 1 },
+      { transform: `translate(${Math.cos(a) * dist}px, ${Math.sin(a) * dist}px) scale(0)`, opacity: 0 },
+    ], { duration: rand(400, 900), easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => d.remove();
+  }
+}
+function shake(cls) {
+  const l = $('logo');
+  l.classList.remove('shake', 'bigshake');
+  void l.offsetWidth; // genstart animationen
+  l.classList.add(cls);
+}
+
+function playIntro() {
+  introState = 'playing';
+  ensureAudio();
+  $('gate').classList.add('hidden');
+  $('logo').classList.remove('hidden');
+  $('skip').classList.remove('hidden');
+
+  // Din egen bold ruller ind på vejen
+  const ib = $('introBall');
+  ib.getContext('2d').drawImage($('preview'), 0, 0, 56, 56);
+  ib.style.filter = ballStyle.glow ? `drop-shadow(0 0 12px ${ballStyle.c1})` : 'drop-shadow(0 4px 4px #0008)';
+  const road = $('introRoad');
+  at(50, () => {
+    road.classList.add('in');
+    sfxRumble(); sfxWhoosh(0.9);
+    ib.animate([
+      { transform: 'translateX(-160px) rotate(0deg)' },
+      { transform: `translateX(${road.offsetWidth / 2 - 28}px) rotate(1080deg)` },
+    ], { duration: 1000, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+  });
+
+  // ROAD – bogstaverne smækker ned ét ad gangen
+  L1.forEach((s, i) => at(950 + i * 110, () => {
+    s.classList.add('in');
+    at(130, () => { sfxSlam(1 + i * 0.08); sparks(s, 8); shake('shake'); });
+  }));
+  // BALL – hurtigere, og så det store brag
+  L2.forEach((s, i) => at(1550 + i * 90, () => {
+    s.classList.add('in');
+    at(130, () => { sfxSlam(1.3 + i * 0.1); sparks(s, 8); });
+  }));
+  at(1970, () => {
+    sfxStinger(); shake('bigshake');
+    $('flash').classList.add('go');
+    sparks($('w1'), 20); sparks($('w2'), 30);
+  });
+  at(2400, () => { $('logo').classList.add('shine'); $('tag').classList.add('in'); sfxShine(); });
+  at(4300, finishIntro);
+}
+
+function finishIntro() {
+  if (introState === 'done') return;
+  introState = 'done';
+  introTimers.forEach(clearTimeout);
+  introEl.classList.add('out');
+  setTimeout(() => introEl.remove(), 700);
+}
+
+introEl.addEventListener('click', () => introState === 'gate' ? playIntro() : finishIntro());
 
 reset();
 loop();
