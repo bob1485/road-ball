@@ -126,12 +126,17 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   gruppe, der smeltes sammen, går `mergeGeometries()` i stykker.
   Død i kviksandet: GULP! (`kind 'sand'`).
 - **Bane 6 Undervandsverdenen:** starter ved `DESERT_END` og slutter ved `SEA_END` (målstregen låser Halloween op). Havbund med muslingeskaller (`seabedMat`),
-  lyserøde koral-kanter, en dyb havgrav i siderne (`abyssMat`), blågrøn tæt "tåge", bobler (`bubbleMat` – ét tegnekald, beregnet i shaderen) og lysstråler (`seaFx`).
+  vejkanter af mosgroet grågrøn sten (`coralCurbMat` – ejeren kunne IKKE lide de lyserøde koral-kanter), en dyb havgrav i siderne (`abyssMat`), blågrøn tæt "tåge", bobler (`bubbleMat` – ét tegnekald, beregnet i shaderen) og lysstråler (`seaFx`).
   Pynt: sunkne skibe (`makeShip`), koraller, tang, sten, borgruiner (`makeRuin`), sjældne skattekister og en gang imellem et kæmpe
   hvalskelet (`makeWhaleSkeleton`, højst hvert 30. vejstykke – ejeren vil kun have det sjældent). Forhindringer: vandmænd, der svæver (`o.jelly`),
   giftig limegrønne krabber, der tripper sidelæns (`makeCrab`, `walk` + `pinch`, `move.off` = tilfældig plads på vejen), sten med søstjerne
   (`makeSeaRock`), klovnefisk, der svømmer hen over vejen og vender sig mod spilleren ved enderne (`makeFish`, `userData.swim`/`tail`),
   og søheste, der svæver op og ned (`makeSeahorse`, `userData.bob`). Ingen ankre og rullende tønder – ejerens ønske.
+  **Kæmpe skakbrikker, der falder ned** (`makeChessPiece`, sjældne: 12 % af forhindringerne, højst hvert 7. vejstykke, aldrig ved en borg):
+  bonde/tårn/springer/løber/dronning/konge i hvid elfenben eller sort. Faldet styres af afstanden til bolden (`DROP_FROM` → `DROP_TO`),
+  så brikken ALTID er landet ~15 m før bolden; den starter lige over skærmens overkant (`screenTopY()` måler med kameraet – telefonen ser
+  højere op) og falder lodret (`dropUp`). En skygge på vejen vokser under faldet. Landing: dunk (`sfxChessLand`), sand (`burstDebris`),
+  lille sammentrykning. Kan ikke rammes i luften (`oh` = 0, sættes ved landing). `userData.drop`/`shadow` er bevægelige dele i `compactObstacle`.
   **Sunkne borgruiner på tværs af vejen** (højst hver 5. vejstykke, aldrig lige efter et æble – hoppet ville gå gennem stenen; vejen er lige og bred der):
   borgport med ÉN åbning og et hejst faldgitter (rul igennem), borgbro med søjler på vejen (rul under broen gennem en bue) og en væltet søjle,
   der ligger skråt hen over vejen (den lave ende spærrer – rul under den høje ende). Mønterne viser vejen igennem. Flere kollisions-kasser deler én mesh

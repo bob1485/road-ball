@@ -1829,7 +1829,7 @@ const seabedTex = canvasTex(256, (g, S, wrap) => {
 }, 2, 2);
 seabedTex.anisotropy = 4;
 const seabedMat = std(0xffffff, { map: seabedTex, roughness: 1 });
-const coralCurbMat = std(0xf07c98, SEA_P);   // kanter af lyserød koral
+const coralCurbMat = std(0x6f8c84, SEA_P);   // vejkanter af mosgroet, grågrøn sten (ejeren kunne ikke lide den lyserøde koral)
 const seaGroundMat = std(0xb9b48f, SEA_P);   // havbunden langt ude
 // Den dybe havgrav i siderne: mørkeblå med små lysende prikker
 const abyssTex = canvasTex(128, (g, S) => {
@@ -2139,6 +2139,73 @@ function makeSeahorse() {
   g.rotation.y = Math.random() < 0.5 ? 0 : Math.PI; // kigger til venstre eller højre
   g.userData.bob = bob;
   return g;
+}
+// ---------- Kæmpe skakbrikker, der falder ned (Undervandsverdenen, ejerens ønske) ----------
+// En gang imellem daler en kæmpe skakbrik (bonde, tårn, springer, løber, dronning, konge – hvid elfenben eller sort) ned fra
+// oven og lander på vejen med et dunk og en sky af sand; derefter er den en forhindring, man skal udenom. Faldet styres af,
+// hvor langt bolden er fra brikken (ikke af tiden), så den ALTID er landet ~DROP_TO m før bolden – lige fair ved alle farter.
+// En mørk skygge på vejen vokser, mens brikken falder, så man kan se, hvor den lander. Mens den falder, kan man ikke ramme den.
+// userData.drop = selve brikken (falder), userData.shadow = skyggen – begge direkte børn af gruppen (se compactObstacle).
+const CHESS_P = { roughness: 0.28, metalness: 0.05 };
+const chessMats = [std(0xf3ecdc, CHESS_P), std(0x24242c, CHESS_P)]; // hvid, sort
+const CHESS_DEBRIS = [0xf3ecdc, 0x3a3a44];
+const DROP_FROM = 52, DROP_TO = 15; // begynder at falde / er landet, når bolden er så mange meter fra brikken
+// Faldet starter lige over skærmens overkant (målt med kameraet, når faldet begynder), så hele faldet kan ses – på telefon
+// ser kameraet højere op end på computer. Brikken falder lodret (ikke langs vejens hældning).
+const _dropV = new THREE.Vector3();
+function screenTopY(x, z) { // hvor højt skærmens overkant er lodret over (x, z)
+  _dropV.set(0, 1, 0.5).unproject(camera).sub(camera.position);
+  return camera.position.y + Math.hypot(x - camera.position.x, z - camera.position.z) * _dropV.y / Math.hypot(_dropV.x, _dropV.z);
+}
+const chessLathe = pts => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 18);
+const CHESS_FOOT = [[0, 0], [1, 0], [1, 0.15], [0.86, 0.24], [0.86, 0.33], [0.62, 0.45]]; // fælles fod
+const chessGeo = {
+  pawn: chessLathe([...CHESS_FOOT, [0.44, 0.7], [0.3, 1.25], [0.3, 1.4], [0.56, 1.5], [0.56, 1.58], [0.28, 1.68], [0, 1.68]]),
+  rook: chessLathe([...CHESS_FOOT, [0.6, 0.75], [0.54, 2.15], [0.72, 2.3], [0.76, 2.36], [0.76, 2.85], [0, 2.85]]),
+  knight: chessLathe([...CHESS_FOOT, [0.58, 0.62], [0, 0.62]]),
+  bishop: chessLathe([...CHESS_FOOT, [0.44, 0.75], [0.3, 1.95], [0.6, 2.05], [0.6, 2.13], [0.34, 2.22], [0, 2.22]]),
+  queen: chessLathe([...CHESS_FOOT, [0.44, 0.8], [0.3, 2.35], [0.62, 2.46], [0.62, 2.54], [0.36, 2.64], [0.5, 3.1], [0.64, 3.32], [0.4, 3.3], [0, 3.36]]),
+  king: chessLathe([...CHESS_FOOT, [0.46, 0.8], [0.32, 2.5], [0.64, 2.62], [0.64, 2.7], [0.38, 2.8], [0.52, 3.25], [0.6, 3.4], [0, 3.46]]),
+};
+const chessBox = new THREE.BoxGeometry(1, 1, 1), chessEarGeo = new THREE.ConeGeometry(0.13, 0.38, 6);
+const chessShadowGeo = new THREE.CircleGeometry(1.15, 28).rotateX(-Math.PI / 2);
+const chessShadowMat = new THREE.MeshBasicMaterial({ color: 0x001018, transparent: true, opacity: 0.38, depthWrite: false });
+// [navn, højde (oh)]
+const CHESS_KINDS = [['pawn', 2.2], ['rook', 3.25], ['knight', 3.1], ['bishop', 3.5], ['queen', 3.8], ['king', 4.3]];
+function makeChessPiece() {
+  const g = new THREE.Group(), drop = new THREE.Group(), side = Math.random() < 0.5 ? 0 : 1, mat = chessMats[side], [kind, oh] = pick(CHESS_KINDS);
+  const M = (geo, sx, sy, sz, x, y, z, rz = 0, m = mat) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.rotation.z = rz; drop.add(o); return o; };
+  M(chessGeo[kind], 1, 1, 1, 0, 0, 0);
+  if (kind === 'pawn') M(lobSphere, 0.52, 0.52, 0.52, 0, 2.05, 0);
+  if (kind === 'rook') for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; M(chessBox, 0.34, 0.36, 0.3, Math.cos(a) * 0.6, 3.02, Math.sin(a) * 0.6).rotation.y = -a; } // tinder
+  if (kind === 'bishop') { M(lobSphere, 0.5, 0.74, 0.5, 0, 2.75, 0); M(lobSphere, 0.15, 0.15, 0.15, 0, 3.55, 0); M(chessBox, 0.07, 0.55, 0.62, 0.22, 2.95, 0, -0.65, chessMats[1 - side]); } // mitra med snit
+  if (kind === 'queen') { for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; M(lobSphere, 0.12, 0.12, 0.12, Math.cos(a) * 0.6, 3.38, Math.sin(a) * 0.6); } M(lobSphere, 0.21, 0.21, 0.21, 0, 3.6, 0); }
+  if (kind === 'king') { M(chessBox, 0.2, 0.75, 0.2, 0, 3.8, 0); M(chessBox, 0.58, 0.2, 0.2, 0, 3.9, 0); } // kors
+  if (kind === 'knight') { // hestehoved i profil (vender mod +x)
+    M(chessBox, 0.95, 1.5, 0.8, -0.05, 1.3, 0, -0.32);   // hals og bryst
+    M(chessBox, 1.35, 0.66, 0.72, 0.42, 2.1, 0, -0.5);   // hoved
+    M(chessBox, 0.55, 0.5, 0.64, 0.92, 1.72, 0, -0.5);   // mule
+    M(chessBox, 0.22, 1.7, 0.36, -0.5, 1.75, 0, -0.38);  // manke
+    for (const sd of [-1, 1]) {
+      const e = M(chessEarGeo, 1, 1, 1, 0.02, 2.6, sd * 0.2, -0.3); e.rotation.x = sd * 0.15;
+      M(lobSphere, 0.08, 0.08, 0.08, 0.5, 2.25, sd * 0.37, 0, chessMats[1 - side]); // øjne
+    }
+  }
+  for (let i = 0; i < 4; i++) { const a = rand(0, 6.3); M(lobSphere, rand(0.05, 0.08), rand(0.05, 0.08), rand(0.05, 0.08), Math.cos(a) * 0.93, rand(0.05, 0.14), Math.sin(a) * 0.93, 0, barnacleMat); } // rurer: den har ligget i havet
+  const shadow = new THREE.Mesh(chessShadowGeo, chessShadowMat); shadow.position.y = 0.03;
+  g.add(drop, shadow);
+  drop.visible = false; shadow.visible = false;
+  g.rotation.y = kind === 'knight' ? (Math.random() < 0.5 ? 0 : Math.PI) : rand(0, 6.3); // springeren ses fra siden
+  Object.assign(g.userData, { drop, shadow, chessOh: oh, debris: CHESS_DEBRIS[side], chessName: 'a giant ' + kind });
+  return g;
+}
+// Dunk, når brikken lander: tungt, dæmpet bump under vand + et klik af træ/sten
+function sfxChessLand() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  sfxNoise(t, 'lowpass', 700, 1, 0.75, 0.35);
+  sfxTone(t, 'sine', 150, 48, 0.55, 0.4);
+  sfxTone(t + 0.01, 'triangle', 900, 420, 0.16, 0.07);
 }
 // ---------- Sunkne borgruiner (Undervandsverdenen) ----------
 // Tre slags, man skal igennem eller under:
@@ -3900,7 +3967,7 @@ function place(group, obj, x, y, z, tilted = true) {
   return obj;
 }
 
-let lastCastleSeg = -99, lastAppleSeg = -99, lastWhaleSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
+let lastCastleSeg = -99, lastAppleSeg = -99, lastWhaleSeg = -99, lastChessSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
 function spawnSeg() {
   // Sværhedsgraden starter forfra på hver bane: ls = antal vejstykker inde i den bane, man er på
   // (eller fra turens start, hvis man startede midt i en bane fra menuen).
@@ -3910,7 +3977,7 @@ function spawnSeg() {
   const hard = lvl0 === 'candy'; // Candy Land er den svære bane: smallere, mere sving, flere forhindringer (gjort ~30 % lettere i dec. 2026)
   const diff = Math.min(ls / (hard ? 125 : 150), 1); // 0 = let, 1 = svær
   // Undervandsverdenen: en gang imellem en borgruin på tværs af vejen (port, bro eller væltet søjle)
-  const castle = lvl0 === 'sea' && ls > 14 && segCount - lastCastleSeg >= 5 && segCount - lastAppleSeg > 10
+  const castle = lvl0 === 'sea' && ls > 14 && segCount - lastCastleSeg >= 5 && segCount - lastAppleSeg > 10 && segCount - lastChessSeg > 1
     && !GOALS.some(g => Math.abs(g.z - zc0) < 30) && Math.random() < THREE.MathUtils.lerp(0.14, 0.24, diff);
   let w, x;
   if (segCount < 6) { w = 10; x = 0; }
@@ -4182,7 +4249,11 @@ function spawnSeg() {
     }
     else if (sea) {
       // Vandmænd, giftgrønne krabber, sten, klovnefisk, der svømmer hen over vejen, og søheste (ikke ankre og rullende tønder – ejerens ønske)
-      if (r < 0.22) { obj = makeJellyfish(); hx = hz = 0.6; oh = 2.6; name = 'a jellyfish'; }
+      // – og en gang imellem en kæmpe skakbrik, der falder ned på vejen (aldrig to tæt efter hinanden)
+      if (diff > 0.1 && segCount - lastChessSeg > 6 && segCount - lastCastleSeg > 1 && Math.random() < 0.12) { // ikke lige ved en borg (den ville falde gennem den)
+        obj = makeChessPiece(); lastChessSeg = segCount; hx = hz = 0.85; oh = 0; name = obj.userData.chessName; // oh sættes, når den lander
+      }
+      else if (r < 0.22) { obj = makeJellyfish(); hx = hz = 0.6; oh = 2.6; name = 'a jellyfish'; }
       else if (r < 0.42) { // krabben tripper sidelæns et lille stykke, et tilfældigt sted på vejen
         obj = makeCrab(); hx = 0.95; hz = 0.7; oh = 1.15; name = 'a crab';
         const amp = rand(0.7, 1.2); move = { amp, sp: rand(1.6, 2.2) + diff * 0.6, off: rand(-1, 1) * Math.max(0, w / 2 - 1.05 - amp) };
@@ -4333,7 +4404,7 @@ function bakeLocal(grp, keep) {
 // En forhindring består tit af 10–20 dele – smelt de faste dele sammen (få tegnekald), men lad de dele, der bevæger sig,
 // være (krop, der hopper, hjul, jonglerbolde, snurrende form …). De dybeste først.
 function compactObstacle(obj) {
-  const ud = obj.userData, moving = [ud.body, ud.float, ud.walk, ud.spin, ud.wheel, ud.juggle, ud.twirl, ud.glide, ud.swim, ud.tail, ud.bob, ...(ud.pinch || [])].filter(Boolean);
+  const ud = obj.userData, moving = [ud.body, ud.float, ud.walk, ud.spin, ud.wheel, ud.juggle, ud.twirl, ud.glide, ud.swim, ud.tail, ud.bob, ud.drop, ud.shadow, ...(ud.pinch || [])].filter(Boolean);
   const depth = o => { let d = 0; while (o.parent) { o = o.parent; d++; } return d; };
   for (const m of [...moving].sort((a, b) => depth(b) - depth(a))) if (m.children.length) bakeLocal(m, new Set(moving));
   bakeLocal(obj, new Set(moving));
@@ -4457,7 +4528,7 @@ function smash(o) {
   o.smashed = true; o.mesh.visible = false;
   if (o.links) for (const l of o.links) l.smashed = true; // fx begge sider af en borgport
   bonus += 50;
-  burstDebris(o.x, h(o.z), o.z, SMASH_COLORS[o.name] ?? 0x888888);
+  burstDebris(o.x, h(o.z), o.z, SMASH_COLORS[o.name] ?? o.mesh.userData.debris ?? 0x888888);
   sfxSmash();
 }
 
@@ -4590,7 +4661,7 @@ function reset() {
   segs = [];
   startZ = LEVEL_START[startLevel];
   goalIdx = GOALS.findIndex(g => g.z < startZ); if (goalIdx < 0) goalIdx = GOALS.length;
-  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = lastWhaleSeg = -99;
+  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = lastWhaleSeg = lastChessSeg = -99;
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; runCoinTotal = 0; bonus = 0; pendingBonus = 0;
   jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; snapMusic(); slowDown = false; stopCrazy(); slimeT = 0; slimeBack = 0; clearSlimeTrail(); document.body.classList.remove('slimed'); starCharges = 0; starT = 0; updateStarUI();
@@ -5492,7 +5563,7 @@ const LEVEL_INFO = {
     lockedHint: 'Buy the Desert in the Shop – or roll all the way through Candy Land to unlock it!',
     shopHint: '🔒 Buy the Desert here – or finish Candy Land to unlock it' },
   sea: { tile: 'lvlSea', sub: 'seaSub', n: 6, need: 'Finish Desert', price: LEVEL_PRICES.sea,
-    hint: '🐠 Underwater – dodge jellyfish, toxic crabs, rocks, clownfish and seahorses. Don’t fall into the deep trench!',
+    hint: '🐠 Underwater – dodge jellyfish, toxic crabs, rocks, clownfish, seahorses and falling giant chess pieces. Don’t fall into the deep trench!',
     lockedHint: 'Buy Underwater in the Shop – or roll all the way through the Desert to unlock it!',
     shopHint: '🔒 Buy Underwater here – or finish the Desert to unlock it' },
   spooky: { tile: 'lvlSpooky', sub: 'spookySub', n: 7, need: 'Finish Underwater', price: LEVEL_PRICES.spooky,
@@ -6111,6 +6182,26 @@ function loop() {
         }
       }
       if (o.smashed) continue;
+      if (ud.drop && !o.landed) { // kæmpe skakbrik: falder, når bolden nærmer sig, og lander i god tid
+        const p = THREE.MathUtils.clamp((DROP_FROM - (bz - o.z)) / (DROP_FROM - DROP_TO), 0, 1);
+        ud.drop.visible = ud.shadow.visible = p > 0;
+        if (p > 0 && !ud.dropH) { // første frame i faldet: start lige over skærmen, og find "lodret op" i brikkens egne akser
+          ud.dropH = THREE.MathUtils.clamp(screenTopY(o.x, o.z) - h(o.z) + 3, 14, 60);
+          ud.dropUp = new THREE.Vector3(0, 1, 0).applyQuaternion(o.mesh.quaternion.clone().invert());
+        }
+        if (ud.dropH) ud.drop.position.copy(ud.dropUp).multiplyScalar(ud.dropH * (1 - Math.pow(p, 1.6))); // hurtigere og hurtigere (lidt bremset af vandet)
+        ud.drop.rotation.z = Math.sin(time * 3 + o.phase) * 0.16 * (1 - p);          // vugger lidt i vandet på vej ned
+        ud.drop.rotation.x = Math.cos(time * 2.4 + o.phase) * 0.1 * (1 - p);
+        ud.shadow.scale.setScalar(0.35 + 0.65 * p);                                  // skyggen vokser, jo tættere den er
+        if (p >= 1) {
+          o.landed = true; o.landT = time; o.oh = ud.chessOh; ud.shadow.visible = false; ud.drop.rotation.set(0, 0, 0); ud.drop.position.set(0, 0, 0);
+          burstDebris(o.x, h(o.z), o.z, 0xd9c99a); sfxChessLand();                   // sand hvirvler op
+        }
+      }
+      if (o.landT !== undefined && time - o.landT < 0.3) { // lille "dunk": brikken trykkes sammen og retter sig op
+        const q = Math.sin((time - o.landT) / 0.3 * Math.PI) * 0.12;
+        ud.drop.scale.set(1 + q * 0.5, 1 - q, 1 + q * 0.5);
+      } else if (o.landT !== undefined && ud.drop.scale.y !== 1) ud.drop.scale.set(1, 1, 1);
       if (ud.twirl) { ud.twirl.rotation.y = time * 2.2 + o.phase; ud.twirl.rotation.x = time * 1.3; } // snurrende form
       if (ud.juggle) ud.juggle.rotation.z = time * 4 + o.phase;
       if (ud.bob) { ud.bob.position.y = 0.1 + Math.sin(time * 1.8 + o.phase) * 0.22; ud.bob.rotation.z = Math.sin(time * 1.8 + o.phase + 1.2) * 0.07; } // søhesten svæver og vugger                                     // klovnen jonglerer
