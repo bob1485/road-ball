@@ -10,6 +10,7 @@ create table if not exists public.highscores (
 
 -- Alle må se listen, men ingen må skrive direkte i tabellen
 alter table public.highscores enable row level security;
+grant select on public.highscores to anon, authenticated;
 drop policy if exists "Alle kan se highscores" on public.highscores;
 create policy "Alle kan se highscores" on public.highscores
   for select to anon, authenticated using (true);
