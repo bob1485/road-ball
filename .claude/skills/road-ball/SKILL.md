@@ -103,7 +103,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Shop:** pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun via
   `showWallet()`. Alt, der koster mønter, købes i shoppen (`#shopPanel`, `SHOP_ITEMS`, `tryBuy()`); køb giver
   `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`. "Style your ball" viser kun det, man ejer.
-- **Menuen** er et gitter af fliser (`#grid`, `.tile`): 4 kolonner på desktop, 2 på mobil.
+- **Menuen** er et gitter af fliser (`#grid`, `.tile`): 4 kolonner på desktop, 2 på mobil. Den er delt i afsnit med overskrifter
+  (`.gridLabel`): Levels (store fliser, gul overskrift), Your stuff og Music & sound. Nye fliser skal ind under det rigtige afsnit.
   Alle paneler har et luk-kryds (`.closeX`), og Escape lukker dem også.
 - **Skins** har danske interne navne (`Striber`, `Prikker` …) og engelske visningsnavne i `LABELS`.
 - **Avatar** (`avatar.js`): én kode-karakter per kategori i `FIELDS`. Tilføj kun nye kategorier/muligheder
