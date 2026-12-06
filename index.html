@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0c10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Road Ball</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #a9c4dc; font-family: system-ui, sans-serif; }
@@ -33,7 +36,7 @@
   #controls { position: fixed; bottom: 16px; left: 16px; display: flex; gap: 8px; z-index: 10; }
   #controls button { font-size: 16px; padding: 8px 14px; border: 0; border-radius: 10px; background: #000a; color: #fff; cursor: pointer; }
   #controls button:hover { background: #000d; }
-  #songName { position: fixed; bottom: 22px; left: 260px; color: #fff; font-size: 14px; text-shadow: 0 1px 4px #000; pointer-events: none; }
+  #songName { align-self: center; margin-left: 4px; color: #fff; font-size: 14px; text-shadow: 0 1px 4px #000; pointer-events: none; }
   #menu { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
   .menuBtn { font-size: 20px; font-weight: 800; padding: 14px 24px; border: 0; border-radius: 14px; cursor: pointer;
              background: #ffffff22; color: #fff; box-shadow: 0 4px 0 #0006; transition: transform .1s, background .15s; }
@@ -44,6 +47,54 @@
   .menuBtn.open { background: #ffd16655; outline: 2px solid #ffd166; }
   #overlay .hint { font-size: 14px; opacity: .7; }
   #overlay { cursor: default; }
+
+  /* ---------- Mobil ---------- */
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  canvas { touch-action: none; }
+  input { -webkit-user-select: text; user-select: text; }
+  /* Menuen kan scrolles, hvis skærmen er for lav */
+  #overlay { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  #overlayInner { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center;
+                  justify-content: center; padding: max(20px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom)); }
+  #overlay h1 { font-size: clamp(34px, 10vw, 64px); }
+  /* Store, tydelige styreknapper på touch-skærme */
+  #touchPad { position: fixed; left: 0; right: 0; bottom: 0; height: 42vh; display: none; pointer-events: none; z-index: 4; }
+  #touchPad div { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); width: 84px; height: 84px; border-radius: 50%;
+                  display: flex; align-items: center; justify-content: center; font-size: 34px; color: #fff;
+                  background: #0005; border: 3px solid #fff6; transition: transform .08s, background .08s; }
+  #tpLeft { left: max(18px, env(safe-area-inset-left)); }
+  #tpRight { right: max(18px, env(safe-area-inset-right)); }
+  #touchPad div.down { background: #ffd23f88; transform: scale(.92); }
+  @media (pointer: coarse) {
+    body.playing #touchPad { display: block; }
+    #pickMusic, #songName { display: none; }
+    #controls { top: calc(max(8px, env(safe-area-inset-top)) + 64px); bottom: auto; left: max(12px, env(safe-area-inset-left)); }
+    #controls button { padding: 6px 10px; font-size: 18px; }
+  }
+  @media (max-width: 700px), (max-height: 500px) {
+    #hud { top: max(8px, env(safe-area-inset-top)); padding: 0 14px; font-size: 22px; }
+    #runCoins { font-size: 17px; }
+    /* På mobil er scoreboardet kun en lille bjælke: rekord + mønter i pungen.
+       Point og mønter på turen står allerede stort øverst til venstre. */
+    #board { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
+             min-width: 0; display: flex; gap: 12px; align-items: center;
+             padding: 5px 12px; font-size: 14px; border-radius: 999px; box-shadow: none; background: #0b0f1899; }
+    #board h3, #board h4, #board ol, #board .r-score, #board .r-coins { display: none; }
+    #board .r { margin: 0; gap: 5px; }
+    #board .r span { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    #board .r-wallet > span:first-child { display: none; } /* mønt-ikonet er nok */
+    body:not(.playing) #board { display: none; } /* menuen får hele skærmen */
+    #overlay p { font-size: 16px; }
+    #overlay .hint { display: none; }
+    #menu { gap: 8px; margin-top: 12px; }
+    .menuBtn { font-size: 16px; padding: 11px 16px; }
+    .menuBtn.play { font-size: 20px; padding: 12px 26px; flex-basis: 100%; max-width: 320px; }
+    #nameRow { font-size: 16px; }
+    #username { width: 160px; font-size: 16px; }
+    .panel { padding: 10px 12px; width: 100%; box-sizing: border-box; }
+    .panel button { font-size: 14px; padding: 7px 10px; }
+    #onlineList { min-width: 0; font-size: 15px; }
+  }
   .panel { margin-top: 14px; padding: 14px 18px; background: #0008; border-radius: 14px; cursor: default; max-width: 92vw; }
   .panel h2 { margin: 0 0 10px; font-size: 18px; }
   .panel .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0; align-items: center; }
@@ -120,14 +171,15 @@
 <div id="hud"><div><div id="score">0</div><div id="runCoins"><span class="coin"></span> 0</div></div></div>
 <div id="board">
   <h3>SCOREBOARD</h3>
-  <div class="r"><span>Score</span><b id="bScore">0</b></div>
-  <div class="r"><span>Coins (run)</span><b id="bCoins">0</b></div>
-  <div class="r"><span>Wallet</span><b><span class="coin"></span> <span id="bWallet">0</span></b></div>
-  <div class="r"><span>Best</span><b id="best">0</b></div>
+  <div class="r r-score"><span>Score</span><b id="bScore">0</b></div>
+  <div class="r r-coins"><span>Coins (run)</span><b id="bCoins">0</b></div>
+  <div class="r r-wallet"><span>Wallet</span><b><span class="coin"></span> <span id="bWallet">0</span></b></div>
+  <div class="r r-best"><span>Best</span><b id="best">0</b></div>
   <h4>YOUR TOP 5</h4>
   <ol id="top5"></ol>
 </div>
-<div id="overlay">
+<div id="touchPad"><div id="tpLeft">◀</div><div id="tpRight">▶</div></div>
+<div id="overlay"><div id="overlayInner">
   <h1 id="title">Road Ball</h1>
   <p id="msg">Steer with ← → or A / D (on mobile: tap left/right side)</p>
   <div id="nameRow">
@@ -171,13 +223,13 @@
     <div class="row"><span id="walletLine"></span></div>
     <div class="row"><span id="shopMsg"></span></div>
   </div>
-</div>
+</div></div>
 <div id="controls">
   <button id="pickMusic">🎵 Pick your own music</button>
   <button id="mute">🔊</button>
   <input id="musicFile" type="file" accept="audio/*" class="hidden">
+  <div id="songName">Music: built-in beat</div>
 </div>
-<div id="songName">Music: built-in beat</div>
 <audio id="customAudio" loop></audio>
 
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
@@ -565,12 +617,17 @@ function reset() {
 function start() {
   reset();
   playing = true;
+  document.body.classList.add('playing');
   $('overlay').classList.add('hidden');
+  document.activeElement?.blur(); // skjul mobil-tastaturet
   startMusic();
 }
 
 function gameOver(reason, kind) {
   playing = false;
+  document.body.classList.remove('playing');
+  clearFingers();
+  $('overlay').scrollTop = 0;
   if (audioCtx) { kind === 'lava' ? sfxLava() : sfxCrash(); sfxLose(); }
   if (score > best) { best = score; localStorage.setItem('rullebane-best', best); }
   top5 = [...top5, score].sort((a, b) => b - a).slice(0, 5);
@@ -904,12 +961,33 @@ addEventListener('keyup', e => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
 });
+// Touch: hver finger huskes for sig, og den nyeste bestemmer retningen.
+// Man kan også glide fingeren fra den ene side til den anden.
+const fingers = new Map();
+const sideOf = x => (x < innerWidth / 2 ? -1 : 1);
+function updateTouchSteer() {
+  const sides = [...fingers.values()];
+  touchSteer = sides.length ? sides[sides.length - 1] : 0;
+  $('tpLeft').classList.toggle('down', sides.includes(-1));
+  $('tpRight').classList.toggle('down', sides.includes(1));
+}
+function clearFingers() { fingers.clear(); updateTouchSteer(); }
 addEventListener('pointerdown', e => {
   if (introState !== 'done' || !playing || e.target.closest('#controls')) return;
-  touchSteer = e.clientX < innerWidth / 2 ? -1 : 1;
+  fingers.delete(e.pointerId);
+  fingers.set(e.pointerId, sideOf(e.clientX));
+  updateTouchSteer();
 });
-addEventListener('pointerup', () => touchSteer = 0);
-addEventListener('pointercancel', () => touchSteer = 0);
+addEventListener('pointermove', e => {
+  if (!fingers.has(e.pointerId)) return;
+  const s = sideOf(e.clientX);
+  if (fingers.get(e.pointerId) !== s) { fingers.delete(e.pointerId); fingers.set(e.pointerId, s); updateTouchSteer(); }
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  addEventListener(type, e => { if (fingers.delete(e.pointerId)) updateTouchSteer(); });
+}
+addEventListener('blur', clearFingers);
+addEventListener('contextmenu', e => e.preventDefault()); // langt tryk åbner ikke en menu
 
 // ---------- Opdatering ----------
 function update(dt) {
@@ -1003,11 +1081,23 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
+// Tilpas kameraet til skærmen. På en høj mobilskærm (portræt) bliver synsfeltet
+// bredere, så man stadig kan se vejen og forhindringerne ude i siderne.
+function fitScreen() {
+  const aspect = innerWidth / innerHeight;
+  camera.aspect = aspect;
+  const minHFov = THREE.MathUtils.degToRad(80);
+  const neededV = 2 * Math.atan(Math.tan(minHFov / 2) / aspect);
+  camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(neededV), 70, 105);
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-});
+}
+addEventListener('resize', fitScreen);
+addEventListener('orientationchange', () => setTimeout(fitScreen, 200));
+fitScreen();
+if (matchMedia('(pointer: coarse)').matches) {
+  $('msg').textContent = 'Hold your finger on the left or right side of the screen to steer';
+}
 
 // ---------- Intro: Road Ball-logo ----------
 function sfxWhoosh(d) {
@@ -1073,6 +1163,12 @@ function shake(cls) {
 function playIntro() {
   introState = 'playing';
   ensureAudio();
+  // iPhone tillader kun lyd fra et klik: "lås" soundtracket op nu, så det kan starte efter introen
+  if (useCustom) {
+    customAudio.muted = true;
+    customAudio.play().then(() => { customAudio.pause(); customAudio.currentTime = 0; customAudio.muted = muted; })
+      .catch(() => { customAudio.muted = muted; });
+  }
   $('gate').classList.add('hidden');
   $('logo').classList.remove('hidden');
   $('skip').classList.remove('hidden');
