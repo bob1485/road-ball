@@ -20,7 +20,7 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   musikknapperne nederst til venstre, tastaturstyring (← → / A D, mellemrum, M).
 - **Mobil (`max-width: 700px` / `max-height: 500px`):** kun en lille pille med mønter + best øverst til højre;
   scoreboard og HUD skjules i menuen (`body:not(.playing)`), så menuen får hele skærmen.
-- **Touch (`pointer: coarse`):** to lige store ◀ ▶-knapper i hele bredden nederst; venstre/højre halvdel af skærmen styrer.
+- **Touch (`pointer: coarse`):** tre lige store knapper i hele bredden nederst: ◀, ⭐ (stjerne), ▶; venstre/højre halvdel af skærmen styrer.
   Hver finger spores i `fingers`, nyeste vinder, man kan glide fra side til side.
 
 ### Tjekliste for hver ændring
@@ -53,11 +53,19 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Gemte data i browseren (localStorage):** `roadball-coins`, `roadball-owned` (købte skins),
   `rullebane-bold` (boldens style), `roadball-avatar` (avatar-kode), `roadball-player` (spiller-id),
   `rullebane-best`, `roadball-top5`, `roadball-volume`, `roadball-jungle` ('1' = Jungle låst op),
-  `roadball-level` (valgt startbane), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-jump-tip`. Omdøb dem aldrig – så mister spillerne deres ting.
+  `roadball-ice` ('1' = Isverdenen låst op), `roadball-level` (valgt startbane: city/jungle/ice), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-jump-tip`. Omdøb dem aldrig – så mister spillerne deres ting.
 - **Baner:** Bane 1 City (dag) slutter ved `LEVEL1_LEN` meter med en målportal; derefter ruller man direkte
   ind i bane 2 Jungle (nat, stjerner, måne, jordsti, rumvæsner og kæmpebananer). `isJungleZ(z)` bestemmer
   temaet per vejstykke, og `applyTheme(t)` skifter blødt fra dag til nat. Jungle kan kun vælges i menuen,
   når City er gennemført. Nye baner: tilføj et nyt tema efter junglen på samme måde.
+- **Bane 3 Isverdenen:** starter ved `JUNGLE_END`. Glat isbane (styringen reagerer langsommere), iskoldt vand i siderne
+  (`waterMat`), sneklædte bjerge, graner, isflager; forhindringer er snemænd og iskrystaller. Banerne styres af `GOALS`
+  (målstreg, oplåsning, fremskridtsbjælke) og `LEVEL_START`/`LEVEL_INFO` – en ny bane tilføjes ved at udvide dem og `levelAt()`.
+- **Forside og menu:** forsiden har kun Start og Menu (`#quick`). Menu åbner gitteret over en stjernehimmel
+  (`body.menuOpen`, `openMenu()`/`closeMenu()`, kryds eller Escape lukker). Efter død: kun Restart og Menu.
+- **Udødeligheds-stjerne:** sjælden pickup (`makeStarPickup`, lyserød ring). Gemmes (max `STAR_MAX`, kun på denne tur) og
+  bruges med MELLEMRUM på desktop / ⭐-knappen (`#tpStar`) midt i touch-knapperne. `STAR_TIME` sekunder med pigge
+  (`spikes`) og regnbue-aura: forhindringer smadres (`smash()`, stumper + lyd), og kanterne virker som vægge.
 - **Æble-power-up:** dukker af og til op på vejen (svæver, gylden ring, lysstråle – skal altid tydeligt se ud
   som noget man samler op). Giver et stort hop (`JUMP_TIME`, `JUMP_H`), hvor bolden styres ind over vejen
   og lander sikkert, efterfulgt af kort beskyttelse (`GRACE_TIME`). Forhindringer må aldrig ligne et æble.

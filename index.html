@@ -21,6 +21,18 @@
   #board ol { margin: 0; padding-left: 22px; font-size: 14px; }
   #board li.new { color: #ffd23f; font-weight: 800; }
   #runCoins { font-size: 20px; margin-top: 4px; }
+  #starPill { display: none; margin-top: 8px; padding: 6px 12px; border-radius: 99px; font-size: 16px; font-weight: 900; width: max-content;
+              background: linear-gradient(90deg, #ffe14d, #ff8bea); color: #3a0a33; text-shadow: none; box-shadow: 0 3px 0 #0005; }
+  #starPill.show { display: block; animation: starPulse 1.2s ease-in-out infinite; }
+  #starPill.active { background: linear-gradient(90deg, #ff4fd8, #7b5cff, #3ad1ff); color: #fff; animation: starPulse .4s ease-in-out infinite; }
+  @keyframes starPulse { 50% { transform: scale(1.08); } }
+  /* ⭐-knappen på mobil (midt mellem ◀ og ▶) */
+  #tpStar { pointer-events: auto; touch-action: none; flex-direction: column; line-height: 1; gap: 2px; opacity: .4; filter: grayscale(1); }
+  #tpStar b { font-size: 36px; }
+  #tpStar small { font: 900 14px system-ui, sans-serif; }
+  #tpStar.ready { opacity: 1; filter: none; background: linear-gradient(#ffe14de6, #ff8beae6) !important; color: #3a0a33 !important;
+                  border-color: #fffc !important; animation: starPulse 1s ease-in-out infinite; }
+  #tpStar.active { opacity: 1; filter: none; background: linear-gradient(135deg, #ff4fd8, #7b5cff, #3ad1ff) !important; }
   #runCoins.bump { animation: bump .25s; }
   @keyframes bump { 50% { transform: scale(1.35); } }
   #style button.locked { opacity: .75; }
@@ -343,7 +355,7 @@
   <div id="skip" class="hidden">Click to skip</div>
 </div>
 <div id="walletPill" title="Your wallet – saved coins"><span id="walletIcon"></span><span id="walletNum">0</span></div>
-<div id="hud"><div><div id="scoreLine"><canvas id="hudAvatar" width="88" height="88"></canvas><span id="score">0</span></div><div id="runCoins"><span class="coin"></span> 0</div></div></div>
+<div id="hud"><div><div id="scoreLine"><canvas id="hudAvatar" width="88" height="88"></canvas><span id="score">0</span></div><div id="runCoins"><span class="coin"></span> 0</div><div id="starPill"></div></div></div>
 <div id="board">
   <h3>SCOREBOARD</h3>
   <div class="r r-score"><span>Score</span><b id="bScore">0</b></div>
@@ -355,7 +367,7 @@
 </div>
 <div id="progress"><div class="pl">🏙️ CITY → 🌴 JUNGLE</div><div class="bar"><div id="progressFill"></div></div></div>
 <div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
-<div id="touchPad"><div id="tpLeft">◀</div><div id="tpRight">▶</div></div>
+<div id="touchPad"><div id="tpLeft">◀</div><div id="tpStar"><b>⭐</b><small id="tpStarN">×0</small></div><div id="tpRight">▶</div></div>
 <div id="overlay"><div id="overlayInner">
   <h1 id="title">Road Ball</h1>
   <p id="msg"><span class="onDesk">Steer with ← → or A / D</span><span class="onTouch">Steer with the ◀ ▶ buttons</span></p>
@@ -725,6 +737,71 @@ function makeIceCrystal() {
   }
   g.rotation.y = rand(0, 6.3);
   return g;
+}
+// ---------- Udødeligheds-stjerne (sjælden) ----------
+// Samles op og gemmes. Bruges med mellemrum (desktop) eller ⭐-knappen (mobil):
+// så får bolden pigge, bliver udødelig i STAR_TIME sekunder og smadrer alt, den rammer.
+const STAR_TIME = 6, STAR_MAX = 3;
+const starShape = new THREE.Shape();
+for (let i = 0; i < 10; i++) {
+  const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.26 : 0.6;
+  i ? starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r) : starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+}
+const starGeo3 = new THREE.ExtrudeGeometry(starShape, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 2 });
+starGeo3.center();
+const starPickMat = std(0xffe14d, { metalness: 0.4, roughness: 0.25, emissive: 0xffa800, emissiveIntensity: 0.8 });
+const starRingMat = new THREE.MeshBasicMaterial({ color: 0xff4fd8 });
+const starBeamMat = new THREE.MeshBasicMaterial({ color: 0xff8bea, transparent: true, opacity: 0.25,
+  blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+function makeStarPickup() {
+  const g = new THREE.Group(), spin = new THREE.Group();
+  spin.add(new THREE.Mesh(starGeo3, starPickMat));
+  const ring = new THREE.Mesh(appleRingGeo, starRingMat); ring.rotation.x = Math.PI / 2 - 0.25; ring.scale.setScalar(1.1); spin.add(ring);
+  g.add(spin);
+  const beam = new THREE.Mesh(appleBeamGeo, starBeamMat); beam.position.y = 2.5; g.add(beam);
+  g.userData.spin = spin;
+  return g;
+}
+// Pigge på bolden (følger boldens rotation)
+const spikes = new THREE.Group();
+{
+  const geo = new THREE.ConeGeometry(0.11, 0.42, 6);
+  geo.translate(0, 0.21, 0);
+  const mat = std(0xd9dde3, { metalness: 0.9, roughness: 0.25 });
+  const dirs = new THREE.IcosahedronGeometry(1, 1).getAttribute('position');
+  const seen = new Set(), up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < dirs.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(dirs, i).normalize();
+    const k = v.toArray().map(n => n.toFixed(2)).join();
+    if (seen.has(k)) continue; seen.add(k);
+    const s = new THREE.Mesh(geo, mat);
+    s.position.copy(v).multiplyScalar(R * 0.92);
+    s.quaternion.setFromUnitVectors(up, v);
+    spikes.add(s);
+  }
+  spikes.visible = false;
+}
+// Regnbue-aura mens man er udødelig
+const starAura = new THREE.Mesh(new THREE.SphereGeometry(0.95, 20, 14),
+  new THREE.MeshBasicMaterial({ color: 0xff4fd8, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }));
+starAura.visible = false;
+scene.add(starAura);
+// Stumper, der flyver, når noget bliver smadret (genbruges)
+const debrisGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
+const debris = [];
+for (let i = 0; i < 48; i++) {
+  const m = new THREE.Mesh(debrisGeo, std(0xffffff));
+  m.visible = false; scene.add(m);
+  debris.push({ m, v: new THREE.Vector3(), life: 0 });
+}
+let debrisNext = 0;
+function burstDebris(x, y, z, color) {
+  for (let i = 0; i < 14; i++) {
+    const d = debris[debrisNext++ % debris.length];
+    d.m.material.color.set(color); d.m.position.set(x + rand(-0.4, 0.4), y + rand(0.2, 1.4), z + rand(-0.4, 0.4));
+    d.v.set(rand(-6, 6), rand(4, 10), rand(-9, -2)); d.life = 1.1; d.m.visible = true;
+    d.m.scale.setScalar(rand(0.6, 1.5));
+  }
 }
 // ---------- Æble-power-up: et stort, sikkert hop ----------
 // Skal tydeligt se ud som noget, man samler op: svæver, snurrer, gylden glorie og en lysstråle.
@@ -1162,6 +1239,7 @@ document.getElementById('toShop').onclick = () => openShopFor();
 applyBallStyle();
 const ballPivot = new THREE.Group();
 ballPivot.add(ball);
+ballPivot.add(spikes);
 scene.add(ballPivot);
 
 // ---------- Vejen og byen ----------
@@ -1284,7 +1362,7 @@ function spawnSeg() {
     const oz = z0 - hz - 0.5 - Math.random() * (SEG_LEN - 2 * hz - 1);
     place(group, obj, ox, h(oz), oz);
     if (name === 'a car' && Math.random() < 0.5) obj.rotation.y = Math.PI;
-    obstacles.push({ x: ox, z: oz, hx, hz, oh, name, alien: obj.userData.body, phase: rand(0, 6) });
+    obstacles.push({ x: ox, z: oz, hx, hz, oh, name, mesh: obj, alien: obj.userData.body, phase: rand(0, 6) });
   }
 
   // Mønter i en lille række (uden om forhindringen)
@@ -1336,8 +1414,23 @@ function spawnSeg() {
     walletItem = { mesh: m, x: wx, z: zc, baseY: h(zc) + 1, taken: false };
   }
 
+  // Meget sjældent: en udødeligheds-stjerne
+  let starItem = null;
+  if (!apple && !walletItem && segCount > 12 && !coins.length && Math.random() < 0.025) {
+    let sx = x + (Math.random() - 0.5) * (w - 1.8);
+    const o = obstacles[0];
+    if (o && Math.abs(sx - o.x) < o.hx + 1.1) {
+      const leftRoom = (o.x - o.hx) - (x - w / 2), rightRoom = (x + w / 2) - (o.x + o.hx);
+      sx = leftRoom > rightRoom ? (x - w / 2 + o.x - o.hx) / 2 : (o.x + o.hx + x + w / 2) / 2;
+    }
+    const m = makeStarPickup();
+    m.position.set(sx, h(zc) + 1, zc);
+    group.add(m);
+    starItem = { mesh: m, x: sx, z: zc, baseY: h(zc) + 1, taken: false };
+  }
+
   scene.add(group);
-  segs.push({ z0, x, w, group, obstacles, coins, apple, wallet: walletItem });
+  segs.push({ z0, x, w, group, obstacles, coins, apple, wallet: walletItem, star: starItem });
   nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
 }
 
@@ -1353,6 +1446,30 @@ let air = 0, airV = 0;
 const GRAVITY = 26;
 let walletTipShown = localStorage.getItem('roadball-wallet-tip') === '1';
 let lockedRun = 0; // mønter låst inde i pungen på denne tur
+let starCharges = 0, starT = 0; // gemte stjerner / tid tilbage som udødelig
+function useStar() {
+  if (!playing || fallen || starT > 0 || starCharges <= 0) return;
+  starCharges--; starT = STAR_TIME;
+  sfxStarOn();
+  showBanner('⭐ INVINCIBLE!', 'Smash everything in your way!');
+  updateStarUI();
+}
+function updateStarUI() {
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const pill = $('starPill');
+  pill.classList.toggle('show', starCharges > 0 || starT > 0);
+  pill.classList.toggle('active', starT > 0);
+  pill.textContent = starT > 0 ? `⭐ ${starT.toFixed(1)}s` : `⭐ ×${starCharges}` + (touch ? '' : '  ·  SPACE');
+  $('tpStarN').textContent = starT > 0 ? starT.toFixed(0) + 's' : '×' + starCharges;
+  $('tpStar').classList.toggle('ready', starCharges > 0 && starT <= 0);
+  $('tpStar').classList.toggle('active', starT > 0);
+}
+function smash(o) {
+  o.smashed = true; o.mesh.visible = false;
+  bonus += 50;
+  burstDebris(o.x, h(o.z), o.z, o.name === 'a snowman' ? 0xffffff : o.name === 'an ice crystal' ? 0x9fe8ff : o.name === 'a giant banana' ? 0xffd23f : o.name === 'an alien' ? 0x8a3ffc : o.name === 'a tree' ? 0x3c9a3f : 0x888888);
+  sfxSmash();
+}
 
 let runCoins = 0, bonus = 0;
 const COIN_POINTS = 10;
@@ -1411,7 +1528,7 @@ function reset() {
   nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0;
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; bonus = 0;
-  jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0;
+  jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; starCharges = 0; starT = 0; updateStarUI();
   camX = 0; camY = by;
   while (nextZ > bz - 160) spawnSeg();
   updateHud();
@@ -1586,6 +1703,36 @@ function sfxCrash() {
   sfxNoise(t + 0.08, 'highpass', 4000, 1, 0.35, 0.6); // glasskår
 }
 // Plask og syden når man falder i lava
+// Stjerne samlet op: glitrende arpeggio
+function sfxStarPick() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  [784, 988, 1175, 1568, 1976].forEach((f, i) => sfxTone(t + i * 0.06, 'triangle', f, f, 0.2, 0.35));
+  for (let i = 0; i < 6; i++) sfxTone(t + 0.3 + i * 0.04, 'sine', rand(2500, 4200), rand(2500, 4200), 0.06, 0.12);
+}
+// Udødelig: kraftig opladning + akkord
+function sfxStarOn() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  sfxTone(t, 'sawtooth', 110, 880, 0.18, 0.45);
+  sfxTone(t, 'square', 220, 1760, 0.08, 0.45);
+  [523, 659, 784, 1047].forEach(f => sfxTone(t + 0.42, 'triangle', f, f, 0.16, 0.8));
+  sfxNoise(t + 0.4, 'highpass', 3000, 1, 0.25, 0.4);
+}
+// Udødeligheden løber ud
+function sfxStarOff() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  sfxTone(t, 'triangle', 880, 220, 0.18, 0.5);
+}
+// Noget bliver smadret
+function sfxSmash() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  sfxNoise(t, 'bandpass', 1400, 0.8, 0.9, 0.35);
+  sfxTone(t, 'square', 180, 40, 0.35, 0.25);
+  for (let i = 0; i < 4; i++) sfxNoise(t + 0.05 + i * 0.05, 'highpass', 4000, 1, 0.25, 0.08);
+}
 // Plask i iskoldt vand
 function sfxSplash() {
   if (!audioCtx) return;
@@ -1982,6 +2129,8 @@ addEventListener('keydown', e => {
   const inField = e.target.closest && e.target.closest('button, input, label');
   // Mellemrum eller Enter starter et nyt spil fra menuen
   if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') && !playing && !inField) { e.preventDefault(); start(); return; }
+  // Mellemrum under spillet: brug en stjerne
+  if (playing && e.code === 'Space') { e.preventDefault(); useStar(); }
   // Hop: mellemrum, pil op eller W
 });
 addEventListener('keyup', e => {
@@ -2001,6 +2150,7 @@ function updateTouchSteer() {
 function clearFingers() { fingers.clear(); updateTouchSteer(); }
 addEventListener('pointerdown', e => {
   if (introState !== 'done' || !playing || e.target.closest('#controls')) return;
+  if (e.target.closest('#tpStar')) { useStar(); return; } // stjerne-knappen styrer ikke
   fingers.delete(e.pointerId);
   fingers.set(e.pointerId, sideOf(e.clientX));
   updateTouchSteer();
@@ -2038,6 +2188,11 @@ function update(dt) {
   const seg = segs.find(s => bz <= s.z0 && bz > s.z0 - SEG_LEN);
   const onTrack = seg && Math.abs(bx - seg.x) <= seg.w / 2 + 0.1;
   graceT = Math.max(0, graceT - dt);
+  if (starT > 0) {
+    starT = Math.max(0, starT - dt);
+    if (starT === 0) { sfxStarOff(); graceT = GRACE_TIME; }
+    updateStarUI();
+  }
   if (jumpT > 0) {
     // Æble-hop: bolden flyver over alt og bliver styret blødt ind over vejen, så den lander sikkert
     jumpT -= dt;
@@ -2052,6 +2207,11 @@ function update(dt) {
       if (seg) bx = THREE.MathUtils.clamp(bx, seg.x - seg.w / 2 + 0.6, seg.x + seg.w / 2 - 0.6);
       air = 0; airV = 0; fallen = false; graceT = GRACE_TIME; sfxLand();
     }
+  } else if (starT > 0 && !fallen && seg && air <= 0.001) {
+    // Udødelig: kanterne virker som vægge, så man ikke kan falde i lava/vand
+    const lim = Math.max(0, seg.w / 2 - R * 0.6);
+    if (Math.abs(bx - seg.x) > lim) { bx = THREE.MathUtils.clamp(bx, seg.x - lim, seg.x + lim); vx *= -0.3; }
+    air = 0; airV = 0;
   } else if (!fallen && onTrack && air <= 0.001 && airV <= 0) {
     air = 0; airV = 0; // ruller på vejen
   } else {
@@ -2073,6 +2233,18 @@ function update(dt) {
     }
   }
 
+  // Samlede vi en stjerne op?
+  if (!fallen) for (const s of segs) {
+    const st = s.star;
+    if (st && !st.taken && Math.abs(bx - st.x) < 1 && Math.abs(bz - st.z) < 1 && air < 2.5) {
+      st.taken = true; st.mesh.visible = false;
+      starCharges = Math.min(STAR_MAX, starCharges + 1);
+      sfxStarPick();
+      showBanner('⭐ STAR!', matchMedia('(pointer: coarse)').matches ? 'Tap the ⭐ button to become invincible' : 'Press SPACE to become invincible');
+      updateStarUI();
+    }
+  }
+
   // Samlede vi et æble op?
   if (!fallen) for (const s of segs) {
     const a = s.apple;
@@ -2085,10 +2257,12 @@ function update(dt) {
   }
 
   // Ramte vi noget? (ikke under æble-hop, lige efter landing, eller hvis man hopper højt nok over)
-  if (!fallen && jumpT <= 0 && graceT <= 0) for (const s of segs) {
+  if (!fallen && jumpT <= 0 && (graceT <= 0 || starT > 0)) for (const s of segs) {
     if (s.z0 < bz - SEG_LEN || s.z0 - SEG_LEN > bz + SEG_LEN) continue;
     for (const o of s.obstacles) {
+      if (o.smashed) continue;
       if (air < o.oh && Math.abs(bx - o.x) < o.hx + R * 0.8 && Math.abs(bz - o.z) < o.hz + R * 0.8) {
+        if (starT > 0) { smash(o); continue; } // med pigge smadrer man den i stedet
         return gameOver('Bang! You hit ' + o.name, 'crash');
       }
     }
@@ -2148,7 +2322,7 @@ function loop() {
   // Mønterne snurrer, rumvæsnerne hopper
   for (const s of segs) {
     for (const c of s.coins) if (!c.taken) c.mesh.rotation.y = time * 3 + c.z * 0.3;
-    for (const a of [s.apple, s.wallet]) if (a && !a.taken) {
+    for (const a of [s.apple, s.wallet, s.star]) if (a && !a.taken) {
       a.mesh.position.y = a.baseY + Math.sin(time * 3 + a.z) * 0.22;
       a.mesh.userData.spin.rotation.y = time * 2.5;
     }
@@ -2161,6 +2335,17 @@ function loop() {
   // Gylden glød om bolden under hop (blinker i beskyttelsestiden efter landing)
   shield.visible = playing && (jumpT > 0 || (graceT > 0 && Math.floor(time * 12) % 2 === 0));
   shield.position.set(bx, by, bz);
+  // Udødelig: pigge + regnbue-aura (blinker det sidste 1,5 sekund)
+  const starOn = playing && starT > 0 && (starT > 1.5 || Math.floor(time * 10) % 2 === 0);
+  spikes.visible = starOn;
+  starAura.visible = starOn;
+  if (starOn) { starAura.position.set(bx, by, bz); starAura.material.color.setHSL((time * 0.8) % 1, 1, 0.6); starAura.scale.setScalar(1 + Math.sin(time * 14) * 0.06); }
+  // Stumper fra smadrede ting
+  for (const d of debris) if (d.life > 0) {
+    d.life -= dt; d.v.y -= 22 * dt;
+    d.m.position.addScaledVector(d.v, dt); d.m.rotation.x += dt * 8; d.m.rotation.z += dt * 6;
+    if (d.life <= 0) d.m.visible = false;
+  }
   updateCamera(dt);
   // Dag → nat → is: skifter blødt omkring målstregerne
   applyTheme(THREE.MathUtils.smoothstep(-LEVEL1_LEN + 40 - bz, 0, 80), THREE.MathUtils.smoothstep(JUNGLE_END + 40 - bz, 0, 80));
