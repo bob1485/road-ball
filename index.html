@@ -34,12 +34,23 @@
   #controls button { font-size: 16px; padding: 8px 14px; border: 0; border-radius: 10px; background: #000a; color: #fff; cursor: pointer; }
   #controls button:hover { background: #000d; }
   #songName { position: fixed; bottom: 22px; left: 260px; color: #fff; font-size: 14px; text-shadow: 0 1px 4px #000; pointer-events: none; }
-  #style { margin-top: 22px; padding: 14px 18px; background: #0008; border-radius: 14px; cursor: default; }
-  #style h2 { margin: 0 0 10px; font-size: 18px; }
-  #style .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0; align-items: center; }
-  #style button { font-size: 15px; padding: 6px 12px; border: 2px solid transparent; border-radius: 8px; background: #fff2; color: #fff; cursor: pointer; }
-  #style button.on { border-color: #ffd166; background: #ffd16633; }
-  #style label { font-size: 15px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  #menu { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
+  .menuBtn { font-size: 20px; font-weight: 800; padding: 14px 24px; border: 0; border-radius: 14px; cursor: pointer;
+             background: #ffffff22; color: #fff; box-shadow: 0 4px 0 #0006; transition: transform .1s, background .15s; }
+  .menuBtn:hover { background: #ffffff38; transform: translateY(-2px); }
+  .menuBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0006; }
+  .menuBtn.play { background: linear-gradient(180deg, #ffd23f, #ff7a00); color: #2a1200; font-size: 24px; padding: 14px 34px; }
+  .menuBtn.play:hover { background: linear-gradient(180deg, #ffe066, #ff8c1a); }
+  .menuBtn.open { background: #ffd16655; outline: 2px solid #ffd166; }
+  #overlay .hint { font-size: 14px; opacity: .7; }
+  #overlay { cursor: default; }
+  .panel { margin-top: 14px; padding: 14px 18px; background: #0008; border-radius: 14px; cursor: default; max-width: 92vw; }
+  .panel h2 { margin: 0 0 10px; font-size: 18px; }
+  .panel .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0; align-items: center; }
+  .panel button { font-size: 15px; padding: 6px 12px; border: 2px solid transparent; border-radius: 8px; background: #fff2; color: #fff; cursor: pointer; }
+  .panel button.on { border-color: #ffd166; background: #ffd16633; }
+  .panel label { font-size: 15px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  #mNow { font-size: 15px; color: #ffd23f; }
   #style input[type=color] { width: 36px; height: 28px; border: 0; padding: 0; background: none; cursor: pointer; }
   .hidden { display: none !important; }
 
@@ -109,8 +120,25 @@
 <div id="overlay">
   <h1 id="title">Road Ball</h1>
   <p id="msg">Styr med ← → eller A / D (på mobil: tryk venstre/højre side)</p>
-  <p>Tryk på mellemrum eller klik for at starte</p>
-  <div id="style">
+  <div id="menu">
+    <button id="btnPlay" class="menuBtn play">▶ Start</button>
+    <button id="btnStyle" class="menuBtn">🎨 Style din bold</button>
+    <button id="btnMusic" class="menuBtn">🎵 Musik</button>
+  </div>
+  <p class="hint">Mellemrum = start / prøv igen</p>
+  <div id="musicPanel" class="panel hidden">
+    <h2>Musik</h2>
+    <div class="row">
+      <button id="mBeat">🥁 Indbygget beat</button>
+      <button id="mOwn">📁 Vælg din egen musikfil…</button>
+    </div>
+    <div class="row" id="mNow"></div>
+    <div class="row">
+      <label>Lydstyrke <input type="range" id="vol" min="0" max="100" value="70"></label>
+      <button id="mMute">🔊 Lyd til</button>
+    </div>
+  </div>
+  <div id="style" class="panel hidden">
     <h2>Style din bold</h2>
     <canvas id="preview" width="90" height="90"></canvas>
     <div class="row" id="patterns"></div>
@@ -525,6 +553,7 @@ function gameOver(reason, kind) {
   renderBoard(top5.includes(score) ? score : undefined);
   updateShopUI();
   $('title').textContent = reason;
+  $('btnPlay').textContent = '↻ Prøv igen';
   $('msg').innerHTML = `Point: ${score}   ·   Mønter: ${COIN} ${runCoins}   ·   Rekord: ${best}`;
   $('overlay').classList.remove('hidden');
 }
@@ -575,7 +604,7 @@ function playStep(i, t) {
 let sfx = null;
 function sfxOut() {
   if (!sfx) { sfx = audioCtx.createGain(); sfx.connect(audioCtx.destination); }
-  sfx.gain.value = muted ? 0 : 0.6;
+  sfx.gain.value = muted ? 0 : 0.6 * volume;
   return sfx;
 }
 function sfxNoise(t, type, freq, q, peak, decay) {
@@ -648,7 +677,7 @@ function scheduler() {
 function ensureAudio() {
   if (!audioCtx) {
     audioCtx = new AudioContext();
-    master = audioCtx.createGain(); master.gain.value = muted ? 0 : 0.35;
+    master = audioCtx.createGain(); master.gain.value = muted ? 0 : 0.35 * volume;
     master.connect(audioCtx.destination);
     noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -666,24 +695,72 @@ function startMusic() {
   if (useCustom && !muted) customAudio.play();
 }
 
-$('pickMusic').addEventListener('click', () => $('musicFile').click());
+// ---------- Musikvalg og lydstyrke ----------
+let volume = Number(localStorage.getItem('roadball-volume') ?? 70) / 100;
+let customName = '';
+function applyVolume() {
+  const v = muted ? 0 : volume;
+  if (master) master.gain.value = 0.35 * v;
+  if (sfx) sfx.gain.value = 0.6 * v;
+  customAudio.volume = volume;
+  customAudio.muted = muted;
+  $('mute').textContent = muted ? '🔇' : '🔊';
+  $('mMute').textContent = muted ? '🔇 Lyd fra' : '🔊 Lyd til';
+}
+function updateMusicUI() {
+  const name = useCustom ? customName : 'Indbygget beat';
+  $('songName').textContent = 'Musik: ' + name;
+  $('mNow').textContent = 'Spiller nu: ' + name;
+  $('mBeat').classList.toggle('on', !useCustom);
+  $('mOwn').classList.toggle('on', useCustom);
+}
+function useBeat() {
+  useCustom = false;
+  customAudio.pause();
+  updateMusicUI();
+}
+function pickOwnMusic() { $('musicFile').click(); }
+
+$('pickMusic').addEventListener('click', pickOwnMusic);
+$('mOwn').addEventListener('click', pickOwnMusic);
+$('mBeat').addEventListener('click', useBeat);
 $('musicFile').addEventListener('change', e => {
   const file = e.target.files[0];
   if (!file) return;
   customAudio.src = URL.createObjectURL(file);
+  customName = file.name;
   useCustom = true;
-  $('songName').textContent = 'Musik: ' + file.name;
-  if (playing && !muted) customAudio.play();
+  updateMusicUI();
+  if (audioCtx && !muted) customAudio.play(); // spil den med det samme, så du kan høre den
 });
 function toggleMute() {
   muted = !muted;
-  $('mute').textContent = muted ? '🔇' : '🔊';
-  if (master) master.gain.value = muted ? 0 : 0.35;
-  if (sfx) sfx.gain.value = muted ? 0 : 0.6;
-  customAudio.muted = muted;
-  if (!muted && useCustom && playing) customAudio.play();
+  applyVolume();
+  if (!muted && useCustom && audioCtx) customAudio.play();
 }
 $('mute').addEventListener('click', toggleMute);
+$('mMute').addEventListener('click', toggleMute);
+$('vol').value = Math.round(volume * 100);
+$('vol').addEventListener('input', e => {
+  volume = e.target.value / 100;
+  localStorage.setItem('roadball-volume', e.target.value);
+  applyVolume();
+});
+applyVolume();
+updateMusicUI();
+
+// ---------- Menuen (start / når man dør) ----------
+function openPanel(which) {
+  const panels = { style: [$('style'), $('btnStyle')], music: [$('musicPanel'), $('btnMusic')] };
+  for (const [key, [panel, btn]] of Object.entries(panels)) {
+    const show = key === which && panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !show);
+    btn.classList.toggle('open', show);
+  }
+}
+$('btnPlay').addEventListener('click', () => start());
+$('btnStyle').addEventListener('click', () => openPanel('style'));
+$('btnMusic').addEventListener('click', () => openPanel('music'));
 
 // ---------- Styring ----------
 const keys = { left: false, right: false };
@@ -699,15 +776,16 @@ addEventListener('keydown', e => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
   if (e.code === 'KeyM') toggleMute();
-  if ((e.code === 'Space' || e.code === 'Enter') && !playing) { e.preventDefault(); start(); }
+  // Mellemrum starter – men ikke hvis man står i en knap eller et felt i menuen
+  const inField = e.target.closest && e.target.closest('button, input, label');
+  if (e.code === 'Space' && !playing && !inField) { e.preventDefault(); start(); }
 });
 addEventListener('keyup', e => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
 });
 addEventListener('pointerdown', e => {
-  if (introState !== 'done' || e.target.closest('#controls') || e.target.closest('#style')) return;
-  if (!playing) { start(); return; }
+  if (introState !== 'done' || !playing || e.target.closest('#controls')) return;
   touchSteer = e.clientX < innerWidth / 2 ? -1 : 1;
 });
 addEventListener('pointerup', () => touchSteer = 0);
