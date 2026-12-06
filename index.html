@@ -5,14 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rullebane</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #ff9a6b; font-family: system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #a9c4dc; font-family: system-ui, sans-serif; }
   canvas { display: block; }
   #hud { position: fixed; top: 16px; left: 0; right: 0; display: flex; justify-content: space-between;
-         padding: 0 24px; color: #fff; font-size: 24px; font-weight: 800; text-shadow: 0 2px 6px #0008; pointer-events: none; }
+         padding: 0 24px; color: #fff; font-size: 24px; font-weight: 800; text-shadow: 0 2px 6px #0009; pointer-events: none; }
   #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-             color: #fff; text-align: center; background: #2a104080; cursor: pointer; user-select: none; }
+             color: #fff; text-align: center; background: #1a1f2a90; cursor: pointer; user-select: none; }
   #overlay h1 { font-size: 64px; margin: 0 0 12px; letter-spacing: 2px; text-shadow: 0 4px 12px #0008; }
   #overlay p { font-size: 20px; margin: 6px; text-shadow: 0 2px 6px #0008; }
+  #controls { position: fixed; bottom: 16px; left: 16px; display: flex; gap: 8px; z-index: 10; }
+  #controls button { font-size: 16px; padding: 8px 14px; border: 0; border-radius: 10px; background: #000a; color: #fff; cursor: pointer; }
+  #controls button:hover { background: #000d; }
+  #songName { position: fixed; bottom: 22px; left: 260px; color: #fff; font-size: 14px; text-shadow: 0 1px 4px #000; pointer-events: none; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -23,18 +27,27 @@
   <p id="msg">Styr med ← → eller A / D (på mobil: tryk venstre/højre side)</p>
   <p>Tryk på mellemrum eller klik for at starte</p>
 </div>
+<div id="controls">
+  <button id="pickMusic">🎵 Vælg din egen musik</button>
+  <button id="mute">🔊</button>
+  <input id="musicFile" type="file" accept="audio/*" class="hidden">
+</div>
+<div id="songName">Musik: indbygget beat</div>
+<audio id="customAudio" loop></audio>
 
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
 
 // ---------- Indstillinger ----------
-const SLOPE = 0.18;        // hvor stejl banen er
-const SEG_LEN = 8;         // længde på hvert baneafsnit
+const SLOPE = 0.18;        // hvor stejl vejen er
+const SEG_LEN = 8;         // længde på hvert vejstykke
 const R = 0.5;             // kuglens radius
 const START_SPEED = 14;
 const MAX_SPEED = 45;
-const h = z => z * SLOPE;  // banens højde ved position z (kuglen kører mod -z)
+const h = z => z * SLOPE;  // vejens højde ved z (kuglen kører mod -z)
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
 // ---------- Scene ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -43,42 +56,113 @@ renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const sky = new THREE.Color(0xff9a6b);
+const sky = new THREE.Color(0xa9c4dc);
 scene.background = sky;
-scene.fog = new THREE.Fog(sky, 40, 140);
+scene.fog = new THREE.Fog(sky, 35, 140);
 
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
-scene.add(new THREE.HemisphereLight(0xfff0e0, 0x402060, 1.3));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-sun.position.set(5, 10, 5);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.4));
+const sun = new THREE.DirectionalLight(0xfff2dd, 1.5);
+sun.position.set(6, 10, 4);
 scene.add(sun);
 
-// Fælles geometrier og materialer
+// ---------- Fælles geometrier og materialer ----------
 const tilt = -Math.atan(SLOPE);
-const segGeo = new THREE.BoxGeometry(1, 0.5, SEG_LEN * Math.hypot(1, SLOPE) + 0.05);
-const segMats = [
-  new THREE.MeshStandardMaterial({ color: 0x2ec4b6, roughness: 0.6 }),
-  new THREE.MeshStandardMaterial({ color: 0x48dccd, roughness: 0.6 }),
-];
-const obsGeo = new THREE.BoxGeometry(1.2, 1.2, 1.2);
-const obsMat = new THREE.MeshStandardMaterial({ color: 0x7b2cbf, roughness: 0.4 });
+const L = SEG_LEN * Math.hypot(1, SLOPE) + 0.05;
+const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...extra });
 
-// Kugle med striber, så man kan se den rulle
+const roadGeo = new THREE.BoxGeometry(1, 0.5, L);
+const roadMat = std(0x55585c, { roughness: 0.9 });
+const curbGeo = new THREE.BoxGeometry(0.5, 1.05, L);
+const curbMat = std(0xc9c6bd);
+const groundGeo = new THREE.BoxGeometry(70, 0.5, L);
+const groundMat = std(0x8a8d90, { roughness: 0.95 });
+const dashGeo = new THREE.BoxGeometry(0.15, 0.02, 3.5);
+const dashMat = std(0xf2f2f2);
+
+// Lejlighedsblokke med vinduer
+function windowTexture(base) {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 64, 128);
+  for (let row = 0; row < 10; row++) for (let col = 0; col < 4; col++) {
+    g.fillStyle = Math.random() < 0.3 ? '#ffe9a8' : '#2b3a4a';
+    g.fillRect(5 + col * 15, 5 + row * 12, 9, 7);
+  }
+  return new THREE.CanvasTexture(c);
+}
+const buildingGeo = new THREE.BoxGeometry(1, 1, 1);
+const buildingMats = ['#c56b4f', '#d9b48f', '#8e9aa6', '#b5523b', '#e6dccb', '#6f7f8f']
+  .map(c => new THREE.MeshStandardMaterial({ map: windowTexture(c), roughness: 0.85 }));
+
+// Biler
+const carBodyGeo = new THREE.BoxGeometry(1.6, 0.6, 3.2);
+const carCabinGeo = new THREE.BoxGeometry(1.4, 0.5, 1.7);
+const wheelGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.25, 12);
+const carMats = [0xd62828, 0x1d70b8, 0xf6c445, 0xffffff, 0x222222, 0x2a9d8f].map(c => std(c, { roughness: 0.35 }));
+const glassMat = std(0x1c2a3a, { roughness: 0.2 });
+const tireMat = std(0x111111);
+function makeCar() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(carBodyGeo, pick(carMats)); body.position.y = 0.6; g.add(body);
+  const cabin = new THREE.Mesh(carCabinGeo, glassMat); cabin.position.set(0, 1.15, 0.2); g.add(cabin);
+  for (const sx of [-0.75, 0.75]) for (const sz of [-1.05, 1.05]) {
+    const w = new THREE.Mesh(wheelGeo, tireMat);
+    w.rotation.z = Math.PI / 2; w.position.set(sx, 0.3, sz); g.add(w);
+  }
+  return g;
+}
+
+// Træer
+const trunkGeo = new THREE.CylinderGeometry(0.15, 0.2, 1.4, 8);
+const trunkMat = std(0x6b4a2b);
+const leavesGeo = new THREE.IcosahedronGeometry(1, 0);
+const leavesMats = [0x3a7d44, 0x4f9a52, 0x2f6b3a].map(c => std(c, { flatShading: true }));
+function makeTree() {
+  const g = new THREE.Group();
+  const t = new THREE.Mesh(trunkGeo, trunkMat); t.position.y = 0.7; g.add(t);
+  const l = new THREE.Mesh(leavesGeo, pick(leavesMats)); l.position.y = 2.1; l.scale.setScalar(rand(0.85, 1.15)); g.add(l);
+  return g;
+}
+
+// Lygtepæle
+const poleGeo = new THREE.CylinderGeometry(0.08, 0.1, 4.5, 8);
+const poleMat = std(0x3d4248, { roughness: 0.4 });
+const armGeo = new THREE.BoxGeometry(0.9, 0.08, 0.08);
+const headGeo = new THREE.BoxGeometry(0.5, 0.15, 0.3);
+const lampMat = std(0xfff3b0, { emissive: 0xffe680, emissiveIntensity: 0.8 });
+function makeLamp(dir) {
+  const g = new THREE.Group();
+  const p = new THREE.Mesh(poleGeo, poleMat); p.position.y = 2.25; g.add(p);
+  const a = new THREE.Mesh(armGeo, poleMat); a.position.set(0.45 * dir, 4.45, 0); g.add(a);
+  const hd = new THREE.Mesh(headGeo, lampMat); hd.position.set(0.85 * dir, 4.35, 0); g.add(hd);
+  return g;
+}
+
+// Kuglen (med striber, så man kan se den rulle)
 const tc = document.createElement('canvas');
 tc.width = 128; tc.height = 64;
-const g = tc.getContext('2d');
-for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffd166' : '#ef476f'; g.fillRect(i * 16, 0, 16, 64); }
+const tg = tc.getContext('2d');
+for (let i = 0; i < 8; i++) { tg.fillStyle = i % 2 ? '#ffd166' : '#ef476f'; tg.fillRect(i * 16, 0, 16, 64); }
 const ball = new THREE.Mesh(
   new THREE.SphereGeometry(R, 32, 16),
   new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(tc), roughness: 0.3 })
 );
-ball.rotation.z = Math.PI / 2; // striberne går på tværs, så rulningen ses
+ball.rotation.z = Math.PI / 2;
 const ballPivot = new THREE.Group();
 ballPivot.add(ball);
 scene.add(ballPivot);
 
-// ---------- Banen ----------
+// ---------- Vejen og byen ----------
 let segs = [], nextZ, lastX, lastW, segCount;
+
+function place(group, obj, x, y, z, tilted = true) {
+  obj.position.set(x, y, z);
+  if (tilted) obj.rotation.x = tilt;
+  group.add(obj);
+  return obj;
+}
 
 function spawnSeg() {
   const diff = Math.min(segCount / 150, 1); // 0 = let, 1 = svær
@@ -86,35 +170,64 @@ function spawnSeg() {
   if (segCount < 6) { w = 10; x = 0; }
   else {
     w = THREE.MathUtils.lerp(9, 4.5, diff) + Math.random() * 2;
-    const maxShift = Math.max(0, (w + lastW) / 2 - 2); // sørg for mindst 2 enheders overlap
+    const maxShift = Math.max(0, (w + lastW) / 2 - 2);
     const shift = (Math.random() * 2 - 1) * THREE.MathUtils.lerp(1.5, 3, diff);
     x = lastX + THREE.MathUtils.clamp(shift, -maxShift, maxShift);
   }
   const z0 = nextZ, zc = z0 - SEG_LEN / 2;
-  const mesh = new THREE.Mesh(segGeo, segMats[segCount % 2]);
-  mesh.scale.x = w;
-  mesh.rotation.x = tilt;
-  mesh.position.set(x, h(zc) - 0.25, zc);
-  scene.add(mesh);
+  const group = new THREE.Group();
 
-  const obstacles = [];
-  if (segCount > 8 && Math.random() < THREE.MathUtils.lerp(0.3, 0.8, diff)) {
-    const ox = x + (Math.random() - 0.5) * (w - 1.2);
-    const oz = z0 - 1 - Math.random() * (SEG_LEN - 2);
-    const o = new THREE.Mesh(obsGeo, obsMat);
-    o.rotation.x = tilt;
-    o.position.set(ox, h(oz) + 0.6, oz);
-    scene.add(o);
-    obstacles.push(o);
+  // Vej, kantsten, midterstribe og fortov
+  const road = place(group, new THREE.Mesh(roadGeo, roadMat), x, h(zc) - 0.25, zc);
+  road.scale.x = w;
+  for (const s of [-1, 1]) place(group, new THREE.Mesh(curbGeo, curbMat), x + s * (w / 2 + 0.25), h(zc) - 0.475, zc);
+  place(group, new THREE.Mesh(dashGeo, dashMat), x, h(zc) + 0.01, zc);
+  place(group, new THREE.Mesh(groundGeo, groundMat), x, h(zc) - 1.25, zc);
+
+  // Lejligheder, parkerede biler og lygtepæle langs vejen
+  for (const s of [-1, 1]) {
+    const inner = w / 2 + rand(3.5, 7);
+    for (let row = 0; row < 2; row++) {
+      if (row === 1 && Math.random() < 0.3) continue;
+      const bw = rand(5, 10), bh = row ? rand(20, 45) : rand(8, 26);
+      const bx = x + s * (inner + row * 12 + bw / 2);
+      const bottom = h(zc) - 3;
+      const b = place(group, new THREE.Mesh(buildingGeo, pick(buildingMats)), bx, bottom + bh / 2, zc, false);
+      b.scale.set(bw, bh, SEG_LEN - 0.8);
+    }
+    if (Math.random() < 0.4) {
+      const cz = zc + rand(-2, 2);
+      const car = place(group, makeCar(), x + s * (w / 2 + 1.7), h(cz) - 1, cz);
+      if (Math.random() < 0.5) car.rotation.y = Math.PI;
+    }
+    if (Math.random() < 0.35) {
+      const lz = zc + rand(-3, 3);
+      place(group, makeLamp(-s), x + s * (w / 2 + 0.8), h(lz) - 1, lz);
+    }
   }
 
-  segs.push({ z0, x, w, mesh, obstacles });
+  // Forhindringer på vejen
+  const obstacles = [];
+  if (segCount > 8 && Math.random() < THREE.MathUtils.lerp(0.3, 0.8, diff)) {
+    const r = Math.random();
+    let obj, hx, hz, name;
+    if (r < 0.45) { obj = makeCar(); hx = 0.8; hz = 1.6; name = 'en bil'; }
+    else if (r < 0.75) { obj = makeTree(); hx = hz = 0.45; name = 'et træ'; }
+    else { obj = makeLamp(Math.random() < 0.5 ? -1 : 1); hx = hz = 0.3; name = 'en lygtepæl'; }
+    const ox = x + (Math.random() - 0.5) * (w - 2 * hx - 0.4);
+    const oz = z0 - hz - 0.5 - Math.random() * (SEG_LEN - 2 * hz - 1);
+    place(group, obj, ox, h(oz), oz);
+    if (name === 'en bil' && Math.random() < 0.5) obj.rotation.y = Math.PI;
+    obstacles.push({ x: ox, z: oz, hx, hz, name });
+  }
+
+  scene.add(group);
+  segs.push({ z0, x, w, group, obstacles });
   nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
 }
 
-function clearTrack() {
-  for (const s of segs) { scene.remove(s.mesh); s.obstacles.forEach(o => scene.remove(o)); }
-  segs = [];
+function removeSeg(s) {
+  scene.remove(s.group);
 }
 
 // ---------- Spiltilstand ----------
@@ -125,7 +238,8 @@ const $ = id => document.getElementById(id);
 $('best').textContent = 'Rekord: ' + best;
 
 function reset() {
-  clearTrack();
+  segs.forEach(removeSeg);
+  segs = [];
   nextZ = 6; lastX = 0; lastW = 10; segCount = 0;
   bx = 0; bz = 0; by = h(0) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0;
@@ -138,6 +252,7 @@ function start() {
   reset();
   playing = true;
   $('overlay').classList.add('hidden');
+  startMusic();
 }
 
 function gameOver(reason) {
@@ -149,19 +264,102 @@ function gameOver(reason) {
   $('overlay').classList.remove('hidden');
 }
 
+// ---------- Musik ----------
+// Et eget, enkelt hiphop-beat lavet med Web Audio – eller din egen musikfil.
+let audioCtx = null, master = null, noiseBuf = null, nextNoteTime = 0, step = 0;
+let muted = false, useCustom = false;
+const customAudio = $('customAudio');
+const BPM = 90, STEP = 60 / BPM / 4;
+const CHORDS = [ // Am – F – C – G
+  { bass: 55.0, notes: [220.0, 261.6, 329.6] },
+  { bass: 43.65, notes: [174.6, 220.0, 261.6] },
+  { bass: 65.41, notes: [196.0, 261.6, 329.6] },
+  { bass: 49.0, notes: [196.0, 246.9, 293.7] },
+];
+
+function env(gainNode, t, peak, decay) {
+  gainNode.gain.setValueAtTime(peak, t);
+  gainNode.gain.exponentialRampToValueAtTime(0.001, t + decay);
+}
+function kick(t) {
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.15);
+  env(g, t, 1, 0.35); o.connect(g).connect(master); o.start(t); o.stop(t + 0.4);
+}
+function noise(t, freq, peak, decay) {
+  const s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
+  const f = audioCtx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = freq;
+  const g = audioCtx.createGain(); env(g, t, peak, decay);
+  s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + decay + 0.05);
+}
+function tone(t, freq, type, peak, decay, lp) {
+  const o = audioCtx.createOscillator(); o.type = type; o.frequency.value = freq;
+  const g = audioCtx.createGain(); env(g, t, peak, decay);
+  let node = o.connect(g);
+  if (lp) { const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; node = g.connect(f); }
+  node.connect(master); o.start(t); o.stop(t + decay + 0.05);
+}
+function playStep(i, t) {
+  const s = i % 16, chord = CHORDS[Math.floor(i / 16) % 4];
+  if ([0, 7, 10].includes(s)) { kick(t); tone(t, chord.bass, 'sawtooth', 0.35, 0.4, 350); }
+  if (s === 4 || s === 12) { noise(t, 1200, 0.5, 0.18); tone(t, 190, 'triangle', 0.25, 0.08); }
+  if (s % 2 === 0 || s === 15) noise(t, 7000, s % 4 === 2 ? 0.14 : 0.08, 0.04);
+  if (s === 0 || s === 6 || s === 11) chord.notes.forEach(f => tone(t, f, 'triangle', 0.07, 0.7));
+}
+function scheduler() {
+  while (nextNoteTime < audioCtx.currentTime + 0.12) {
+    if (!useCustom) playStep(step, nextNoteTime);
+    nextNoteTime += STEP; step = (step + 1) % 64;
+  }
+}
+function startMusic() {
+  if (!audioCtx) {
+    audioCtx = new AudioContext();
+    master = audioCtx.createGain(); master.gain.value = muted ? 0 : 0.35;
+    master.connect(audioCtx.destination);
+    noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    nextNoteTime = audioCtx.currentTime + 0.1;
+    setInterval(scheduler, 25);
+  }
+  audioCtx.resume();
+  if (useCustom && !muted) customAudio.play();
+}
+
+$('pickMusic').addEventListener('click', () => $('musicFile').click());
+$('musicFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  customAudio.src = URL.createObjectURL(file);
+  useCustom = true;
+  $('songName').textContent = 'Musik: ' + file.name;
+  if (playing && !muted) customAudio.play();
+});
+function toggleMute() {
+  muted = !muted;
+  $('mute').textContent = muted ? '🔇' : '🔊';
+  if (master) master.gain.value = muted ? 0 : 0.35;
+  customAudio.muted = muted;
+  if (!muted && useCustom && playing) customAudio.play();
+}
+$('mute').addEventListener('click', toggleMute);
+
 // ---------- Styring ----------
 const keys = { left: false, right: false };
 let touchSteer = 0;
 addEventListener('keydown', e => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
-  if ((e.code === 'Space' || e.code === 'Enter') && !playing) start();
+  if (e.code === 'KeyM') toggleMute();
+  if ((e.code === 'Space' || e.code === 'Enter') && !playing) { e.preventDefault(); start(); }
 });
 addEventListener('keyup', e => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
 });
 addEventListener('pointerdown', e => {
+  if (e.target.closest('#controls')) return;
   if (!playing) { start(); return; }
   touchSteer = e.clientX < innerWidth / 2 ? -1 : 1;
 });
@@ -178,7 +376,7 @@ function update(dt) {
   bz -= speed * dt;
   bx += vx * dt;
 
-  // Står kuglen på banen?
+  // Er kuglen på vejen?
   const seg = segs.find(s => bz <= s.z0 && bz > s.z0 - SEG_LEN);
   const groundY = h(bz) + R;
   const onTrack = seg && Math.abs(bx - seg.x) <= seg.w / 2 + 0.1;
@@ -186,35 +384,29 @@ function update(dt) {
     by = groundY;
     vy = -speed * SLOPE;
   } else {
-    if (onTrack && by < groundY - 0.5) fallen = true; // under banen: ingen vej tilbage
+    if (onTrack && by < groundY - 0.5) fallen = true;
     vy -= 30 * dt;
     by += vy * dt;
   }
+  if (by < h(bz) - 1 + R) return gameOver('Du rullede af vejen!');
 
-  // Ramte vi en blok?
-  for (const s of segs) {
+  // Ramte vi noget?
+  if (!fallen) for (const s of segs) {
     if (s.z0 < bz - SEG_LEN || s.z0 - SEG_LEN > bz + SEG_LEN) continue;
     for (const o of s.obstacles) {
-      if (Math.abs(bx - o.position.x) < 0.6 + R * 0.9 &&
-          Math.abs(bz - o.position.z) < 0.6 + R * 0.9 &&
-          by < o.position.y + 0.6 + R) {
-        return gameOver('Bang! Du ramte en blok');
+      if (Math.abs(bx - o.x) < o.hx + R * 0.8 && Math.abs(bz - o.z) < o.hz + R * 0.8) {
+        return gameOver('Bang! Du ramte ' + o.name);
       }
     }
   }
-  if (by < h(bz) - 15) return gameOver('Du faldt af banen');
 
-  // Fjern gamle afsnit og byg nye forude
-  while (segs.length && segs[0].z0 - SEG_LEN > bz + 20) {
-    const s = segs.shift();
-    scene.remove(s.mesh); s.obstacles.forEach(o => scene.remove(o));
-  }
+  // Fjern gamle vejstykker og byg nye forude
+  while (segs.length && segs[0].z0 - SEG_LEN > bz + 20) removeSeg(segs.shift());
   while (nextZ > bz - 160) spawnSeg();
 
   score = Math.floor(-bz);
   $('score').textContent = score;
 
-  // Kuglen ruller
   ballPivot.rotation.x -= speed * dt / R;
   ballPivot.rotation.z = THREE.MathUtils.lerp(ballPivot.rotation.z, -vx * 0.03, 0.2);
 }
@@ -223,7 +415,7 @@ function updateCamera(dt) {
   const k = 1 - Math.exp(-6 * dt);
   camX += (bx - camX) * k;
   if (!fallen) camY += (by - camY) * k;
-  camera.position.set(camX, camY + 3.2, bz + 7);
+  camera.position.set(camX, camY + 3.5, bz + 7);
   camera.lookAt(camX, camY, bz - 6);
 }
 
