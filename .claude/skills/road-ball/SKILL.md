@@ -143,12 +143,19 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (`o.links`, så stjernen smadrer hele ruinen). **Kameraet bliver i samme højde hele vejen igennem** – det må IKKE dykke ned/vippe
   (ejerens ønske). I stedet bliver muren/søjlen næsten gennemsigtig, mens den står mellem kameraet og bolden (`seg.over`, `setGhost()` i `updateCamera()`).
   Styringen er lidt blødere under vandet. Død i graven: BLUB! (`kind 'deep'`).
-- **Bane 7 Halloween** (`spooky`, starter ved `SEA_END`): lilla nat med stjerner og en stor orange måne, flagermus (`bats`, følger kameraet).
+- **Bane 7 Halloween** (`spooky`, starter ved `SEA_END`): lilla nat med stjerner, en stor gylden FULDMÅNE med kratere (`moonTex`) og glorie
+  (`moonGlow`), der står lavt til højre, så den SES under spillet (`moonSpooky` flytter den – før stod den over skærmkanten), flagermus (`bats`).
   Ejeren syntes, den var for mørk: lyset er skruet op, tågen starter senere, og forhindringerne lyser en anelse (`SPOOKY_OB`, ens glød = smeltes stadig sammen).
   Gør den aldrig mørkere igen – forhindringerne skal kunne ses tydeligt mod vejen.
   brostensvej (`spookyRoadMat`), giftig grøn sump i siderne (`swampMat`). Pynt: spøgelseshuse, døde træer, gravsten, græskarlygter, smedejernshegn.
-  Forhindringer: zombier, der vralter fra side til side (`move` + `userData.walk`), skeletter, svævende spøgelser (`userData.float`), gravsten og græskar.
-  Død i sumpen: GLOOP! (`kind 'swamp'`). Musik: `playSpooky` (orgel, kirkeklokke, theremin).
+  Forhindringer: zombier, der vralter fra side til side (`move` + `userData.walk`), skeletter, svævende spøgelser (`userData.float`), grave og græskar.
+  **Grave** (`makeGrave`, ejerens ønske: kors og gravsten hører til hver sin grav): jordhøj + gravsten ELLER jordhøj + kors, hovedenden mod −z.
+  **Væltede døde træer** (`deadLog` i `spawnSeg`, bruger borgruinernes opsætning `castle`/`over`/`castleCoinX`): knækket ved stubben i sumpen,
+  ligger skråt over vejen – rul under den høje ende, kronen spærrer. **Få bakker** langt ude (`makeSpookyHill`, 4,5 % per side per vejstykke).
+  **Kæmpeuglen** (`makeOwl`): kun ÉN per tur (`owlDone`/`owlAt`), sidder på en stub ved vejen, drejer hovedet efter bolden, blinker og siger
+  "uhu" (`sfxHoot`), når man kommer forbi (`seg.owl`, `updateOwl`).
+  Død i sumpen: GLOOP! (`kind 'swamp'`). Musik (ejerens ønske: spøgelsesagtig): `playSpooky` 76 bpm – spøgelseskor (`ghostChoir`), dyb drone,
+  hjerteslag, kirkeklokke, vind (`wind`), theremin med ekko og en spilledåse med ekko (`SPOOKY_BOX`). Lydstyrke som de andre baner (RMS ~0,023).
 - **Bane 8 Frugt-cirkus** (`circus`, starter ved `SPOOKY_END`): klar blå himmel med balloner (`skyBalloons`), kongeblå/creme stribet cirkusvej
   (ejeren ville have mere kontrast – de varme frugter og klovne springer frem mod blåt), frugtpunch i siderne
   (`punchMat`). Pynt: cirkustelte, kæmpeananas/-jordbær, frugtbunker, balloner, vimpelsnore.

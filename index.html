@@ -2391,16 +2391,57 @@ const tombSlabGeo = new THREE.BoxGeometry(0.9, 0.9, 0.22); tombSlabGeo.translate
 const tombTopGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.22, 14, 1, false, 0, Math.PI); tombTopGeo.rotateX(Math.PI / 2); tombTopGeo.rotateZ(Math.PI / 2); tombTopGeo.translate(0, 0.9, 0);
 const crossVGeo = new THREE.BoxGeometry(0.16, 1.4, 0.16); crossVGeo.translate(0, 0.7, 0);
 const crossHGeo = new THREE.BoxGeometry(0.7, 0.16, 0.16); crossHGeo.translate(0, 1.0, 0);
-function makeTombstone(scale = 1) {
+function makeTombstone(scale = 1, cross = Math.random() < 0.25) {
   const g = new THREE.Group(), m = pick(tombMats);
-  if (Math.random() < 0.75) { g.add(new THREE.Mesh(tombSlabGeo, m)); g.add(new THREE.Mesh(tombTopGeo, m)); }
+  if (!cross) { g.add(new THREE.Mesh(tombSlabGeo, m)); g.add(new THREE.Mesh(tombTopGeo, m)); }
   else { g.add(new THREE.Mesh(crossVGeo, m)); g.add(new THREE.Mesh(crossHGeo, m)); }
   g.scale.setScalar(scale); g.rotation.set(rand(-0.12, 0.12), rand(-0.4, 0.4), rand(-0.15, 0.15));
   return g;
 }
+// En grav (ejerens ønske: kors og gravsten hører til hver sin grav): en aflang jordhøj med en gravsten ELLER et kors for hovedenden.
+// Hovedenden er mod −z (væk fra spilleren), så man ser stenen/korset forfra og højen foran den. Højen lyser en anelse (SPOOKY_OB).
+const graveDirtMats = [0x6a5240, 0x5e4a3a].map(c => std(c, { ...SPOOKY_P, emissive: 0xffffff, emissiveIntensity: 0.1 }));
+const graveGrassMat = std(0x4d6b34, SPOOKY_P);
+function makeGrave(scale = 1, cross = Math.random() < 0.5) {
+  const g = new THREE.Group();
+  const mound = new THREE.Mesh(lobSphere, pick(graveDirtMats)); mound.scale.set(0.5, 0.26, 0.95); mound.position.set(0, 0.02, 0.15); g.add(mound);
+  for (let i = 0; i < 3; i++) { const tuft = new THREE.Mesh(lobSphere, graveGrassMat); tuft.scale.set(0.1, 0.07, 0.1); tuft.position.set(rand(-0.3, 0.3), 0.2, rand(-0.4, 0.7)); g.add(tuft); }
+  const head = makeTombstone(cross ? 1.05 : 1, cross); head.position.set(0, 0, -0.85); head.rotation.y = rand(-0.12, 0.12); g.add(head);
+  g.scale.setScalar(scale);
+  return g;
+}
 function makeGraves() {
-  const g = new THREE.Group(), n = 2 + Math.floor(Math.random() * 3);
-  for (let i = 0; i < n; i++) { const t = makeTombstone(rand(0.7, 1.15)); t.position.set(rand(-2.5, 2.5), 0, rand(-3, 3)); g.add(t); }
+  const g = new THREE.Group(), n = 2 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < n; i++) { const t = makeGrave(rand(0.75, 1.1)); t.position.set(-2.4 + i * 2.4 + rand(-0.3, 0.3), 0, rand(-2.5, 2.5)); t.rotation.y = rand(-0.2, 0.2); g.add(t); }
+  return g;
+}
+// Bakker langt ude ved siden af vejen (ejerens ønske – kun få): bløde, mørke bakker med et dødt træ eller et par grave på toppen
+const hillGeo = new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
+const spookyHillMat = std(0x3a4430, SPOOKY_P);
+function makeSpookyHill() {
+  const g = new THREE.Group(), r = rand(7, 11), hh = rand(3.5, 6);
+  const m = new THREE.Mesh(hillGeo, spookyHillMat); m.scale.set(r, hh, r * rand(0.75, 1)); g.add(m);
+  if (Math.random() < 0.6) { const t = makeDeadTree(); t.scale.setScalar(rand(1.2, 1.7)); t.position.set(rand(-0.2, 0.2) * r, hh - 0.25, 0); g.add(t); }
+  else for (let i = 0; i < 3; i++) { const dx = (i - 1) * 1.6, gr = makeGrave(1.1); gr.position.set(dx, hh * Math.sqrt(1 - (dx / r) ** 2) - 0.12, rand(-0.5, 0.5)); g.add(gr); }
+  g.userData.rad = r;
+  return g;
+}
+// Væltede døde træer på tværs af vejen (ejerens ønske): et træ er knækket ved roden og ligger skråt hen over vejen. Den høje ende
+// hviler på den knækkede stub i sumpen ved siden af vejen – dér kan man rulle under. Den lave ende (kronen med nøgne grene) spærrer.
+// Virker som den væltede søjle under vand (se spawnSeg / seg.over: træet bliver gennemsigtigt, mens bolden ruller under).
+const spookyLogMat = std(0x6b5240, { ...SPOOKY_P, emissive: 0xffffff, emissiveIntensity: 0.1 }); // lyser en anelse, så træet ses mod den mørke vej
+const logGeo = new THREE.CylinderGeometry(0.34, 0.2, 1, 9); logGeo.rotateZ(-Math.PI / 2); // langs x – tyk ende mod +x (den høje ende ved stubben)
+const stumpGeo = new THREE.CylinderGeometry(0.42, 0.56, 1, 8); stumpGeo.translate(0, 0.5, 0);
+const stumpSpikeGeo = new THREE.ConeGeometry(0.16, 0.6, 5); stumpSpikeGeo.translate(0, 0.3, 0);
+function makeFallenTree(len, ang) {
+  const g = new THREE.Group(), trunk = new THREE.Group();
+  const lg = new THREE.Mesh(logGeo, spookyLogMat); lg.scale.x = len; trunk.add(lg);
+  for (let i = 0; i < 7; i++) { // nøgne grene i kronen (den lave ende), der stritter til alle sider
+    const b = new THREE.Mesh(deadBranchGeo, spookyLogMat);
+    b.scale.set(1.8, rand(1.0, 1.9), 1.8); b.position.set(-len / 2 + rand(0.15, 1.5), 0, 0);
+    b.rotation.set(rand(-Math.PI, Math.PI), 0, Math.PI / 2 + rand(0.5, 1.15)); trunk.add(b);
+  }
+  trunk.rotation.z = ang; g.add(trunk);
   return g;
 }
 // Græskarlygter: orange græskar med et lysende ansigt (ansigtet sidder på +z)
@@ -2427,6 +2468,62 @@ function makePumpkin(scale = 1, face = 0) {
   g.scale.setScalar(scale); g.rotation.y = face;
   return g;
 }
+// Kæmpeugle (ejerens ønske – kun ÉN per tur): sidder på en knækket stub ved vejen, drejer hovedet efter bolden, blinker med de
+// gule, lysende øjne og siger "uhu", når man kommer forbi. Hoved og øjne er bevægelige dele; resten smeltes sammen.
+const OWL_P = { ...SPOOKY_P, emissive: 0xffffff, emissiveIntensity: 0.14 }; // som SPOOKY_OB: lyser en anelse i natten
+const owlBrown = std(0x7d5634, OWL_P), owlDark = std(0x4f3420, OWL_P), owlLight = std(0xe0c193, OWL_P), owlFace = std(0xecd9b4, OWL_P);
+const owlEyeMat = std(0xffc21a, { emissive: 0xffa000, emissiveIntensity: 1.3, roughness: 0.3 }), owlPupilMat = std(0x0d0a08, { roughness: 0.2 });
+const owlBeakMat = std(0xd9a23c, OWL_P);
+const owlConeGeo = new THREE.ConeGeometry(1, 1, 6); // (chessBox og stumpGeo deles med skakbrikkerne og de væltede træer)
+function makeOwl() {
+  const g = new THREE.Group(), head = new THREE.Group(), eyes = new THREE.Group();
+  const P = (par, geo, mat, sx, sy, sz, x, y, z, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); par.add(o); return o; };
+  const st = P(g, stumpGeo, spookyLogMat, 1.5, 2.3, 1.5, 0, 0, 0);                                  // stubben
+  for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28 + 0.4; P(g, stumpSpikeGeo, spookyLogMat, 1.4, rand(0.8, 1.4), 1.4, Math.cos(a) * 0.45, 2.25, Math.sin(a) * 0.45, Math.sin(a) * 0.3, -Math.cos(a) * 0.3); }
+  P(g, lobSphere, owlBrown, 1.05, 1.35, 0.95, 0, 3.45, 0);                                    // krop
+  P(g, lobSphere, owlLight, 0.78, 1.02, 0.5, 0, 3.3, 0.55);                                   // lys mave
+  for (let r = 0; r < 3; r++) for (let c = -1; c <= 1; c++) P(g, lobSphere, owlDark, 0.11, 0.05, 0.05, c * 0.26 + (r % 2) * 0.13, 3.7 - r * 0.32, 1.0 - Math.abs(c) * 0.08); // fjer-mønster
+  for (const sd of [-1, 1]) {
+    P(g, lobSphere, owlDark, 0.42, 1.1, 0.78, sd * 0.95, 3.35, -0.05, 0, sd * 0.15);          // vinger
+    for (let k = -1; k <= 1; k++) P(g, owlConeGeo, owlBeakMat, 0.07, 0.3, 0.07, sd * 0.35 + k * 0.12, 2.3, 0.62, 1.9, 0); // kløer
+  }
+  P(g, owlConeGeo, owlDark, 0.45, 0.8, 0.25, 0, 2.55, -0.75, -2.6, 0);                       // hale
+  P(head, lobSphere, owlBrown, 1.0, 0.86, 0.9, 0, 0, 0);                                       // hoved
+  P(head, lobSphere, owlFace, 0.86, 0.66, 0.34, 0, -0.03, 0.62);                               // ansigtsskive
+  P(head, owlConeGeo, owlBeakMat, 0.12, 0.36, 0.12, 0, -0.2, 0.98, Math.PI + 0.35, 0);        // næb
+  for (const sd of [-1, 1]) {
+    P(head, owlConeGeo, owlDark, 0.18, 0.62, 0.14, sd * 0.55, 0.78, 0.1, 0, -sd * 0.42);      // øretoppe
+    P(head, chessBox, owlDark, 0.44, 0.09, 0.09, sd * 0.32, 0.38, 0.9, 0, sd * 0.38);          // vrede bryn
+    P(eyes, lobSphere, owlEyeMat, 0.27, 0.27, 0.1, sd * 0.36, 0, 0);                           // store gule øjne
+    P(eyes, lobSphere, owlPupilMat, 0.13, 0.13, 0.06, sd * 0.36, 0, 0.08);
+  }
+  eyes.position.set(0, 0.06, 0.92); head.add(eyes); head.position.y = 4.75; g.add(head);
+  bakeLocal(eyes, new Set()); bakeLocal(head, new Set([eyes])); bakeLocal(g, new Set([head]));
+  g.scale.setScalar(1.35);
+  Object.assign(g.userData, { head, eyes, ph: rand(0, 3), hooted: false, keep: true });
+  return g;
+}
+function updateOwl(owl, dt, time) {
+  const ud = owl.userData;
+  const want = THREE.MathUtils.clamp(Math.atan2(bx - owl.position.x, bz - owl.position.z) - owl.rotation.y, -1.6, 1.6); // kig på bolden
+  ud.head.rotation.y += (want - ud.head.rotation.y) * Math.min(1, dt * 4);
+  ud.head.rotation.z = Math.sin(time * 0.9 + ud.ph) * 0.08;                                    // lidt på skrå, som ugler gør
+  ud.eyes.scale.y = (time + ud.ph) % 3.6 < 0.13 ? 0.12 : 1;                                    // blink
+  if (!ud.hooted && playing && bz - owl.position.z < 22) { ud.hooted = true; sfxHoot(); }
+}
+// "Uhuu ... uhu-uhuu": blød, hul tone med lidt luft – som en ugle i natten
+function sfxHoot() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime, out = sfxOut();
+  for (const [d, len, f] of [[0, 0.55, 410], [0.8, 0.2, 440], [1.05, 0.65, 400]]) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
+    o.type = 'sine'; o.frequency.setValueAtTime(f * 1.04, t + d); o.frequency.linearRampToValueAtTime(f * 0.93, t + d + len);
+    g.gain.setValueAtTime(0.0001, t + d); g.gain.linearRampToValueAtTime(0.32, t + d + 0.08); g.gain.setValueAtTime(0.3, t + d + len * 0.6); g.gain.exponentialRampToValueAtTime(0.001, t + d + len);
+    o.connect(lp).connect(g).connect(out); o.start(t + d); o.stop(t + d + len + 0.05);
+    sfxNoise(t + d, 'bandpass', f * 2, 2, 0.04, len * 0.8); // luft
+  }
+}
+let owlDone = false, owlAt = 40; // kun én ugle per tur: den sidder ved vejstykke nr. owlAt inde i Halloween
 // Spøgelseshus langt ude: mørkt hus med spidse tage, et tårn og gule vinduer
 const houseMat = std(0x2f2838, SPOOKY_P), roofMat = std(0x1d1824, SPOOKY_P);
 const winMat = std(0xffd36b, { emissive: 0xffc04a, emissiveIntensity: 1.2 });
@@ -3171,9 +3268,29 @@ const starGeo = new THREE.BufferGeometry();
 const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0 });
 const stars = new THREE.Points(starGeo, starMat);
 scene.add(stars);
+// Månen har kratere. I Halloween er den en stor, gylden FULDMÅNE med en blød glorie, der står lavt nok til at kunne ses under spillet
+// (ejerens ønske – før stod den så højt, at den var over skærmens kant).
+const moonTex = canvasTex(256, (g, S) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(170,160,140,0.22)'; g.beginPath(); g.ellipse(Math.random() * S, rand(0.25, 0.75) * S, rand(20, 45), rand(14, 30), rand(0, 3), 0, 7); g.fill(); } // "have"
+  for (let i = 0; i < 30; i++) {
+    const x = Math.random() * S, y = rand(0.18, 0.82) * S, r = rand(3, 13);
+    g.fillStyle = `rgba(140,130,115,${rand(0.2, 0.42).toFixed(2)})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(x - r * 0.25, y - r * 0.25, r * 0.55, 0, 7); g.fill(); // lys kant
+  }
+});
 const moon = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 16),
-  new THREE.MeshBasicMaterial({ color: 0xfff5d6, fog: false, transparent: true, opacity: 0 }));
+  new THREE.MeshBasicMaterial({ color: 0xfff5d6, map: moonTex, fog: false, transparent: true, opacity: 0 }));
+moon.rotation.y = -Math.PI / 2; // den side af teksturen med flest kratere vender mod os
 scene.add(moon);
+const moonGlowTex = canvasTex(128, (g, S) => {
+  const gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  gr.addColorStop(0, 'rgba(255,236,190,0.85)'); gr.addColorStop(0.32, 'rgba(255,220,150,0.32)'); gr.addColorStop(1, 'rgba(255,210,140,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, S, S);
+});
+const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonGlowTex, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+moonGlow.scale.setScalar(70); moonGlow.visible = false; scene.add(moonGlow);
+let moonSpooky = 0; // 0–1: hvor meget man er i Halloween (fuldmånen står lavt og stort)
 
 // Candyfloss-skyer over Candy Land: bløde klumper af kugler i lyserød, lyseblå og lilla.
 // Ydelse: alle skyer i samme farve smeltes sammen til én form (3 tegnekald i alt). Følger kameraet som månen.
@@ -3308,7 +3425,7 @@ const THEMES = {
 };
 const THEME_LIST = LEVEL_ORDER.map(id => THEMES[id]);
 const SPOOKY_I = LEVEL_ORDER.indexOf('spooky'), PSYCH_I = LEVEL_ORDER.indexOf('psych');
-const MOON_WHITE = new THREE.Color(0xfff5d6), MOON_ORANGE = new THREE.Color(0xffa64a);
+const MOON_WHITE = new THREE.Color(0xfff5d6), MOON_ORANGE = new THREE.Color(0xffdc96); // Halloween: gylden fuldmåne
 const themeW = new Float64Array(LEVEL_ORDER.length), themeLast = new Float64Array(LEVEL_ORDER.length).fill(-1);
 let themeDirty = true;
 // ws[i] = hvor langt man er kommet ind i bane i (0–1; glider over omkring banens start). ws[0] (City) er altid 1.
@@ -3335,7 +3452,9 @@ function applyTheme(ws) {
   }
   starMat.opacity = night; moon.material.opacity = night;
   stars.visible = moon.visible = night > 0.01;
-  moon.material.color.copy(MOON_WHITE).lerp(MOON_ORANGE, ws[SPOOKY_I]); moon.scale.setScalar(1 + ws[SPOOKY_I] * 0.7); // stor orange Halloween-måne
+  moonSpooky = ws[SPOOKY_I] * (1 - (SPOOKY_I + 1 < T.length ? ws[SPOOKY_I + 1] : 0));
+  moon.material.color.copy(MOON_WHITE).lerp(MOON_ORANGE, moonSpooky); moon.scale.setScalar(1 + moonSpooky * 0.6); // stor gylden fuldmåne i Halloween
+  moonGlow.material.opacity = night * moonSpooky * 0.9; moonGlow.visible = moonGlow.material.opacity > 0.01;
 }
 
 // Lejlighedsblokke med vinduer
@@ -3977,8 +4096,12 @@ function spawnSeg() {
   const hard = lvl0 === 'candy'; // Candy Land er den svære bane: smallere, mere sving, flere forhindringer (gjort ~30 % lettere i dec. 2026)
   const diff = Math.min(ls / (hard ? 125 : 150), 1); // 0 = let, 1 = svær
   // Undervandsverdenen: en gang imellem en borgruin på tværs af vejen (port, bro eller væltet søjle)
-  const castle = lvl0 === 'sea' && ls > 14 && segCount - lastCastleSeg >= 5 && segCount - lastAppleSeg > 10 && segCount - lastChessSeg > 1
+  const seaCastle = lvl0 === 'sea' && ls > 14 && segCount - lastCastleSeg >= 5 && segCount - lastAppleSeg > 10 && segCount - lastChessSeg > 1
     && !GOALS.some(g => Math.abs(g.z - zc0) < 30) && Math.random() < THREE.MathUtils.lerp(0.14, 0.24, diff);
+  // Halloween: en gang imellem et væltet dødt træ på tværs af vejen (bruger samme opsætning som borgruinerne: lige, bred vej, ingen andre forhindringer)
+  const deadLog = lvl0 === 'spooky' && ls > 14 && segCount - lastCastleSeg >= 7 && segCount - lastAppleSeg > 10
+    && !GOALS.some(g => Math.abs(g.z - zc0) < 30) && Math.random() < THREE.MathUtils.lerp(0.07, 0.12, diff);
+  const castle = seaCastle || deadLog;
   let w, x;
   if (segCount < 6) { w = 10; x = 0; }
   else if (ls < 10) { w = 10; x = lastX; } // rolig start på en ny bane: bred, lige vej uden forhindringer
@@ -4013,6 +4136,7 @@ function spawnSeg() {
   lava.scale.x = w + 2 * LAVA_W;
   const side = w / 2 + LAVA_W; // hvor fortovet/junglebunden begynder
   const spinners = []; // svævende former, der drejer (Psykedelisk)
+  let owl = null;      // kæmpeuglen (Halloween)
 
   // Målportaler, der hvor hver bane slutter
   let hasGate = false;
@@ -4031,8 +4155,18 @@ function spawnSeg() {
       }
       for (let i = 0; i < 2; i++) if (Math.random() < 0.55) { const tz = zc + rand(-3.5, 3.5); const t = makeDeadTree(); t.position.set(x + s * (side + rand(1.5, 14)), h(tz) - 1, tz); t.rotation.y = rand(0, 6.3); group.add(t); }
       if (Math.random() < 0.5) { const gz = zc + rand(-2, 2); const gr = makeGraves(); gr.position.set(x + s * (side + rand(3, 9)), h(gz) - 1, gz); group.add(gr); }
+      if (Math.random() < 0.045) { // få bakker
+        const hz = zc + rand(-2, 2), hl = makeSpookyHill();
+        hl.position.set(x + s * (side + 10 + hl.userData.rad + rand(0, 10)), h(hz) - 1.2 - hl.userData.rad * SLOPE, hz); hl.rotation.y = rand(0, 6.3); group.add(hl);
+      }
       if (Math.random() < 0.4) { const pz = zc + rand(-3, 3); const p = makePumpkin(rand(0.8, 1.5), s < 0 ? 0.9 : -0.9); p.position.set(x + s * (side + rand(0.7, 3)), h(pz) - 1, pz); group.add(p); }
       if (Math.random() < 0.45) place(group, new THREE.Mesh(fenceGeo, fenceMat), x + s * (side + 0.35), h(zc) - 1, zc + rand(-1.5, 1.5));
+    }
+    if (!owlDone && !castle && ls >= owlAt) { // kæmpeuglen – kun én per tur
+      owlDone = true;
+      const s = Math.random() < 0.5 ? -1 : 1;
+      owl = makeOwl(); owl.position.set(x + s * (side + 4.5), h(zc) - 1, zc); owl.rotation.y = -s * 0.75; // vender ind mod vejen og spilleren
+      group.add(owl);
     }
   } else if (circus) {
     // Cirkustelte langt ude, kæmpefrugter, frugtbunker, balloner og vimpelsnore
@@ -4171,7 +4305,7 @@ function spawnSeg() {
   let over = null, castleCoinX = null; // over = borgmur/søjle, der bliver gennemsigtig, når bolden ruller igennem (se updateCamera)
   if (castle) {
     lastCastleSeg = segCount;
-    const r = Math.random(), cz = zc;
+    const r = deadLog ? 2 : Math.random(), cz = zc;
     if (r < 0.36) {
       // Borgport: én åbning, et sted på vejen – resten af muren dræber
       const gx = x + rand(-1, 1) * (w / 2 - GATE_OPEN - 0.6);
@@ -4195,6 +4329,22 @@ function spawnSeg() {
       let best = Infinity; // mønterne går gennem buen nærmest vejens midte
       for (let k = -4; k < 4; k++) { const ox = bx0 + k * BRIDGE_P + BRIDGE_P / 2; if (Math.abs(ox - x) < Math.abs(best - x)) best = ox; }
       castleCoinX = best;
+    } else if (deadLog) {
+      // Væltet dødt træ: høj ende på den knækkede stub i sumpen, lav ende (kronen) på kanten i den anden side
+      const sd = Math.random() < 0.5 ? -1 : 1, TR = 0.27; // gennemsnitlig stammetykkelse
+      const xHi = x + sd * (w / 2 + 1.3), xLo = x - sd * (w / 2 + 0.3), yHi = 2.6 + TR, yLo = 0.1 + TR;
+      const dx = xHi - xLo, dy = yHi - yLo, dist = Math.hypot(dx, dy), cosA = Math.abs(dx) / dist;
+      const xm = (xHi + xLo) / 2, ym = (yHi + yLo) / 2;
+      const tree = makeFallenTree(dist + 0.9, Math.atan2(dy, dx));
+      const stump = new THREE.Mesh(stumpGeo, spookyLogMat); stump.scale.y = yHi + 1.1; stump.position.set(xHi - xm, -ym - 1.2, 0); tree.add(stump);
+      for (let i = 0; i < 3; i++) { const sp = new THREE.Mesh(stumpSpikeGeo, spookyLogMat); const a = i * 2.1 + 0.5; sp.position.set(xHi - xm + Math.cos(a) * 0.25, yHi - ym - 0.15, Math.sin(a) * 0.25); sp.scale.y = rand(0.8, 1.4); tree.add(sp); }
+      place(group, tree, xm, h(cz) + ym, cz, false);
+      compactObstacle(tree); // få tegnekald
+      // Den lave del (hvor stammen er under 1,15 m over vejen) og kronen kan man ikke komme under
+      const yCut = 1.15 + TR / cosA, xCut = xLo + (yCut - yLo) / dy * dx, xEdge = x - sd * (w / 2 + 0.5);
+      obstacles.push({ x: (xCut + xEdge) / 2, z: cz, hx: Math.abs(xCut - xEdge) / 2, hz: 0.9, oh: 99, name: 'a fallen tree', mesh: tree });
+      over = { z: cz, hd: 0.9, mesh: tree };
+      castleCoinX = (xCut + sd * 0.4 + x + sd * w / 2) / 2;
     } else {
       // Væltet søjle: høj ende på en stenstabel i graven, lav ende på kanten i den anden side
       const sd = Math.random() < 0.5 ? -1 : 1;
@@ -4219,7 +4369,7 @@ function spawnSeg() {
       if (r < 0.28) { obj = makeZombie(); hx = 0.45; hz = 0.55; oh = 2.0; name = 'a zombie'; move = { amp: Math.max(0, w / 2 - 0.7), sp: rand(0.7, 1.1) + diff * 0.5, walk: true }; }
       else if (r < 0.52) { obj = makeSkeleton(); hx = hz = 0.45; oh = 2.0; name = 'a skeleton'; }
       else if (r < 0.74) { obj = makeGhost(); hx = hz = 0.6; oh = 2.6; name = 'a ghost'; }
-      else if (r < 0.9) { obj = makeTombstone(1.25); obj.rotation.set(0, rand(-0.2, 0.2), 0); hx = 0.6; hz = 0.2; oh = 99; name = 'a tombstone'; }
+      else if (r < 0.9) { obj = makeGrave(1.25); obj.rotation.y = rand(-0.15, 0.15); hx = 0.65; hz = 1.15; oh = 99; name = 'a grave'; } // jordhøj + gravsten eller kors
       else { obj = makePumpkin(1.5, 0); hx = hz = 0.85; oh = 1.3; name = 'a pumpkin'; }
     }
     else if (circus) {
@@ -4371,7 +4521,7 @@ function spawnSeg() {
 
   scene.add(group);
   // beacon: lyssøjler og målportaler kan ses gennem tågen, så det vejstykke skjules aldrig (se fog-afskæringen i loop)
-  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem, over, spinners, beacon: hasGate || !!(apple || slime || starItem) });
+  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem, over, spinners, owl, beacon: hasGate || !!(apple || slime || starItem) });
   nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
 }
 
@@ -4521,7 +4671,7 @@ const SMASH_COLORS = { 'a wrapped candy': 0xff2d55, 'a rolling donut': 0xd9975a,
   'a giant banana': 0xffd23f, 'an alien': 0x8a3ffc, 'a tree': 0x3c9a3f, 'a gliding lobster': 0xe8392b, 'a pharaoh': 0xf2c230,
   'a cactus': 0x3f9a4a, 'a jellyfish': 0xff6ec7, 'a rock': 0x6d7f86, 'a boulder': 0x8a5634, 'a crab': 0xa8f52a, 'a clownfish': 0xff6a10, 'a seahorse': 0xffb627, 'a spiky aloe vera': 0x6fae6a,
   'a castle wall': 0x7f978c, 'a bridge pillar': 0x7f978c, 'a fallen pillar': 0xe0ddd0,
-  'a zombie': 0x86b06f, 'a skeleton': 0xefe9da, 'a ghost': 0xf2f2ff, 'a tombstone': 0x8a8794, 'a pumpkin': 0xff8a1f,
+  'a zombie': 0x86b06f, 'a skeleton': 0xefe9da, 'a ghost': 0xf2f2ff, 'a tombstone': 0x8a8794, 'a grave': 0x8a8794, 'a fallen tree': 0x6b5240, 'a pumpkin': 0xff8a1f,
   'a clown': 0xff3b5c, 'a clown on a unicycle': 0xffd23f, 'a rolling orange': 0xff9a1f, 'a giant pineapple': 0xe0a526, 'a giant strawberry': 0xe8243c,
   'a giant eyeball': 0xfbfbff, 'a spinning shape': 0xff3b8a, 'a rolling disco ball': 0xd8d8e8, 'a bouncy mushroom': 0x9b5bff };
 function smash(o) {
@@ -4661,7 +4811,7 @@ function reset() {
   segs = [];
   startZ = LEVEL_START[startLevel];
   goalIdx = GOALS.findIndex(g => g.z < startZ); if (goalIdx < 0) goalIdx = GOALS.length;
-  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = lastWhaleSeg = lastChessSeg = -99;
+  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = lastWhaleSeg = lastChessSeg = -99; owlDone = false; owlAt = Math.floor(rand(30, 75));
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; runCoinTotal = 0; bonus = 0; pendingBonus = 0;
   jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; snapMusic(); slowDown = false; stopCrazy(); slimeT = 0; slimeBack = 0; clearSlimeTrail(); document.body.classList.remove('slimed'); starCharges = 0; starT = 0; updateStarUI();
@@ -5010,7 +5160,7 @@ function playSea(i, t) {
   if (at >= 0) { const f = chord.notes[arp[at] % chord.notes.length] * 2; bell(t, f, 0.04, 1.6); bell(t + STEP * 3, f, 0.015, 1.2); } // klokke + ekko
   if (Math.random() < 0.18) blip(t + Math.random() * 0.05, rand(500, 900), 0.035);              // bobler
 }
-// Halloween: uhyggeligt orgel i d-mol, tikkende ur, kirkeklokke og en "theremin", der glider
+// Halloween: akkorderne i d-mol (bruges af spøgelseskoret og thereminen)
 const SPOOKY_CHORDS = [
   { bass: 73.42, notes: [293.7, 349.2, 440] },   // Dm
   { bass: 58.27, notes: [233.1, 293.7, 349.2] }, // Bb
@@ -5033,14 +5183,44 @@ function theremin(t, f0, f1, peak, dur) {
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.15); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
 }
+// Spøgelseskor: "oooh" – to let forstemte savtak-toner gennem to vokal-filtre (et O), toner langsomt ind og ud og vibrerer
+function ghostChoir(t, f, peak, dur) {
+  const g = audioCtx.createGain(), mix = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + dur * 0.35); g.gain.linearRampToValueAtTime(peak * 0.75, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  const f1 = audioCtx.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 430; f1.Q.value = 4;
+  const f2 = audioCtx.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 820; f2.Q.value = 6;
+  const lfo = audioCtx.createOscillator(), lg = audioCtx.createGain(); lfo.frequency.value = rand(4.2, 5.2); lg.gain.value = f * 0.012; lfo.connect(lg);
+  for (const det of [-9, 9]) { const o = audioCtx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; lg.connect(o.frequency); o.connect(mix); o.start(t); o.stop(t + dur + 0.05); }
+  mix.connect(f1).connect(g); mix.connect(f2).connect(g); g.connect(master);
+  lfo.start(t); lfo.stop(t + dur + 0.05);
+}
+// Vinden suser: støj gennem et båndpas, der langsomt glider op og ned
+function wind(t, dur, peak) {
+  const n = audioCtx.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
+  const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3;
+  bp.frequency.setValueAtTime(350, t); bp.frequency.linearRampToValueAtTime(950, t + dur * 0.45); bp.frequency.linearRampToValueAtTime(420, t + dur);
+  const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + dur * 0.4); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  n.connect(bp).connect(g).connect(master); n.start(t); n.stop(t + dur + 0.05);
+}
+// Spilledåsens lille melodi (d-mol, med et uhyggeligt cis), to takter à 8 ottendedele – null = pause
+const SPOOKY_BOX = [880, null, 698.5, null, 587.3, null, 698.5, null, 932.3, null, 880, null, 554.4, null, null, null];
+// Halloween (ejerens ønske: mere spøgelsesagtig): langsomt, svævende spøgelseskor i d-mol over en dyb drone, et theremin-hyl med
+// ekko, en spilledåse, der klimter med ekko, vind, der suser, en dyb kirkeklokke og et langsomt hjerteslag. 76 bpm.
 function playSpooky(i, t) {
-  const s = i % 16, bar = Math.floor(i / 16), chord = SPOOKY_CHORDS[bar % 4], st = 60 / 96 / 4;
-  if (s === 0) chord.notes.forEach(f => organ(t, f, 0.04, st * 15));
-  if (s === 0 || s === 8) tone(t, chord.bass, 'sine', 0.3, st * 7, 250);
-  if (s % 4 === 0) brush(t, 3200, 4, s === 0 ? 0.08 : 0.05, 0.03);                                   // tik-tak
-  if (s === 0 && bar % 2 === 0) bell(t, 146.8, 0.05, 3);                                              // kirkeklokke
-  if (s === 10 && Math.random() < 0.5) theremin(t, chord.notes[2] * 2, pick(chord.notes) * 2 * pick([1, 1.5]), 0.035, st * 8);
-  if (s === 6 || s === 14) pluck(t, pick(chord.notes) * 2, 'triangle', 0.03, 0.4, 2000);             // spilledåse
+  const s = i % 16, bar = Math.floor(i / 16), chord = SPOOKY_CHORDS[bar % 4], st = 60 / 76 / 4;
+  if (s === 0) {
+    chord.notes.forEach((f, k) => ghostChoir(t + k * 0.09, f, 0.125, st * 17));
+    tone(t, chord.bass, 'sine', 0.19, st * 15, 200);                                                    // dyb drone
+  }
+  if (s === 0 || s === 3) tone(t, 55, 'sine', s ? 0.18 : 0.26, 0.28, 140);                             // hjerteslag: bum-bum
+  if (s === 0 && bar % 4 === 0) bell(t, 110, 0.065, 4.5);                                               // dyb kirkeklokke
+  if (s === 0 && bar % 4 === 2) wind(t, st * 16, 0.08);                                                // vinden suser
+  if (s === 8 && bar % 2 === 1) {                                                                      // theremin-hyl + ekko
+    const f0 = chord.notes[2] * 2, f1 = pick(chord.notes) * 2 * pick([1, 0.75]);
+    theremin(t, f0, f1, 0.055, st * 7); theremin(t + st * 3, f0, f1, 0.021, st * 6);
+  }
+  const mb = s % 2 === 0 ? SPOOKY_BOX[(bar % 2) * 8 + s / 2] : null;                                   // spilledåse + ekko
+  if (mb) { pluck(t, mb, 'triangle', 0.045, 0.9, 2400); pluck(t + st * 3, mb, 'triangle', 0.016, 0.7, 1800); }
 }
 // Frugt-cirkus: oom-pah-march (tuba + "pah"-akkorder) med en lystig kalliope-melodi i C-dur (egen melodi)
 const CIRCUS_CHORDS = [
@@ -5091,7 +5271,7 @@ const LEVEL_MUSIC = {
   candy:  { name: 'Candy Land – Sugar pop', bpm: 118, play: playCandy },
   desert: { name: 'Desert – Sand dance', bpm: 98, play: playDesert },
   sea:    { name: 'Underwater – Deep blue', bpm: 70, play: playSea },
-  spooky: { name: 'Halloween – Haunted organ', bpm: 96, play: playSpooky },
+  spooky: { name: 'Halloween – Ghost choir', bpm: 76, play: playSpooky },
   circus: { name: 'Fruit Circus – Big top march', bpm: 140, play: playCircus },
   psych:  { name: 'Psychedelic – Kaleidoscope', bpm: 108, play: playPsych },
 };
@@ -5567,7 +5747,7 @@ const LEVEL_INFO = {
     lockedHint: 'Buy Underwater in the Shop – or roll all the way through the Desert to unlock it!',
     shopHint: '🔒 Buy Underwater here – or finish the Desert to unlock it' },
   spooky: { tile: 'lvlSpooky', sub: 'spookySub', n: 7, need: 'Finish Underwater', price: LEVEL_PRICES.spooky,
-    hint: '🎃 Halloween – zombies, skeletons and ghosts in a spooky graveyard. Don’t sink into the toxic swamp!',
+    hint: '🎃 Halloween – dodge zombies, skeletons, ghosts and graves, roll under the fallen trees, and don’t sink into the toxic swamp!',
     lockedHint: 'Buy Halloween in the Shop – or roll all the way through Underwater to unlock it!',
     shopHint: '🔒 Buy Halloween here – or finish Underwater to unlock it' },
   circus: { tile: 'lvlCircus', sub: 'circusSub', n: 8, need: 'Finish Halloween', price: LEVEL_PRICES.circus,
@@ -6215,6 +6395,7 @@ function loop() {
       }
     }
     for (const m of s.spinners) { m.rotation.y = time * 0.8 + m.position.z; m.rotation.x = time * 0.5; }
+    if (s.owl) updateOwl(s.owl, dt, time);
   }
   if (playing && hopT < HOP_IN) {
     const [hy, hz, k] = hopInPose(hopT);
@@ -6265,7 +6446,8 @@ function loop() {
   if (psySky.visible) { psySky.position.copy(camera.position); psySpiralMat.uniforms.uTime.value = time; } // spiralen drejer
   stars.position.copy(camera.position);
   if (flossClouds.visible) flossClouds.position.set(camera.position.x, camera.position.y, camera.position.z);
-  moon.position.set(camera.position.x - 25, camera.position.y + 80, camera.position.z - 170);
+  moon.position.set(camera.position.x - 25 + moonSpooky * 62, camera.position.y + 80 - moonSpooky * 58, camera.position.z - 170); // Halloween: lavt til højre, så den ses
+  if (moonGlow.visible) moonGlow.position.copy(moon.position).sub(camera.position).multiplyScalar(1.1).add(camera.position); // glorien lige bag månen
   if (desertSun.visible) desertSun.position.set(camera.position.x + 55, camera.position.y + 28, camera.position.z - 175);
   if (seaFx.visible) { // bobler og lysstråler under vandet
     seaFx.position.copy(camera.position);
