@@ -2954,55 +2954,82 @@ const slimeCoat = new THREE.Group();
   slimeCoat.visible = false;
   scene.add(slimeCoat);
 }
-// Slimspor (ejerens ønske): et blankt SNEGLESPOR bag bolden – lige så bredt som bolden, hvor det starter, og tyndt ude i enden.
-// Kort og diskret: følger boldens vej de sidste TRAIL_LEN meter, og når slimen er væk, trækker sporet sig ind og forsvinder.
-// Ét bånd (én mesh, ét tegnekald) med faste buffere, der bare opdateres – intet nyt laves under spillet.
-const TRAIL_P = 40, TRAIL_LEN = 3.8, TRAIL_STEP = 0.15;
-const trailPos = new Float32Array(TRAIL_P * 2 * 3), trailNrm = new Float32Array(TRAIL_P * 2 * 3);
-{ const ny = 1 / Math.hypot(1, SLOPE), nz = -SLOPE / Math.hypot(1, SLOPE); for (let i = 0; i < TRAIL_P * 2; i++) { trailNrm[i * 3 + 1] = ny; trailNrm[i * 3 + 2] = nz; } } // vejens normal
+// Slimspor (ejerens ønske): et blankt SNEGLESPOR bag bolden – lige så bredt som bolden, hvor det starter, og spidst ude i enden.
+// Det SNOR sig (sporets midte slynger sig fra side til side) og er KLATTET (bredden svulmer op og ned som perler af slim), med en
+// lys spiral-stribe hen over en hævet, blank ryg. Mønstret er bundet til stedet på vejen (trailDist), så det ligger stille, mens
+// bolden ruller videre; kun en lille gelé-vuggen bevæger sig. Følger boldens vej de sidste TRAIL_LEN meter og trækker sig ind, når
+// slimen er væk. Ét bånd (én mesh, ét tegnekald), TRAIL_ROWS rækker × 5 punkter i faste buffere – intet nyt laves under spillet.
+const TRAIL_ROWS = 48, TRAIL_LEN = 3.8, TRAIL_PTS = 90;
+const TRAIL_C = [-1, -0.5, 0, 0.5, 1], TRAIL_H = [0, 0.75, 1, 0.75, 0], TRAIL_COLS = TRAIL_C.length; // tværsnit: kant, skulder, ryg
+const TRAIL_BASE = new THREE.Color(0x45d62e), TRAIL_SHINE = new THREE.Color(0xe2ffb8);
+const trailPos = new Float32Array(TRAIL_ROWS * TRAIL_COLS * 3), trailCol = new Float32Array(TRAIL_ROWS * TRAIL_COLS * 3);
 const trailGeo = new THREE.BufferGeometry();
 trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3).setUsage(THREE.DynamicDrawUsage));
-trailGeo.setAttribute('normal', new THREE.BufferAttribute(trailNrm, 3));
-{ const idx = []; for (let i = 0; i < TRAIL_P - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } trailGeo.setIndex(idx); }
-const slimeTrail = new THREE.Mesh(trailGeo, new THREE.MeshStandardMaterial({ color: 0x7dff5a, roughness: 0.08, metalness: 0, emissive: 0x1f7a10,
-  emissiveIntensity: 0.25, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
+trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3).setUsage(THREE.DynamicDrawUsage));
+trailGeo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(TRAIL_ROWS * TRAIL_COLS * 3), 3).setUsage(THREE.DynamicDrawUsage));
+{ const idx = []; for (let r = 0; r < TRAIL_ROWS - 1; r++) for (let c = 0; c < TRAIL_COLS - 1; c++) { const a = r * TRAIL_COLS + c, b = a + TRAIL_COLS; idx.push(a, a + 1, b, a + 1, b + 1, b); } trailGeo.setIndex(idx); }
+const slimeTrail = new THREE.Mesh(trailGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0, emissive: 0x1f7a10,
+  emissiveIntensity: 0.22, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
 slimeTrail.frustumCulled = false; slimeTrail.visible = false; slimeTrail.renderOrder = 1; scene.add(slimeTrail);
-const trailPath = []; // [x, z] – nyeste (under bolden) først
-let trailLen = 0;     // hvor langt sporet er lige nu (vokser, mens man ruller slimet, og trækker sig ind bagefter)
-function clearSlimeTrail() { trailPath.length = 0; trailLen = 0; slimeTrail.visible = false; }
+const trailPath = [], trailSpare = []; // punkter {x, z} – nyeste (under bolden) først; brugte punkter genbruges
+let trailLen = 0;  // hvor langt sporet er lige nu (vokser, mens man ruller slimet, og trækker sig ind bagefter)
+let trailDist = 0; // hvor langt bolden har lagt spor i alt – mønstret (sving og klatter) hænger fast på vejen ud fra den
+let trailT = 0;
+const trailPt = (x, z) => { const p = trailSpare.pop() || { x: 0, z: 0 }; p.x = x; p.z = z; return p; };
+function clearSlimeTrail() { while (trailPath.length) trailSpare.push(trailPath.pop()); trailLen = 0; slimeTrail.visible = false; }
 function updateSlimeTrail(dt) {
   const laying = playing && slimeT > 0 && air <= 0 && !fallen;
   if (!laying && !slimeTrail.visible) return;
+  trailT += dt;
   if (laying) {
-    const last = trailPath[1];
-    if (last && Math.hypot(bx - last[0], bz - last[1]) > 1.2) trailPath.length = 0; // et hop: start et nyt spor
-    if (!trailPath.length) trailPath.push([bx, bz], [bx, bz]);
-    trailPath[0][0] = bx; trailPath[0][1] = bz;                                            // hovedet følger bolden
-    if (Math.hypot(bx - trailPath[1][0], bz - trailPath[1][1]) > TRAIL_STEP) trailPath.splice(1, 0, [bx, bz]);
-    if (trailPath.length > TRAIL_P) trailPath.length = TRAIL_P;
+    if (trailPath.length && Math.hypot(bx - trailPath[0].x, bz - trailPath[0].z) > 1.5) clearSlimeTrail(); // et hop: start et nyt spor
+    if (!trailPath.length) trailPath.push(trailPt(bx, bz), trailPt(bx, bz));
+    const head = trailPath[0];
+    trailDist += Math.hypot(bx - head.x, bz - head.z); head.x = bx; head.z = bz; // hovedet følger bolden
+    if (Math.hypot(bx - trailPath[1].x, bz - trailPath[1].z) > 0.06) trailPath.splice(1, 0, trailPt(bx, bz));
+    for (let i = 1, acc = 0; i < trailPath.length; i++) { // fjern punkter, der ligger længere bagude end sporet
+      acc += Math.hypot(trailPath[i].x - trailPath[i - 1].x, trailPath[i].z - trailPath[i - 1].z);
+      if (acc > TRAIL_LEN + 0.2) { while (trailPath.length > i + 1) trailSpare.push(trailPath.pop()); break; }
+    }
+    while (trailPath.length > TRAIL_PTS) trailSpare.push(trailPath.pop());
     trailLen = Math.min(TRAIL_LEN, trailLen + 30 * dt);
   } else trailLen = Math.max(0, trailLen - 7 * dt); // tørrer ind fra enden
-  if (trailLen <= 0.02 || trailPath.length < 2) { slimeTrail.visible = false; if (!laying) trailPath.length = 0; return; }
-  // Byg båndet: gå fra bolden bagud, bredde fra boldens bredde ned til næsten ingenting
-  let sAcc = 0, n = 0;
-  for (let i = 0; i < trailPath.length && n < TRAIL_P; i++) {
-    let [x, z] = trailPath[i];
-    if (i > 0) {
-      const [px, pz] = trailPath[i - 1], seg = Math.hypot(x - px, z - pz);
-      if (sAcc + seg >= trailLen) { const f = (trailLen - sAcc) / (seg || 1); x = px + (x - px) * f; z = pz + (z - pz) * f; sAcc = trailLen; }
-      else sAcc += seg;
+  let total = 0;
+  for (let i = 1; i < trailPath.length && total < trailLen; i++) total += Math.hypot(trailPath[i].x - trailPath[i - 1].x, trailPath[i].z - trailPath[i - 1].z);
+  const L = Math.min(trailLen, total);
+  if (L <= 0.03) { slimeTrail.visible = false; if (!laying) clearSlimeTrail(); return; }
+  // Byg båndet: TRAIL_ROWS rækker med lige stor afstand langs boldens vej, fra bolden og bagud
+  const ds = L / (TRAIL_ROWS - 1);
+  let seg = 1, segStart = 0, segLen = Math.hypot(trailPath[1].x - trailPath[0].x, trailPath[1].z - trailPath[0].z), dx = 0, dz = 1, n = 0;
+  for (let r = 0; r < TRAIL_ROWS; r++) {
+    const s = Math.min(r * ds, L - 1e-4);
+    while (seg < trailPath.length - 1 && s > segStart + segLen) {
+      segStart += segLen; seg++;
+      segLen = Math.hypot(trailPath[seg].x - trailPath[seg - 1].x, trailPath[seg].z - trailPath[seg - 1].z);
     }
-    const [ax, az] = trailPath[Math.max(0, i - 1)], [cx, cz] = trailPath[Math.min(trailPath.length - 1, i + 1)];
-    let dx = cx - ax, dz = cz - az; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
-    const half = R * 0.95 * Math.pow(1 - sAcc / TRAIL_LEN, 1.3) + 0.012, y = h(z) + 0.012;
-    const o = n * 6;
-    trailPos[o] = x - dz * half; trailPos[o + 1] = y; trailPos[o + 2] = z + dx * half;
-    trailPos[o + 3] = x + dz * half; trailPos[o + 4] = y; trailPos[o + 5] = z - dx * half;
+    const A = trailPath[seg - 1], B = trailPath[seg];
+    if (segLen > 1e-4) { dx = (B.x - A.x) / segLen; dz = (B.z - A.z) / segLen; }
+    const f = segLen > 1e-4 ? Math.min(1, (s - segStart) / segLen) : 0;
+    const cx = A.x + (B.x - A.x) * f, cz = A.z + (B.z - A.z) * f, lx = -dz, lz = dx; // midten og retningen på tværs
+    const k = Math.pow(1 - r / (TRAIL_ROWS - 1), 1.1);    // bredt ved bolden → spidst i enden
+    const sw = trailDist - s;                              // stedet på vejen
+    const bob = Math.max(0.45, 1 + 0.3 * Math.sin(sw * 8.2) + 0.14 * Math.sin(sw * 13.1 + 1.3) + 0.06 * Math.sin(trailT * 7 + sw * 3)); // klatter
+    const half = R * 0.9 * k * bob, thick = 0.05 * k * bob;
+    const swirl = THREE.MathUtils.smoothstep(s, 0, 0.8) * Math.sqrt(k) * (0.21 * Math.sin(sw * 2.4) + 0.07 * Math.sin(sw * 5.1 + 0.7)); // sving
+    const stripe = Math.sin(sw * 5.5);                     // spiral-striben skifter side hen ad sporet
+    for (let c = 0; c < TRAIL_COLS; c++) {
+      const o = (r * TRAIL_COLS + c) * 3, w = TRAIL_C[c] * half + swirl, x = cx + lx * w, z = cz + lz * w;
+      trailPos[o] = x; trailPos[o + 1] = h(z) + 0.008 + TRAIL_H[c] * thick; trailPos[o + 2] = z;
+      const m = 0.8 * Math.exp(-(((TRAIL_C[c] - stripe) / 0.55) ** 2));
+      trailCol[o] = TRAIL_BASE.r + (TRAIL_SHINE.r - TRAIL_BASE.r) * m;
+      trailCol[o + 1] = TRAIL_BASE.g + (TRAIL_SHINE.g - TRAIL_BASE.g) * m;
+      trailCol[o + 2] = TRAIL_BASE.b + (TRAIL_SHINE.b - TRAIL_BASE.b) * m;
+    }
     n++;
-    if (sAcc >= trailLen) break;
   }
-  trailGeo.setDrawRange(0, Math.max(0, n - 1) * 6);
-  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.setDrawRange(0, (n - 1) * (TRAIL_COLS - 1) * 6);
+  trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.color.needsUpdate = true;
+  trailGeo.computeVertexNormals(); // blank ryg: lyset fanger den hævede midte
   slimeTrail.visible = n > 1;
 }// Glød rundt om bolden, mens den hopper / er beskyttet
 const shield = new THREE.Mesh(new THREE.SphereGeometry(0.78, 20, 14),
@@ -5082,24 +5109,19 @@ function sfxStarOn() {
 }
 // Udødeligheden løber ud
 // Slim: et klæbrigt "splotsh" med bobler
-// Slim! En kølig, langsom, klistret "shlooop" (ejerens ønske): støj gennem et resonant båndpas, der glider langsomt ned og lidt op
-// igen og vugger blødt (sejt slim), plus en sagte tone, der glider ned med vibrato. INGEN bobler/klik og INGEN dybe toner eller
-// savtak-brum (lød som en prut). Tjek med sndcheck.mjs: under ~5 % af lyden under 300 Hz.
+// Slim! Den oprindelige slimlyd (ejeren valgte den igen frem for de nyere forsøg): et dybt, sejt "blobb", der glider ned, og små "blub".
 function sfxSlime() {
   if (!audioCtx) return;
-  const t = audioCtx.currentTime, out = sfxOut();
-  const n = audioCtx.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
-  const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 7;
-  bp.frequency.setValueAtTime(2600, t); bp.frequency.exponentialRampToValueAtTime(560, t + 0.6); bp.frequency.exponentialRampToValueAtTime(850, t + 1.0);
-  const lfo = audioCtx.createOscillator(), lg = audioCtx.createGain(); lfo.frequency.value = 5; lg.gain.value = 110; lfo.connect(lg).connect(bp.frequency);
-  const g = audioCtx.createGain();
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.07); g.gain.exponentialRampToValueAtTime(0.38, t + 0.55); g.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
-  n.connect(bp).connect(g).connect(out); n.start(t); lfo.start(t); n.stop(t + 1.15); lfo.stop(t + 1.15);
-  const o = audioCtx.createOscillator(), og = audioCtx.createGain(), vib = audioCtx.createOscillator(), vg = audioCtx.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(780, t + 0.05); o.frequency.exponentialRampToValueAtTime(340, t + 0.9);
-  vib.frequency.value = 5; vg.gain.value = 16; vib.connect(vg).connect(o.frequency);
-  og.gain.setValueAtTime(0.0001, t + 0.05); og.gain.exponentialRampToValueAtTime(0.12, t + 0.15); og.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
-  o.connect(og).connect(out); o.start(t + 0.05); vib.start(t + 0.05); o.stop(t + 1); vib.stop(t + 1);
+  const t = audioCtx.currentTime;
+  const f = sfxNoise(t, 'lowpass', 1400, 4, 0.7, 0.45);
+  f.frequency.exponentialRampToValueAtTime(180, t + 0.4);
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.5);
+  const w = audioCtx.createOscillator(), wg = audioCtx.createGain(); w.frequency.value = 18; wg.gain.value = 40;
+  w.connect(wg).connect(o.frequency);
+  g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+  o.connect(g).connect(sfxOut()); o.start(t); w.start(t); o.stop(t + 0.6); w.stop(t + 0.6);
+  for (let i = 0; i < 4; i++) sfxTone(t + 0.25 + i * 0.09, 'sine', rand(200, 380), rand(500, 800), 0.18, 0.07); // blub
 }
 // Slimen falder af: et lille "plop" opad
 function sfxUnslime() {
@@ -5261,6 +5283,7 @@ function playCrazy(i, t) {
 }
 function startCrazy() {
   if (!audioCtx) return;
+  cancelMusicHold(); // stjerne lige efter målstregen: stjernemusikken skal høres med det samme, ikke vente på pausen
   crazy = true; crazyStep = 0; crazyNext = audioCtx.currentTime + 0.03;
   customAudio.preservesPitch = false; customAudio.playbackRate = 1.4; customAudio.volume = volume * 0.6;
   document.body.classList.add('crazy');
@@ -5308,6 +5331,9 @@ let musicHoldUntil = 0;
 const MUSIC_OUT = 0.35, MUSIC_HOLD = 1.9, MUSIC_IN = 1.6;
 function musicLevelChange() {
   if (!audioCtx || !musicFade) return;
+  // Stjerne-tilstand (ejeren): stjernemusikken må ikke tones ud ved målstregen – så føles det, som om stjernen stopper.
+  // Banemusikken er alligevel stille under stjernen; fanfaren spiller ovenpå, og den nye banes nummer starter forfra bagefter.
+  if (crazy) { step = 0; return; }
   const now = audioCtx.currentTime, g = musicFade.gain;
   g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + MUSIC_OUT);
   musicHoldUntil = now + MUSIC_HOLD;

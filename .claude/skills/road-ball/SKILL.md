@@ -38,6 +38,8 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   `MUSIC_OUT` s via `musicFade` (GainNode mellem `master` og højttaleren; `applyVolume` styrer stadig `master`), `musicHoldUntil`
   stopper nye toner, mens fanfaren spiller, og så starter den nye banes nummer forfra og toner ind (`MUSIC_IN`).
   `snapMusic()` (i `reset()`) annullerer pausen med `cancelMusicHold()`, så en ny tur aldrig er tavs.
+  I stjerne-tilstand (`crazy`) tones der IKKE ud ved målstregen – stjernemusikken skal fortsætte (ellers føles det, som om stjernen
+  stopper); `startCrazy()` annullerer også pausen.
 - **Musik og lyd** ligger kun i menuen: rækkerne Music (undermenu), Own music (`#btnOwnMusic`, vælg egen fil) og Sound on/off (`#btnSound`, kontakt). Ingen svævende knapper på skærmen.
 - **Kamera på mobil:** `fitScreen()` zoomer ind på høje skærme (`camUp`/`camBack`/`camAhead`, smallere synsfelt), så banen er stor; desktop er uændret.
 - **Ingen zoom på iPhone:** Safari ignorerer `user-scalable=no`. Derfor `touch-action: manipulation` på alt (intet dobbelttryk-zoom),
@@ -236,12 +238,12 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Lyssøjler:** æble, slim og stjerne kan tages i HELE deres lyssøjle (op til `BEAM_TOP` over vejen), også midt i et hop.
 - **Slim (bremse):** grøn slim i en grøn lyssøjle (`makeSlime`). Kører man ind i den, bliver bolden slimet i `SLIME_TIME`
   sekunder: farten falder til under det halve, og bagefter kommer den hurtigt tilbage til den gamle fart (`slimeBack`).
-  Lyden (`sfxSlime`) skal være en kølig, LANGSOM klistret "shlooop" (~1 s): støj gennem et resonant båndpas, der glider langsomt ned
-  og vugger blødt, plus en sagte tone, der glider ned med vibrato. INGEN bobler/klik (ejeren fravalgte "boble"-lyden) og INGEN dybe
-  toner, savtak-brum eller dump bund – det lød som en prut. Tjek med `sndcheck.mjs`-tanken: under ~5 % af lyden under 300 Hz.
-  Sporet er et SNEGLESPOR (ejerens ønske): ét blankt, halvgennemsigtigt bånd, lige så bredt som bolden ved bolden og spidst/tyndt
-  i enden, ca. `TRAIL_LEN` m langt; det trækker sig ind, når slimen er væk (`slimeTrail`, én Mesh med faste buffere, `trailPath`,
-  `updateSlimeTrail`, `clearSlimeTrail` ved ny tur). Ikke længere, tykkere eller dråber.
+  Lyden (`sfxSlime`) er den ORIGINALE slimlyd (dybt, sejt "blobb" + små "blub") – ejeren prøvede våd/klistret, boblende og langsom
+  "shlooop" og valgte den oprindelige igen. Skift den ikke uden at ejeren beder om det.
+  Sporet er et SNEGLESPOR (ejerens ønske): ét blankt, halvgennemsigtigt bånd, lige så bredt som bolden ved bolden og spidst i enden,
+  ca. `TRAIL_LEN` m. Det SNOR sig og er KLATTET (bredden svulmer som perler) med en lys spiral-stribe hen over en hævet, blank ryg;
+  mønstret hænger fast på vejen (`trailDist`). Trækker sig ind, når slimen er væk (`slimeTrail`, én Mesh, `TRAIL_ROWS`×5 punkter
+  i faste buffere, `trailPath` med genbrugte punkter, `updateSlimeTrail`, `clearSlimeTrail` ved ny tur). Ikke længere eller tykkere.
 - **Shop:** pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun via
   `showWallet()`. Alt, der koster mønter, købes i shoppen (`#shopPanel`, `SHOP_ITEMS`, `tryBuy()`); køb giver
   `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`. "Style your ball" viser kun det, man ejer.
