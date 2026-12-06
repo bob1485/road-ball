@@ -16,6 +16,8 @@ En ændring er først færdig, når den er tjekket i begge størrelser.
 
 Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bedre oplevelse:
 
+- **Top-ramme (`#topFrame`):** mørk bjælke i hele bredden med gylden kant; avatar/score/mønter til venstre, fremskridt i midten (med en fane under, kun under spil), pung til højre.
+  På desktop hænger scoreboardet ned fra rammen. På mobil har rammen to rækker og vises kun under spil.
 - **Desktop:** det store scoreboard øverst til højre (score, coins, wallet, best, "Your top 5"),
   musikknapperne nederst til venstre, tastaturstyring (← → / A D, mellemrum, M).
 - **Mobil (`max-width: 700px` / `max-height: 500px`):** kun en lille pille med mønter + best øverst til højre;
@@ -93,7 +95,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Pung-ikonet `WALLET_ICON` (SVG) bruges i interfacet – men aldrig i `showBanner()`s titel (gradient-tekst; brug ren tekst).
 - **Rolig start på hver bane:** sværhedsgraden (`ls`/`diff` i `spawnSeg`) starter forfra på hver bane; de første ~80 m er
   bred, lige vej, og der er ingen forhindringer de første ~100 m. Farten nulstilles også (`slowDown`).
-- **Bannertekst på skærmen:** kun for stjernen (STAR!/INVINCIBLE!), målstreger og tips første gang – IKKE for æble eller slim.
+- **Bannertekst på skærmen:** vises aldrig efter død (`showBanner()` gør intet, når man ikke spiller, og `gameOver()` fjerner det med det samme). Kun for stjernen (STAR!/INVINCIBLE!), målstreger og tips første gang – IKKE for æble eller slim.
 - **Lyssøjler:** æble, slim og stjerne kan tages i HELE deres lyssøjle (op til `BEAM_TOP` over vejen), også midt i et hop.
 - **Slim (bremse):** grøn slim i en grøn lyssøjle (`makeSlime`). Kører man ind i den, bliver bolden slimet i `SLIME_TIME`
   sekunder: farten falder til under det halve, og bagefter kommer den hurtigt tilbage til den gamle fart (`slimeBack`).
