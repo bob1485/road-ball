@@ -125,6 +125,23 @@
              color: #fff; text-align: center; background: #1a1f2a90; cursor: pointer; user-select: none; }
   #overlay h1 { font-size: 64px; margin: 0 0 12px; letter-spacing: 2px; text-shadow: 0 4px 12px #0008; }
   #overlay p { font-size: 20px; margin: 6px; text-shadow: 0 2px 6px #0008; }
+  /* Styring på forsiden: små kopier af de rigtige knapper (mobil) / taster (desktop) i et mørkt kort – ikke en lang sætning */
+  #overlay #msg { margin: 14px 0 0; max-width: calc(100vw - 24px); }
+  #msg .ctlHint { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 18px;
+                  padding: 9px 16px; border-radius: 18px; background: #0b0f18b3; border: 1px solid #ffffff24;
+                  box-shadow: 0 6px 18px #0006, inset 0 1px 0 #ffffff1f; font: 800 15px/1 system-ui, sans-serif; text-shadow: none; }
+  #msg .ctl { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  #msg .key { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 30px; padding: 0 6px; box-sizing: border-box;
+              border-radius: 9px; background: #ffffff1c; border: 2px solid #ffffff8c; box-shadow: 0 3px 0 #0008; font-size: 14px; color: #fff; }
+  #msg .key.wide { padding: 0 10px; font-size: 12px; letter-spacing: .5px; text-transform: uppercase; }
+  #msg .key.star { background: linear-gradient(#ffe14d, #ff8bea); border-color: #fff; font-size: 15px; }
+  #msg .ctlLbl { margin-left: 4px; color: #fff; }
+  @media (max-width: 400px) { /* smalle telefoner: lidt tættere, så kortet holder sig på én linje ned til ca. 340 px */
+    #msg .ctlHint { gap: 8px 12px; padding: 8px 12px; font-size: 14px; }
+    #msg .ctl { gap: 4px; }
+    #msg .key { min-width: 28px; height: 28px; border-radius: 8px; font-size: 13px; }
+    #msg .ctlLbl { margin-left: 2px; }
+  }
   #menu { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
   .menuBtn { font-size: 20px; font-weight: 800; padding: 14px 24px; border: 0; border-radius: 14px; cursor: pointer;
              background: #ffffff22; color: #fff; box-shadow: 0 4px 0 #0006; transition: transform .1s, background .15s; }
@@ -834,7 +851,7 @@
 <div id="overlay"><div id="overlayInner">
   <!-- Lille udgave af intro-logoet: ROAD BALL + en vej, hvor ens egen bold ruller frem og tilbage -->
   <div id="title" class="miniLogo" role="img" aria-label="Road Ball"><div class="mlWords"><span>ROAD</span><span>BALL</span></div><div class="mlStage"><div class="mlBallWrap"><canvas id="mlBall" width="128" height="128"></canvas><div class="mlShade"></div></div><div class="mlRoad"><div class="mlDash"></div></div></div></div>
-  <p id="msg"><span class="onDesk">Steer with ← → or A / D</span><span class="onTouch">Steer with the ◀ ▶ buttons</span></p>
+  <p id="msg"><span class="onDesk"><span class="ctlHint"><span class="ctl"><span class="key">←</span><span class="key">→</span><span class="ctlLbl">Steer</span></span><span class="ctl"><span class="key wide">Space</span><span class="ctlLbl">Star power</span></span></span></span><span class="onTouch"><span class="ctlHint"><span class="ctl"><span class="key">◀</span><span class="key">▶</span><span class="ctlLbl">Hold to steer</span></span><span class="ctl"><span class="key star">⭐</span><span class="ctlLbl">Star power</span></span></span></span></p>
   <!-- Efter død: flot dødsbesked + statistik i et kort (vises kun med body.dead) -->
   <div id="deathHead"><div id="dIco"><canvas id="dAvatar" width="256" height="256" aria-hidden="true"></canvas><span id="dBadge"></span></div><div id="dKick"></div><div id="dReason"></div></div>
   <div id="deathCard">
@@ -5634,9 +5651,6 @@ function fitScreen() {
 addEventListener('resize', fitScreen);
 addEventListener('orientationchange', () => setTimeout(fitScreen, 200));
 fitScreen();
-if (matchMedia('(pointer: coarse)').matches) {
-  $('msg').textContent = 'Hold ◀ or ▶ at the bottom of the screen to steer';
-}
 
 // ---------- Intro: Road Ball-logo ----------
 function sfxWhoosh(d) {
