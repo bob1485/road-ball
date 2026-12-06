@@ -129,6 +129,7 @@
   <div id="musicPanel" class="panel hidden">
     <h2>Musik</h2>
     <div class="row">
+      <button id="mTrack">🎧 Soundtrack: beat p n</button>
       <button id="mBeat">🥁 Indbygget beat</button>
       <button id="mOwn">📁 Vælg din egen musikfil…</button>
     </div>
@@ -697,7 +698,11 @@ function startMusic() {
 
 // ---------- Musikvalg og lydstyrke ----------
 let volume = Number(localStorage.getItem('roadball-volume') ?? 70) / 100;
-let customName = '';
+// Spillets soundtrack (kører i loop som standard)
+const SOUNDTRACK = { src: 'music/beat-p-n.mp3', name: 'beat p n' };
+let customName = SOUNDTRACK.name;
+customAudio.src = SOUNDTRACK.src;
+useCustom = true;
 function applyVolume() {
   const v = muted ? 0 : volume;
   if (master) master.gain.value = 0.35 * v;
@@ -711,8 +716,10 @@ function updateMusicUI() {
   const name = useCustom ? customName : 'Indbygget beat';
   $('songName').textContent = 'Musik: ' + name;
   $('mNow').textContent = 'Spiller nu: ' + name;
+  const isTrack = useCustom && customName === SOUNDTRACK.name;
+  $('mTrack').classList.toggle('on', isTrack);
   $('mBeat').classList.toggle('on', !useCustom);
-  $('mOwn').classList.toggle('on', useCustom);
+  $('mOwn').classList.toggle('on', useCustom && !isTrack);
 }
 function useBeat() {
   useCustom = false;
@@ -724,6 +731,13 @@ function pickOwnMusic() { $('musicFile').click(); }
 $('pickMusic').addEventListener('click', pickOwnMusic);
 $('mOwn').addEventListener('click', pickOwnMusic);
 $('mBeat').addEventListener('click', useBeat);
+$('mTrack').addEventListener('click', () => {
+  customAudio.src = SOUNDTRACK.src;
+  customName = SOUNDTRACK.name;
+  useCustom = true;
+  updateMusicUI();
+  if (audioCtx && !muted) customAudio.play();
+});
 $('musicFile').addEventListener('change', e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -995,6 +1009,7 @@ function finishIntro() {
   introState = 'done';
   introTimers.forEach(clearTimeout);
   introEl.classList.add('out');
+  startMusic(); // soundtracket starter, når introen er færdig
   setTimeout(() => introEl.remove(), 700);
 }
 
