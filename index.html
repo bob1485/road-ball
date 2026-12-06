@@ -87,16 +87,32 @@
              font: 400 28px/1 'Luckiest Guy', system-ui, sans-serif; color: #ffe14d; -webkit-text-stroke: 5px #5a2e00; paint-order: stroke fill;
              text-shadow: 0 3px 0 #0007; }
   .coinPop .mult { font-size: .62em; margin-left: 4px; vertical-align: .25em; } /* "×2" i det gyldne tal, når mønterne stiger i værdi */
-  .coinPop.go { animation: coinFly .68s cubic-bezier(.4, 0, .6, 1) forwards; }
-  .coinPop.go.more { animation-name: coinMore; } /* næste mønt i en række: tallet tæller op uden at blinke */
-  /* Hop op over bolden, og flyv så op i scoren (--tx/--ty = afstanden til scoren) */
-  @keyframes coinFly { 0% { opacity: 0; transform: translate(-50%, 0) scale(.5); } 16% { opacity: 1; transform: translate(-50%, -16px) scale(1.15); }
-                       32% { opacity: 1; transform: translate(-50%, -22px) scale(1); }
-                       88% { opacity: 1; }
-                       100% { opacity: 0; transform: translate(calc(-50% + var(--tx, 0px)), var(--ty, -80px)) scale(.55); } }
-  @keyframes coinMore { 0% { opacity: 1; transform: translate(-50%, -18px) scale(1.25); } 32% { opacity: 1; transform: translate(-50%, -22px) scale(1); }
-                        88% { opacity: 1; }
-                        100% { opacity: 0; transform: translate(calc(-50% + var(--tx, 0px)), var(--ty, -80px)) scale(.55); } }
+  .coinPop .cpIn { display: inline-block; }
+  /* "Swoosh" op i scoren: tallet hopper op over bolden, svinger lidt den forkerte vej (tilløb) og pisker så i en bue op i scoren.
+     Sidelæns (translate) og op/ned (transform) har hver sin kurve – det giver buen. Det indre tal (.cpIn) læner sig ind i svinget
+     og bliver mindre; det ændrer ikke banen. Kun transform/opacity = glat på telefoner.
+     --tx/--ty = afstanden til scoren, --sw = svinget ud til siden, --rot = hvor meget tallet læner sig. */
+  .coinPop.go { opacity: 1; animation: cpSide .85s forwards, cpUp .85s forwards; }
+  .coinPop.go .cpIn { animation: cpLean .85s forwards; }
+  .coinPop.go.more { animation-name: cpSide, cpUpMore; } /* næste mønt i en række: tallet tæller op uden at blinke */
+  .coinPop.go.more .cpIn { animation-name: cpLeanMore; }
+  @keyframes cpSide { 0%, 20% { translate: 0 0; animation-timing-function: cubic-bezier(.3, .7, .5, 1); }
+                      46% { translate: var(--sw, 0px) 0; animation-timing-function: cubic-bezier(.6, 0, .8, .9); }
+                      100% { translate: var(--tx, 0px) 0; } }
+  @keyframes cpUp { 0% { transform: translate(-50%, 0); animation-timing-function: cubic-bezier(.2, .8, .4, 1); }
+                    20% { transform: translate(-50%, -26px); animation-timing-function: cubic-bezier(.45, .05, .35, 1); }
+                    100% { transform: translate(-50%, var(--ty, -80px)); } }
+  @keyframes cpUpMore { 0% { transform: translate(-50%, -20px); animation-timing-function: ease-out; }
+                        20% { transform: translate(-50%, -26px); animation-timing-function: cubic-bezier(.45, .05, .35, 1); }
+                        100% { transform: translate(-50%, var(--ty, -80px)); } }
+  @keyframes cpLean { 0% { opacity: 0; transform: scale(.5); } 11% { opacity: 1; transform: scale(1.22); } 20% { transform: scale(1) rotate(0deg); }
+                      46% { transform: scale(1.06) rotate(calc(var(--rot, -12deg) * -.5)); }
+                      78% { transform: scale(.9) rotate(var(--rot, -12deg)); } 90% { opacity: 1; }
+                      100% { opacity: 0; transform: scale(.4) rotate(0deg); } }
+  @keyframes cpLeanMore { 0% { opacity: 1; transform: scale(1.3); } 20% { transform: scale(1) rotate(0deg); }
+                          46% { transform: scale(1.06) rotate(calc(var(--rot, -12deg) * -.5)); }
+                          78% { transform: scale(.9) rotate(var(--rot, -12deg)); } 90% { opacity: 1; }
+                          100% { opacity: 0; transform: scale(.4) rotate(0deg); } }
   @keyframes bump { 50% { transform: scale(1.35); } }
   #style button.locked { opacity: .75; }
   #sizes .rowLbl { flex-basis: 100%; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .75; margin-top: 4px; }
@@ -539,8 +555,9 @@
   /* Tallene i toppen må ikke flytte de andre ting, når de vokser: faste bredder og lige brede cifre */
   #score { display: inline-block; min-width: 5ch; font-variant-numeric: tabular-nums; }
   #runCoins { min-width: 104px; box-sizing: border-box; font-variant-numeric: tabular-nums; }
-  #score.bump { animation: scoreBump .3s ease-out; }
-  @keyframes scoreBump { 40% { transform: scale(1.35); color: #ffd23f; text-shadow: 0 0 14px #ffd23f, 0 2px 6px #0009; } }
+  #score.bump { animation: scoreBump .36s ease-out; }
+  @keyframes scoreBump { 35% { transform: scale(1.35) rotate(-5deg); color: #ffd23f; text-shadow: 0 0 14px #ffd23f, 0 2px 6px #0009; }
+                         70% { transform: scale(.96) rotate(2deg); } } /* lille svip, når pointene lander */
   /* Magi ved målstregen: ringe, gnister og point der flyver op til scoren */
   .magicRing { position: fixed; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; pointer-events: none; z-index: 5;
                border: 4px solid #ffd23f; box-shadow: 0 0 22px #ffd23f, inset 0 0 8px #ff8bea; will-change: transform, opacity; }
@@ -4006,7 +4023,11 @@ const coinMult = n => Math.min(COIN_MAX_MULT, 1 + Math.floor(n / COIN_STEP));
 // at det er point (mønt-tælleren tæller stadig 1 per mønt). Mønter i en række lægges sammen i ét tal, der tæller op ("+10", "+20", "+40" …),
 // så tallene ikke ligger oven i hinanden, og tallet der lander er præcis det, scoren stiger. Når mønterne bliver mere værd, står der et lille
 // "×2" i samme gyldne tal (ejeren vil ikke have en stor, ekstra tekst midt i spillet). Kun transform/opacity animeres.
-const makePop = cls => { const e = document.createElement('div'); e.className = cls; e.setAttribute('aria-hidden', 'true'); document.body.appendChild(e); return e; };
+const makePop = cls => {
+  const e = document.createElement('div'); e.className = cls; e.setAttribute('aria-hidden', 'true');
+  e.appendChild(document.createElement('span')).className = 'cpIn'; // det indre tal læner sig ind i svinget
+  document.body.appendChild(e); return e;
+};
 const coinPopEls = Array.from({ length: 6 }, () => makePop('coinPop'));
 let coinPopI = 0, scoreTarget = null, scoreBumpT = 0, popCur = null, popAt = -1e9, popSum = 0, popMult = 0;
 const POP_JOIN = 220; // ms: kommer næste mønt inden da (før tallet er fløjet af sted), lægges den til samme tal
@@ -4021,13 +4042,15 @@ function coinPop(pts, mult, up) {
   popAt = now;
   if (more) { popSum += pts; if (up) popMult = mult; }
   else { popCur = coinPopEls[coinPopI++ % coinPopEls.length]; popSum = pts; popMult = up ? mult : 0; }
-  const e = popCur;
-  e.textContent = '+' + popSum;
-  if (popMult) { const m = document.createElement('span'); m.className = 'mult'; m.textContent = '×' + popMult; e.appendChild(m); } // mønterne er lige blevet mere værd
+  const e = popCur, inner = e.firstChild, dx = scoreTarget.x - x, dir = dx < 0 ? -1 : 1;
+  inner.textContent = '+' + popSum;
+  if (popMult) { const m = document.createElement('span'); m.className = 'mult'; m.textContent = '×' + popMult; inner.appendChild(m); } // mønterne er lige blevet mere værd
   e.style.left = x.toFixed(0) + 'px'; e.style.top = (y - 50).toFixed(0) + 'px';
-  e.style.setProperty('--tx', (scoreTarget.x - x).toFixed(0) + 'px'); e.style.setProperty('--ty', (scoreTarget.y - 12 - (y - 50)).toFixed(0) + 'px'); // -12: midten (ikke toppen) lander på scoren
+  e.style.setProperty('--tx', dx.toFixed(0) + 'px'); e.style.setProperty('--ty', (scoreTarget.y - 12 - (y - 50)).toFixed(0) + 'px'); // -12: midten (ikke toppen) lander på scoren
+  e.style.setProperty('--sw', (-dir * Math.min(60, 22 + Math.abs(dx) * 0.15)).toFixed(0) + 'px'); // tilløb: lidt væk fra scoren først
+  e.style.setProperty('--rot', dir * 14 + 'deg');
   e.classList.remove('go', 'more'); void e.offsetWidth; e.classList.add('go'); if (more) e.classList.add('more');
-  clearTimeout(scoreBumpT); scoreBumpT = setTimeout(bumpScore, 620); // scoren hopper, når pointene lander
+  clearTimeout(scoreBumpT); scoreBumpT = setTimeout(bumpScore, 800); // scoren hopper, når pointene lander (.85 s-flyvet)
 }
 let best = Number(localStorage.getItem('rullebane-best') || 0);
 let top5 = JSON.parse(localStorage.getItem('roadball-top5') || '[]');
