@@ -27,7 +27,7 @@ window.addEventListener('load', () => {
   setTimeout(() => document.getElementById('intro')?.click(), 600);
   const panelButtons = { avatar: 'btnAvatar', style: 'btnStyle', music: 'btnMusic', scores: 'btnScores', shop: 'btnShop', danger: 'btnDanger', fullmenu: 'btnMenu' };
   if (panelButtons[state]) setTimeout(() => document.getElementById(panelButtons[state]).click(), 1500);
-  if (state === 'play' || state === 'dead' || state === 'finish' || state === 'jungle' || state === 'ice' || state === 'candy' || state === 'desert' || state === 'sea') setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })), 1500);
+  if (state === 'play' || state === 'dead' || state === 'finish' || state === 'jungle' || state === 'ice' || state === 'candy' || state === 'desert' || state === 'sea' || state === 'spooky' || state === 'circus' || state === 'psych') setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })), 1500);
   // 'dead': vis dødsskærmen (gameOver gøres tilgængelig for testen nedenfor)
   if (state === 'dead') setTimeout(() => window.__gameOver('Bang! You hit a car', 'crash'), 2000);
   // 'finish': magien ved målstregen (billedet tages midt i animationen)
@@ -47,6 +47,7 @@ $head = @'
   else if (st === 'candy') { localStorage.setItem('roadball-jungle', '1'); localStorage.setItem('roadball-ice', '1'); localStorage.setItem('roadball-candy', '1'); localStorage.setItem('roadball-level', 'candy'); }
   else if (st === 'desert') { localStorage.setItem('roadball-desert', '1'); localStorage.setItem('roadball-level', 'desert'); }
   else if (st === 'sea') { localStorage.setItem('roadball-sea', '1'); localStorage.setItem('roadball-level', 'sea'); }
+  else if (st === 'spooky' || st === 'circus' || st === 'psych') { localStorage.setItem('roadball-' + st, '1'); localStorage.setItem('roadball-level', st); }
   else localStorage.setItem('roadball-level', 'city');
   // Dødsskærmens animationer afspilles med det samme, så billedet viser slutresultatet
   if (st === 'dead') document.write('<style>body.dead * { animation-duration: .01s !important; animation-delay: 0s !important; }</style>');

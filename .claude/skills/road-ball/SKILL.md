@@ -63,7 +63,7 @@ Kør testscriptet. Det tager skærmbilleder i mobil- og desktopstørrelse og vis
 powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 -States menu,play,avatar
 ```
 
-Mulige states: `menu`, `fullmenu`, `play`, `dead` (dødsskærmen), `finish` (magien ved målstregen, midt i animationen), `jungle`, `ice`, `candy`, `desert`, `sea` (starter i den bane), `shop`, `avatar`, `style`, `music`, `scores`, `danger`. Kig på **alle** billederne
+Mulige states: `menu`, `fullmenu`, `play`, `dead` (dødsskærmen), `finish` (magien ved målstregen, midt i animationen), `jungle`, `ice`, `candy`, `desert`, `sea`, `spooky`, `circus`, `psych` (starter i den bane), `shop`, `avatar`, `style`, `music`, `scores`, `danger`. Kig på **alle** billederne
 (`mobile-*.png` og `desktop-*.png`) med Read-værktøjet, før du siger, at noget er færdigt.
 Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør prøves på en rigtig telefon.
 
@@ -73,7 +73,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `rullebane-bold` (boldens style), `roadball-avatar` (avatar-kode), `roadball-player` (spiller-id),
   `rullebane-best`, `roadball-top5`, `roadball-volume`, `roadball-jungle` ('1' = Jungle låst op),
   `roadball-ice` ('1' = Isverdenen låst op), `roadball-candy` ('1' = Candy Land låst op), `roadball-desert` ('1' = Ørkenen låst op),
-  `roadball-sea` ('1' = Undervandsverdenen låst op), `roadball-level` (valgt startbane: city/jungle/ice/candy/desert/sea), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-jump-tip`. Omdøb dem aldrig – så mister spillerne deres ting.
+  `roadball-sea` ('1' = Undervandsverdenen låst op), `roadball-spooky` ('1' = Halloween låst op), `roadball-circus` ('1' = Frugt-cirkus låst op),
+  `roadball-psych` ('1' = Psykedelisk låst op), `roadball-level` (valgt startbane: city/jungle/ice/candy/desert/sea/spooky/circus/psych), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-jump-tip`. Omdøb dem aldrig – så mister spillerne deres ting.
 - **Baner:** Bane 1 City (dag) slutter ved `LEVEL1_LEN` meter med en målportal; derefter ruller man direkte
   ind i bane 2 Jungle (IKKE mørk nat – lys bane under en stjernehimmel med måne, jordsti, rumvæsner og kæmpebananer). `isJungleZ(z)` bestemmer
   temaet per vejstykke, og `applyTheme(t)` skifter blødt fra dag til stjernehimmel. Jungle kan kun vælges i menuen,
@@ -92,7 +93,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (`quickMat`, hvirvler langsomt – skal tydeligt se farligt ud), klitter, pyramider, kaktusser, klipper, vandmelon-marker og en stor sol (`desertSun`).
   Forhindringer: vandmelonskiver (`makeMelonSlice`), hele vandmeloner, der ruller fra side til side om deres lange akse (`makeRollingMelon`, `move.r`), og kaktusser.
   Død i kviksandet: GULP! (`kind 'sand'`).
-- **Bane 6 Undervandsverdenen:** starter ved `DESERT_END`, og fortsætter i det uendelige efter sin målstreg. Havbund med muslingeskaller (`seabedMat`),
+- **Bane 6 Undervandsverdenen:** starter ved `DESERT_END` og slutter ved `SEA_END` (målstregen låser Halloween op). Havbund med muslingeskaller (`seabedMat`),
   lyserøde koral-kanter, en dyb havgrav i siderne (`abyssMat`), blågrøn tæt "tåge", bobler (`bubbleMat` – ét tegnekald, beregnet i shaderen) og lysstråler (`seaFx`).
   Pynt: sunkne skibe (`makeShip`), koraller, tang, sten, borgruiner (`makeRuin`) og sjældne skattekister. Forhindringer: vandmænd, der svæver (`o.jelly`), ankre og rullende tønder.
   **Sunkne borgruiner på tværs af vejen** (højst hver 5. vejstykke, aldrig lige efter et æble – hoppet ville gå gennem stenen; vejen er lige og bred der):
@@ -100,7 +101,23 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   der ligger skråt hen over vejen (den lave ende spærrer – rul under den høje ende). Mønterne viser vejen igennem. Flere kollisions-kasser deler én mesh
   (`o.links`, så stjernen smadrer hele ruinen). Kameraet dukker sig under port/bro og løfter sig over søjlen (`seg.over` i `updateCamera()`).
   Styringen er lidt blødere under vandet. Død i graven: BLUB! (`kind 'deep'`).
-- **Baner i shoppen:** Ørkenen og Undervandsverdenen kan købes (`LEVEL_PRICES`, `SHOP_LEVELS`, `buyLevel()`) – eller låses op ved at gennemføre banen før.
+- **Bane 7 Halloween** (`spooky`, starter ved `SEA_END`): mørk lilla nat med stjerner og en stor orange måne, flagermus (`bats`, følger kameraet),
+  brostensvej (`spookyRoadMat`), giftig grøn sump i siderne (`swampMat`). Pynt: spøgelseshuse, døde træer, gravsten, græskarlygter, smedejernshegn.
+  Forhindringer: zombier, der vralter fra side til side (`move` + `userData.walk`), skeletter, svævende spøgelser (`userData.float`), gravsten og græskar.
+  Død i sumpen: GLOOP! (`kind 'swamp'`). Musik: `playSpooky` (orgel, kirkeklokke, theremin).
+- **Bane 8 Frugt-cirkus** (`circus`, starter ved `SPOOKY_END`): fersken-himmel med balloner (`skyBalloons`), rød/creme stribet cirkusvej, frugtpunch i siderne
+  (`punchMat`). Pynt: cirkustelte, kæmpeananas/-jordbær, frugtbunker, balloner, vimpelsnore. Forhindringer: jonglerende klovne (`userData.juggle`),
+  klovne på ethjulet cykel (`walk` + `wheel`), rullende appelsiner (`spin`), ananas og jordbær. Død: SPLOOSH! (`kind 'punch'`). Musik: `playCircus` (oom-pah + kalliope, egen melodi).
+- **Bane 9 Psykedelisk** (`psych`, starter ved `CIRCUS_END`, sidste bane – fortsætter i det uendelige efter målstregen): regnbuevej, der flyder (`psyRoadMat`),
+  regnbue-tomrum i siderne (`voidMat`), himlen glider LANGSOMT hele farvehjulet rundt (ca. 50 sek., ingen blink – `PSYCH` sættes i loop) og glødende ringe (`psySky`).
+  Pynt: kæmpesvampe, øjne på stilke, blomster, regnbuer, svævende former (`seg.spinners`). Forhindringer: kæmpeøjne, snurrende former (`userData.twirl`),
+  rullende diskokugler og hoppende svampe. Død: WHOOOA! (`kind 'void'`). Musik: `playPsych` (drone, trommer, arpeggio med ekko).
+- **Ny bane – sådan:** grænse-konstant + `levelAt()` + `LEVEL_BEGIN`, tema-konstant + nyt led i `applyTheme()` (og kaldet i loop), et mål i `GOALS`,
+  `LEVEL_START`, `LEVEL_NAMES`, `unlocked`, `LEVEL_PRICES`/`SHOP_LEVELS`/`LEVEL_INFO`, en flise i HTML + CSS (`.tile.x`, `.lvlBadge.x`), materialer i `spawnSeg()`'s
+  vej/kant/jord/"lava"-kæder, en pynt-gren og en forhindrings-gren, `SMASH_COLORS`, dødsbesked + `#deathHead.k-x` + `showDeathScreen()`, og et nummer i `LEVEL_MUSIC`.
+  Forhindringer smeltes sammen af `compactObstacle()` – dele, der bevæger sig, skal ligge i `userData` (`body`, `float`, `walk`, `spin`, `wheel`, `juggle`, `twirl`).
+  Materialer, der skal smeltes sammen, skal have samme glans/glød (fx `PSY_GLOW`, `CIRCUS_SOLID`, `CANDY_R`).
+- **Baner i shoppen:** Ørkenen, Undervandsverdenen, Halloween, Frugt-cirkus og Psykedelisk kan købes (`LEVEL_PRICES`, `SHOP_LEVELS`, `buyLevel()`) – eller låses op ved at gennemføre banen før.
   Låste banefliser viser prisen, og et tryk åbner shoppen. Køb vælger banen som startbane med det samme.
   Alt fast i de nye baner deler materiale-indstillinger (`DESERT_P`/`SEA_P`), så hvert vejstykke smeltes til få tegnekald (~150-200 i alt).
 - **Dødsskærm (alle baner):** `showDeathScreen()` – stort udråb efter dødsmåde (BANG!/SIZZLE!/SPLASH!/SPLAT!, `#deathHead`),
@@ -126,10 +143,14 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Style your ball:** stor bold i midten (`#preview`, skyggen ligger fast ovenpå), der ruller lidt ved hver ændring (`applyBallStyle(spin)` → `rollPreview()`).
 - **Boldens mønstre er STORE og enkle** (ejerens ønske): `PATTERNS` tegnes i 256×128 (= hele vejen rundt × pol til pol) med felter på ~43 px (6 rundt),
   på et 512×256-lærred (`patternCanvas()`). Forhåndsvisning, menu-ikon, intro- og logo-bold tegnes som en rigtig kugle med `drawSphere()`
-  (samme tekstur og vinkel som i spillet) – så de ligner bolden på vejen. Gør ikke mønstrene små/detaljerede igen.
+  (samme tekstur og vinkel som i spillet) – så de ligner bolden på vejen. Gør ikke mønstrene små/detaljerede igen som standard.
+- **Mønsterstørrelse:** spilleren vælger selv i "Style your ball" (Huge/Big/Medium/Small, `PATTERN_SIZES` = felter rundt om bolden, altid et lige tal,
+  så mønstret går sømløst rundt). Gemmes som `size` i `rullebane-bold`; `'big'` er standard (gamle bolde ser ud som før). Gratis for alle.
+- **Bolden i spillet er mat** (`roughness: 0.72`) – ejeren ville ikke have den blank.
 - **Udødeligheds-stjerne:** sjælden pickup (`makeStarPickup`, lyserød ring). Gemmes (max `STAR_MAX`, kun på denne tur) og
   bruges med MELLEMRUM på desktop / ⭐-knappen (`#tpStar`) midt i touch-knapperne. `STAR_TIME` sekunder med pigge
   (`spikes`) og regnbue-aura: forhindringer smadres (`smash()`, stumper + lyd), og kanterne virker som vægge.
+  I hele stjerne-tiden er bolden OG piggene en vild, glødende regnbue (`starBallMat`, teksturen hvirvler) – uanset spillerens style. Ingen blink på bolden.
 - **Æble-power-up:** dukker af og til op på vejen (svæver, gylden ring, lysstråle – skal altid tydeligt se ud
   som noget man samler op). Giver et stort hop (`JUMP_TIME`, `JUMP_H`), hvor bolden styres ind over vejen
   og lander sikkert, efterfulgt af kort beskyttelse (`GRACE_TIME`). Forhindringer må aldrig ligne et æble.
