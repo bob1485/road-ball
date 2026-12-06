@@ -105,7 +105,11 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Alt fast i de nye baner deler materiale-indstillinger (`DESERT_P`/`SEA_P`), så hvert vejstykke smeltes til få tegnekald (~150-200 i alt).
 - **Dødsskærm (alle baner):** `showDeathScreen()` – stort udråb efter dødsmåde (BANG!/SIZZLE!/SPLASH!/SPLAT!, `#deathHead`),
   beskeden i en pille og statistik i et kort (`#deathCard`: banens fremskridt, score, best + NEW!, gemte/tabte mønter). Vises med `body.dead`.
-- **Logoet** (intro og forside) er i graffiti-stil: tyk sort kant (`-webkit-text-stroke`), en 3D-klods bagud (`--graffiti`, flere drop-shadows) og ordene lidt på skrå.
+- **Logoet** (intro og forside): super fed skrift Luckiest Guy (gemt i `fonts/`, Apache 2.0 – ingen opslag hos Google), en mørkerød 3D-klods bagud
+  (`--graffiti`, flere drop-shadows) og ordene lidt på skrå. INGEN sort kant (ejeren valgte den fra). Forsidens logo er stort (`.mlWords`).
+- **Introen:** bogstaverne smækker ned, det store brag giver en orange chokbølge (`shockwave()`) og et varmt glimt (`#flash`, ikke hvidt),
+  og så hopper bogstaverne i en glødende bølge (`#logo.wave`, `hop`), mens gløder stiger op fra vejen (`ember()`). Ingen hvid "glans" hen over ordene.
+- **Stjerner på desktop** vises også midt for neden under bolden (`#starDock`: stjerner + SPACE, og regnbue-nedtælling med bjælke, når den er aktiv).
 - **Hop ind:** ved Start/Restart hopper bolden blødt ind på vejen (`hopT`, `hopInPose()`, kun det visuelle via `ballRoot` – fysik og kamera er uændrede).
 - **Musik skifter med det samme**, når bolden flyttes til en anden bane (`snapMusic()` i `reset()`); ruller man selv ind i næste bane, skifter den blødt på takten.
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
