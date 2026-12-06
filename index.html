@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="da">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -51,6 +51,16 @@
   .panel button.on { border-color: #ffd166; background: #ffd16633; }
   .panel label { font-size: 15px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
   #mNow { font-size: 15px; color: #ffd23f; }
+  #nameRow { margin-top: 10px; font-size: 18px; }
+  #nameRow label { display: flex; align-items: center; gap: 10px; }
+  #username { font-size: 18px; padding: 8px 12px; border-radius: 10px; border: 2px solid #ffffff55; background: #0008; color: #fff; width: 190px; }
+  #username:focus { outline: none; border-color: #ffd23f; }
+  #username.missing { border-color: #ef476f; animation: shake .3s; }
+  #onlineList { text-align: left; margin: 0 auto; padding-left: 34px; min-width: 260px; font-size: 17px; }
+  #onlineList li { padding: 3px 0; }
+  #onlineList li span.s { float: right; font-weight: 800; margin-left: 24px; }
+  #onlineList li.me { color: #ffd23f; font-weight: 800; }
+  #onlineStatus { font-size: 14px; opacity: .8; }
   #style input[type=color] { width: 36px; height: 28px; border: 0; padding: 0; background: none; cursor: pointer; }
   .hidden { display: none !important; }
 
@@ -98,66 +108,76 @@
 </head>
 <body>
 <div id="intro">
-  <div id="gate">KLIK FOR AT STARTE</div>
+  <div id="gate">CLICK TO START</div>
   <div id="logo" class="hidden">
     <div class="words"><span class="word" id="w1"></span><span class="word" id="w2"></span></div>
     <div id="introRoad"><canvas id="introBall" width="56" height="56"></canvas></div>
-    <div class="tag" id="tag">RUL · UNDVIG · OVERLEV</div>
+    <div class="tag" id="tag">ROLL · DODGE · SURVIVE</div>
   </div>
   <div id="flash"></div>
-  <div id="skip" class="hidden">Klik for at springe over</div>
+  <div id="skip" class="hidden">Click to skip</div>
 </div>
 <div id="hud"><div><div id="score">0</div><div id="runCoins"><span class="coin"></span> 0</div></div></div>
 <div id="board">
   <h3>SCOREBOARD</h3>
-  <div class="r"><span>Point</span><b id="bScore">0</b></div>
-  <div class="r"><span>Mønter (tur)</span><b id="bCoins">0</b></div>
-  <div class="r"><span>Pung</span><b><span class="coin"></span> <span id="bWallet">0</span></b></div>
-  <div class="r"><span>Rekord</span><b id="best">0</b></div>
-  <h4>TOP 5</h4>
+  <div class="r"><span>Score</span><b id="bScore">0</b></div>
+  <div class="r"><span>Coins (run)</span><b id="bCoins">0</b></div>
+  <div class="r"><span>Wallet</span><b><span class="coin"></span> <span id="bWallet">0</span></b></div>
+  <div class="r"><span>Best</span><b id="best">0</b></div>
+  <h4>YOUR TOP 5</h4>
   <ol id="top5"></ol>
 </div>
 <div id="overlay">
   <h1 id="title">Road Ball</h1>
-  <p id="msg">Styr med ← → eller A / D (på mobil: tryk venstre/højre side)</p>
+  <p id="msg">Steer with ← → or A / D (on mobile: tap left/right side)</p>
+  <div id="nameRow">
+    <label>Your name: <input id="username" type="text" maxlength="16" placeholder="Enter your name" autocomplete="off"></label>
+  </div>
   <div id="menu">
     <button id="btnPlay" class="menuBtn play">▶ Start</button>
-    <button id="btnStyle" class="menuBtn">🎨 Style din bold</button>
-    <button id="btnMusic" class="menuBtn">🎵 Musik</button>
+    <button id="btnScores" class="menuBtn">🏆 Leaderboard</button>
+    <button id="btnStyle" class="menuBtn">🎨 Style your ball</button>
+    <button id="btnMusic" class="menuBtn">🎵 Music</button>
   </div>
-  <p class="hint">Mellemrum = start / prøv igen</p>
+  <p class="hint">Space = start / try again</p>
+  <div id="scoresPanel" class="panel hidden">
+    <h2>🏆 Online leaderboard</h2>
+    <ol id="onlineList"></ol>
+    <div class="row" id="onlineStatus"></div>
+    <div class="row"><button id="refreshScores">↻ Refresh</button></div>
+  </div>
   <div id="musicPanel" class="panel hidden">
-    <h2>Musik</h2>
+    <h2>Music</h2>
     <div class="row">
       <button id="mTrack">🎧 Soundtrack: beat p n</button>
-      <button id="mBeat">🥁 Indbygget beat</button>
-      <button id="mOwn">📁 Vælg din egen musikfil…</button>
+      <button id="mBeat">🥁 Built-in beat</button>
+      <button id="mOwn">📁 Pick your own music file…</button>
     </div>
     <div class="row" id="mNow"></div>
     <div class="row">
-      <label>Lydstyrke <input type="range" id="vol" min="0" max="100" value="70"></label>
-      <button id="mMute">🔊 Lyd til</button>
+      <label>Volume <input type="range" id="vol" min="0" max="100" value="70"></label>
+      <button id="mMute">🔊 Sound on</button>
     </div>
   </div>
   <div id="style" class="panel hidden">
-    <h2>Style din bold</h2>
+    <h2>Style your ball</h2>
     <canvas id="preview" width="90" height="90"></canvas>
     <div class="row" id="patterns"></div>
     <div class="row">
-      <label>Farve 1 <input type="color" id="c1"></label>
-      <label>Farve 2 <input type="color" id="c2"></label>
-      <label><input type="checkbox" id="glow"> Glød <span id="glowPrice"></span></label>
+      <label>Color 1 <input type="color" id="c1"></label>
+      <label>Color 2 <input type="color" id="c2"></label>
+      <label><input type="checkbox" id="glow"> Glow <span id="glowPrice"></span></label>
     </div>
     <div class="row"><span id="walletLine"></span></div>
     <div class="row"><span id="shopMsg"></span></div>
   </div>
 </div>
 <div id="controls">
-  <button id="pickMusic">🎵 Vælg din egen musik</button>
+  <button id="pickMusic">🎵 Pick your own music</button>
   <button id="mute">🔊</button>
   <input id="musicFile" type="file" accept="audio/*" class="hidden">
 </div>
-<div id="songName">Musik: indbygget beat</div>
+<div id="songName">Music: built-in beat</div>
 <audio id="customAudio" loop></audio>
 
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
@@ -320,6 +340,10 @@ const PATTERNS = {
 const el = id => document.getElementById(id);
 const PRICES = { 'Striber': 0, 'Ensfarvet': 0, 'Prikker': 50, 'Tern': 100, 'Regnbue': 250, 'Galakse': 500 };
 const GLOW_PRICE = 300;
+// Navnene på skærmen (de interne navne er danske, så gamle køb stadig virker)
+const LABELS = { 'Striber': 'Stripes', 'Ensfarvet': 'Solid', 'Prikker': 'Dots', 'Tern': 'Checkers',
+                 'Regnbue': 'Rainbow', 'Galakse': 'Galaxy', 'Glød': 'Glow' };
+const label = item => LABELS[item] || item;
 const COIN = '<span class="coin"></span>';
 let wallet = Number(localStorage.getItem('roadball-coins') || 0);
 const owned = new Set(JSON.parse(localStorage.getItem('roadball-owned') || '["Striber","Ensfarvet"]'));
@@ -340,23 +364,23 @@ function tryBuy(item, price, btn) {
   if (owned.has(item)) return true;
   if (wallet >= price) {
     wallet -= price; owned.add(item); saveWallet();
-    sfxBuy(); shopMsg(`Du købte ${item}!`);
+    sfxBuy(); shopMsg(`You bought ${label(item)}!`);
     return true;
   }
   sfxNope();
-  shopMsg(`Du mangler ${price - wallet} ${COIN} til ${item}`);
+  shopMsg(`You need ${price - wallet} more ${COIN} for ${label(item)}`);
   if (btn) { btn.classList.remove('nope'); void btn.offsetWidth; btn.classList.add('nope'); }
   return false;
 }
 function updateShopUI() {
   document.querySelectorAll('#patterns button').forEach(btn => {
     const name = btn.dataset.name, has = owned.has(name);
-    btn.innerHTML = has ? name : `🔒 ${name} · ${PRICES[name]} ${COIN}`;
+    btn.innerHTML = has ? label(name) : `🔒 ${label(name)} · ${PRICES[name]} ${COIN}`;
     btn.classList.toggle('locked', !has);
     btn.classList.toggle('on', name === ballStyle.pattern);
   });
   el('glowPrice').innerHTML = owned.has('Glød') ? '' : `(🔒 ${GLOW_PRICE} ${COIN})`;
-  el('walletLine').innerHTML = `Dine mønter: ${COIN} ${wallet}`;
+  el('walletLine').innerHTML = `Your coins: ${COIN} ${wallet}`;
   el('bWallet').textContent = wallet;
 }
 
@@ -465,13 +489,13 @@ function spawnSeg() {
   if (segCount > 8 && Math.random() < THREE.MathUtils.lerp(0.3, 0.8, diff)) {
     const r = Math.random();
     let obj, hx, hz, name;
-    if (r < 0.45) { obj = makeCar(); hx = 0.8; hz = 1.6; name = 'en bil'; }
-    else if (r < 0.75) { obj = makeTree(); hx = hz = 0.45; name = 'et træ'; }
-    else { obj = makeLamp(Math.random() < 0.5 ? -1 : 1); hx = hz = 0.3; name = 'en lygtepæl'; }
+    if (r < 0.45) { obj = makeCar(); hx = 0.8; hz = 1.6; name = 'a car'; }
+    else if (r < 0.75) { obj = makeTree(); hx = hz = 0.45; name = 'a tree'; }
+    else { obj = makeLamp(Math.random() < 0.5 ? -1 : 1); hx = hz = 0.3; name = 'a lamp post'; }
     const ox = x + (Math.random() - 0.5) * (w - 2 * hx - 0.4);
     const oz = z0 - hz - 0.5 - Math.random() * (SEG_LEN - 2 * hz - 1);
     place(group, obj, ox, h(oz), oz);
-    if (name === 'en bil' && Math.random() < 0.5) obj.rotation.y = Math.PI;
+    if (name === 'a car' && Math.random() < 0.5) obj.rotation.y = Math.PI;
     obstacles.push({ x: ox, z: oz, hx, hz, name });
   }
 
@@ -517,7 +541,7 @@ function renderBoard(newScore) {
   $('bWallet').textContent = wallet;
   $('top5').innerHTML = top5.length
     ? top5.map(s => `<li${s === newScore ? ' class="new"' : ''}>${s}</li>`).join('')
-    : '<li>Ingen endnu</li>';
+    : '<li>None yet</li>';
 }
 function updateHud() {
   $('score').textContent = score;
@@ -554,8 +578,19 @@ function gameOver(reason, kind) {
   renderBoard(top5.includes(score) ? score : undefined);
   updateShopUI();
   $('title').textContent = reason;
-  $('btnPlay').textContent = '↻ Prøv igen';
-  $('msg').innerHTML = `Point: ${score}   ·   Mønter: ${COIN} ${runCoins}   ·   Rekord: ${best}`;
+  $('btnPlay').textContent = '↻ Try again';
+  // Send scoren til den fælles online-liste
+  if (online && score > 0) {
+    if (!playerName()) {
+      $('msg').insertAdjacentHTML('beforeend', '<br>Enter your name to get on the online leaderboard!');
+    } else {
+      submitOnlineScore(score).then(ok => {
+        if (!$('scoresPanel').classList.contains('hidden')) loadOnlineScores();
+        if (!ok) $('msg').insertAdjacentHTML('beforeend', '<br>Could not send your score online');
+      });
+    }
+  }
+  $('msg').innerHTML = `Score: ${score}   ·   Coins: ${COIN} ${runCoins}   ·   Best: ${best}`;
   $('overlay').classList.remove('hidden');
 }
 
@@ -710,12 +745,12 @@ function applyVolume() {
   customAudio.volume = volume;
   customAudio.muted = muted;
   $('mute').textContent = muted ? '🔇' : '🔊';
-  $('mMute').textContent = muted ? '🔇 Lyd fra' : '🔊 Lyd til';
+  $('mMute').textContent = muted ? '🔇 Sound off' : '🔊 Sound on';
 }
 function updateMusicUI() {
-  const name = useCustom ? customName : 'Indbygget beat';
-  $('songName').textContent = 'Musik: ' + name;
-  $('mNow').textContent = 'Spiller nu: ' + name;
+  const name = useCustom ? customName : 'Built-in beat';
+  $('songName').textContent = 'Music: ' + name;
+  $('mNow').textContent = 'Now playing: ' + name;
   const isTrack = useCustom && customName === SOUNDTRACK.name;
   $('mTrack').classList.toggle('on', isTrack);
   $('mBeat').classList.toggle('on', !useCustom);
@@ -765,7 +800,12 @@ updateMusicUI();
 
 // ---------- Menuen (start / når man dør) ----------
 function openPanel(which) {
-  const panels = { style: [$('style'), $('btnStyle')], music: [$('musicPanel'), $('btnMusic')] };
+  const panels = {
+    style: [$('style'), $('btnStyle')],
+    music: [$('musicPanel'), $('btnMusic')],
+    scores: [$('scoresPanel'), $('btnScores')],
+  };
+  if (which === 'scores' && $('scoresPanel').classList.contains('hidden')) loadOnlineScores();
   for (const [key, [panel, btn]] of Object.entries(panels)) {
     const show = key === which && panel.classList.contains('hidden');
     panel.classList.toggle('hidden', !show);
@@ -775,6 +815,67 @@ function openPanel(which) {
 $('btnPlay').addEventListener('click', () => start());
 $('btnStyle').addEventListener('click', () => openPanel('style'));
 $('btnMusic').addEventListener('click', () => openPanel('music'));
+$('btnScores').addEventListener('click', () => openPanel('scores'));
+$('refreshScores').addEventListener('click', () => loadOnlineScores());
+
+// ---------- Online highscores (Supabase) ----------
+// Udfyld disse to fra Supabase: Project Settings -> API (Project URL og den offentlige "anon"/"publishable" nøgle)
+const SUPABASE_URL = '';
+const SUPABASE_KEY = '';
+const online = Boolean(SUPABASE_URL && SUPABASE_KEY);
+const sbHeaders = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' };
+
+const nameInput = $('username');
+nameInput.value = localStorage.getItem('roadball-name') || '';
+const playerName = () => nameInput.value.trim().slice(0, 16);
+nameInput.addEventListener('input', () => {
+  localStorage.setItem('roadball-name', playerName());
+  nameInput.classList.remove('missing');
+});
+
+async function loadOnlineScores() {
+  const list = $('onlineList'), status = $('onlineStatus');
+  list.innerHTML = '';
+  if (!online) { status.textContent = 'The online leaderboard is not set up yet.'; return; }
+  status.textContent = 'Loading…';
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/highscores?select=username,score&order=score.desc&limit=10`, { headers: sbHeaders });
+    if (!res.ok) throw new Error(res.status);
+    const rows = await res.json();
+    for (const r of rows) {
+      const li = document.createElement('li');
+      li.textContent = r.username; // textContent, så ingen kan putte kode ind via deres navn
+      const s = document.createElement('span'); s.className = 's'; s.textContent = r.score;
+      li.appendChild(s);
+      if (r.username === playerName()) li.classList.add('me');
+      list.appendChild(li);
+    }
+    status.textContent = rows.length ? '' : 'No scores yet – be the first!';
+  } catch (err) {
+    status.textContent = 'Could not load the list (' + err.message + ')';
+  }
+}
+
+async function submitOnlineScore(points) {
+  if (!online || points <= 0 || !playerName()) return false;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_score`, {
+      method: 'POST', headers: sbHeaders,
+      body: JSON.stringify({ p_username: playerName(), p_score: points }),
+    });
+    return res.ok;
+  } catch { return false; }
+}
+
+// Kræv et navn, før man starter, når online-listen er slået til
+$('btnPlay').addEventListener('click', e => {
+  if (online && !playerName()) { e.stopImmediatePropagation(); askForName(); }
+}, true);
+function askForName() {
+  nameInput.classList.remove('missing'); void nameInput.offsetWidth;
+  nameInput.classList.add('missing');
+  nameInput.focus();
+}
 
 // ---------- Styring ----------
 const keys = { left: false, right: false };
@@ -785,6 +886,11 @@ addEventListener('keydown', e => {
       e.preventDefault();
       introState === 'gate' ? playIntro() : finishIntro();
     }
+    return;
+  }
+  // Mens man skriver sit navn, skal tasterne ikke styre spillet
+  if (e.target.id === 'username') {
+    if (e.code === 'Enter') e.target.blur();
     return;
   }
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
@@ -834,14 +940,14 @@ function update(dt) {
     vy -= 30 * dt;
     by += vy * dt;
   }
-  if (by < h(bz) - 1 + R) return gameOver('Du faldt i lavaen!', 'lava');
+  if (by < h(bz) - 1 + R) return gameOver('You fell into the lava!', 'lava');
 
   // Ramte vi noget?
   if (!fallen) for (const s of segs) {
     if (s.z0 < bz - SEG_LEN || s.z0 - SEG_LEN > bz + SEG_LEN) continue;
     for (const o of s.obstacles) {
       if (Math.abs(bx - o.x) < o.hx + R * 0.8 && Math.abs(bz - o.z) < o.hz + R * 0.8) {
-        return gameOver('Bang! Du ramte ' + o.name, 'crash');
+        return gameOver('Bang! You hit ' + o.name, 'crash');
       }
     }
   }
