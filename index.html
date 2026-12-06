@@ -547,7 +547,41 @@ const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.6
 // ---------- Bane 2: Junglen (nat) ----------
 const LEVEL1_LEN = 1000; // så langt skal man rulle for at gennemføre City
 
-const pathMat = std(0x7a5a32, { roughness: 1 });       // jordsti
+// Junglestien: græs med jordpletter, småsten og lysere græstotter (tegnet på et lærred, der gentages sømløst)
+const grassCanvas = document.createElement('canvas');
+grassCanvas.width = grassCanvas.height = 256;
+{
+  const g = grassCanvas.getContext('2d'), S = 256;
+  const wrap = (fn) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) fn(dx, dy); };
+  g.fillStyle = '#4c8a2c'; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 90; i++) { // bløde, lidt forskellige grønne områder
+    const x = Math.random() * S, y = Math.random() * S, r = rand(14, 40);
+    const c = pick(['#5a9a33', '#437d27', '#62a83a', '#3f7424']);
+    wrap((dx, dy) => { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); gr.addColorStop(0, c); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); });
+  }
+  for (let i = 0; i < 7; i++) { // jordpletter
+    const x = Math.random() * S, y = Math.random() * S;
+    for (let k = 0; k < 6; k++) {
+      const px = x + rand(-22, 22), py = y + rand(-14, 14), r = rand(8, 20), c = pick(['#7a5a32', '#6b4a26', '#86653a']);
+      wrap((dx, dy) => { const gr = g.createRadialGradient(px + dx, py + dy, 0, px + dx, py + dy, r); gr.addColorStop(0, c); gr.addColorStop(0.7, c + 'cc'); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.beginPath(); g.arc(px + dx, py + dy, r, 0, 7); g.fill(); });
+    }
+    for (let k = 0; k < 5; k++) { // småsten i jorden
+      const px = x + rand(-18, 18), py = y + rand(-10, 10), r = rand(1.5, 3);
+      wrap((dx, dy) => { g.fillStyle = pick(['#a89b86', '#8c826f']); g.beginPath(); g.arc(px + dx, py + dy, r, 0, 7); g.fill(); });
+    }
+  }
+  for (let i = 0; i < 900; i++) { // græsstrå
+    const x = Math.random() * S, y = Math.random() * S, l = rand(3, 7);
+    g.strokeStyle = pick(['#7cc44a', '#6bb33e', '#3a6e20', '#8fd25a', '#2f5e1a']); g.lineWidth = rand(0.8, 1.6);
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(-2, 2), y - l); g.stroke();
+  }
+}
+const grassTex = new THREE.CanvasTexture(grassCanvas);
+grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping;
+grassTex.repeat.set(2, 2);
+grassTex.colorSpace = THREE.SRGBColorSpace;
+grassTex.anisotropy = 4;
+const pathMat = std(0xffffff, { map: grassTex, roughness: 1 }); // græssti med jordpletter
 const logMat = std(0x4a3420, { roughness: 0.9 });       // træstammer i kanten af stien
 const jungleGroundMat = std(0x1d3b1f, { roughness: 1 });
 
