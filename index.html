@@ -1165,7 +1165,10 @@ function lockInCoins() {
       };
     }, i * 55);
   }
+  // Sikkerhedsnet: pungen ender altid på det rigtige tal, selv hvis animationen bliver afbrudt
+  setTimeout(() => { document.querySelectorAll('.flyCoin').forEach(c => c.remove()); if (lockAnimating) { lockAnimating = false; showWallet(); } }, visual * 55 + 1200);
   updateHud();
+  return n;
 }
 function showWallet() {
   if (!el('walletIcon').innerHTML) el('walletIcon').innerHTML = WALLET_ICON;
