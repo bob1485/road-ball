@@ -70,10 +70,12 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   som noget man samler op). Giver et stort hop (`JUMP_TIME`, `JUMP_H`), hvor bolden styres ind over vejen
   og lander sikkert, efterfulgt af kort beskyttelse (`GRACE_TIME`). Forhindringer må aldrig ligne et æble.
 - **Ingen almindeligt hop og ingen huller** – ejeren har prøvet det og valgt det fra. Kun æblet får bolden til at hoppe.
-- **Pung og mønter:** mønter man samler (`runCoins`) er IKKE gemt, før man samler en pung (`makeWallet3D`, grøn glorie)
-  op på vejen – så kalder `lockInCoins()` en animation, hvor mønterne flyver fra tælleren over i pungen.
-  Dør man først, er de tabt. Pung-ikonet `WALLET_ICON` (SVG) bruges overalt i interfacet – men aldrig i `showBanner()`,
-  som bruger `textContent` (brug 👛 dér).
+- **Mønter låses inde ved målstregen:** mønter man samler (`runCoins`) er IKKE gemt, før man gennemfører en bane
+  (`levelComplete()` → `lockInCoins()`: mønterne flyver fra tælleren over i pungen). Dør man først, er de tabt.
+  Der er INGEN punge på banen længere. Isverdenen har også en målstreg (`GOALS`), så mønter der kan gemmes.
+  Pung-ikonet `WALLET_ICON` (SVG) bruges i interfacet – men aldrig i `showBanner()`s titel (gradient-tekst; brug ren tekst).
+- **Slim (bremse):** grøn slim i en grøn lyssøjle (`makeSlime`). Kører man ind i den, bliver bolden slimet i `SLIME_TIME`
+  sekunder: farten falder til under det halve, og bagefter kommer den hurtigt tilbage til den gamle fart (`slimeBack`).
 - **Shop:** pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun via
   `showWallet()`. Alt, der koster mønter, købes i shoppen (`#shopPanel`, `SHOP_ITEMS`, `tryBuy()`); køb giver
   `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`. "Style your ball" viser kun det, man ejer.

@@ -33,6 +33,14 @@
   @keyframes crazyHue { to { filter: hue-rotate(360deg); } }
   @keyframes crazyPump { 50% { opacity: .55; } }
   @media (prefers-reduced-motion: reduce) { body.crazy #crazyFx { animation: none; } }
+  /* Slimet: grønt slim drypper ned fra kanten af skærmen */
+  #slimeFx { position: fixed; inset: 0; pointer-events: none; z-index: 3; display: none;
+             background: radial-gradient(ellipse 9% 14% at 8% 0, #5dff3acc 60%, transparent 62%), radial-gradient(ellipse 6% 22% at 22% 0, #4be82acc 60%, transparent 62%),
+                         radial-gradient(ellipse 10% 11% at 41% 0, #5dff3acc 60%, transparent 62%), radial-gradient(ellipse 5% 19% at 58% 0, #4be82acc 60%, transparent 62%),
+                         radial-gradient(ellipse 8% 13% at 76% 0, #5dff3acc 60%, transparent 62%), radial-gradient(ellipse 6% 24% at 93% 0, #4be82acc 60%, transparent 62%);
+             background-repeat: no-repeat; box-shadow: inset 0 0 70px 14px #3ccf2a99; }
+  body.slimed #slimeFx { display: block; animation: slimeDrip 2.2s ease-in forwards; }
+  @keyframes slimeDrip { from { background-position-y: -40px; opacity: 1; } to { background-position-y: 30px; opacity: .85; } }
   #starPill { display: none; margin-top: 8px; padding: 6px 12px; border-radius: 99px; font-size: 16px; font-weight: 900; width: max-content;
               background: linear-gradient(90deg, #ffe14d, #ff8bea); color: #3a0a33; text-shadow: none; box-shadow: 0 3px 0 #0005; }
   #starPill.show { display: block; animation: starPulse 1.2s ease-in-out infinite; }
@@ -378,7 +386,7 @@
   <ol id="top5"></ol>
 </div>
 <div id="progress"><div class="pl">🏙️ CITY → 🌴 JUNGLE</div><div class="bar"><div id="progressFill"></div></div></div>
-<div id="starFlash"></div><div id="crazyFx"></div><div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
+<div id="starFlash"></div><div id="slimeFx"></div><div id="crazyFx"></div><div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
 <div id="touchPad"><div id="tpLeft">◀</div><div id="tpStar"><b>⭐</b><small id="tpStarN">×0</small></div><div id="tpRight">▶</div></div>
 <div id="overlay"><div id="overlayInner">
   <h1 id="title">Road Ball</h1>
@@ -852,22 +860,33 @@ const walletClaspGeo = new THREE.SphereGeometry(0.07, 10, 8);
 const walletRingMat = new THREE.MeshBasicMaterial({ color: 0x3dff8a });
 const walletBeamMat = new THREE.MeshBasicMaterial({ color: 0x7dffb0, transparent: true, opacity: 0.22,
   blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-function makeWallet3D() {
+// ---------- Slim (bremse): samles op i en grøn lyssøjle – bolden bliver slimet og sætter farten ned ----------
+const slimeMat = std(0x5dff3a, { roughness: 0.15, metalness: 0.05, emissive: 0x1f7a10, emissiveIntensity: 0.7, transparent: true, opacity: 0.88 });
+const slimeBlobGeo = new THREE.SphereGeometry(1, 14, 10);
+const SLIME_TIME = 2.2;
+function makeSlime() {
   const g = new THREE.Group(), spin = new THREE.Group();
-  spin.add(new THREE.Mesh(walletBodyGeo, walletBodyMat));
-  const flap = new THREE.Mesh(walletFlapGeo, walletFlapMat); flap.position.y = 0.22; spin.add(flap);
-  const strap = new THREE.Mesh(walletStrapGeo, walletStrapMat); strap.position.set(0.32, 0, 0); spin.add(strap);
-  const clasp = new THREE.Mesh(walletClaspGeo, walletGoldMat); clasp.position.set(0.38, 0, 0.18); spin.add(clasp);
-  for (const [cx, rz] of [[-0.18, 0.3], [0.05, -0.2]]) { // mønter, der stikker op
-    const c = new THREE.Mesh(coinGeo, coinMat); c.position.set(cx, 0.42, 0); c.rotation.z = rz; spin.add(c);
+  for (const [x, y, z, s] of [[0, 0, 0, 0.42], [0.28, 0.12, 0.05, 0.28], [-0.27, 0.08, -0.05, 0.3], [0.05, 0.32, 0, 0.26], [0.15, -0.3, 0.05, 0.12], [-0.12, -0.36, 0, 0.09]]) {
+    const b = new THREE.Mesh(slimeBlobGeo, slimeMat); b.scale.setScalar(s); b.position.set(x, y, z); spin.add(b);
   }
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(alienEyeGeo, coalMat); e.scale.setScalar(0.6); e.position.set(s * 0.12, 0.1, 0.38); spin.add(e); } // små øjne
   const ring = new THREE.Mesh(appleRingGeo, walletRingMat); ring.rotation.x = Math.PI / 2 - 0.25; ring.scale.setScalar(1.05); spin.add(ring);
   g.add(spin);
   const beam = new THREE.Mesh(appleBeamGeo, walletBeamMat); beam.position.y = 2.5; g.add(beam);
   g.userData.spin = spin;
   return g;
 }
-// Glød rundt om bolden, mens den hopper / er beskyttet
+// Slim på bolden (følger bolden, men drejer ikke med)
+const slimeCoat = new THREE.Group();
+{
+  const coat = new THREE.Mesh(slimeBlobGeo, new THREE.MeshStandardMaterial({ color: 0x5dff3a, roughness: 0.1, emissive: 0x1f7a10, transparent: true, opacity: 0.6 }));
+  coat.scale.setScalar(R * 1.15); slimeCoat.add(coat);
+  for (const [x, z, s] of [[0.25, 0.2, 0.13], [-0.3, 0.1, 0.11], [0.05, -0.3, 0.12], [-0.1, 0.32, 0.09], [0.32, -0.15, 0.1]]) {
+    const d = new THREE.Mesh(slimeBlobGeo, slimeMat); d.scale.set(s, s * 1.6, s); d.position.set(x, -R * 0.75, z); slimeCoat.add(d);
+  }
+  slimeCoat.visible = false;
+  scene.add(slimeCoat);
+}// Glød rundt om bolden, mens den hopper / er beskyttet
 const shield = new THREE.Mesh(new THREE.SphereGeometry(0.78, 20, 14),
   new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
 shield.visible = false;
@@ -1041,18 +1060,14 @@ let wallet = Number(localStorage.getItem('roadball-coins') || 0);
 let shownWallet = null, lockAnimating = false;
 
 // Lås mønterne inde: de flyver fra tælleren (øverst til venstre) over i pungen (øverst til højre)
+// Kaldes, når man gennemfører en bane. Returnerer antal låste mønter.
 function lockInCoins() {
   const n = runCoins;
-  if (n === 0) {
-    sfxLockIn(true);
-    showBanner('👛 Wallet', 'Nothing to save yet – collect some coins!');
-    return;
-  }
+  if (n === 0) return 0;
   const before = wallet;
   wallet += n; runCoins = 0; lockedRun += n;
   localStorage.setItem('roadball-coins', wallet); // gemt med det samme, selv hvis man dør under animationen
-  sfxLockIn();
-  showBanner('👛 LOCKED IN!', `${n} coin${n === 1 ? '' : 's'} saved in your wallet`);
+  setTimeout(sfxLockIn, 500);
   const from = el('runCoins').getBoundingClientRect(), to = el('walletPill').getBoundingClientRect();
   const fx = from.left + 14, fy = from.top + from.height / 2, tx = to.left + 22, ty = to.top + to.height / 2;
   const visual = Math.min(n, 24);
@@ -1413,24 +1428,23 @@ function spawnSeg() {
     apple = { mesh: m, x: ax, z: zc, baseY: h(zc) + 1, taken: false };
   }
 
-  // En gang imellem: en pung, der låser ens mønter inde
-  let walletItem = null;
-  if (!apple && segCount > 6 && !coins.length && Math.random() < 0.06) {
+  // En gang imellem: slim, der virker som en bremse
+  let slime = null;
+  if (!apple && segCount > 6 && !coins.length && Math.random() < 0.07) {
     let wx = x + (Math.random() - 0.5) * (w - 1.8);
     const o = obstacles[0];
     if (o && Math.abs(wx - o.x) < o.hx + 1.1) {
       const leftRoom = (o.x - o.hx) - (x - w / 2), rightRoom = (x + w / 2) - (o.x + o.hx);
       wx = leftRoom > rightRoom ? (x - w / 2 + o.x - o.hx) / 2 : (o.x + o.hx + x + w / 2) / 2;
     }
-    const m = makeWallet3D();
+    const m = makeSlime();
     m.position.set(wx, h(zc) + 1, zc);
     group.add(m);
-    walletItem = { mesh: m, x: wx, z: zc, baseY: h(zc) + 1, taken: false };
+    slime = { mesh: m, x: wx, z: zc, baseY: h(zc) + 1, taken: false };
   }
-
   // Meget sjældent: en udødeligheds-stjerne
   let starItem = null;
-  if (!apple && !walletItem && segCount > 12 && !coins.length && Math.random() < 0.025) {
+  if (!apple && !slime && segCount > 12 && !coins.length && Math.random() < 0.025) {
     let sx = x + (Math.random() - 0.5) * (w - 1.8);
     const o = obstacles[0];
     if (o && Math.abs(sx - o.x) < o.hx + 1.1) {
@@ -1444,7 +1458,7 @@ function spawnSeg() {
   }
 
   scene.add(group);
-  segs.push({ z0, x, w, group, obstacles, coins, apple, wallet: walletItem, star: starItem });
+  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem });
   nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
 }
 
@@ -1458,7 +1472,8 @@ let jumpT = 0, graceT = 0; // æble-hop: tid tilbage i luften / tid med beskytte
 // air = boldens højde over vejen, airV = fart opad (bruges når man falder)
 let air = 0, airV = 0;
 const GRAVITY = 26;
-let walletTipShown = localStorage.getItem('roadball-wallet-tip') === '1';
+let walletTipShown = localStorage.getItem('roadball-coin-tip') === '1';
+let slimeT = 0, slimeBack = 0; // tid tilbage som slimet / farten, der skal tilbage bagefter
 let lockedRun = 0; // mønter låst inde i pungen på denne tur
 let starCharges = 0, starT = 0; // gemte stjerner / tid tilbage som udødelig
 function useStar() {
@@ -1545,6 +1560,8 @@ const GOALS = [
     label: '🏙️ CITY → 🌴 JUNGLE', gateText: 'FINISH  ·  CITY COMPLETE' },
   { from: -LEVEL1_LEN, z: JUNGLE_END, name: 'JUNGLE', unlock: 'ice', key: 'roadball-ice', next: 'Ice World', into: 'the ice',
     label: '🌴 JUNGLE → 🧊 ICE', gateText: 'FINISH  ·  JUNGLE COMPLETE' },
+  { from: JUNGLE_END, z: JUNGLE_END - 1000, name: 'ICE', unlock: null, key: null, next: null, into: 'the endless ice',
+    label: '🧊 ICE → 🏁 FINISH', gateText: 'FINISH  ·  ICE COMPLETE' },
 ];
 const LEVEL_START = { city: 0, jungle: -LEVEL1_LEN - 100, ice: JUNGLE_END - 100 }; // langt nok inde til fuldt tema
 const LEVEL_NAMES = { city: '🏙️ City', jungle: '🌴 Jungle', ice: '🧊 Ice World' };
@@ -1561,22 +1578,22 @@ function reset() {
   nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0;
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; bonus = 0;
-  jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; slowDown = false; stopCrazy(); starCharges = 0; starT = 0; updateStarUI();
+  jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; slowDown = false; stopCrazy(); slimeT = 0; slimeBack = 0; document.body.classList.remove('slimed'); starCharges = 0; starT = 0; updateStarUI();
   camX = 0; camY = by;
   while (nextZ > bz - 160) spawnSeg();
   updateHud();
 }
 
 function levelComplete(g) {
-  const first = !unlocked[g.unlock];
-  unlocked[g.unlock] = true;
-  slowDown = true; // farten starter forfra på den nye bane
-  localStorage.setItem(g.key, '1');
+  const first = g.unlock && !unlocked[g.unlock];
+  if (g.unlock) { unlocked[g.unlock] = true; localStorage.setItem(g.key, '1'); }
+  slowDown = true; slimeT = 0; slimeBack = 0; document.body.classList.remove('slimed'); // farten starter forfra
+  const locked = lockInCoins(); // mønterne flyver over i pungen
   wallet += 50; bonus += 500;
   localStorage.setItem('roadball-coins', wallet);
   showWallet();
   sfxBuy(); setTimeout(sfxShine, 300);
-  showBanner(`${g.name} COMPLETE!`, `+500 points · +50 coins${first ? ` · ${g.next} unlocked!` : ''} · Into ${g.into}…`);
+  showBanner(`${g.name} COMPLETE!`, `🔒 ${locked} coins saved · +50 bonus · +500 points${first ? ` · ${g.next} unlocked!` : ''}`);
   updateLevelUI();
 }
 let bannerTimer;
@@ -1602,6 +1619,7 @@ function start() {
 function gameOver(reason, kind) {
   playing = false;
   stopCrazy();
+  document.body.classList.remove('slimed');
   document.body.classList.remove('playing');
   clearFingers();
   $('overlay').scrollTop = 0;
@@ -1625,7 +1643,7 @@ function gameOver(reason, kind) {
   const lv = levelAt(bz), g = GOALS[goalIdx];
   const where = g && levelAt(g.z + 1) === lv ? `${LEVEL_NAMES[lv]} ${Math.floor(goalPct(g) * 100)}%` : LEVEL_NAMES[lv];
   $('msg').innerHTML = `${where}   ·   Score: ${score}   ·   Best: ${best}<br>` +
-    `${WALLET_ICON} Saved: ${COIN} ${lockedRun}` + (runCoins > 0 ? `   ·   💸 Lost: ${COIN} ${runCoins} (no wallet)` : '');
+    `${WALLET_ICON} Saved: ${COIN} ${lockedRun}` + (runCoins > 0 ? `   ·   💸 Lost: ${COIN} ${runCoins} (finish a level to keep them)` : '');
   updateHud();
   $('overlay').classList.remove('hidden');
 }
@@ -1785,6 +1803,27 @@ function sfxStarOn() {
   sfxNoise(t + 0.4, 'highpass', 3000, 1, 0.25, 0.4);
 }
 // Udødeligheden løber ud
+// Slim: et klæbrigt "splotsh" med bobler
+function sfxSlime() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const f = sfxNoise(t, 'lowpass', 1400, 4, 0.7, 0.45);
+  f.frequency.exponentialRampToValueAtTime(180, t + 0.4);
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.5);
+  const w = audioCtx.createOscillator(), wg = audioCtx.createGain(); w.frequency.value = 18; wg.gain.value = 40;
+  w.connect(wg).connect(o.frequency);
+  g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+  o.connect(g).connect(sfxOut()); o.start(t); w.start(t); o.stop(t + 0.6); w.stop(t + 0.6);
+  for (let i = 0; i < 4; i++) sfxTone(t + 0.25 + i * 0.09, 'sine', rand(200, 380), rand(500, 800), 0.18, 0.07); // blub
+}
+// Slimen falder af: et lille "plop" opad
+function sfxUnslime() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  sfxTone(t, 'sine', 300, 900, 0.25, 0.12);
+  sfxTone(t + 0.08, 'triangle', 600, 1200, 0.12, 0.12);
+}
 function sfxStarOff() {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
@@ -2271,6 +2310,15 @@ function update(dt) {
     // Ny bane: bremser blødt ned til startfarten (ca. 1 sekund), og derefter stiger farten igen forfra
     speed = Math.max(START_SPEED, speed - Math.max(8, (speed - START_SPEED) * 2.5) * dt);
     if (speed <= START_SPEED) slowDown = false;
+  } else if (slimeT > 0) {
+    // Slimet: farten falder hurtigt til under det halve
+    slimeT = Math.max(0, slimeT - dt);
+    speed = Math.max(Math.max(8, slimeBack * 0.45), speed - 40 * dt);
+    if (slimeT === 0) { sfxUnslime(); document.body.classList.remove('slimed'); }
+  } else if (slimeBack > 0) {
+    // Slimen er væk: farten kommer hurtigt tilbage til det, den var
+    speed = Math.min(slimeBack, speed + 20 * dt);
+    if (speed >= slimeBack) slimeBack = 0;
   } else speed = Math.min(speed + dt * 0.6, MAX_SPEED);
   const steer = THREE.MathUtils.clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + touchSteer, -1, 1);
   const maxVx = 9 + speed * 0.15;
@@ -2327,15 +2375,18 @@ function update(dt) {
   }
   by = h(bz) + R + air;
 
-  // Samlede vi en pung op? Så låses mønterne inde
+  // Kørte vi ind i slim? Så bremser bolden i kort tid
   if (!fallen) for (const s of segs) {
-    const wl = s.wallet;
-    if (wl && !wl.taken && Math.abs(bx - wl.x) < 1 && Math.abs(bz - wl.z) < 1 && air < 2.5) {
-      wl.taken = true; wl.mesh.visible = false;
-      lockInCoins();
+    const sl = s.slime;
+    if (sl && !sl.taken && Math.abs(bx - sl.x) < 1 && Math.abs(bz - sl.z) < 1 && air < 2.5) {
+      sl.taken = true; sl.mesh.visible = false;
+      if (slimeT <= 0 && slimeBack <= 0) slimeBack = speed; // farten, der skal tilbage bagefter
+      slimeT = SLIME_TIME;
+      sfxSlime();
+      document.body.classList.add('slimed');
+      showBanner('SLIMED!', '🟢 Sticky brakes – slowing down…');
     }
   }
-
   // Samlede vi en stjerne op?
   if (!fallen) for (const s of segs) {
     const st = s.star;
@@ -2387,8 +2438,8 @@ function update(dt) {
         sfxCoin();
         const rc = $('runCoins'); rc.classList.remove('bump'); void rc.offsetWidth; rc.classList.add('bump');
         if (!walletTipShown) {
-          walletTipShown = true; localStorage.setItem('roadball-wallet-tip', '1');
-          showBanner('👛 Find a wallet!', 'Coins are only saved when you grab a wallet');
+          walletTipShown = true; localStorage.setItem('roadball-coin-tip', '1');
+          showBanner('🔒 Finish the level!', 'Your coins are only saved when you reach the finish line');
         }
       }
     }
@@ -2426,7 +2477,7 @@ function loop() {
   // Mønterne snurrer, rumvæsnerne hopper
   for (const s of segs) {
     for (const c of s.coins) if (!c.taken) c.mesh.rotation.y = time * 3 + c.z * 0.3;
-    for (const a of [s.apple, s.wallet, s.star]) if (a && !a.taken) {
+    for (const a of [s.apple, s.slime, s.star]) if (a && !a.taken) {
       a.mesh.position.y = a.baseY + Math.sin(time * 3 + a.z) * 0.22;
       a.mesh.userData.spin.rotation.y = time * 2.5;
     }
@@ -2439,6 +2490,9 @@ function loop() {
   // Gylden glød om bolden under hop (blinker i beskyttelsestiden efter landing)
   shield.visible = playing && (jumpT > 0 || (graceT > 0 && Math.floor(time * 12) % 2 === 0));
   shield.position.set(bx, by, bz);
+  // Slim på bolden: vugger, og blinker det sidste halve sekund
+  slimeCoat.visible = playing && slimeT > 0 && (slimeT > 0.5 || Math.floor(time * 12) % 2 === 0);
+  if (slimeCoat.visible) { slimeCoat.position.set(bx, by, bz); slimeCoat.scale.set(1 + Math.sin(time * 9) * 0.06, 1 - Math.sin(time * 9) * 0.06, 1); }
   // Udødelig: pigge + regnbue-aura (blinker det sidste 1,5 sekund)
   const starOn = playing && starT > 0 && (starT > 1.5 || Math.floor(time * 10) % 2 === 0);
   spikes.visible = starOn;
