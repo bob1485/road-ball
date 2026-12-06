@@ -5468,7 +5468,8 @@ let avTab = 'hair';
 
 function saveAvatar() {
   localStorage.setItem('roadball-avatar', AV.encode(avatar));
-  for (const id of ['menuAvatar', 'bigAvatar', 'hudAvatar']) AV.draw($(id), avatar);
+  // Alle steder, hvor ens egen avatar står – også dødsskærmen, så den er opdateret, når man går fra menuen tilbage til den
+  for (const id of ['menuAvatar', 'bigAvatar', 'hudAvatar', 'dAvatar']) AV.draw($(id), avatar);
   renderAvatarOptions();
 }
 function renderAvatarTabs() {

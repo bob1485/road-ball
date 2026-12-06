@@ -236,6 +236,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Avatar** (`avatar.js`): én kode-karakter per kategori i `FIELDS`. Tilføj kun nye kategorier/muligheder
   til **sidst**, ellers ændres gamle avatarer. Spillere kan ikke skrive tekst – kun vælge.
   Avatarer har **ingen navne** – online-listen viser kun placering, avatar, score og "YOU".
+  Ens egen avatar tegnes flere steder (`menuAvatar`, `bigAvatar`, `hudAvatar`, `dAvatar` på dødsskærmen) – alle gentegnes i `saveAvatar()`,
+  så et nyt sted, der viser avataren, skal med dér (ellers står den gamle, når man kommer tilbage fra menuen).
 - **Online leaderboard:** Supabase (`SUPABASE_URL`/`SUPABASE_KEY` i `index.html`, den offentlige publishable key).
   Scores sendes med `rpc/submit_score_v2` (spiller-id + score + avatar). SQL ligger i `supabase/`.
   Databaseændringer skal ejeren selv køre i Supabase SQL Editor – skriv en ny `.sql`-fil og forklar trinnene.
