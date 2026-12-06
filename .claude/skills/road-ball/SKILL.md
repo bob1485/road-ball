@@ -123,7 +123,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   og et tryk åbner shoppen med banens kort fremhævet (`.shopCard.focus`). Baner, der ikke kan købes, ryster bare (`nope`).
 - **Danger zone** (rækken under Your stuff, `#dangerPanel`): "Reset game" sletter ALT spillet har gemt i browseren (nøgler, der starter med
   `roadball-` eller `rullebane-`) og genindlæser. Knappen kræver to tryk (første tryk "spænder" den i 4 sek.). Online-scores bliver liggende.
-- **Style your ball:** stor bold i midten (`#preview`, skyggen ligger fast ovenpå), der snurrer lidt ved hver ændring (`applyBallStyle(spin)`).
+- **Style your ball:** stor bold i midten (`#preview`, skyggen ligger fast ovenpå), der ruller lidt ved hver ændring (`applyBallStyle(spin)` → `rollPreview()`).
+- **Boldens mønstre er STORE og enkle** (ejerens ønske): `PATTERNS` tegnes i 256×128 (= hele vejen rundt × pol til pol) med felter på ~43 px (6 rundt),
+  på et 512×256-lærred (`patternCanvas()`). Forhåndsvisning, menu-ikon, intro- og logo-bold tegnes som en rigtig kugle med `drawSphere()`
+  (samme tekstur og vinkel som i spillet) – så de ligner bolden på vejen. Gør ikke mønstrene små/detaljerede igen.
 - **Udødeligheds-stjerne:** sjælden pickup (`makeStarPickup`, lyserød ring). Gemmes (max `STAR_MAX`, kun på denne tur) og
   bruges med MELLEMRUM på desktop / ⭐-knappen (`#tpStar`) midt i touch-knapperne. `STAR_TIME` sekunder med pigge
   (`spikes`) og regnbue-aura: forhindringer smadres (`smash()`, stumper + lyd), og kanterne virker som vægge.

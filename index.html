@@ -344,7 +344,7 @@
   .backBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0007; }
   /* Style your ball: stor bold i midten, der snurrer, når man ændrer noget */
   .previewWrap { position: relative; width: 150px; height: 150px; margin: 6px auto 16px; }
-  #preview { display: block; width: 100%; height: 100%; border-radius: 50%; transition: transform .9s cubic-bezier(.15,.75,.25,1); }
+  #preview { display: block; width: 100%; height: 100%; border-radius: 50%; }
   /* Danger zone: rød i stedet for guld, og nulstil kræver to tryk */
   .mRow.dangerRow .rIco { background: #ef476f33; }
   .mRow.dangerRow .lbl { color: #ff8fa6; }
@@ -795,7 +795,7 @@
   <div id="style" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
     <h2>Style your ball</h2>
-    <div class="previewWrap"><canvas id="preview" width="220" height="220"></canvas><div class="mlShade"></div></div>
+    <div class="previewWrap"><canvas id="preview" width="320" height="320"></canvas><div class="mlShade"></div></div>
     <div class="row" id="patterns"></div>
     <div class="row">
       <label>Color 1 <input type="color" id="c1"></label>
@@ -2148,29 +2148,67 @@ function makeLamp(dir) {
 }
 
 // ---------- Kuglen og dens style ----------
+// Boldens mønster: 512×256 (tegnet i 256×128-koordinater, se patternCanvas) – hele vejen rundt × fra pol til pol
 const tc = document.createElement('canvas');
-tc.width = 256; tc.height = 128;
+tc.width = 512; tc.height = 256;
 const ballTex = new THREE.CanvasTexture(tc);
 ballTex.colorSpace = THREE.SRGBColorSpace;
 const ballMat = new THREE.MeshStandardMaterial({ map: ballTex, roughness: 0.3 });
 const ball = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 16), ballMat);
 ball.rotation.z = Math.PI / 2;
 
+// Mønstrene er STORE og enkle (ejerens ønske): 256 = hele vejen rundt om bolden, 128 = fra pol til pol, felter på ~43 px (6 rundt).
+const PC = 256 / 6;
 const PATTERNS = {
-  'Striber': (g, a, b) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? a : b; g.fillRect(i * 32, 0, 32, 128); } },
+  'Striber': (g, a, b) => { for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? a : b; g.fillRect(i * PC, 0, PC + 0.5, 128); } },
   'Prikker': (g, a, b) => {
     g.fillStyle = a; g.fillRect(0, 0, 256, 128); g.fillStyle = b;
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) { g.beginPath(); g.arc(x * 32 + 16 + (y % 2) * 16, y * 32 + 16, 9, 0, 7); g.fill(); }
+    for (let y = 0; y < 3; y++) for (let x = -1; x < 7; x++) { g.beginPath(); g.arc(x * PC + PC / 2 + (y % 2) * PC / 2, y * PC + PC / 2, 13.5, 0, 7); g.fill(); }
   },
-  'Tern': (g, a, b) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? a : b; g.fillRect(x * 32, y * 32, 32, 32); } },
-  'Ensfarvet': (g, a, b) => { g.fillStyle = a; g.fillRect(0, 0, 256, 128); g.fillStyle = b; g.fillRect(0, 58, 256, 12); },
-  'Regnbue': g => { for (let i = 0; i < 12; i++) { g.fillStyle = `hsl(${i * 30},90%,55%)`; g.fillRect(i * 256 / 12, 0, 256 / 12 + 1, 128); } },
+  'Tern': (g, a, b) => { for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) { g.fillStyle = (x + y) % 2 ? a : b; g.fillRect(x * PC, y * PC, PC + 0.5, PC + 0.5); } },
+  'Ensfarvet': (g, a, b) => { g.fillStyle = a; g.fillRect(0, 0, 256, 128); g.fillStyle = b; g.fillRect(0, 55, 256, 18); },
+  'Regnbue': g => { for (let i = 0; i < 8; i++) { g.fillStyle = `hsl(${i * 45},90%,55%)`; g.fillRect(i * 32, 0, 32.5, 128); } },
   'Galakse': (g, a, b) => {
-    const grad = g.createLinearGradient(0, 0, 256, 128); grad.addColorStop(0, a); grad.addColorStop(1, b);
+    const grad = g.createLinearGradient(0, 0, 256, 0); grad.addColorStop(0, a); grad.addColorStop(0.5, b); grad.addColorStop(1, a); // sømløs hele vejen rundt
     g.fillStyle = grad; g.fillRect(0, 0, 256, 128); g.fillStyle = '#fff';
-    for (let i = 0; i < 70; i++) g.fillRect(Math.random() * 256, Math.random() * 128, rand(1, 3), rand(1, 3));
+    for (let i = 0; i < 26; i++) { g.beginPath(); g.arc(Math.random() * 256, rand(14, 114), rand(1.4, 3.2), 0, 7); g.fill(); }
   },
 };
+// Et mønster på et 512×256-lærred (dobbelt opløsning, så bolden er skarp)
+function patternCanvas(pattern, c1, c2, cv = document.createElement('canvas')) {
+  cv.width = 512; cv.height = 256;
+  const g = cv.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0);
+  (PATTERNS[pattern] || PATTERNS['Striber'])(g, c1, c2);
+  return cv;
+}
+// Tegn bolden som en rigtig kugle – samme tekstur og samme vinkel som i spillet (polerne ude i siderne),
+// så forhåndsvisning, menu-ikon og logo ligner bolden på vejen. roll = hvor langt den er rullet (1 = én omgang).
+const sphereLuts = new Map();
+function sphereLut(S) {
+  let L = sphereLuts.get(S); if (L) return L;
+  const row = new Int16Array(S * S).fill(-1), ang = new Float32Array(S * S), alpha = new Uint8Array(S * S), r = S / 2;
+  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+    const nx = (px + 0.5 - r) / r, ny = (py + 0.5 - r) / r, q = nx * nx + ny * ny;
+    if (q >= 1) continue;
+    const i = py * S + px;
+    row[i] = Math.min(255, Math.floor(Math.acos(-nx) / Math.PI * 256));
+    ang[i] = Math.atan2(ny, Math.sqrt(1 - q)) / (2 * Math.PI);
+    alpha[i] = Math.round(255 * Math.min(1, (1 - Math.sqrt(q)) * r)); // blød kant
+  }
+  L = { row, ang, alpha }; sphereLuts.set(S, L); return L;
+}
+function drawSphere(ctx, S, src, roll = 0) { // src = ImageData 512×256
+  const { row, ang, alpha } = sphereLut(S), out = ctx.createImageData(S, S), o = out.data, d = src.data;
+  for (let i = 0; i < S * S; i++) {
+    if (row[i] < 0) continue;
+    let u = ang[i] + roll; u -= Math.floor(u);
+    const j = (row[i] * 512 + Math.min(511, Math.floor(u * 512))) * 4, k = i * 4;
+    o[k] = d[j]; o[k + 1] = d[j + 1]; o[k + 2] = d[j + 2]; o[k + 3] = alpha[i];
+  }
+  ctx.putImageData(out, 0, 0);
+}
+let tcData = null; // boldens eget mønster som ImageData (opdateres i applyBallStyle)
+const patternData = cv => cv.getContext('2d').getImageData(0, 0, 512, 256);
 // ---------- Butik: skins koster mønter ----------
 const el = id => document.getElementById(id);
 const PRICES = { 'Striber': 0, 'Ensfarvet': 0, 'Prikker': 50, 'Tern': 100, 'Regnbue': 250, 'Galakse': 500 };
@@ -2387,12 +2425,13 @@ function coinBurst(fromEl) {
 const SHOP_ITEMS = [...Object.keys(PRICES).filter(n => PRICES[n] > 0).map(n => ({ id: n, price: PRICES[n] })),
                     { id: 'Glød', price: GLOW_PRICE }].sort((a, b) => a.price - b.price);
 function drawBallIcon(cv, pattern, glow) {
-  const tmp = document.createElement('canvas'); tmp.width = 256; tmp.height = 128;
-  (PATTERNS[pattern] || PATTERNS['Striber'])(tmp.getContext('2d'), ballStyle.c1, ballStyle.c2);
-  const p = cv.getContext('2d'), s = cv.width, r = s / 2 - 4;
+  const src = pattern === ballStyle.pattern && tcData ? tcData : patternData(patternCanvas(pattern, ballStyle.c1, ballStyle.c2));
+  const p = cv.getContext('2d'), s = cv.width, r = s / 2 - 4, D = Math.round(2 * r);
+  const sph = document.createElement('canvas'); sph.width = sph.height = D;
+  drawSphere(sph.getContext('2d'), D, src, 0.06);
   p.clearRect(0, 0, s, s);
+  p.drawImage(sph, (s - D) / 2, (s - D) / 2);
   p.save(); p.beginPath(); p.arc(s / 2, s / 2, r, 0, 7); p.clip();
-  p.drawImage(tmp, 0, 0, 128, 128, 0, 0, s, s);
   const shade = p.createRadialGradient(s * .36, s * .33, 4, s / 2, s / 2, s / 2);
   shade.addColorStop(0, 'rgba(255,255,255,0.4)'); shade.addColorStop(1, 'rgba(0,0,0,0.35)');
   p.fillStyle = shade; p.fillRect(0, 0, s, s); p.restore();
@@ -2474,27 +2513,31 @@ if (ballStyle.glow && !owned.has('Glød')) ballStyle.glow = false;
 
 // Forsidens logo: spillerens egen bold (kun mønstret – skyggen ligger fast ovenpå, så den ser ud til at rulle)
 function drawLogoBall() {
-  const cv = document.getElementById('mlBall'), p = cv.getContext('2d'), S = cv.width;
-  p.clearRect(0, 0, S, S);
-  p.save(); p.beginPath(); p.arc(S / 2, S / 2, S / 2, 0, 7); p.clip();
-  p.drawImage(tc, 0, 0, 128, 128, 0, 0, S, S);
-  p.restore();
+  const cv = document.getElementById('mlBall');
+  drawSphere(cv.getContext('2d'), cv.width, tcData, 0.06);
   cv.parentElement.style.filter = ballStyle.glow ? `drop-shadow(0 0 12px ${ballStyle.c1})` : 'drop-shadow(0 5px 4px #0008)';
 }
-let previewRot = 0;
+let previewRoll = 0.06, previewAnim = 0;
+function drawPreview() { const pv = document.getElementById('preview'); drawSphere(pv.getContext('2d'), pv.width, tcData, previewRoll); }
+function rollPreview(turns) { // rul bolden fremad (som på vejen) med en blød opbremsning
+  cancelAnimationFrame(previewAnim);
+  const from = previewRoll, t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / 900);
+    previewRoll = from + turns * (1 - (1 - k) ** 3); drawPreview();
+    if (k < 1) previewAnim = requestAnimationFrame(step);
+  };
+  previewAnim = requestAnimationFrame(step);
+}
 function applyBallStyle(spin = 300) {
-  const g = tc.getContext('2d');
-  g.clearRect(0, 0, 256, 128);
-  (PATTERNS[ballStyle.pattern] || PATTERNS['Striber'])(g, ballStyle.c1, ballStyle.c2);
+  patternCanvas(ballStyle.pattern, ballStyle.c1, ballStyle.c2, tc);
+  tcData = patternData(tc);
   ballTex.needsUpdate = true;
-  // Forhåndsvisning af bolden i "Style your ball": kun mønstret drejer (skyggen ligger fast ovenpå)
-  const pv = document.getElementById('preview'), p = pv.getContext('2d'), S = pv.width;
-  p.clearRect(0, 0, S, S);
-  p.save(); p.beginPath(); p.arc(S / 2, S / 2, S / 2, 0, 7); p.clip();
-  p.drawImage(tc, 0, 0, 128, 128, 0, 0, S, S);
-  p.restore();
+  // Forhåndsvisning af bolden i "Style your ball": en rigtig kugle, der ruller lidt ved hver ændring (skyggen ligger fast ovenpå)
+  const pv = document.getElementById('preview');
+  drawPreview();
   pv.parentElement.style.filter = ballStyle.glow ? `drop-shadow(0 0 16px ${ballStyle.c1})` : 'drop-shadow(0 6px 6px #0008)';
-  if (spin) { previewRot += spin; pv.style.transform = `rotate(${previewRot}deg)`; } // snurr lidt ved hver ændring
+  if (spin) rollPreview(spin / 360);
   drawLogoBall(); // bolden i forsidens logo
   drawBallIcon(document.getElementById('menuBall'), ballStyle.pattern, ballStyle.glow); // og i menuens Ball-række
   ballMat.emissive.set(ballStyle.glow ? ballStyle.c1 : 0x000000);
