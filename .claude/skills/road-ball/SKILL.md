@@ -111,13 +111,17 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   der ligger skråt hen over vejen (den lave ende spærrer – rul under den høje ende). Mønterne viser vejen igennem. Flere kollisions-kasser deler én mesh
   (`o.links`, så stjernen smadrer hele ruinen). Kameraet dukker sig under port/bro og løfter sig over søjlen (`seg.over` i `updateCamera()`).
   Styringen er lidt blødere under vandet. Død i graven: BLUB! (`kind 'deep'`).
-- **Bane 7 Halloween** (`spooky`, starter ved `SEA_END`): mørk lilla nat med stjerner og en stor orange måne, flagermus (`bats`, følger kameraet),
+- **Bane 7 Halloween** (`spooky`, starter ved `SEA_END`): lilla nat med stjerner og en stor orange måne, flagermus (`bats`, følger kameraet).
+  Ejeren syntes, den var for mørk: lyset er skruet op, tågen starter senere, og forhindringerne lyser en anelse (`SPOOKY_OB`, ens glød = smeltes stadig sammen).
+  Gør den aldrig mørkere igen – forhindringerne skal kunne ses tydeligt mod vejen.
   brostensvej (`spookyRoadMat`), giftig grøn sump i siderne (`swampMat`). Pynt: spøgelseshuse, døde træer, gravsten, græskarlygter, smedejernshegn.
   Forhindringer: zombier, der vralter fra side til side (`move` + `userData.walk`), skeletter, svævende spøgelser (`userData.float`), gravsten og græskar.
   Død i sumpen: GLOOP! (`kind 'swamp'`). Musik: `playSpooky` (orgel, kirkeklokke, theremin).
-- **Bane 8 Frugt-cirkus** (`circus`, starter ved `SPOOKY_END`): fersken-himmel med balloner (`skyBalloons`), rød/creme stribet cirkusvej, frugtpunch i siderne
+- **Bane 8 Frugt-cirkus** (`circus`, starter ved `SPOOKY_END`): klar blå himmel med balloner (`skyBalloons`), kongeblå/creme stribet cirkusvej
+  (ejeren ville have mere kontrast – de varme frugter og klovne springer frem mod blåt), frugtpunch i siderne
   (`punchMat`). Pynt: cirkustelte, kæmpeananas/-jordbær, frugtbunker, balloner, vimpelsnore. Forhindringer: jonglerende klovne (`userData.juggle`),
-  klovne på ethjulet cykel (`walk` + `wheel`), rullende appelsiner (`spin`), ananas og jordbær. Død: SPLOOSH! (`kind 'punch'`). Musik: `playCircus` (oom-pah + kalliope, egen melodi).
+  klovne på ethjulet cykel (`walk` + `wheel`), rullende appelsiner (`spin`), ananas og jordbær – alle STORE (`sc` i spawnSeg forstørrer en forhindring
+  efter `compactObstacle`; husk at skalere hitboksen og `move.r`/`move.wr`, så rullen/hjulet passer). Død: SPLOOSH! (`kind 'punch'`). Musik: `playCircus` (oom-pah + kalliope, egen melodi).
 - **Bane 9 Psykedelisk** (`psych`, starter ved `CIRCUS_END`, sidste bane – fortsætter i det uendelige efter målstregen): regnbuevej, der flyder (`psyRoadMat`),
   regnbue-tomrum i siderne (`voidMat`), himlen glider LANGSOMT hele farvehjulet rundt (ca. 50 sek., ingen blink – `PSYCH` sættes i loop) og glødende ringe (`psySky`).
   Pynt: kæmpesvampe, øjne på stilke, blomster, regnbuer, svævende former (`seg.spinners`). Forhindringer: kæmpeøjne, snurrende former (`userData.twirl`),
@@ -172,6 +176,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Magi ved målstregen:** `levelMagic()` – guldringe og gnister, og "+500" + stjerner flyver op til scoren, som tæller op
   efterhånden (`pendingBonus`). `flushBonus()` i `gameOver()` sikrer, at alle point tæller, selv hvis man dør midt i animationen.
 - **Tal i top-rammen** har fast bredde (`#score` min-width + tabular-nums, `#runCoins` min-width på desktop), så chips ikke hopper.
+- **Mønter giver point – flere, jo flere man samler:** +10 for de første 10 på turen, så +20, +30 … op til +50 (`COIN_POINTS`, `COIN_STEP`, `COIN_MAX_MULT`,
+  `runCoinTotal` nulstilles kun ved en ny tur). "+20" svæver op over bolden (`coinPop`, ét genbrugt element), og "COINS ×2!" når mønterne stiger i værdi.
 - **Mønter låses inde ved målstregen:** mønter man samler (`runCoins`) er IKKE gemt, før man gennemfører en bane
   (`levelComplete()` → `lockInCoins()`: mønterne flyver fra tælleren over i pungen). Dør man først, er de tabt.
   Der er INGEN punge på banen længere. Isverdenen har også en målstreg (`GOALS`), så mønter der kan gemmes.

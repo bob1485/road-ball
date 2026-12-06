@@ -82,6 +82,15 @@
                   border-color: #fffc !important; animation: starPulse 1s ease-in-out infinite; }
   #tpStar.active { opacity: 1; filter: none; background: linear-gradient(135deg, #ff4fd8, #7b5cff, #3ad1ff) !important; }
   #runCoins.bump { animation: bump .25s; }
+  /* Point for en mønt svæver op fra bolden */
+  .coinPop { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; opacity: 0; white-space: nowrap; text-align: center;
+             font: 400 28px/1 'Luckiest Guy', system-ui, sans-serif; color: #ffe14d; -webkit-text-stroke: 5px #5a2e00; paint-order: stroke fill;
+             text-shadow: 0 3px 0 #0007; }
+  .coinPop.coinUp { font-size: 30px; color: #fff; -webkit-text-stroke: 6px #b0127a; }
+  .coinPop.go { animation: coinPop .75s ease-out forwards; }
+  .coinPop.coinUp.go { animation-duration: 1.5s; }
+  @keyframes coinPop { 0% { opacity: 0; transform: translate(-50%, 0) scale(.5); } 15% { opacity: 1; transform: translate(-50%, -16px) scale(1.15); }
+                       60% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -80px) scale(1); } }
   @keyframes bump { 50% { transform: scale(1.35); } }
   #style button.locked { opacity: .75; }
   #sizes .rowLbl { flex-basis: 100%; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .75; margin-top: 4px; }
@@ -1862,13 +1871,13 @@ function makeRuin() {
 const SPOOKY_P = { flatShading: true, roughness: 0.9 };
 // Brostenssti: mørke, ujævne sten med fuger og lidt mos
 const spookyRoadTex = canvasTex(256, (g, S, wrap) => {
-  g.fillStyle = '#211c27'; g.fillRect(0, 0, S, S);
+  g.fillStyle = '#1d1923'; g.fillRect(0, 0, S, S);
   const rows = 8, rh = S / rows;
   for (let r = 0; r < rows; r++) {
     let x = (r % 2) * rh * 0.5 - rh;
     while (x < S) {
       const w = rh * rand(0.8, 1.3);
-      g.fillStyle = pick(['#4a4455', '#544e60', '#433d4d', '#5b5566', '#3d3846']);
+      g.fillStyle = pick(['#5a5566', '#645f70', '#534e5e', '#6b6676', '#4d4857']);
       wrap((dx, dy) => { g.beginPath(); if (g.roundRect) g.roundRect(x + 2 + dx, r * rh + 2 + dy, w - 4, rh - 4, 6); else g.rect(x + 2 + dx, r * rh + 2 + dy, w - 4, rh - 4); g.fill(); });
       x += w;
     }
@@ -1909,7 +1918,7 @@ function makeDeadTree() {
   return g;
 }
 // Gravsten og kors
-const tombMats = [0x8a8794, 0x6f6c78, 0x9c98a3].map(c => std(c, SPOOKY_P));
+const tombMats = [0xaba8b6, 0x9693a2, 0xbdb9c6].map(c => std(c, SPOOKY_P)); // lyse sten, så de ses mod den mørke vej
 const tombSlabGeo = new THREE.BoxGeometry(0.9, 0.9, 0.22); tombSlabGeo.translate(0, 0.45, 0);
 const tombTopGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.22, 14, 1, false, 0, Math.PI); tombTopGeo.rotateX(Math.PI / 2); tombTopGeo.rotateZ(Math.PI / 2); tombTopGeo.translate(0, 0.9, 0);
 const crossVGeo = new THREE.BoxGeometry(0.16, 1.4, 0.16); crossVGeo.translate(0, 0.7, 0);
@@ -1978,7 +1987,9 @@ const fenceGeo = (() => {
   return mergeGeometries(parts.map(p => p.toNonIndexed()));
 })();
 // Forhindringer: zombie (vralter fra side til side med armene frem), skelet (danser), spøgelse (svæver)
-const zSkin = std(0x86b06f, SPOOKY_P), zShirt = [0x5c6e8a, 0x7a5c48, 0x6b4f7a].map(c => std(c, SPOOKY_P)), zPants = std(0x2f3a52, SPOOKY_P);
+// Forhindringerne lyser en anelse (samme glød for alle dele, så de stadig smeltes sammen), så de skiller sig ud fra den mørke vej
+const SPOOKY_OB = { flatShading: true, roughness: 0.85, emissive: 0xffffff, emissiveIntensity: 0.14 };
+const zSkin = std(0x8fd06a, SPOOKY_OB), zShirt = [0x6f86b0, 0x9a7254, 0x8a62a0].map(c => std(c, SPOOKY_OB)), zPants = std(0x3c4a6a, SPOOKY_OB);
 const zEyeMat = std(0xff3b3b, { emissive: 0xff2020, emissiveIntensity: 1.4 }), zDarkMat = std(0x1a1012, SPOOKY_P);
 function makeZombie() {
   const g = new THREE.Group(), b = new THREE.Group(), shirt = pick(zShirt);
@@ -1994,7 +2005,7 @@ function makeZombie() {
   g.add(b); g.userData.walk = b;
   return g;
 }
-const boneMat = std(0xefe9da, { roughness: 0.6 });
+const boneMat = std(0xf4efe2, { roughness: 0.6, emissive: 0xfff4dd, emissiveIntensity: 0.22 });
 const skullGeo = new THREE.SphereGeometry(0.27, 12, 10); skullGeo.scale(1, 1.05, 1.05);
 const socketGeo = new THREE.SphereGeometry(0.07, 8, 6);
 const boneGeo = new THREE.CylinderGeometry(0.045, 0.045, 1, 6); boneGeo.translate(0, -0.5, 0);
@@ -2016,7 +2027,7 @@ function makeSkeleton() {
   g.add(b); g.userData.body = b;
   return g;
 }
-const ghostMat = new THREE.MeshStandardMaterial({ color: 0xf2f2ff, emissive: 0x8899ff, emissiveIntensity: 0.35, transparent: true, opacity: 0.86, roughness: 0.4 });
+const ghostMat = new THREE.MeshStandardMaterial({ color: 0xf6f6ff, emissive: 0xa0b0ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.95, roughness: 0.4 });
 const ghostGeo = (() => {
   const pts = []; // et blødt "lagen": rund top, og bølget kant forneden
   for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * 0.52, 0.35 + Math.cos(a) * 0.5)); }
@@ -2054,7 +2065,7 @@ bats.visible = false; scene.add(bats);
 const CIRCUS_P = { roughness: 0.55 };
 // Manege-vej: brede røde og cremefarvede striber på langs (som et cirkustelt)
 const circusRoadTex = canvasTex(256, (g, S) => {
-  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#fff1d6' : '#e63946'; g.fillRect(i * S / 8, 0, S / 8 + 1, S); }
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#fff1d6' : '#2f55d4'; g.fillRect(i * S / 8, 0, S / 8 + 1, S); } // kongeblå/creme: røde og orange ting springer frem
   g.fillStyle = 'rgba(255,255,255,0.18)'; for (let i = 0; i < 40; i++) g.fillRect(Math.random() * S, Math.random() * S, 2, 2);
 }, 1, 1);
 const circusRoadMat = std(0xffffff, { map: circusRoadTex, roughness: 0.6 });
@@ -2711,10 +2722,11 @@ const THEMES = {
   sea: theme(0x0f6d98, 0xaef2ff, 0x1a5a74, 0xd2f4ff, 18, 105, 1.35, 1.0, {
     fx: k => { bubbleMat.uniforms.uOpacity.value = k; rayMat.opacity = k * 0.16; seaFx.visible = seaFx.userData.bubbles.visible = k > 0.01; } }),
   // Halloween: mørk lilla nat med en stor orange måne (se applyTheme) og flagermus
-  spooky: theme(0x2e1a4a, 0xd6c2ff, 0x3a3326, 0xc9b8ff, 16, 95, 1.25, 0.9, { night: true,
+  // (lysere og længere udsyn end først – ejeren syntes, den var for mørk; stadig nat)
+  spooky: theme(0x3d2862, 0xe4d8ff, 0x5c5244, 0xdcd0ff, 26, 125, 1.7, 1.35, { night: true,
     fx: k => { batMat.opacity = k; bats.visible = k > 0.01; } }),
-  // Frugt-cirkus: varm fersken-himmel med balloner
-  circus: theme(0xffcfa8, 0xfff6e8, 0xd9a35c, 0xfff0d6, 42, 175, 1.35, 1.55, {
+  // Frugt-cirkus: klar blå himmel med balloner (mere kontrast til de varme frugter og klovne end den første fersken-himmel)
+  circus: theme(0x62c2ff, 0xf2f9ff, 0x7f9455, 0xfff2dc, 50, 175, 1.1, 1.75, {
     fx: k => { for (const m of skyBalloons.children) m.material.opacity = k; skyBalloons.visible = k > 0.01; } }),
   // Psykedelisk: farverne glider langsomt hele farvehjulet rundt (sættes i loop – ingen blink) + glødende ringe
   psych: theme(0x9b4dff, 0xfff0ff, 0xff5fd0, 0xffffff, 34, 150, 1.35, 1.25, {
@@ -3522,7 +3534,7 @@ function spawnSeg() {
   }
   if (!castle && ls > (hard ? 10 : 12) && Math.random() < THREE.MathUtils.lerp(hard ? 0.4 : 0.3, hard ? 0.7 : 0.8, diff)) { // ingen forhindringer de første ~100 m af en bane (~80 m i Candy Land)
     const r = Math.random();
-    let obj, hx, hz, name, oh; // oh = højde: hopper man højere end den, kommer man over
+    let obj, hx, hz, name, oh, sc = 1; // oh = højde: hopper man højere end den, kommer man over. sc = forstør hele forhindringen
     let move = null;
     if (spooky) {
       if (r < 0.28) { obj = makeZombie(); hx = 0.45; hz = 0.55; oh = 2.0; name = 'a zombie'; move = { amp: Math.max(0, w / 2 - 0.7), sp: rand(0.7, 1.1) + diff * 0.5, walk: true }; }
@@ -3532,11 +3544,12 @@ function spawnSeg() {
       else { obj = makePumpkin(1.5, 0); hx = hz = 0.85; oh = 1.3; name = 'a pumpkin'; }
     }
     else if (circus) {
-      if (r < 0.3) { obj = makeClown(); hx = hz = 0.5; oh = 2.4; name = 'a clown'; }
-      else if (r < 0.5) { obj = makeUnicycleClown(); hx = 0.5; hz = 0.4; oh = 2.6; name = 'a clown on a unicycle'; move = { amp: Math.max(0, w / 2 - 0.7), sp: rand(1, 1.5) + diff * 0.6, walk: true }; }
-      else if (r < 0.7) { obj = makeRollingOrange(); hx = hz = 0.7; oh = 1.4; name = 'a rolling orange'; move = { amp: Math.max(0, w / 2 - 0.8), sp: rand(1.1, 1.7) + diff, r: 0.7 }; }
-      else if (r < 0.86) { obj = makePineapple(1.1); hx = hz = 0.62; oh = 99; name = 'a giant pineapple'; }
-      else { obj = makeStrawberry(1.1); hx = hz = 0.62; oh = 1.4; name = 'a giant strawberry'; }
+      // Store forhindringer (ejerens ønske): klovnene ×1.3, frugterne ×1.35–1.45
+      if (r < 0.3) { obj = makeClown(); sc = 1.3; hx = hz = 0.62; oh = 3.1; name = 'a clown'; }
+      else if (r < 0.5) { obj = makeUnicycleClown(); sc = 1.3; hx = 0.62; hz = 0.5; oh = 3.4; name = 'a clown on a unicycle'; move = { amp: Math.max(0, w / 2 - 0.85), sp: rand(1, 1.5) + diff * 0.6, walk: true, wr: 0.41 * sc }; }
+      else if (r < 0.7) { obj = makeRollingOrange(); sc = 1.35; hx = hz = 0.92; oh = 1.9; name = 'a rolling orange'; move = { amp: Math.max(0, w / 2 - 1.0), sp: rand(1.1, 1.7) + diff, r: 0.7 * sc }; }
+      else if (r < 0.86) { obj = makePineapple(1.6); hx = hz = 0.85; oh = 99; name = 'a giant pineapple'; }
+      else { obj = makeStrawberry(1.6); hx = hz = 0.85; oh = 2.0; name = 'a giant strawberry'; }
     }
     else if (psych) {
       if (r < 0.3) { obj = makeEyeball(); hx = hz = 0.6; oh = 2.1; name = 'a giant eyeball'; }
@@ -3570,6 +3583,7 @@ function spawnSeg() {
     else if (r < 0.75) { obj = makeTree(); hx = hz = 0.45; oh = 99; name = 'a tree'; }
     else { obj = makeLamp(Math.random() < 0.5 ? -1 : 1); hx = hz = 0.3; oh = 99; name = 'a lamp post'; }
     compactObstacle(obj); // færre tegnekald
+    if (sc !== 1) obj.scale.multiplyScalar(sc); // efter sammensmeltningen, så det ikke tæller dobbelt
     const ox = move ? x : x + (Math.random() - 0.5) * (w - 2 * hx - 0.4);
     const oz = z0 - hz - 0.5 - Math.random() * (SEG_LEN - 2 * hz - 1);
     place(group, obj, ox, h(oz), oz);
@@ -3814,7 +3828,26 @@ function smash(o) {
 }
 
 let runCoins = 0, bonus = 0;
-const COIN_POINTS = 10;
+// Mønter giver point – og flere, jo flere man har samlet på turen (ejerens ønske): +10 for de første 10, så +20, +30 … op til +50.
+// Tælleren nulstilles kun, når en ny tur starter (ikke ved målstregen).
+const COIN_POINTS = 10, COIN_STEP = 10, COIN_MAX_MULT = 5;
+let runCoinTotal = 0;
+const coinMult = n => Math.min(COIN_MAX_MULT, 1 + Math.floor(n / COIN_STEP));
+// "+20" svæver op fra bolden, når man tager en mønt. Ét element, der starter forfra ved hver mønt (mønterne ligger tæt, så de ikke hober sig op),
+// og et ekstra "COINS ×2!", når mønterne bliver mere værd. Kun transform/opacity animeres.
+const makePop = cls => { const e = document.createElement('div'); e.className = cls; e.setAttribute('aria-hidden', 'true'); document.body.appendChild(e); return e; };
+const coinPopEl = makePop('coinPop'), coinUpEl = makePop('coinPop coinUp');
+const popV = new THREE.Vector3();
+function coinPop(pts, mult, up) {
+  camera.updateMatrixWorld(); popV.set(bx, by, bz).project(camera); // boldens plads på skærmen
+  const x = ((popV.x + 1) / 2 * innerWidth).toFixed(0) + 'px', y = (1 - popV.y) / 2 * innerHeight;
+  const show = (e, text, dy) => {
+    e.textContent = text; e.style.left = x; e.style.top = (y - dy).toFixed(0) + 'px';
+    e.classList.remove('go'); void e.offsetWidth; e.classList.add('go');
+  };
+  show(coinPopEl, '+' + pts, 50);
+  if (up) show(coinUpEl, `COINS ×${mult}!`, 100); // mønterne er lige blevet mere værd
+}
 let best = Number(localStorage.getItem('rullebane-best') || 0);
 let top5 = JSON.parse(localStorage.getItem('roadball-top5') || '[]');
 let camX = 0, camY = 0;
@@ -3896,7 +3929,7 @@ function reset() {
   goalIdx = GOALS.findIndex(g => g.z < startZ); if (goalIdx < 0) goalIdx = GOALS.length;
   nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = -99;
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
-  speed = START_SPEED; fallen = false; score = 0; runCoins = 0; bonus = 0; pendingBonus = 0;
+  speed = START_SPEED; fallen = false; score = 0; runCoins = 0; runCoinTotal = 0; bonus = 0; pendingBonus = 0;
   jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; snapMusic(); slowDown = false; stopCrazy(); slimeT = 0; slimeBack = 0; document.body.classList.remove('slimed'); starCharges = 0; starT = 0; updateStarUI();
   camX = 0; camY = by;
   while (nextZ > bz - 160) spawnSeg();
@@ -5169,7 +5202,10 @@ function update(dt) {
       if (!c.taken && Math.abs(bx - c.x) < 0.8 && Math.abs(bz - c.z) < 0.8 && air < 1.6) {
         c.taken = true; c.mesh.visible = false;
         // Mønten er IKKE gemt endnu – den skal låses inde i en pung
-        runCoins++; bonus += COIN_POINTS;
+        const mult = coinMult(runCoinTotal), pts = COIN_POINTS * mult;
+        const up = runCoinTotal > 0 && runCoinTotal % COIN_STEP === 0 && runCoinTotal / COIN_STEP < COIN_MAX_MULT; // første mønt med den nye værdi
+        runCoinTotal++; runCoins++; bonus += pts;
+        coinPop(pts, mult, up);
         sfxCoin();
         const rc = $('runCoins'); rc.classList.remove('bump'); void rc.offsetWidth; rc.classList.add('bump');
         if (!walletTipShown) {
@@ -5261,7 +5297,7 @@ function loop() {
         o.mesh.position.x = o.x;
         if (ud.spin) ud.spin.rotation.z = -(o.x - o.x0) / (o.move.r || 1.1);              // ruller
         if (ud.walk) { ud.walk.rotation.z = Math.sin(time * 7 + o.phase) * 0.12; ud.walk.position.y = Math.abs(Math.sin(time * 7 + o.phase)) * 0.07; } // vralter (zombie, klovn)
-        if (ud.wheel) ud.wheel.rotation.z = -(o.x - o.x0) / 0.41;                          // ethjulet cykel
+        if (ud.wheel) ud.wheel.rotation.z = -(o.x - o.x0) / (o.move.wr || 0.41);           // ethjulet cykel
       }
       if (o.smashed) continue;
       if (ud.twirl) { ud.twirl.rotation.y = time * 2.2 + o.phase; ud.twirl.rotation.x = time * 1.3; } // snurrende form
