@@ -35,6 +35,13 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
 - [ ] Lyd: browsere (især iPhone) kræver et klik før lyd. Lyd startes fra et klik eller "låses op" i `playIntro()`.
 - [ ] Ydelse: genbrug geometrier/materialer, opret ikke nye hver frame – telefoner er langsommere.
 - [ ] Ingen fejl i konsollen.
+- [ ] **Ydelse (spillet skal køre helt glat):**
+  - Alt fast i et vejstykke smeltes sammen af `bakeStatic()` (ét objekt per materiale, farver bagt ind som vertex colors).
+    Nye ting, der skal bevæge sig/forsvinde, skal i `keep`-sættet (eller have `userData.keep = true`).
+  - Geometri, der laves per vejstykke, skal have `userData.ownGeo = true` så `removeSeg()` frigiver den.
+  - Rør ikke DOM'en hver frame – `updateHud()`/`updateStarUI()` opdaterer kun, når værdien ændrer sig.
+  - Effekter skal være lette: få DOM-elementer, kun `transform`/`opacity`-animationer (ingen `filter` på hele skærmen).
+  - Opløsningen tilpasses automatisk (`adaptResolution`). Mål tegnekald med `renderer.info.render.calls` (mål: ~200 eller færre).
 
 ## Sådan tester du
 

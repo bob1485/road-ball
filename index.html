@@ -24,13 +24,12 @@
   /* Stjerne: guld-blitz, konfetti og regnbuekant mens man er udødelig */
   #starFlash { position: fixed; inset: 0; pointer-events: none; z-index: 7; opacity: 0;
                background: radial-gradient(circle at 50% 60%, #fff8d0 0%, #ffd23fcc 30%, #ff4fd855 60%, transparent 80%); }
-  #starFlash.go { animation: starFlash .9s ease-out; }
-  @keyframes starFlash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
-  .confetti { position: fixed; z-index: 8; pointer-events: none; font-size: 28px; }
+  #starFlash.go { animation: starFlash .45s ease-out; will-change: opacity; }
+  @keyframes starFlash { 0% { opacity: 0; } 15% { opacity: .55; } 100% { opacity: 0; } }
+  .confetti { position: fixed; z-index: 8; pointer-events: none; font-size: 26px; will-change: transform, opacity; }
   #crazyFx { position: fixed; inset: 0; pointer-events: none; z-index: 3; display: none; }
-  body.crazy #crazyFx { display: block; animation: crazyHue .5s linear infinite, crazyPump .35s ease-in-out infinite;
-                        box-shadow: inset 0 0 60px 18px #ff4fd8, inset 0 0 140px 30px #7b5cff88; }
-  @keyframes crazyHue { to { filter: hue-rotate(360deg); } }
+  body.crazy #crazyFx { display: block; animation: crazyPump .35s ease-in-out infinite; will-change: opacity;
+                        box-shadow: inset 0 0 50px 12px #ff4fd8, inset 0 0 110px 22px #3ad1ff66; }
   @keyframes crazyPump { 50% { opacity: .55; } }
   @media (prefers-reduced-motion: reduce) { body.crazy #crazyFx { animation: none; } }
   /* Slimet: grønt slim drypper ned fra kanten af skærmen */
@@ -191,7 +190,7 @@
   #progress.show { display: block; }
   #progress .bar { margin-top: 4px; height: 8px; border-radius: 99px; background: #0007; overflow: hidden; box-shadow: inset 0 0 0 1px #fff4; }
   #progressFill { height: 100%; width: 0; background: linear-gradient(90deg, #ffd23f, #ff7a00); border-radius: 99px; }
-  #banner { position: fixed; left: 50%; top: 26%; width: 92vw; transform: translate(-50%, -50%) scale(.6); opacity: 0; z-index: 6;
+  #banner { will-change: transform, opacity; position: fixed; left: 50%; top: 26%; width: 92vw; transform: translate(-50%, -50%) scale(.6); opacity: 0; z-index: 6;
             pointer-events: none; text-align: center; color: #fff; transition: opacity .35s, transform .45s cubic-bezier(.2,1.6,.4,1); }
   #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   #bannerTitle { font-size: clamp(30px, 8vw, 64px); font-weight: 900; font-style: italic;
@@ -470,9 +469,10 @@
 <audio id="customAudio" loop></audio>
 
 <script src="avatar.js"></script>
-<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ---------- Indstillinger ----------
 const SLOPE = 0.18;        // hvor stejl vejen er
@@ -487,7 +487,11 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
 // ---------- Scene ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// Opløsning: højst 2x (1,75x på telefoner) – og den sænkes automatisk, hvis enheden ikke kan følge med (se loop)
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches;
+const MAX_PR = Math.min(devicePixelRatio || 1, IS_TOUCH ? 1.75 : 2);
+let pixelRatio = MAX_PR;
+renderer.setPixelRatio(pixelRatio);
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 
@@ -564,7 +568,13 @@ const coinFaceTex = new THREE.CanvasTexture(coinFaceCanvas);
 coinFaceTex.colorSpace = THREE.SRGBColorSpace;
 const coinFaceMat = new THREE.MeshStandardMaterial({ map: coinFaceTex, emissiveMap: coinFaceTex, emissive: 0xffffff, emissiveIntensity: 0.55, metalness: 0.3, roughness: 0.25 });
 const coinEdgeMat = new THREE.MeshStandardMaterial({ color: 0xffd02a, emissive: 0xc98a00, emissiveIntensity: 0.7, metalness: 0.3, roughness: 0.3 });
-const coinMat = [coinEdgeMat, coinFaceMat, coinFaceMat]; // kant, forside, bagside
+// Ét materiale til hele mønten (ét tegnekald): kanten peger bare på et guldfarvet sted i samme billede
+{
+  const uv = coinGeo.attributes.uv, sideVerts = 2 * (28 + 1); // CylinderGeometry: kantens punkter kommer først
+  for (let i = 0; i < sideVerts; i++) uv.setXY(i, 0.5, 0.93);
+  coinGeo.clearGroups();
+}
+const coinMat = coinFaceMat;
 
 // ---------- Bane 2: Junglen (nat) ----------
 const LEVEL1_LEN = 1000; // så langt skal man rulle for at gennemføre City
@@ -1383,7 +1393,7 @@ function spawnSeg() {
   for (const g of GOALS) if (z0 >= g.z && z0 - SEG_LEN < g.z) {
     const gate = makeFinishGate(2 * side + 2, g.gateText);
     gate.position.set(x, h(g.z) - 1, g.z);
-    group.add(gate);
+    group.add(gate); gate.userData.keep = true;
   }
 
   if (ice) {
@@ -1410,10 +1420,10 @@ function spawnSeg() {
       if (Math.random() < 0.7) { const bz2 = zc + rand(-3, 3); const b = makeBush(); b.position.set(x + s * (side + rand(0.5, 3)), h(bz2) - 1, bz2); group.add(b); }
       if (Math.random() < 0.4) { const mz = zc + rand(-3, 3); const m = makeMushrooms(); m.position.set(x + s * (side + rand(0.6, 2.5)), h(mz) - 1, mz); group.add(m); }
     }
-    const ff = [];
-    for (let i = 0; i < 6; i++) { const fz = zc + rand(-4, 4); ff.push(x + (Math.random() < 0.5 ? -1 : 1) * (side + rand(0, 8)), h(fz) + rand(0, 3), fz); }
+    const ff = []; // ildfluer kun på hvert 3. stykke (færre tegnekald)
+    if (segCount % 3 === 0) for (let i = 0; i < 18; i++) { const fz = zc + rand(-12, 4); ff.push(x + (Math.random() < 0.5 ? -1 : 1) * (side + rand(0, 8)), h(fz) + rand(0, 3), fz); }
     const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(ff, 3));
-    group.add(new THREE.Points(fg, fireflyMat));
+    if (ff.length) { const fp = new THREE.Points(fg, fireflyMat); fp.userData.ownGeo = true; group.add(fp); } else fg.dispose();
   } else for (const s of [-1, 1]) {
     // Lejligheder, parkerede biler og lygtepæle langs vejen (uden for lavaen)
     const inner = side + rand(3.5, 6);
@@ -1522,6 +1532,14 @@ function spawnSeg() {
     starItem = { mesh: m, x: sx, z: zc, baseY: h(zc) + 1, taken: false };
   }
 
+  // Smelt alt fast sammen (se bakeStatic)
+  const keep = new Set();
+  for (const o of obstacles) keep.add(o.mesh);
+  for (const c of coins) keep.add(c.mesh);
+  for (const it of [apple, slime, starItem]) if (it) keep.add(it.mesh);
+  for (const c of group.children) if (c.userData.keep) keep.add(c);
+  bakeStatic(group, keep);
+
   scene.add(group);
   segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem });
   nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
@@ -1529,6 +1547,61 @@ function spawnSeg() {
 
 function removeSeg(s) {
   scene.remove(s.group);
+  // Frigiv de sammensmeltede geometrier (og ildfluernes), så hukommelsen ikke vokser
+  s.group.traverse(o => { if (o.userData.ownGeo) o.geometry.dispose(); });
+}
+
+// Ydelse: alt fast i et vejstykke (vej, kanter, lava, huse, træer, bjerge …) smeltes sammen til ét objekt
+// per materiale. Det giver grafikkortet ~10 tegnekald per vejstykke i stedet for op til ~100.
+// Ting, der bevæger sig eller forsvinder (forhindringer, mønter, æble, slim, stjerne, målportal, ildfluer), røres ikke.
+const BAKE_ATTRS = ['position', 'normal', 'uv'];
+// Materialer, der kun adskiller sig på farven, deler ét materiale med farverne bagt ind i formen (vertex colors)
+const vcMats = new Map();
+function bakeMaterial(mat) {
+  if (!mat.isMeshStandardMaterial) return mat; // fx lava/vand (animeres) beholdes som de er
+  const k = [mat.map ? mat.map.uuid : '', mat.flatShading, mat.roughness, mat.metalness, mat.emissive.getHex(), mat.emissiveIntensity, mat.transparent, mat.opacity, mat.side].join('|');
+  let m = vcMats.get(k);
+  if (!m) { m = mat.clone(); m.color.set(0xffffff); m.vertexColors = true; vcMats.set(k, m); }
+  return m;
+}
+function bakeStatic(group, keep) {
+  group.updateMatrixWorld(true);
+  const buckets = new Map(), done = [];
+  for (const child of group.children) {
+    if (keep.has(child)) continue;
+    let ok = true;
+    child.traverse(o => { if (o.isPoints || o.isLine || (o.isMesh && Array.isArray(o.material))) ok = false; });
+    if (!ok) continue;
+    child.traverse(o => {
+      if (!o.isMesh) return;
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      for (const k of Object.keys(g.attributes)) if (!BAKE_ATTRS.includes(k)) g.deleteAttribute(k);
+      g.clearGroups();
+      if (!g.attributes.normal) g.computeVertexNormals();
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      g.applyMatrix4(o.matrixWorld);
+      const bm = bakeMaterial(o.material);
+      if (bm !== o.material) { // farven ind i formen
+        const n = g.attributes.position.count, c = new Float32Array(n * 3), col = o.material.color;
+        for (let i = 0; i < n; i++) { c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; }
+        g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+      }
+      let b = buckets.get(bm);
+      if (!b) buckets.set(bm, b = []);
+      b.push(g);
+    });
+    done.push(child);
+  }
+  for (const c of done) group.remove(c);
+  for (const [mat, geos] of buckets) {
+    const merged = mergeGeometries(geos, false);
+    geos.forEach(g => g.dispose());
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.userData.ownGeo = true;
+    mesh.matrixAutoUpdate = false;
+    group.add(mesh);
+  }
 }
 
 // ---------- Spiltilstand ----------
@@ -1549,8 +1622,12 @@ function useStar() {
   showBanner('⭐ INVINCIBLE!', 'Smash everything in your way!');
   updateStarUI();
 }
+let starUiKey = '';
 function updateStarUI() {
-  const touch = matchMedia('(pointer: coarse)').matches;
+  const key = starCharges + '|' + (starT > 0 ? starT.toFixed(1) : '');
+  if (key === starUiKey) return; // intet nyt at vise
+  starUiKey = key;
+  const touch = IS_TOUCH;
   const pill = $('starPill');
   pill.classList.toggle('show', starCharges > 0 || starT > 0);
   pill.classList.toggle('active', starT > 0);
@@ -1564,7 +1641,7 @@ function starCelebration() {
   const fl = $('starFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
   const p = ballPivot.position.clone().project(camera);
   const cx = (p.x + 1) / 2 * innerWidth, cy = (1 - p.y) / 2 * innerHeight;
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 10; i++) { // få stykker = let for telefonen
     const s = document.createElement('span');
     s.className = 'confetti'; s.textContent = pick(['⭐', '✨', '🌟', '💫']);
     s.style.left = cx + 'px'; s.style.top = cy + 'px';
@@ -1574,7 +1651,7 @@ function starCelebration() {
       { transform: 'translate(-50%,-50%) scale(.3) rotate(0deg)', opacity: 1 },
       { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d - 60}px)) scale(${rand(1, 1.8)}) rotate(${rand(-360, 360)}deg)`, opacity: 1, offset: 0.7 },
       { transform: `translate(calc(-50% + ${Math.cos(a) * d * 1.1}px), calc(-50% + ${Math.sin(a) * d + 40}px)) scale(.8)`, opacity: 0 },
-    ], { duration: rand(1100, 1600), easing: 'cubic-bezier(.2,.8,.4,1)' }).onfinish = () => s.remove();
+    ], { duration: rand(800, 1100), easing: 'cubic-bezier(.2,.8,.4,1)' }).onfinish = () => s.remove();
   }
 }
 function smash(o) {
@@ -1598,23 +1675,26 @@ function renderBoard(newScore) {
     ? top5.map(s => `<li${s === newScore ? ' class="new"' : ''}>${s}</li>`).join('')
     : '<li>None yet</li>';
 }
+const hudCache = {};
 function updateHud() {
   // Fremskridt mod næste målstreg
+  // Ydelse: kun røre siden, når et tal faktisk har ændret sig (det her kører hver frame)
   const g = GOALS[goalIdx];
-  $('progress').classList.toggle('show', playing && !!g);
-  if (playing && g) {
-    const pl = $('progress').querySelector('.pl');
-    if (pl.textContent !== g.label) pl.textContent = g.label;
-    $('progressFill').style.width = (goalPct(g) * 100).toFixed(1) + '%';
+  const showP = playing && !!g;
+  if (showP !== hudCache.showP) { hudCache.showP = showP; $('progress').classList.toggle('show', showP); }
+  if (showP) {
+    if (hudCache.label !== g.label) { hudCache.label = g.label; $('progress').querySelector('.pl').textContent = g.label; }
+    const w = (goalPct(g) * 100).toFixed(1) + '%';
+    if (w !== hudCache.width) { hudCache.width = w; $('progressFill').style.width = w; }
   }
-  $('score').textContent = score;
-  $('bScore').textContent = score;
-  $('bCoins').textContent = runCoins;
-  // Usikrede mønter: blinker, indtil de er låst inde i en pung
-  $('runCoins').innerHTML = runCoins > 0
-    ? `${COIN} ${runCoins} <small>→ ${WALLET_ICON}</small>`
-    : `${COIN} 0`;
-  $('runCoins').classList.toggle('atRisk', runCoins > 0);
+  if (score !== hudCache.score) { hudCache.score = score; $('score').textContent = score; $('bScore').textContent = score; }
+  if (runCoins !== hudCache.coins) {
+    hudCache.coins = runCoins;
+    $('bCoins').textContent = runCoins;
+    // Usikrede mønter: blinker, indtil de bliver låst inde ved målstregen
+    $('runCoins').innerHTML = runCoins > 0 ? `${COIN} ${runCoins} <small>→ ${WALLET_ICON}</small>` : `${COIN} 0`;
+    $('runCoins').classList.toggle('atRisk', runCoins > 0);
+  }
 }
 renderBoard();
 
@@ -1843,7 +1923,7 @@ function sfxVoice(t, pts, peak) {
 function sfxStarPick() {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
-  for (let i = 0; i < 10; i++) sfxNoise(t + i * 0.03, 'bandpass', 1800, 1, 0.12 + i * 0.03, 0.05);          // hvirvel
+  for (let i = 0; i < 5; i++) sfxNoise(t + i * 0.05, 'bandpass', 1800, 1, 0.15 + i * 0.06, 0.06);           // hvirvel
   const brass = (when, notes, dur) => notes.forEach(fq => {
     const o = audioCtx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fq;
     const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(600, when); lp.frequency.linearRampToValueAtTime(3200, when + 0.06);
@@ -1853,11 +1933,11 @@ function sfxStarPick() {
   });
   const b = t + 0.3;                                                                                           // ta-ta-ta-TAAA!
   brass(b, [392, 494, 587], 0.11); brass(b + 0.13, [392, 494, 587], 0.11); brass(b + 0.26, [392, 494, 587], 0.11);
-  brass(b + 0.4, [523, 659, 784, 1047], 0.75);
+  brass(b + 0.4, [523, 784, 1047], 0.75);
   sfxTone(b + 0.4, 'sine', 65, 45, 0.7, 0.5);                                                                  // stort bump
   sfxNoise(b + 0.4, 'highpass', 5000, 1, 0.35, 0.9);                                                           // bækken
   sfxVoice(b + 0.75, [[0, 330], [0.12, 520], [0.32, 760], [0.75, 560]], 0.45);                                // "ju-HUUU!"
-  for (let i = 0; i < 14; i++) sfxTone(b + 0.5 + i * 0.05, 'sine', rand(2200, 4800), rand(2200, 4800), 0.07, 0.15); // glitter
+  for (let i = 0; i < 5; i++) sfxTone(b + 0.5 + i * 0.09, 'sine', rand(2200, 4800), rand(2200, 4800), 0.08, 0.15); // glitter
 }// Udødelig: kraftig opladning + akkord
 function sfxStarOn() {
   if (!audioCtx) return;
@@ -2531,8 +2611,24 @@ function updateCamera(dt) {
 
 // ---------- Løkke ----------
 const clock = new THREE.Clock();
+// Automatisk opløsning: går det for langsomt (under ~45 billeder/s), sænkes opløsningen lidt;
+// går det let i længere tid, hæves den igen (højst til MAX_PR).
+let perfAcc = 0, perfN = 0, perfGood = 0;
+function adaptResolution(raw) {
+  if (raw > 0.25) { perfAcc = perfN = 0; return; } // fanen var skjult – tæl ikke med
+  perfAcc += raw; perfN++;
+  if (perfAcc < 1.5) return;
+  const avg = perfAcc / perfN; perfAcc = perfN = 0;
+  let next = pixelRatio;
+  if (avg > 0.022 && pixelRatio > 0.75) { next = Math.max(0.75, pixelRatio - 0.25); perfGood = 0; }
+  else if (avg < 0.0175 && pixelRatio < MAX_PR) { if (++perfGood >= 3) { next = Math.min(MAX_PR, pixelRatio + 0.25); perfGood = 0; } }
+  else perfGood = 0;
+  if (next !== pixelRatio) { pixelRatio = next; renderer.setPixelRatio(pixelRatio); renderer.setSize(innerWidth, innerHeight); }
+}
 function loop() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const raw = clock.getDelta();
+  const dt = Math.min(raw, 0.05);
+  if (playing) adaptResolution(raw);
   if (playing) update(dt);
   // Lavaen flyder og pulserer
   const time = clock.elapsedTime;
