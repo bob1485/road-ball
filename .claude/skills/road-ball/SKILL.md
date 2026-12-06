@@ -16,12 +16,13 @@ En ændring er først færdig, når den er tjekket i begge størrelser.
 
 Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bedre oplevelse:
 
-- **Top-ramme (`#topFrame`):** mørk bjælke i hele bredden med gylden kant; avatar/score/mønter til venstre, fremskridt i midten (med en fane under, kun under spil), pung til højre.
-  På desktop hænger scoreboardet ned fra rammen. På mobil har rammen to rækker og vises kun under spil.
-- **Desktop:** det store scoreboard øverst til højre (score, coins, wallet, best, "Your top 5"),
-  musikknapperne nederst til venstre, tastaturstyring (← → / A D, mellemrum, M).
-- **Mobil (`max-width: 700px` / `max-height: 500px`):** kun en lille pille med mønter + best øverst til højre;
-  scoreboard og HUD skjules i menuen (`body:not(.playing)`), så menuen får hele skærmen.
+- **Top-ramme (`#topFrame`):** hvid, gennemsigtig glas-bjælke i hele bredden (samme stil som kort og menuknapper, uden backdrop-filter af hensyn til ydelsen);
+  avatar/score/mønter/best (`#bestChip`) til venstre, fremskridt i midten (med en fane under, kun under spil), pung til højre.
+  På mobil har rammen to rækker (best står til højre i række 2) og vises kun under spil.
+- **Desktop:** scoreboardet (`#board`: last score, coins, best, "Your top 5") er et glas-kort i menuen under fliserne – ikke i spillet.
+  Tastaturstyring (← → / A D, mellemrum, M = mute).
+- **Mobil (`max-width: 700px` / `max-height: 500px`):** intet scoreboard-kort i menuen; HUD skjules i menuen (`body:not(.playing)`), så menuen får hele skærmen.
+- **Musik og lyd** ligger kun i menuen: fliserne Music (panel), Own music (`#btnOwnMusic`, vælg egen fil) og Sound on/off (`#btnSound`). Ingen svævende knapper på skærmen.
 - **Kamera på mobil:** `fitScreen()` zoomer ind på høje skærme (`camUp`/`camBack`/`camAhead`, smallere synsfelt), så banen er stor; desktop er uændret.
 - **Touch (`pointer: coarse`):** tre lige store knapper i hele bredden nederst: ◀, ⭐ (stjerne), ▶; venstre/højre halvdel af skærmen styrer.
   Hver finger spores i `fingers`, nyeste vinder, man kan glide fra side til side.
