@@ -2947,6 +2947,42 @@ const slimeCoat = new THREE.Group();
   }
   slimeCoat.visible = false;
   scene.add(slimeCoat);
+}
+// Slimspor (ejerens ønske): mens bolden er slimet, efterlader den små blanke klatter slim på vejen, der plasker ud og så
+// langsomt tørrer ind og forsvinder. Én InstancedMesh (ét tegnekald) med genbrugte klatter – intet nyt laves under spillet.
+const TRAIL_N = 40, TRAIL_LIFE = 1.0, TRAIL_GAP = 0.6; // et LILLE spor: små dråber med luft imellem
+const slimeTrail = new THREE.InstancedMesh(slimeBlobGeo, new THREE.MeshStandardMaterial({ color: 0x5dff3a, roughness: 0.12, emissive: 0x1f7a10,
+  emissiveIntensity: 0.6, transparent: true, opacity: 0.72, depthWrite: false }), TRAIL_N);
+slimeTrail.frustumCulled = false; slimeTrail.visible = false; scene.add(slimeTrail);
+const trailDrops = Array.from({ length: TRAIL_N }, () => ({ x: 0, z: 0, sx: 0, sz: 0, r: 0, age: TRAIL_LIFE }));
+let trailI = 0, trailLastZ = Infinity;
+const trailM = new THREE.Matrix4(), trailQ = new THREE.Quaternion(), trailE = new THREE.Euler(), trailP = new THREE.Vector3(), trailS = new THREE.Vector3();
+function dropSlime(x, z, sc) {
+  const d = trailDrops[trailI++ % TRAIL_N];
+  d.x = x; d.z = z; d.sx = sc * rand(0.8, 1.15); d.sz = sc * rand(1.2, 1.7); d.r = rand(-0.5, 0.5); d.age = 0;
+}
+function clearSlimeTrail() { for (const d of trailDrops) d.age = TRAIL_LIFE; trailLastZ = Infinity; slimeTrail.visible = false; }
+function updateSlimeTrail(dt) {
+  if (playing && slimeT > 0 && air <= 0 && !fallen) {
+    if (trailLastZ - bz > TRAIL_GAP) { // en ny klat for hvert lille stykke, bolden ruller
+      trailLastZ = bz;
+      dropSlime(bx + rand(-0.1, 0.1), bz + 0.15, rand(0.12, 0.18));
+      if (Math.random() < 0.3) dropSlime(bx + rand(-0.4, 0.4), bz + rand(-0.2, 0.3), rand(0.045, 0.08)); // små stænk ved siden af
+    }
+  } else trailLastZ = Infinity;
+  if (!slimeTrail.visible && trailLastZ === Infinity) return; // intet spor at opdatere
+  let live = 0;
+  for (let i = 0; i < TRAIL_N; i++) {
+    const d = trailDrops[i];
+    if (d.age < TRAIL_LIFE) d.age += dt;
+    const a = d.age / TRAIL_LIFE, k = a >= 1 ? 0 : Math.min(1, d.age / 0.07) * (1 - a * a); // plasker ud, tørrer langsomt ind
+    if (k > 0) live++;
+    trailE.set(tilt, d.r, 0); trailQ.setFromEuler(trailE); // ligger fladt på den skrå vej
+    trailS.set(d.sx * k + 1e-4, 0.05 * k + 1e-4, d.sz * k + 1e-4); trailP.set(d.x, h(d.z) + 0.01, d.z);
+    slimeTrail.setMatrixAt(i, trailM.compose(trailP, trailQ, trailS));
+  }
+  slimeTrail.instanceMatrix.needsUpdate = true;
+  slimeTrail.visible = live > 0;
 }// Glød rundt om bolden, mens den hopper / er beskyttet
 const shield = new THREE.Mesh(new THREE.SphereGeometry(0.78, 20, 14),
   new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -4508,7 +4544,7 @@ function reset() {
   nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = lastWhaleSeg = -99;
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; runCoinTotal = 0; bonus = 0; pendingBonus = 0;
-  jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; snapMusic(); slowDown = false; stopCrazy(); slimeT = 0; slimeBack = 0; document.body.classList.remove('slimed'); starCharges = 0; starT = 0; updateStarUI();
+  jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; snapMusic(); slowDown = false; stopCrazy(); slimeT = 0; slimeBack = 0; clearSlimeTrail(); document.body.classList.remove('slimed'); starCharges = 0; starT = 0; updateStarUI();
   camX = 0; camY = by;
   while (nextZ > bz - 160) spawnSeg();
   updateHud();
@@ -4980,18 +5016,26 @@ function sfxStarOn() {
 }
 // Udødeligheden løber ud
 // Slim: et klæbrigt "splotsh" med bobler
+// Slim! Vådt og klistret (ejerens ønske): et vådt "splat", et dybt gurglende "glorp" og bobler, der popper i slimen bagefter
 function sfxSlime() {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
-  const f = sfxNoise(t, 'lowpass', 1400, 4, 0.7, 0.45);
-  f.frequency.exponentialRampToValueAtTime(180, t + 0.4);
-  const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sine';
-  o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.5);
-  const w = audioCtx.createOscillator(), wg = audioCtx.createGain(); w.frequency.value = 18; wg.gain.value = 40;
-  w.connect(wg).connect(o.frequency);
-  g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
-  o.connect(g).connect(sfxOut()); o.start(t); w.start(t); o.stop(t + 0.6); w.stop(t + 0.6);
-  for (let i = 0; i < 4; i++) sfxTone(t + 0.25 + i * 0.09, 'sine', rand(200, 380), rand(500, 800), 0.18, 0.07); // blub
+  // 1) Splat: støj gennem et smalt båndpas, der glider ned – som en våd klat, der rammer
+  sfxNoise(t, 'bandpass', 1700, 5, 0.85, 0.2).frequency.exponentialRampToValueAtTime(300, t + 0.18);
+  sfxTone(t, 'sine', 160, 60, 0.4, 0.16); // dump bund i klasket
+  // 2) Glorp: savtak gennem et lavpas, der vrikker hurtigt (gurgler) og lukker sig – tyk slim, der trækker sig
+  const o = audioCtx.createOscillator(); o.type = 'sawtooth';
+  o.frequency.setValueAtTime(150, t + 0.05); o.frequency.exponentialRampToValueAtTime(70, t + 0.75);
+  const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 10;
+  lp.frequency.setValueAtTime(1300, t + 0.05); lp.frequency.exponentialRampToValueAtTime(420, t + 0.75);
+  const lfo = audioCtx.createOscillator(), lg = audioCtx.createGain(); lfo.frequency.value = 13; lg.gain.value = 260;
+  lfo.connect(lg).connect(lp.frequency);
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t + 0.05); g.gain.exponentialRampToValueAtTime(0.28, t + 0.1); g.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+  o.connect(lp).connect(g).connect(sfxOut()); o.start(t + 0.05); lfo.start(t + 0.05); o.stop(t + 0.85); lfo.stop(t + 0.85);
+  // 3) Bobler, der popper i slimen: hurtigt stigende toner lyder som våde bobler
+  let bt = t + 0.16;
+  for (let i = 0; i < 7; i++) { bt += rand(0.05, 0.11); sfxTone(bt, 'sine', rand(170, 320), rand(650, 1300), 0.14, rand(0.045, 0.075)); }
 }
 // Slimen falder af: et lille "plop" opad
 function sfxUnslime() {
@@ -5954,6 +5998,7 @@ function loop() {
   shield.position.set(bx, by, bz);
   // Slim på bolden: vugger, og blinker det sidste halve sekund
   slimeCoat.visible = playing && slimeT > 0 && (slimeT > 0.5 || Math.floor(time * 12) % 2 === 0);
+  updateSlimeTrail(dt);
   if (slimeCoat.visible) { slimeCoat.position.set(bx, by, bz); slimeCoat.scale.set(1 + Math.sin(time * 9) * 0.06, 1 - Math.sin(time * 9) * 0.06, 1); }
   // Udødelig: pigge + regnbue-aura (blinker det sidste 1,5 sekund)
   const starOn = playing && starT > 0 && (starT > 1.5 || Math.floor(time * 10) % 2 === 0);

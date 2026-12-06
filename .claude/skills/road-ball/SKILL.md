@@ -225,6 +225,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Lyssøjler:** æble, slim og stjerne kan tages i HELE deres lyssøjle (op til `BEAM_TOP` over vejen), også midt i et hop.
 - **Slim (bremse):** grøn slim i en grøn lyssøjle (`makeSlime`). Kører man ind i den, bliver bolden slimet i `SLIME_TIME`
   sekunder: farten falder til under det halve, og bagefter kommer den hurtigt tilbage til den gamle fart (`slimeBack`).
+  Lyden (`sfxSlime`) skal være våd og klistret: splat + gurglende "glorp" (savtak gennem vrikkende lavpas) + bobler, der popper.
+  Mens bolden er slimet, efterlader den et LILLE spor af slimdråber på vejen, der tørrer ind (`slimeTrail`, én InstancedMesh med
+  genbrugte dråber, `updateSlimeTrail`, `clearSlimeTrail` ved ny tur) – ejeren ville have et lille spor, ikke et tykt bånd.
 - **Shop:** pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun via
   `showWallet()`. Alt, der koster mønter, købes i shoppen (`#shopPanel`, `SHOP_ITEMS`, `tryBuy()`); køb giver
   `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`. "Style your ball" viser kun det, man ejer.
