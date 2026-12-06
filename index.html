@@ -2529,7 +2529,6 @@ function update(dt) {
       slimeT = SLIME_TIME;
       sfxSlime();
       document.body.classList.add('slimed');
-      showBanner('SLIMED!', '🟢 Sticky brakes – slowing down…');
     }
   }
   // Samlede vi en stjerne op?
@@ -2552,7 +2551,6 @@ function update(dt) {
       a.taken = true; a.mesh.visible = false;
       jumpT = JUMP_TIME; bonus += 25;
       sfxApple();
-      showBanner('🍎 APPLE JUMP!', 'You fly over everything and land safely');
     }
   }
 
