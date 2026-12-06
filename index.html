@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rullebane</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #ff9a6b; font-family: system-ui, sans-serif; }
+  canvas { display: block; }
+  #hud { position: fixed; top: 16px; left: 0; right: 0; display: flex; justify-content: space-between;
+         padding: 0 24px; color: #fff; font-size: 24px; font-weight: 800; text-shadow: 0 2px 6px #0008; pointer-events: none; }
+  #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+             color: #fff; text-align: center; background: #2a104080; cursor: pointer; user-select: none; }
+  #overlay h1 { font-size: 64px; margin: 0 0 12px; letter-spacing: 2px; text-shadow: 0 4px 12px #0008; }
+  #overlay p { font-size: 20px; margin: 6px; text-shadow: 0 2px 6px #0008; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="hud"><span id="score">0</span><span id="best">Rekord: 0</span></div>
+<div id="overlay">
+  <h1 id="title">Rullebane</h1>
+  <p id="msg">Styr med ← → eller A / D (på mobil: tryk venstre/højre side)</p>
+  <p>Tryk på mellemrum eller klik for at starte</p>
+</div>
+
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- Indstillinger ----------
+const SLOPE = 0.18;        // hvor stejl banen er
+const SEG_LEN = 8;         // længde på hvert baneafsnit
+const R = 0.5;             // kuglens radius
+const START_SPEED = 14;
+const MAX_SPEED = 45;
+const h = z => z * SLOPE;  // banens højde ved position z (kuglen kører mod -z)
+
+// ---------- Scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const sky = new THREE.Color(0xff9a6b);
+scene.background = sky;
+scene.fog = new THREE.Fog(sky, 40, 140);
+
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+scene.add(new THREE.HemisphereLight(0xfff0e0, 0x402060, 1.3));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(5, 10, 5);
+scene.add(sun);
+
+// Fælles geometrier og materialer
+const tilt = -Math.atan(SLOPE);
+const segGeo = new THREE.BoxGeometry(1, 0.5, SEG_LEN * Math.hypot(1, SLOPE) + 0.05);
+const segMats = [
+  new THREE.MeshStandardMaterial({ color: 0x2ec4b6, roughness: 0.6 }),
+  new THREE.MeshStandardMaterial({ color: 0x48dccd, roughness: 0.6 }),
+];
+const obsGeo = new THREE.BoxGeometry(1.2, 1.2, 1.2);
+const obsMat = new THREE.MeshStandardMaterial({ color: 0x7b2cbf, roughness: 0.4 });
+
+// Kugle med striber, så man kan se den rulle
+const tc = document.createElement('canvas');
+tc.width = 128; tc.height = 64;
+const g = tc.getContext('2d');
+for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffd166' : '#ef476f'; g.fillRect(i * 16, 0, 16, 64); }
+const ball = new THREE.Mesh(
+  new THREE.SphereGeometry(R, 32, 16),
+  new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(tc), roughness: 0.3 })
+);
+ball.rotation.z = Math.PI / 2; // striberne går på tværs, så rulningen ses
+const ballPivot = new THREE.Group();
+ballPivot.add(ball);
+scene.add(ballPivot);
+
+// ---------- Banen ----------
+let segs = [], nextZ, lastX, lastW, segCount;
+
+function spawnSeg() {
+  const diff = Math.min(segCount / 150, 1); // 0 = let, 1 = svær
+  let w, x;
+  if (segCount < 6) { w = 10; x = 0; }
+  else {
+    w = THREE.MathUtils.lerp(9, 4.5, diff) + Math.random() * 2;
+    const maxShift = Math.max(0, (w + lastW) / 2 - 2); // sørg for mindst 2 enheders overlap
+    const shift = (Math.random() * 2 - 1) * THREE.MathUtils.lerp(1.5, 3, diff);
+    x = lastX + THREE.MathUtils.clamp(shift, -maxShift, maxShift);
+  }
+  const z0 = nextZ, zc = z0 - SEG_LEN / 2;
+  const mesh = new THREE.Mesh(segGeo, segMats[segCount % 2]);
+  mesh.scale.x = w;
+  mesh.rotation.x = tilt;
+  mesh.position.set(x, h(zc) - 0.25, zc);
+  scene.add(mesh);
+
+  const obstacles = [];
+  if (segCount > 8 && Math.random() < THREE.MathUtils.lerp(0.3, 0.8, diff)) {
+    const ox = x + (Math.random() - 0.5) * (w - 1.2);
+    const oz = z0 - 1 - Math.random() * (SEG_LEN - 2);
+    const o = new THREE.Mesh(obsGeo, obsMat);
+    o.rotation.x = tilt;
+    o.position.set(ox, h(oz) + 0.6, oz);
+    scene.add(o);
+    obstacles.push(o);
+  }
+
+  segs.push({ z0, x, w, mesh, obstacles });
+  nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
+}
+
+function clearTrack() {
+  for (const s of segs) { scene.remove(s.mesh); s.obstacles.forEach(o => scene.remove(o)); }
+  segs = [];
+}
+
+// ---------- Spiltilstand ----------
+let bx, by, bz, vx, vy, speed, fallen, playing = false, score = 0;
+let best = Number(localStorage.getItem('rullebane-best') || 0);
+let camX = 0, camY = 0;
+const $ = id => document.getElementById(id);
+$('best').textContent = 'Rekord: ' + best;
+
+function reset() {
+  clearTrack();
+  nextZ = 6; lastX = 0; lastW = 10; segCount = 0;
+  bx = 0; bz = 0; by = h(0) + R; vx = 0; vy = 0;
+  speed = START_SPEED; fallen = false; score = 0;
+  camX = 0; camY = by;
+  while (nextZ > bz - 160) spawnSeg();
+  $('score').textContent = '0';
+}
+
+function start() {
+  reset();
+  playing = true;
+  $('overlay').classList.add('hidden');
+}
+
+function gameOver(reason) {
+  playing = false;
+  if (score > best) { best = score; localStorage.setItem('rullebane-best', best); }
+  $('best').textContent = 'Rekord: ' + best;
+  $('title').textContent = reason;
+  $('msg').textContent = 'Point: ' + score + '   ·   Rekord: ' + best;
+  $('overlay').classList.remove('hidden');
+}
+
+// ---------- Styring ----------
+const keys = { left: false, right: false };
+let touchSteer = 0;
+addEventListener('keydown', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+  if ((e.code === 'Space' || e.code === 'Enter') && !playing) start();
+});
+addEventListener('keyup', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+});
+addEventListener('pointerdown', e => {
+  if (!playing) { start(); return; }
+  touchSteer = e.clientX < innerWidth / 2 ? -1 : 1;
+});
+addEventListener('pointerup', () => touchSteer = 0);
+addEventListener('pointercancel', () => touchSteer = 0);
+
+// ---------- Opdatering ----------
+function update(dt) {
+  speed = Math.min(speed + dt * 0.6, MAX_SPEED);
+  const steer = THREE.MathUtils.clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + touchSteer, -1, 1);
+  const targetVx = steer * (9 + speed * 0.15);
+  vx += (targetVx - vx) * (1 - Math.exp(-10 * dt));
+
+  bz -= speed * dt;
+  bx += vx * dt;
+
+  // Står kuglen på banen?
+  const seg = segs.find(s => bz <= s.z0 && bz > s.z0 - SEG_LEN);
+  const groundY = h(bz) + R;
+  const onTrack = seg && Math.abs(bx - seg.x) <= seg.w / 2 + 0.1;
+  if (!fallen && onTrack && by <= groundY + 0.3 && by >= groundY - 0.5) {
+    by = groundY;
+    vy = -speed * SLOPE;
+  } else {
+    if (onTrack && by < groundY - 0.5) fallen = true; // under banen: ingen vej tilbage
+    vy -= 30 * dt;
+    by += vy * dt;
+  }
+
+  // Ramte vi en blok?
+  for (const s of segs) {
+    if (s.z0 < bz - SEG_LEN || s.z0 - SEG_LEN > bz + SEG_LEN) continue;
+    for (const o of s.obstacles) {
+      if (Math.abs(bx - o.position.x) < 0.6 + R * 0.9 &&
+          Math.abs(bz - o.position.z) < 0.6 + R * 0.9 &&
+          by < o.position.y + 0.6 + R) {
+        return gameOver('Bang! Du ramte en blok');
+      }
+    }
+  }
+  if (by < h(bz) - 15) return gameOver('Du faldt af banen');
+
+  // Fjern gamle afsnit og byg nye forude
+  while (segs.length && segs[0].z0 - SEG_LEN > bz + 20) {
+    const s = segs.shift();
+    scene.remove(s.mesh); s.obstacles.forEach(o => scene.remove(o));
+  }
+  while (nextZ > bz - 160) spawnSeg();
+
+  score = Math.floor(-bz);
+  $('score').textContent = score;
+
+  // Kuglen ruller
+  ballPivot.rotation.x -= speed * dt / R;
+  ballPivot.rotation.z = THREE.MathUtils.lerp(ballPivot.rotation.z, -vx * 0.03, 0.2);
+}
+
+function updateCamera(dt) {
+  const k = 1 - Math.exp(-6 * dt);
+  camX += (bx - camX) * k;
+  if (!fallen) camY += (by - camY) * k;
+  camera.position.set(camX, camY + 3.2, bz + 7);
+  camera.lookAt(camX, camY, bz - 6);
+}
+
+// ---------- Løkke ----------
+const clock = new THREE.Clock();
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (playing) update(dt);
+  ballPivot.position.set(bx, by, bz);
+  updateCamera(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+reset();
+loop();
+</script>
+</body>
+</html>
