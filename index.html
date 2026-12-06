@@ -47,6 +47,50 @@
   .menuBtn.open { background: #ffd16655; outline: 2px solid #ffd166; }
   #overlay .hint { font-size: 14px; opacity: .7; }
 
+  /* ---------- Forside: Start + Menu ---------- */
+  #quick { display: flex; gap: 16px; margin-top: 22px; justify-content: center; }
+  .bigBtn { width: 230px; height: 112px; border: 0; border-radius: 22px; display: flex; align-items: center; justify-content: center;
+            gap: 14px; font-family: inherit; font-weight: 900; cursor: pointer; color: #fff; box-shadow: 0 6px 0 #0006;
+            transition: transform .1s, filter .15s; }
+  .bigBtn:hover { transform: translateY(-3px); filter: brightness(1.1); }
+  .bigBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #0006; }
+  .bigBtn .ico { font-size: 42px; line-height: 1; }
+  .bigBtn .lbl { font-size: 30px; letter-spacing: .5px; }
+  .bigBtn.play { background: linear-gradient(180deg, #ffd23f, #ff7a00); color: #2a1200; }
+  .bigBtn.menu { background: linear-gradient(160deg, #ffffff38, #ffffff14); box-shadow: 0 6px 0 #0006, inset 0 1px 0 #ffffff50;
+                 -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  #menuHead { position: relative; width: min(542px, 100%); text-align: center; }
+  #menuHead h2 { margin: 6px 0 0; font-size: 32px; letter-spacing: 1px; text-shadow: 0 0 18px #9db7ff88, 0 2px 6px #000; }
+  #menuHead .closeX { top: 4px; right: 0; width: 46px; height: 46px; font-size: 20px !important; }
+  /* Forside vs. menu: kun én af dem ad gangen */
+  body:not(.menuOpen) #menuHead, body:not(.menuOpen) #grid, body:not(.menuOpen) #levelHint,
+  body:not(.menuOpen) #overlay .panel { display: none !important; }
+  body.menuOpen #quick, body.menuOpen .quickHint, body.menuOpen #title, body.menuOpen #msg { display: none !important; }
+  /* Stjernehimmel bag menuen */
+  body.menuOpen #overlay {
+    background:
+      radial-gradient(1.6px 1.6px at 22px 34px, #fff, transparent), radial-gradient(1px 1px at 96px 128px, #fff, transparent),
+      radial-gradient(2.2px 2.2px at 168px 62px, #ffeeb0, transparent), radial-gradient(1px 1px at 236px 190px, #fff, transparent),
+      radial-gradient(1.4px 1.4px at 58px 212px, #cfe0ff, transparent), radial-gradient(1px 1px at 284px 18px, #fff, transparent),
+      radial-gradient(1.2px 1.2px at 140px 300px, #fff, transparent), radial-gradient(2px 2px at 330px 250px, #dfe8ff, transparent),
+      radial-gradient(1px 1px at 380px 90px, #fff, transparent), radial-gradient(1.5px 1.5px at 12px 330px, #fff, transparent),
+      radial-gradient(ellipse 70% 45% at 75% 15%, #4a3a8a77, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 15% 85%, #1e5a7a55, transparent 70%),
+      linear-gradient(180deg, #03050f, #0b1330 55%, #1a1f4a);
+    background-size: 300px 240px, 300px 240px, 300px 240px, 300px 240px, 300px 240px, 300px 240px,
+                     420px 360px, 420px 360px, 420px 360px, 420px 360px, 100% 100%, 100% 100%, 100% 100%;
+    animation: starDrift 90s linear infinite;
+  }
+  @keyframes starDrift {
+    to { background-position: -300px 0, -300px 0, -300px 0, -300px 0, -300px 0, -300px 0, -420px 0, -420px 0, -420px 0, -420px 0, 0 0, 0 0, 0 0; }
+  }
+  @media (max-width: 700px) {
+    #quick { flex-direction: column; width: 100%; max-width: 360px; gap: 12px; }
+    .bigBtn { width: 100%; height: 92px; }
+    #menuHead h2 { font-size: 26px; }
+  }
+  @media (prefers-reduced-motion: reduce) { body.menuOpen #overlay { animation: none; } }
+
   /* ---------- Menu-gitter ---------- */
   #grid { display: grid; grid-template-columns: repeat(4, 128px); grid-auto-rows: 104px; gap: 10px; margin-top: 16px; }
   .tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
@@ -315,8 +359,15 @@
 <div id="overlay"><div id="overlayInner">
   <h1 id="title">Road Ball</h1>
   <p id="msg"><span class="onDesk">Steer with ← → or A / D</span><span class="onTouch">Steer with the ◀ ▶ buttons</span></p>
+  <!-- Forsiden: kun Start og Menu -->
+  <div id="quick">
+    <button id="btnPlay" class="bigBtn play"><span class="ico">▶</span><span class="lbl">Start</span></button>
+    <button id="btnMenu" class="bigBtn menu"><span class="ico">☰</span><span class="lbl">Menu</span></button>
+  </div>
+  <p class="hint quickHint">Space / Enter = start</p>
+  <!-- Menuen (over en stjernehimmel) -->
+  <div id="menuHead"><h2>☰ Menu</h2><button id="menuClose" class="closeX" aria-label="Close menu">✕</button></div>
   <div id="grid">
-    <button id="btnPlay" class="tile play"><span class="ico">▶</span><span class="lbl">Start</span></button>
     <button id="lvlCity" class="tile lvl city"><span class="ico">🏙️</span><span class="lbl">City</span><span class="sub">Level 1</span></button>
     <button id="lvlJungle" class="tile lvl jungle"><span class="ico">🌴</span><span class="lbl">Jungle</span><span class="sub" id="jungleSub">Level 2</span></button>
     <button id="btnAvatar" class="tile"><canvas id="menuAvatar" width="160" height="160"></canvas><span class="lbl">Avatar</span></button>
@@ -325,7 +376,7 @@
     <button id="btnScores" class="tile"><span class="ico">🏆</span><span class="lbl">Leaderboard</span></button>
     <button id="btnMusic" class="tile"><span class="ico">🎵</span><span class="lbl">Music</span></button>
   </div>
-  <p class="hint" id="levelHint">Space / Enter = start / try again</p>
+  <p class="hint" id="levelHint">Pick a level, style your ball and visit the shop</p>
   <div id="avatarPanel" class="panel hidden">
     <button class="closeX" aria-label="Close">✕</button>
     <h2>Your avatar</h2>
@@ -1266,6 +1317,7 @@ function showBanner(title, sub) {
 }
 
 function start() {
+  closeMenu();
   reset();
   playing = true;
   document.body.classList.add('playing');
@@ -1287,7 +1339,8 @@ function gameOver(reason, kind) {
   updateShopUI();
   $('title').textContent = reason;
   $('btnPlay').querySelector('.ico').textContent = '↻';
-  $('btnPlay').querySelector('.lbl').textContent = 'Try again';
+  $('btnPlay').querySelector('.lbl').textContent = 'Restart';
+  closeMenu();
   // Send scoren til den fælles online-liste
   if (online && score > 0) {
     submitOnlineScore(score).then(ok => {
@@ -1590,6 +1643,7 @@ function openPanel(which) {
     avatar: [$('avatarPanel'), $('btnAvatar')],
     shop: [$('shopPanel'), $('btnShop')],
   };
+  if (which) document.body.classList.add('menuOpen'); // paneler ligger i menuen
   if (which === 'scores' && $('scoresPanel').classList.contains('hidden')) loadOnlineScores();
   for (const [key, [panel, btn]] of Object.entries(panels)) {
     const show = key === which && panel.classList.contains('hidden');
@@ -1604,7 +1658,24 @@ document.querySelectorAll('.closeX').forEach(b => b.addEventListener('click', ()
   openPanel(null);
   $('overlay').scrollTo({ top: 0, behavior: 'smooth' });
 }));
-addEventListener('keydown', e => { if (e.code === 'Escape' && !playing) openPanel(null); });
+// Menuen: åbnes med Menu-knappen, lukkes med krydset eller Escape
+function openMenu() {
+  document.body.classList.add('menuOpen');
+  $('overlay').scrollTop = 0;
+}
+function closeMenu() {
+  if (!document.body.classList.contains('menuOpen')) return;
+  openPanel(null);
+  document.body.classList.remove('menuOpen');
+  $('overlay').scrollTop = 0;
+}
+$('btnMenu').addEventListener('click', openMenu);
+$('menuClose').addEventListener('click', closeMenu);
+addEventListener('keydown', e => {
+  if (e.code !== 'Escape' || playing) return;
+  if (document.querySelector('#overlay .panel:not(.hidden)')) openPanel(null); // først et åbent panel
+  else closeMenu();                                                            // så selve menuen
+});
 
 // ---------- Banevalg ----------
 function updateLevelUI() {

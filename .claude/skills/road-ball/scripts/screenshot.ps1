@@ -1,5 +1,5 @@
 # Road Ball – tag skærmbilleder af spillet på mobil (390x844) og desktop (1280x800)
-# Brug:  powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 [-Out <mappe>] [-States menu,play,avatar,style,music,scores]
+# Brug:  powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 [-Out <mappe>] [-States menu,fullmenu,play,jungle,avatar,style,music,scores,shop]
 #
 # Spillet åbnes i en skjult Edge. Introen springes over automatisk, og ?state bestemmer,
 # hvad der vises: menu, play (et spil i gang), eller et af menupanelerne.
@@ -25,7 +25,7 @@ window.addEventListener('load', () => {
   const state = location.search.slice(1);
   setTimeout(() => document.getElementById('intro')?.click(), 300);
   setTimeout(() => document.getElementById('intro')?.click(), 600);
-  const panelButtons = { avatar: 'btnAvatar', style: 'btnStyle', music: 'btnMusic', scores: 'btnScores', shop: 'btnShop' };
+  const panelButtons = { avatar: 'btnAvatar', style: 'btnStyle', music: 'btnMusic', scores: 'btnScores', shop: 'btnShop', fullmenu: 'btnMenu' };
   if (panelButtons[state]) setTimeout(() => document.getElementById(panelButtons[state]).click(), 1500);
   if (state === 'play' || state === 'jungle') setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })), 1500);
   window.addEventListener('error', e => console.error('PAGE ERROR: ' + e.message));
