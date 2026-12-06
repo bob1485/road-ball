@@ -20,6 +20,7 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   musikknapperne nederst til venstre, tastaturstyring (← → / A D, mellemrum, M).
 - **Mobil (`max-width: 700px` / `max-height: 500px`):** kun en lille pille med mønter + best øverst til højre;
   scoreboard og HUD skjules i menuen (`body:not(.playing)`), så menuen får hele skærmen.
+- **Kamera på mobil:** `fitScreen()` zoomer ind på høje skærme (`camUp`/`camBack`/`camAhead`, smallere synsfelt), så banen er stor; desktop er uændret.
 - **Touch (`pointer: coarse`):** tre lige store knapper i hele bredden nederst: ◀, ⭐ (stjerne), ▶; venstre/højre halvdel af skærmen styrer.
   Hver finger spores i `fingers`, nyeste vinder, man kan glide fra side til side.
 
@@ -51,7 +52,7 @@ Kør testscriptet. Det tager skærmbilleder i mobil- og desktopstørrelse og vis
 powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 -States menu,play,avatar
 ```
 
-Mulige states: `menu`, `fullmenu`, `play`, `jungle`, `ice`, `candy` (starter i den bane), `shop`, `avatar`, `style`, `music`, `scores`. Kig på **alle** billederne
+Mulige states: `menu`, `fullmenu`, `play`, `dead` (dødsskærmen), `jungle`, `ice`, `candy` (starter i den bane), `shop`, `avatar`, `style`, `music`, `scores`. Kig på **alle** billederne
 (`mobile-*.png` og `desktop-*.png`) med Read-værktøjet, før du siger, at noget er færdigt.
 Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør prøves på en rigtig telefon.
 
@@ -69,12 +70,15 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (`waterMat`), sneklædte bjerge, graner, isflager; forhindringer er snemænd og iskrystaller. Banerne styres af `GOALS`
   (målstreg, oplåsning, fremskridtsbjælke) og `LEVEL_START`/`LEVEL_INFO` – en ny bane tilføjes ved at udvide dem og `levelAt()`.
 - **Bane 4 Candy Land (den SVÆRE bane):** starter ved `ICE_END` (Isverdenens målstreg låser den op, `roadball-candy`).
-  Lyserød glasurvej med krymmel (`frostMat`), polkagris-kanter, chokoladeflod i siderne (`chocoMat`), lagkager, cupcakes,
-  slikkepinde, slikstokke og gumdrops. Forhindringer: hoppende vingummibamser (`makeGummyBear`, sammensmeltet geometri)
+  Lyserød glasurvej med krymmel (`frostMat`), polkagris-kanter, chokoladeflod i siderne (`chocoMat`), blå himmel med candyfloss-skyer
+  (`flossClouds`, følger kameraet, fader ind med `v` i `applyTheme`), lagkager, cupcakes,
+  slikkepinde, slikstokke og gumdrops. Forhindringer: hoppende bolsjer i papir med snoede ender (`makeWrappedCandy`, sammensmeltet geometri)
   og donuts, der ruller fra side til side (`o.move`, `o.x` opdateres i loop). Svær via `hard` i `spawnSeg`: smallere vej,
-  flere sving og forhindringer, ofte en ekstra bamse, kortere rolig start, og farten stiger hurtigere. Slik-materialer deler
+  flere sving og forhindringer, ofte et ekstra bolsje, kortere rolig start, og farten stiger hurtigere. Slik-materialer deler
   `CANDY_R`-glans, så de kan smeltes sammen (hold tegnekald ~200-250).
-- **Forside og menu:** forsiden har kun Start og Menu (`#quick`). Menu åbner gitteret over en stjernehimmel
+- **Dødsskærm (alle baner):** `showDeathScreen()` – stort udråb efter dødsmåde (BANG!/SIZZLE!/SPLASH!/SPLAT!, `#deathHead`),
+  beskeden i en pille og statistik i et kort (`#deathCard`: banens fremskridt, score, best + NEW!, gemte/tabte mønter). Vises med `body.dead`.
+- **Forside og menu:** forsiden har kun Start og Menu (`#quick`), ingen "Space / Enter"-tekst. Menu åbner gitteret over en stjernehimmel
   (`body.menuOpen`, `openMenu()`/`closeMenu()`, kryds eller Escape lukker). Efter død: kun Restart og Menu.
 - **Udødeligheds-stjerne:** sjælden pickup (`makeStarPickup`, lyserød ring). Gemmes (max `STAR_MAX`, kun på denne tur) og
   bruges med MELLEMRUM på desktop / ⭐-knappen (`#tpStar`) midt i touch-knapperne. `STAR_TIME` sekunder med pigge

@@ -1,5 +1,5 @@
 # Road Ball – tag skærmbilleder af spillet på mobil (390x844) og desktop (1280x800)
-# Brug:  powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 [-Out <mappe>] [-States menu,fullmenu,play,jungle,ice,candy,avatar,style,music,scores,shop]
+# Brug:  powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 [-Out <mappe>] [-States menu,fullmenu,play,dead,jungle,ice,candy,avatar,style,music,scores,shop]
 #
 # Spillet åbnes i en skjult Edge. Introen springes over automatisk, og ?state bestemmer,
 # hvad der vises: menu, play (et spil i gang), eller et af menupanelerne.
@@ -27,7 +27,9 @@ window.addEventListener('load', () => {
   setTimeout(() => document.getElementById('intro')?.click(), 600);
   const panelButtons = { avatar: 'btnAvatar', style: 'btnStyle', music: 'btnMusic', scores: 'btnScores', shop: 'btnShop', fullmenu: 'btnMenu' };
   if (panelButtons[state]) setTimeout(() => document.getElementById(panelButtons[state]).click(), 1500);
-  if (state === 'play' || state === 'jungle' || state === 'ice' || state === 'candy') setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })), 1500);
+  if (state === 'play' || state === 'dead' || state === 'jungle' || state === 'ice' || state === 'candy') setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })), 1500);
+  // 'dead': vis dødsskærmen (gameOver gøres tilgængelig for testen nedenfor)
+  if (state === 'dead') setTimeout(() => window.__gameOver('Bang! You hit a car', 'crash'), 2000);
   window.addEventListener('error', e => console.error('PAGE ERROR: ' + e.message));
 });
 </script>
@@ -42,9 +44,13 @@ $head = @'
   else if (st === 'ice') { localStorage.setItem('roadball-jungle', '1'); localStorage.setItem('roadball-ice', '1'); localStorage.setItem('roadball-level', 'ice'); }
   else if (st === 'candy') { localStorage.setItem('roadball-jungle', '1'); localStorage.setItem('roadball-ice', '1'); localStorage.setItem('roadball-candy', '1'); localStorage.setItem('roadball-level', 'candy'); }
   else localStorage.setItem('roadball-level', 'city');
+  // Dødsskærmens animationer afspilles med det samme, så billedet viser slutresultatet
+  if (st === 'dead') document.write('<style>body.dead * { animation-duration: .01s !important; animation-delay: 0s !important; }</style>');
 </script>
 '@
 $src = ([regex]'<head>').Replace($src, $head, 1)
+# State 'dead': gør gameOver tilgængelig for testen (kun i testkopien, ikke i spillet)
+$src = ([regex]'function gameOver\(').Replace($src, 'window.__gameOver = (...a) => gameOver(...a); function gameOver(', 1)
 $test = "$root\_shot.html"
 $temp = @($test)
 [IO.File]::WriteAllText($test, $src.Replace('</body>', $inject), (New-Object Text.UTF8Encoding $false))

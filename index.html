@@ -96,7 +96,59 @@
   /* Forside vs. menu: kun én af dem ad gangen */
   body:not(.menuOpen) #menuHead, body:not(.menuOpen) #grid, body:not(.menuOpen) #levelHint,
   body:not(.menuOpen) #overlay .panel { display: none !important; }
-  body.menuOpen #quick, body.menuOpen .quickHint, body.menuOpen #title, body.menuOpen #msg { display: none !important; }
+  body.menuOpen #quick, body.menuOpen #title, body.menuOpen #msg,
+  body.menuOpen #deathHead, body.menuOpen #deathCard { display: none !important; }
+  /* Dødsskærm: stor "BANG!"-overskrift + statistik-kort (alle baner) */
+  #deathHead, #deathCard { display: none; }
+  body.dead #title, body.dead #msg { display: none; }
+  body.dead #deathHead { display: flex; flex-direction: column; align-items: center; margin-bottom: 14px; }
+  body.dead #deathCard { display: block; }
+  #dIco { font-size: 46px; line-height: 1; opacity: 0; transform: scale(.3); animation: dPop .45s .05s cubic-bezier(.2,1.8,.4,1) forwards; }
+  #dKick { font-size: clamp(54px, 15vw, 92px); font-weight: 900; font-style: italic; line-height: 1; letter-spacing: 2px; padding: 0 .1em;
+           -webkit-background-clip: text; background-clip: text; color: transparent;
+           filter: drop-shadow(0 5px 0 #000a) drop-shadow(0 0 18px var(--glow));
+           opacity: 0; transform: scale(3) rotate(-10deg); animation: slam .4s .12s cubic-bezier(.2,1.7,.4,1) forwards; }
+  #deathHead.shake { animation: shake .45s .45s; }
+  #dReason { margin-top: 8px; max-width: 88vw; box-sizing: border-box; padding: 7px 16px; border-radius: 18px; font-size: 17px; font-weight: 800; letter-spacing: 1px;
+             text-transform: uppercase; background: #0b0f18b0; border: 2px solid var(--glow); box-shadow: 0 0 16px var(--glow);
+             opacity: 0; transform: translateY(10px); animation: dUp .35s .4s ease-out forwards; }
+  #deathHead.k-lava  { --glow: #ff6a00; } #deathHead.k-lava  #dKick { background-image: linear-gradient(180deg, #fff6c2, #ffd23f 35%, #ff7a00 65%, #c81d00); }
+  #deathHead.k-crash { --glow: #ff3b5c; } #deathHead.k-crash #dKick { background-image: linear-gradient(180deg, #fff, #ffe14d 30%, #ff4f6d 70%, #b0002a); }
+  #deathHead.k-water { --glow: #3ad1ff; } #deathHead.k-water #dKick { background-image: linear-gradient(180deg, #fff, #9ff0ff 35%, #3aa0ff 70%, #1d3fbf); }
+  #deathHead.k-choco { --glow: #ff8bd0; } #deathHead.k-choco #dKick { background-image: linear-gradient(180deg, #ffe9f6, #ff9ad5 35%, #a0522d 70%, #4a2410); }
+  @keyframes dPop { to { opacity: 1; transform: scale(1); } }
+  @keyframes dUp { to { opacity: 1; transform: none; } }
+  #deathCard { width: min(92vw, 420px); box-sizing: border-box; margin: 0 auto 18px; padding: 16px 18px; border-radius: 22px; text-align: left;
+               background: linear-gradient(160deg, #ffffff2e, #ffffff0d); border: 1px solid #ffffff40;
+               box-shadow: 0 10px 30px #0007, inset 0 1px 0 #ffffff50; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+               opacity: 0; transform: translateY(16px); animation: dUp .4s .5s ease-out forwards; }
+  .dcTop { display: flex; justify-content: space-between; align-items: baseline; font-weight: 900; font-size: 16px; letter-spacing: 1px; text-transform: uppercase; }
+  #dcPct { color: #ffd23f; }
+  #dcBar { height: 10px; margin: 8px 0 14px; border-radius: 99px; background: #0006; overflow: hidden; }
+  #dcFill { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #ffd23f, #ff7a00); box-shadow: 0 0 10px #ff7a00aa; }
+  #deathCard.noBar #dcBar, #deathCard.noBar #dcPct { display: none; }
+  #deathCard.noBar .dcTop { margin-bottom: 12px; }
+  .dcStats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dcStat { position: relative; padding: 10px 12px; border-radius: 14px; background: #0b0f1877; text-align: center; }
+  .dcStat span { display: block; font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; opacity: .75; }
+  .dcStat b { display: block; font-size: 32px; font-weight: 900; line-height: 1.15; }
+  #dcNew { display: none; position: absolute; top: -9px; right: -6px; padding: 3px 8px; border-radius: 99px; font: 900 12px system-ui, sans-serif;
+           font-style: normal; color: #3a0a33; background: linear-gradient(90deg, #ffe14d, #ff8bea); box-shadow: 0 3px 0 #0005;
+           transform: rotate(8deg); animation: starPulse .9s infinite; }
+  #deathCard.newBest #dcNew { display: block; }
+  .dcCoins { margin-top: 10px; display: grid; gap: 6px; }
+  .dcRow { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: #0b0f1855; font-weight: 800; font-size: 16px; }
+  .dcRow > span:first-child { width: 26px; display: flex; justify-content: center; font-size: 20px; }
+  .dcRow > span:first-child svg { width: 24px; height: 24px; }
+  .dcRow b { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 18px; }
+  .dcRow small { display: block; font-size: 11px; font-weight: 600; opacity: .7; }
+  .dcRow.lost b { color: #ff8a8a; }
+  #dcNote { font-size: 13px; opacity: .75; text-align: center; margin-top: 8px; }
+  #dcNote:empty { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    #dIco, #dKick, #dReason, #deathCard { animation: none; opacity: 1; transform: none; }
+    #deathHead.shake { animation: none; }
+  }
   /* Stjernehimmel bag menuen */
   body.menuOpen #overlay {
     background:
@@ -392,12 +444,26 @@
 <div id="overlay"><div id="overlayInner">
   <h1 id="title">Road Ball</h1>
   <p id="msg"><span class="onDesk">Steer with ← → or A / D</span><span class="onTouch">Steer with the ◀ ▶ buttons</span></p>
+  <!-- Efter død: flot dødsbesked + statistik i et kort (vises kun med body.dead) -->
+  <div id="deathHead"><div id="dIco"></div><div id="dKick"></div><div id="dReason"></div></div>
+  <div id="deathCard">
+    <div class="dcTop"><span id="dcLevel"></span><span id="dcPct"></span></div>
+    <div id="dcBar"><div id="dcFill"></div></div>
+    <div class="dcStats">
+      <div class="dcStat"><span>Score</span><b id="dcScore">0</b></div>
+      <div class="dcStat"><span>Best</span><b id="dcBest">0</b><i id="dcNew">NEW!</i></div>
+    </div>
+    <div class="dcCoins">
+      <div class="dcRow saved"><span id="dcSavedIco"></span><span>Saved</span><b id="dcSaved"></b></div>
+      <div class="dcRow lost" id="dcLostRow"><span>💸</span><span>Lost<small>finish a level to keep them</small></span><b id="dcLost"></b></div>
+    </div>
+    <div id="dcNote"></div>
+  </div>
   <!-- Forsiden: kun Start og Menu -->
   <div id="quick">
     <button id="btnPlay" class="bigBtn play"><span class="ico">▶</span><span class="lbl">Start</span></button>
     <button id="btnMenu" class="bigBtn menu"><span class="ico">☰</span><span class="lbl">Menu</span></button>
   </div>
-  <p class="hint quickHint">Space / Enter = start</p>
   <!-- Menuen (over en stjernehimmel) -->
   <div id="menuHead"><h2>☰ Menu</h2><button id="menuClose" class="closeX" aria-label="Close menu">✕</button></div>
   <div id="grid">
@@ -955,31 +1021,31 @@ function makeCake() {
   g.userData.rad = R0;
   return g;
 }
-// Vingummibamse (forhindring) – hopper op og ned
-const gummyMats = [0xff2d55, 0x2ed573, 0xffa502, 0xffd32a, 0x1e90ff].map(c => std(c, { roughness: 0.2, emissive: c, emissiveIntensity: 0.18 }));
-const gummyEyeMat = std(0x1a0a0a, { roughness: 0.3 });
-// Ydelse: bamsen er bygget af 13 kugler, men smeltes sammen til 2 former (krop + øjne), der deles af alle bamser
-let gummyGeos = null;
-function gummyParts() {
-  if (gummyGeos) return gummyGeos;
-  const body = [], eyes = [], mat = 'body';
-  const part = (sx, sy, sz, x, y, z, m = mat) => { const g = snowBallGeo.clone(); g.scale(sx, sy, sz); g.translate(x, y, z); (m === mat ? body : eyes).push(g); };
-  part(0.5, 0.6, 0.42, 0, 0.72, 0);                                   // krop
-  part(0.4, 0.36, 0.36, 0, 1.5, 0);                                   // hoved
+// Bolsje/karamel i papir (forhindring) – hopper op og ned. Klassisk sløjfeform:
+// en aflang slikkugle i midten og snoet papir i begge ender, der folder sig ud som en vifte.
+const bonbonMats = [0xff2d55, 0x2ed573, 0xffa502, 0xffd32a, 0x1e90ff, 0xb05cff].map(c => std(c, { roughness: 0.18, metalness: 0.15, emissive: c, emissiveIntensity: 0.18 }));
+const bonbonStripeMat = std(0xfffaf2, { roughness: 0.25 });
+// Ydelse: alle dele smeltes sammen til 2 former (papir + striber), der deles af alle bolsjer
+let bonbonGeos = null;
+function bonbonParts() {
+  if (bonbonGeos) return bonbonGeos;
+  const paper = [], stripes = [], Y = 0.62;
+  const body = snowBallGeo.clone(); body.scale(0.62, 0.48, 0.48); body.translate(0, Y, 0); paper.push(body);
   for (const s of [-1, 1]) {
-    part(0.14, 0.14, 0.1, s * 0.3, 1.8, 0);                           // ører
-    part(0.17, 0.26, 0.17, s * 0.5, 0.95, 0.08);                      // arme
-    part(0.2, 0.22, 0.22, s * 0.27, 0.2, 0.1);                        // ben
-    part(0.05, 0.05, 0.04, s * 0.13, 1.57, 0.33, gummyEyeMat);        // øjne
+    const knot = new THREE.CylinderGeometry(0.1, 0.14, 0.2, 10); // snoningen
+    knot.rotateZ(Math.PI / 2); knot.translate(s * 0.68, Y, 0); paper.push(knot);
+    const fan = new THREE.ConeGeometry(0.42, 0.48, 9, 1); // papiret, der folder sig ud (få kanter = foldet look)
+    fan.rotateZ(s * Math.PI / 2); fan.rotateX(s * 0.3); fan.translate(s * 0.98, Y, 0); paper.push(fan);
+    const st = new THREE.TorusGeometry(0.4, 0.055, 8, 22); // hvid stribe rundt om slikket
+    st.rotateY(Math.PI / 2); st.translate(s * 0.34, Y, 0); stripes.push(st);
   }
-  part(0.14, 0.1, 0.1, 0, 1.43, 0.34);                                // snude
-  part(0.05, 0.04, 0.04, 0, 1.47, 0.43, gummyEyeMat);                 // næse
-  gummyGeos = [mergeGeometries(body), mergeGeometries(eyes)];
-  return gummyGeos;
+  const mid = new THREE.TorusGeometry(0.485, 0.05, 8, 24); mid.rotateY(Math.PI / 2); mid.translate(0, Y, 0); stripes.push(mid);
+  bonbonGeos = [mergeGeometries(paper), mergeGeometries(stripes)];
+  return bonbonGeos;
 }
-function makeGummyBear() {
-  const g = new THREE.Group(), body = new THREE.Group(), [bg, eg] = gummyParts();
-  body.add(new THREE.Mesh(bg, pick(gummyMats)), new THREE.Mesh(eg, gummyEyeMat));
+function makeWrappedCandy() {
+  const g = new THREE.Group(), body = new THREE.Group(), [pg, sg] = bonbonParts();
+  body.add(new THREE.Mesh(pg, pick(bonbonMats)), new THREE.Mesh(sg, bonbonStripeMat));
   g.add(body); g.userData.body = body;
   g.rotation.y = rand(-0.4, 0.4);
   return g;
@@ -1172,13 +1238,39 @@ const moon = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 16),
   new THREE.MeshBasicMaterial({ color: 0xfff5d6, fog: false, transparent: true, opacity: 0 }));
 scene.add(moon);
 
+// Candyfloss-skyer over Candy Land: bløde klumper af kugler i lyserød, lyseblå og lilla.
+// Ydelse: alle skyer i samme farve smeltes sammen til én form (3 tegnekald i alt). Følger kameraet som månen.
+const flossClouds = new THREE.Group();
+{
+  const parts = [[], [], []];
+  for (let i = 0; i < 14; i++) {
+    const a = -Math.PI / 2 + rand(-1.25, 1.25), d = rand(150, 190); // mest foran og ude i siderne
+    const cx = Math.cos(a) * d, cz = Math.sin(a) * d, cy = rand(28, 70), size = rand(7, 13), col = i % 3;
+    const puffs = 5 + Math.floor(Math.random() * 4);
+    for (let k = 0; k < puffs; k++) {
+      const g = snowBallGeo.clone(), r = size * rand(0.45, 0.8);
+      g.scale(r, r * 0.8, r);
+      // pustene ligger på en linje langs skyen (vinkelret på sigtelinjen), de midterste lidt højere
+      const t = (k / (puffs - 1) - 0.5) * 2;
+      g.translate(cx + Math.sin(a) * t * size * 1.5, cy + (1 - t * t) * size * 0.45 + rand(-1, 1), cz - Math.cos(a) * t * size * 1.5);
+      parts[col].push(g);
+    }
+  }
+  [0xffb8e0, 0xc8ecff, 0xe2c6ff].forEach((c, i) => {
+    const m = new THREE.Mesh(mergeGeometries(parts[i]), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.55, fog: false, transparent: true, opacity: 0 }));
+    flossClouds.add(m);
+  });
+  flossClouds.visible = false;
+  scene.add(flossClouds);
+}
+
 // Dag (City) → stjernehimmel (Jungle) → klar, kold dag (Is). t: 0 = dag, 1 = stjernehimmel. u: 0 = ikke is, 1 = is.
 const DAY = { sky: new THREE.Color(0xa9c4dc), hemiSky: new THREE.Color(0xffffff), hemiGround: new THREE.Color(0x445566), sun: new THREE.Color(0xfff2dd) };
 // Junglen: ikke mørk nat, men lys stjernehimmel (tusmørkeblå himmel med stjerner og måne, almindeligt lys på banen)
 const NIGHT = { sky: new THREE.Color(0x34478f), hemiSky: new THREE.Color(0xeef1ff), hemiGround: new THREE.Color(0x3a6a30), sun: new THREE.Color(0xfff1dc) };
 const ICE = { sky: new THREE.Color(0xcfe7f7), hemiSky: new THREE.Color(0xffffff), hemiGround: new THREE.Color(0xa9c6e2), sun: new THREE.Color(0xf2f8ff) };
-// Candy Land: lyserød slikhimmel. v: 0 = ikke slik, 1 = slik.
-const CANDY = { sky: new THREE.Color(0xffc4e6), hemiSky: new THREE.Color(0xfff2fa), hemiGround: new THREE.Color(0xe39ac2), sun: new THREE.Color(0xfff0e6) };
+// Candy Land: klar blå himmel med candyfloss-skyer. v: 0 = ikke slik, 1 = slik.
+const CANDY = { sky: new THREE.Color(0x8fd0ff), hemiSky: new THREE.Color(0xfff2fa), hemiGround: new THREE.Color(0xe39ac2), sun: new THREE.Color(0xfff0e6) };
 let themeT = -1, themeU = -1, themeV = -1;
 function applyTheme(t, u = 0, v = 0) {
   if (Math.abs(t - themeT) < 0.001 && Math.abs(u - themeU) < 0.001 && Math.abs(v - themeV) < 0.001) return;
@@ -1195,6 +1287,8 @@ function applyTheme(t, u = 0, v = 0) {
   const night = t * (1 - u);
   starMat.opacity = night; moon.material.opacity = night;
   stars.visible = moon.visible = night > 0.01;
+  for (const m of flossClouds.children) m.material.opacity = v;
+  flossClouds.visible = v > 0.01;
 }
 
 // Lejlighedsblokke med vinduer
@@ -1639,7 +1733,7 @@ function spawnSeg() {
     let obj, hx, hz, name, oh; // oh = højde: hopper man højere end den, kommer man over
     let move = null;
     if (candy) {
-      if (r < 0.5 || diff < 0.15) { obj = makeGummyBear(); hx = hz = 0.5; oh = 1.9; name = 'a gummy bear'; }
+      if (r < 0.5 || diff < 0.15) { obj = makeWrappedCandy(); hx = 0.85; hz = 0.45; oh = 1.45; name = 'a wrapped candy'; }
       else { obj = makeDonut(); hx = 1.05; hz = 0.4; oh = 2.2; name = 'a rolling donut'; move = { amp: Math.max(0, w / 2 - 1.15), sp: rand(1.2, 2) + diff }; }
     }
     else if (ice) {
@@ -1658,14 +1752,14 @@ function spawnSeg() {
     place(group, obj, ox, h(oz), oz);
     if (name === 'a car' && Math.random() < 0.5) obj.rotation.y = Math.PI;
     obstacles.push({ x: ox, z: oz, hx, hz, oh, name, mesh: obj, alien: obj.userData.body, phase: rand(0, 6), move, x0: ox });
-    // Candy Land: længere inde i banen kommer der tit en ekstra vingummibamse på den anden side
+    // Candy Land: længere inde i banen kommer der tit et ekstra bolsje på den anden side
     if (hard && ls > 25 && !move && Math.random() < 0.15 + 0.35 * diff) {
-      const side2 = ox > x ? -1 : 1, room = w / 2 - 0.7;
+      const side2 = ox > x ? -1 : 1, room = w / 2 - 0.85;
       if (room > 1.2) {
         const bx2 = x + side2 * rand(0.6, room), bz2 = z0 - 0.8 - Math.random() * (SEG_LEN - 1.6);
-        if (Math.abs(bx2 - ox) > 2.2) {
-          const b2 = makeGummyBear(); place(group, b2, bx2, h(bz2), bz2);
-          obstacles.push({ x: bx2, z: bz2, hx: 0.5, hz: 0.5, oh: 1.9, name: 'a gummy bear', mesh: b2, alien: b2.userData.body, phase: rand(0, 6) });
+        if (Math.abs(bx2 - ox) > 3) { // altid et hul på mindst ~1,3 m mellem to bolsjer
+          const b2 = makeWrappedCandy(); place(group, b2, bx2, h(bz2), bz2);
+          obstacles.push({ x: bx2, z: bz2, hx: 0.85, hz: 0.45, oh: 1.45, name: 'a wrapped candy', mesh: b2, alien: b2.userData.body, phase: rand(0, 6) });
         }
       }
     }
@@ -1859,7 +1953,7 @@ function starCelebration() {
 function smash(o) {
   o.smashed = true; o.mesh.visible = false;
   bonus += 50;
-  burstDebris(o.x, h(o.z), o.z, o.name === 'a gummy bear' ? 0xff2d55 : o.name === 'a rolling donut' ? 0xd9975a : o.name === 'a snowman' ? 0xffffff : o.name === 'an ice crystal' ? 0x9fe8ff : o.name === 'a giant banana' ? 0xffd23f : o.name === 'an alien' ? 0x8a3ffc : o.name === 'a tree' ? 0x3c9a3f : 0x888888);
+  burstDebris(o.x, h(o.z), o.z, o.name === 'a wrapped candy' ? 0xff2d55 : o.name === 'a rolling donut' ? 0xd9975a : o.name === 'a snowman' ? 0xffffff : o.name === 'an ice crystal' ? 0x9fe8ff : o.name === 'a giant banana' ? 0xffd23f : o.name === 'an alien' ? 0x8a3ffc : o.name === 'a tree' ? 0x3c9a3f : 0x888888);
   sfxSmash();
 }
 
@@ -1959,10 +2053,43 @@ function start() {
   closeMenu();
   reset();
   playing = true;
+  document.body.classList.remove('dead');
   document.body.classList.add('playing');
   $('overlay').classList.add('hidden');
   document.activeElement?.blur(); // skjul mobil-tastaturet
   startMusic();
+}
+
+// Dødsskærmen (alle baner): et stort udråb, der passer til dødsmåden, beskeden i en pille,
+// og statistikken i et kort: hvor langt man nåede på banen, score, rekord og mønter (gemt/tabt).
+function showDeathScreen(reason, kind, newBest) {
+  const lv = levelAt(bz), g = GOALS[goalIdx];
+  const style = kind === 'lava' ? 'lava' : kind === 'water' ? (lv === 'candy' ? 'choco' : 'water') : 'crash';
+  const kick = { lava: 'SIZZLE!', water: 'SPLASH!', choco: 'SPLAT!', crash: 'BANG!' }[style];
+  const ico = { lava: '🔥', water: lv === 'ice' ? '🧊' : '💦', choco: '🍫', crash: '💥' }[style];
+  const head = $('deathHead');
+  head.className = 'k-' + style;
+  $('dIco').textContent = ico;
+  $('dKick').textContent = kick;
+  $('dReason').textContent = reason.replace(/^Bang!\s*/, '');
+  // Genstart animationerne hver gang man dør
+  for (const el of [$('dIco'), $('dKick'), $('dReason'), $('deathCard')]) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+  head.classList.add('shake');
+
+  const card = $('deathCard');
+  const pct = g && levelAt(g.z + 1) === lv ? goalPct(g) : -1;
+  card.classList.toggle('noBar', pct < 0);
+  card.classList.toggle('newBest', newBest);
+  $('dcLevel').textContent = LEVEL_NAMES[lv];
+  if (pct >= 0) { $('dcPct').textContent = Math.floor(pct * 100) + '%'; $('dcFill').style.width = (pct * 100).toFixed(1) + '%'; }
+  $('dcScore').textContent = score;
+  $('dcBest').textContent = best;
+  $('dcSavedIco').innerHTML = WALLET_ICON;
+  $('dcSaved').innerHTML = COIN + ' ' + lockedRun;
+  $('dcLostRow').style.display = runCoins > 0 ? '' : 'none';
+  $('dcLost').innerHTML = COIN + ' ' + runCoins;
+  $('dcNote').textContent = '';
+  document.body.classList.add('dead');
 }
 
 function gameOver(reason, kind) {
@@ -1973,6 +2100,7 @@ function gameOver(reason, kind) {
   clearFingers();
   $('overlay').scrollTop = 0;
   if (audioCtx) { kind === 'lava' ? sfxLava() : kind === 'water' ? sfxSplash() : sfxCrash(); sfxLose(); }
+  const newBest = score > best && score > 0;
   if (score > best) { best = score; localStorage.setItem('rullebane-best', best); }
   top5 = [...top5, score].sort((a, b) => b - a).slice(0, 5);
   localStorage.setItem('roadball-top5', JSON.stringify(top5));
@@ -1986,13 +2114,10 @@ function gameOver(reason, kind) {
   if (online && score > 0) {
     submitOnlineScore(score).then(ok => {
       if (!$('scoresPanel').classList.contains('hidden')) loadOnlineScores();
-      if (!ok) $('msg').insertAdjacentHTML('beforeend', '<br>Could not send your score online');
+      if (!ok) $('dcNote').textContent = 'Could not send your score online';
     });
   }
-  const lv = levelAt(bz), g = GOALS[goalIdx];
-  const where = g && levelAt(g.z + 1) === lv ? `${LEVEL_NAMES[lv]} ${Math.floor(goalPct(g) * 100)}%` : LEVEL_NAMES[lv];
-  $('msg').innerHTML = `${where}   ·   Score: ${score}   ·   Best: ${best}<br>` +
-    `${WALLET_ICON} Saved: ${COIN} ${lockedRun}` + (runCoins > 0 ? `   ·   💸 Lost: ${COIN} ${runCoins} (finish a level to keep them)` : '');
+  showDeathScreen(reason, kind, newBest);
   updateHud();
   $('overlay').classList.remove('hidden');
 }
@@ -2451,7 +2576,7 @@ const LEVEL_INFO = {
   ice: { tile: 'lvlIce', sub: 'iceSub', n: 3, need: 'Finish Jungle',
     hint: '🧊 A long, slippery ice slide – don’t fall into the freezing water!', lockedHint: 'Roll all the way through the Jungle to unlock the Ice World!' },
   candy: { tile: 'lvlCandy', sub: 'candySub', n: 4, need: 'Finish Ice World',
-    hint: '🍭 Candy Land – the HARDEST level! Gummy bears, rolling donuts and a chocolate river', lockedHint: 'Roll all the way through the Ice World to unlock Candy Land!' },
+    hint: '🍭 Candy Land – the HARDEST level! Wrapped candies, rolling donuts and a chocolate river', lockedHint: 'Roll all the way through the Ice World to unlock Candy Land!' },
 };
 function updateLevelUI() {
   for (const [k, info] of Object.entries(LEVEL_INFO)) {
@@ -2877,6 +3002,7 @@ function loop() {
   // Dag → nat → is: skifter blødt omkring målstregerne
   applyTheme(THREE.MathUtils.smoothstep(-LEVEL1_LEN + 40 - bz, 0, 80), THREE.MathUtils.smoothstep(JUNGLE_END + 40 - bz, 0, 80), THREE.MathUtils.smoothstep(ICE_END + 40 - bz, 0, 80));
   stars.position.copy(camera.position);
+  if (flossClouds.visible) flossClouds.position.set(camera.position.x, camera.position.y, camera.position.z);
   moon.position.set(camera.position.x - 25, camera.position.y + 80, camera.position.z - 170);
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
