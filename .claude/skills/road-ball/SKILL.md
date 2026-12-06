@@ -241,7 +241,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Lyden (`sfxSlime`) er den ORIGINALE slimlyd (dybt, sejt "blobb" + små "blub") – ejeren prøvede våd/klistret, boblende og langsom
   "shlooop" og valgte den oprindelige igen. Skift den ikke uden at ejeren beder om det.
   Sporet er et SNEGLESPOR (ejerens ønske): ét blankt, halvgennemsigtigt bånd, lige så bredt som bolden ved bolden og spidst i enden,
-  ca. `TRAIL_LEN` m. Det SNOR sig og er KLATTET (bredden svulmer som perler) med en lys spiral-stribe hen over en hævet, blank ryg;
+  ca. `TRAIL_LEN` m (1,9 m – ejeren bad om halvdelen af 3,8). Det SNOR sig og er KLATTET (bredden svulmer som perler) med en lys spiral-stribe hen over en hævet, blank ryg;
   mønstret hænger fast på vejen (`trailDist`). Trækker sig ind, når slimen er væk (`slimeTrail`, én Mesh, `TRAIL_ROWS`×5 punkter
   i faste buffere, `trailPath` med genbrugte punkter, `updateSlimeTrail`, `clearSlimeTrail` ved ny tur). Ikke længere eller tykkere.
 - **Shop:** pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun via

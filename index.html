@@ -2959,7 +2959,8 @@ const slimeCoat = new THREE.Group();
 // lys spiral-stribe hen over en hævet, blank ryg. Mønstret er bundet til stedet på vejen (trailDist), så det ligger stille, mens
 // bolden ruller videre; kun en lille gelé-vuggen bevæger sig. Følger boldens vej de sidste TRAIL_LEN meter og trækker sig ind, når
 // slimen er væk. Ét bånd (én mesh, ét tegnekald), TRAIL_ROWS rækker × 5 punkter i faste buffere – intet nyt laves under spillet.
-const TRAIL_ROWS = 48, TRAIL_LEN = 3.8, TRAIL_PTS = 90;
+const TRAIL_ROWS = 40, TRAIL_LEN = 1.9, TRAIL_PTS = 60; // halvt så langt som først (ejerens ønske)
+const TRAIL_PAT = 3.8 / TRAIL_LEN; // mønstret (sving og klatter) presses sammen, så det korte spor ser ud som det lange gjorde
 const TRAIL_C = [-1, -0.5, 0, 0.5, 1], TRAIL_H = [0, 0.75, 1, 0.75, 0], TRAIL_COLS = TRAIL_C.length; // tværsnit: kant, skulder, ryg
 const TRAIL_BASE = new THREE.Color(0x45d62e), TRAIL_SHINE = new THREE.Color(0xe2ffb8);
 const trailPos = new Float32Array(TRAIL_ROWS * TRAIL_COLS * 3), trailCol = new Float32Array(TRAIL_ROWS * TRAIL_COLS * 3);
@@ -2992,8 +2993,8 @@ function updateSlimeTrail(dt) {
       if (acc > TRAIL_LEN + 0.2) { while (trailPath.length > i + 1) trailSpare.push(trailPath.pop()); break; }
     }
     while (trailPath.length > TRAIL_PTS) trailSpare.push(trailPath.pop());
-    trailLen = Math.min(TRAIL_LEN, trailLen + 30 * dt);
-  } else trailLen = Math.max(0, trailLen - 7 * dt); // tørrer ind fra enden
+    trailLen = Math.min(TRAIL_LEN, trailLen + 15 * dt);
+  } else trailLen = Math.max(0, trailLen - 3.5 * dt); // tørrer ind fra enden
   let total = 0;
   for (let i = 1; i < trailPath.length && total < trailLen; i++) total += Math.hypot(trailPath[i].x - trailPath[i - 1].x, trailPath[i].z - trailPath[i - 1].z);
   const L = Math.min(trailLen, total);
@@ -3012,10 +3013,10 @@ function updateSlimeTrail(dt) {
     const f = segLen > 1e-4 ? Math.min(1, (s - segStart) / segLen) : 0;
     const cx = A.x + (B.x - A.x) * f, cz = A.z + (B.z - A.z) * f, lx = -dz, lz = dx; // midten og retningen på tværs
     const k = Math.pow(1 - r / (TRAIL_ROWS - 1), 1.1);    // bredt ved bolden → spidst i enden
-    const sw = trailDist - s;                              // stedet på vejen
+    const sw = (trailDist - s) * TRAIL_PAT;                // stedet på vejen
     const bob = Math.max(0.45, 1 + 0.3 * Math.sin(sw * 8.2) + 0.14 * Math.sin(sw * 13.1 + 1.3) + 0.06 * Math.sin(trailT * 7 + sw * 3)); // klatter
     const half = R * 0.9 * k * bob, thick = 0.05 * k * bob;
-    const swirl = THREE.MathUtils.smoothstep(s, 0, 0.8) * Math.sqrt(k) * (0.21 * Math.sin(sw * 2.4) + 0.07 * Math.sin(sw * 5.1 + 0.7)); // sving
+    const swirl = THREE.MathUtils.smoothstep(s, 0, 0.8 / TRAIL_PAT) * Math.sqrt(k) * (0.21 * Math.sin(sw * 2.4) + 0.07 * Math.sin(sw * 5.1 + 0.7)); // sving
     const stripe = Math.sin(sw * 5.5);                     // spiral-striben skifter side hen ad sporet
     for (let c = 0; c < TRAIL_COLS; c++) {
       const o = (r * TRAIL_COLS + c) * 3, w = TRAIL_C[c] * half + swirl, x = cx + lx * w, z = cz + lz * w;
