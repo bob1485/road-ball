@@ -1926,6 +1926,39 @@ function makeChest() {
   g.rotation.y = rand(-0.8, 0.8); g.scale.setScalar(rand(0.9, 1.3));
   return g;
 }
+// Stor, ÅBEN skattekiste (ejerens ønske): låget slået helt op, fyldt med en bunke guld, mønter, ædelsten, en perlekæde og en krone,
+// og lidt guld og et par ædelsten er væltet ud på sandet foran. Forsiden er +z. En gylden glorie pulserer over skatten (seg.glows).
+const treasureGoldMat = std(0xffc93a, { metalness: 0.7, roughness: 0.28, emissive: 0x8a5a00, emissiveIntensity: 0.7 });
+const gemGeo = new THREE.OctahedronGeometry(0.15);
+const gemMats = [0xff2a4a, 0x2aff8a, 0x2a8aff, 0xc04aff].map(c => std(c, { emissive: c, emissiveIntensity: 0.9, roughness: 0.15, flatShading: true }));
+const pearlMat = std(0xfff6ee, { roughness: 0.2, emissive: 0x554f48 });
+const treasureCoinGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.035, 12);
+const crownBandGeo = new THREE.CylinderGeometry(0.3, 0.28, 0.22, 14, 1, true);
+const crownSpikeGeo = new THREE.ConeGeometry(0.065, 0.22, 5);
+function makeTreasure() {
+  const g = new THREE.Group();
+  const M = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.scale.set(sx, sy, sz); g.add(o); return o; };
+  M(chestGeo, shipWoodMats[1], 0, 0, 0);
+  for (const x of [-0.42, 0.42]) M(bandGeo, treasureGoldMat, x, 0, 0);
+  const hinge = new THREE.Group(); hinge.position.set(0, 0.7, -0.4); hinge.rotation.x = -2.0; g.add(hinge); // låget slået op og bagover
+  const lid = new THREE.Mesh(lidGeo, shipWoodMats[0]); lid.position.z = 0.4; hinge.add(lid);
+  for (const x of [-0.42, 0.42]) { const b = new THREE.Mesh(bandGeo, treasureGoldMat); b.scale.set(1, 0.6, 1.02); b.position.set(x, -0.2, 0.4); hinge.add(b); }
+  M(lobSphere, treasureGoldMat, 0, 0.66, 0, 0.56, 0.3, 0.36);                                    // bunken af guld
+  for (let i = 0; i < 16; i++) {                                                                 // mønter på bunken
+    const a = rand(0, 6.3), r = rand(0, 0.9), x = Math.cos(a) * 0.5 * r, z = Math.sin(a) * 0.32 * r;
+    M(treasureCoinGeo, treasureGoldMat, x, 0.66 + 0.3 * Math.sqrt(Math.max(0, 1 - r * r)) + 0.01, z).rotation.set(rand(-0.5, 0.5), 0, rand(-0.5, 0.5));
+  }
+  for (let i = 0; i < 6; i++) { const a = rand(0, 6.3), r = rand(0.2, 0.8); M(gemGeo, pick(gemMats), Math.cos(a) * 0.48 * r, 0.7 + 0.28 * Math.sqrt(1 - r * r), Math.sin(a) * 0.3 * r).rotation.set(rand(0, 3), rand(0, 3), 0); } // ædelsten
+  const crown = new THREE.Group(); crown.position.set(0.18, 0.98, -0.02); crown.rotation.set(0.15, 0.4, -0.25); g.add(crown); // krone
+  { const band = new THREE.Mesh(crownBandGeo, treasureGoldMat); crown.add(band);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, sp = new THREE.Mesh(crownSpikeGeo, treasureGoldMat); sp.position.set(Math.cos(a) * 0.29, 0.2, Math.sin(a) * 0.29); crown.add(sp); }
+    const jewel = new THREE.Mesh(gemGeo, gemMats[0]); jewel.scale.setScalar(0.7); jewel.position.set(0, 0, 0.3); crown.add(jewel); }
+  for (let i = 0; i <= 12; i++) { const u = i / 12; M(lobSphere, pearlMat, -0.5 + u * 0.55, 0.7 - Math.sin(u * Math.PI) * 0.32, 0.43, 0.045, 0.045, 0.045); } // perlekæde over kanten
+  for (let i = 0; i < 9; i++) M(treasureCoinGeo, treasureGoldMat, rand(-0.8, 0.8), 0.02, rand(0.55, 1.5)).rotation.set(rand(-0.15, 0.15), 0, rand(-0.15, 0.15)); // væltet ud på sandet
+  for (let i = 0; i < 2; i++) M(gemGeo, pick(gemMats), rand(-0.6, 0.6), 0.08, rand(0.6, 1.2));
+  g.scale.setScalar(2);
+  return g;
+}
 // Kæmpe hvalskelet (sjælden pynt langt ude på havbunden – ejerens ønske): kranie med øjenhuler og lang kæbe, en rygsøjle,
 // der synker ned i sandet mod halen, og ribben, der buer ned i sandet i begge sider. Et par ribben mangler, og et ligger væltet.
 // Alt i samme ben-materiale (SEA_P), så det smeltes ind i vejstykket som de andre ting.
@@ -1970,19 +2003,31 @@ function makeWhaleSkeleton() {
   g.scale.setScalar(rand(0.95, 1.2));
   return g;
 }
-// Vandmand (forhindring): gennemsigtig, lysende klokke med tentakler – svæver og pulserer
-const jellyMats = [0xff6ec7, 0xb388ff, 0x6ee7ff].map(c => std(c, { emissive: c, emissiveIntensity: 0.55, transparent: true, opacity: 0.82, roughness: 0.3 }));
+// Vandmand (forhindring): SELVLYSENDE neonfarver (ejerens ønske: "glowing in the dark") – klokke og tentakler lyser kraftigt, en lys kerne
+// skinner igennem, og en blød glorie lyser omkring den. Glorien (en sprite) sættes på EFTER compactObstacle (se spawnSeg) – ellers smeltes den væk.
+const JELLY_COLORS = [0x2ef7ff, 0xff2fd1, 0xb04dff, 0x3f7dff, 0xff6a3d];
+const jellyMats = JELLY_COLORS.map(c => std(c, { emissive: c, emissiveIntensity: 1.5, transparent: true, opacity: 0.86, roughness: 0.3 }));
+const jellyCoreMats = JELLY_COLORS.map(c => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.55), transparent: true, opacity: 0.9 }));
+const jellyCoreGeo = new THREE.SphereGeometry(0.3, 12, 8);
+const glowTex = canvasTex(64, (g, S) => { // blød, rund glorie (hvid – farves af materialet)
+  const gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, S, S);
+});
+const jellyHaloMats = JELLY_COLORS.map(c => new THREE.SpriteMaterial({ map: glowTex, color: c, transparent: true, opacity: 0.78, depthWrite: false, blending: THREE.AdditiveBlending }));
 const jellyBellGeo = new THREE.SphereGeometry(0.62, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
 const tentacleGeo = new THREE.CylinderGeometry(0.035, 0.015, 1.1, 5); tentacleGeo.translate(0, -0.55, 0);
 function makeJellyfish() {
-  const g = new THREE.Group(), body = new THREE.Group(), mat = pick(jellyMats);
+  const g = new THREE.Group(), body = new THREE.Group(), k = Math.floor(Math.random() * JELLY_COLORS.length), mat = jellyMats[k];
   const bell = new THREE.Mesh(jellyBellGeo, mat); bell.scale.y = 0.85; body.add(bell);
+  const core = new THREE.Mesh(jellyCoreGeo, jellyCoreMats[k]); core.scale.y = 0.75; core.position.y = 0.17; body.add(core); // lys kerne
   for (let i = 0; i < 7; i++) {
     const a = i / 7 * Math.PI * 2, t = new THREE.Mesh(tentacleGeo, mat);
     t.position.set(Math.cos(a) * 0.38, 0.02, Math.sin(a) * 0.38); t.rotation.set(rand(-0.25, 0.25), 0, rand(-0.25, 0.25)); t.scale.y = rand(0.8, 1.2); body.add(t);
   }
   body.position.y = 1.45;
   g.add(body); g.userData.float = body;
+  const halo = new THREE.Sprite(jellyHaloMats[k]); halo.scale.setScalar(3.8); halo.position.y = 0.05; g.userData.halo = halo;
   return g;
 }
 const anchorMat = std(0x5d6b78, { metalness: 0.4, roughness: 0.55 }); // jern (borgportens faldgitter)
@@ -2029,11 +2074,11 @@ function makeSeaRock() {
   g.rotation.y = rand(-0.25, 0.25);
   return g;
 }
-// Krabbe: giftig limegrøn (ejerens ønske) med bredt skjold, øjne på stilke, fire ben i hver side og to store klosakse, der knipser.
+// Krabbe: kogt rød (ejerens ønske – før giftig limegrøn) med bredt skjold, øjne på stilke, fire ben i hver side og to store klosakse, der knipser.
 // Den tripper sidelæns frem og tilbage (o.move + userData.walk). Knibetængerne (pinch) sidder direkte på kroppen (walk),
 // ellers smeltes de ind i den (se compactObstacle).
-const CRAB_P = { flatShading: true, roughness: 0.45, emissive: 0x2f6a00, emissiveIntensity: 0.55 }; // giftig glød i det blå vand
-const crabMat = std(0xa8f52a, CRAB_P), crabDarkMat = std(0x4f9a10, CRAB_P), crabBellyMat = std(0xe6ff9a, CRAB_P);
+const CRAB_P = { flatShading: true, roughness: 0.45, emissive: 0x5a1206, emissiveIntensity: 0.45 }; // varm glød, så den ses i det blå vand
+const crabMat = std(0xe8392a, CRAB_P), crabDarkMat = std(0xa31b12, CRAB_P), crabBellyMat = std(0xffc8a2, CRAB_P);
 const crabEyeMat = std(0x111111, CRAB_P), crabWhiteMat = std(0xffffff, CRAB_P);
 function makeCrab() {
   const g = new THREE.Group(), b = new THREE.Group(), pinch = [];
@@ -4086,7 +4131,7 @@ function place(group, obj, x, y, z, tilted = true) {
   return obj;
 }
 
-let lastCastleSeg = -99, lastAppleSeg = -99, lastWhaleSeg = -99, lastChessSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
+let lastCastleSeg = -99, lastAppleSeg = -99, lastWhaleSeg = -99, lastChessSeg = -99, lastTreasureSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
 function spawnSeg() {
   // Sværhedsgraden starter forfra på hver bane: ls = antal vejstykker inde i den bane, man er på
   // (eller fra turens start, hvis man startede midt i en bane fra menuen).
@@ -4137,6 +4182,7 @@ function spawnSeg() {
   const side = w / 2 + LAVA_W; // hvor fortovet/junglebunden begynder
   const spinners = []; // svævende former, der drejer (Psykedelisk)
   let owl = null;      // kæmpeuglen (Halloween)
+  const glows = [];    // glorier, der pulserer (skattekister)
 
   // Målportaler, der hvor hver bane slutter
   let hasGate = false;
@@ -4233,8 +4279,16 @@ function spawnSeg() {
       }
       if (Math.random() < 0.04) { const tz = seaZ(); const t = makeChest(); t.position.set(x + s * (side + rand(1.5, 5)), h(tz) - 1, tz); group.add(t); }
     }
-    // Et kæmpe hvalskelet en gang imellem (sjældent – ejerens ønske): ligger på havbunden et stykke ude, nogenlunde langs vejen
-    if (!castle && ls > 6 && segCount - lastWhaleSeg > 30 && Math.random() < 0.02) {
+    // Stor, åben skattekiste ved vejen en gang imellem (ejerens ønske) – med en pulserende gylden glorie
+    if (!castle && ls > 4 && segCount - lastTreasureSeg > 18 && Math.random() < 0.1) {
+      lastTreasureSeg = segCount;
+      const s = Math.random() < 0.5 ? -1 : 1, tz = zc + rand(-2, 2), t = makeTreasure();
+      t.position.set(x + s * (side + rand(3, 4.5)), h(tz) - 1, tz); t.rotation.y = -s * 0.7; group.add(t); // forsiden mod vejen og spilleren
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd25a, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+      glow.scale.setScalar(5.5); glow.position.set(t.position.x, t.position.y + 2.1, tz); glow.userData.keep = true; group.add(glow); glows.push(glow);
+    }
+    // Kæmpe hvalskeletter langs vejen (ejeren ville have flere – før kun meget sjældent): ligger på havbunden et stykke ude, nogenlunde langs vejen
+    if (!castle && ls > 6 && segCount - lastWhaleSeg > 9 && Math.random() < 0.12) {
       lastWhaleSeg = segCount;
       const s = Math.random() < 0.5 ? -1 : 1, wh = makeWhaleSkeleton(), turn = rand(-0.45, 0.45), wz = zc;
       wh.rotation.y = (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2) + turn;
@@ -4428,6 +4482,7 @@ function spawnSeg() {
     else if (r < 0.75) { obj = makeTree(); hx = hz = 0.45; oh = 99; name = 'a tree'; }
     else { obj = makeLamp(Math.random() < 0.5 ? -1 : 1); hx = hz = 0.3; oh = 99; name = 'a lamp post'; }
     compactObstacle(obj); // færre tegnekald
+    if (obj.userData.halo) obj.userData.float.add(obj.userData.halo); // vandmandens glorie (en sprite ville blive smeltet væk)
     if (sc !== 1) obj.scale.multiplyScalar(sc); // efter sammensmeltningen, så det ikke tæller dobbelt
     const ox = move ? x + (move.off || 0) : x + (Math.random() - 0.5) * (w - 2 * hx - 0.4);
     const oz = z0 - hz - 0.5 - Math.random() * (SEG_LEN - 2 * hz - 1);
@@ -4521,7 +4576,7 @@ function spawnSeg() {
 
   scene.add(group);
   // beacon: lyssøjler og målportaler kan ses gennem tågen, så det vejstykke skjules aldrig (se fog-afskæringen i loop)
-  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem, over, spinners, owl, beacon: hasGate || !!(apple || slime || starItem) });
+  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem, over, spinners, owl, glows, beacon: hasGate || !!(apple || slime || starItem) });
   nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
 }
 
@@ -4669,7 +4724,7 @@ function starCelebration() {
 }
 const SMASH_COLORS = { 'a wrapped candy': 0xff2d55, 'a rolling donut': 0xd9975a, 'a snowman': 0xffffff, 'an ice crystal': 0x9fe8ff,
   'a giant banana': 0xffd23f, 'an alien': 0x8a3ffc, 'a tree': 0x3c9a3f, 'a gliding lobster': 0xe8392b, 'a pharaoh': 0xf2c230,
-  'a cactus': 0x3f9a4a, 'a jellyfish': 0xff6ec7, 'a rock': 0x6d7f86, 'a boulder': 0x8a5634, 'a crab': 0xa8f52a, 'a clownfish': 0xff6a10, 'a seahorse': 0xffb627, 'a spiky aloe vera': 0x6fae6a,
+  'a cactus': 0x3f9a4a, 'a jellyfish': 0x2ef7ff, 'a rock': 0x6d7f86, 'a boulder': 0x8a5634, 'a crab': 0xe8392a, 'a clownfish': 0xff6a10, 'a seahorse': 0xffb627, 'a spiky aloe vera': 0x6fae6a,
   'a castle wall': 0x7f978c, 'a bridge pillar': 0x7f978c, 'a fallen pillar': 0xe0ddd0,
   'a zombie': 0x86b06f, 'a skeleton': 0xefe9da, 'a ghost': 0xf2f2ff, 'a tombstone': 0x8a8794, 'a grave': 0x8a8794, 'a fallen tree': 0x6b5240, 'a pumpkin': 0xff8a1f,
   'a clown': 0xff3b5c, 'a clown on a unicycle': 0xffd23f, 'a rolling orange': 0xff9a1f, 'a giant pineapple': 0xe0a526, 'a giant strawberry': 0xe8243c,
@@ -4811,7 +4866,7 @@ function reset() {
   segs = [];
   startZ = LEVEL_START[startLevel];
   goalIdx = GOALS.findIndex(g => g.z < startZ); if (goalIdx < 0) goalIdx = GOALS.length;
-  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = lastWhaleSeg = lastChessSeg = -99; owlDone = false; owlAt = Math.floor(rand(30, 75));
+  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = lastWhaleSeg = lastChessSeg = lastTreasureSeg = -99; owlDone = false; owlAt = Math.floor(rand(30, 75));
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; runCoinTotal = 0; bonus = 0; pendingBonus = 0;
   jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; snapMusic(); slowDown = false; stopCrazy(); slimeT = 0; slimeBack = 0; clearSlimeTrail(); document.body.classList.remove('slimed'); starCharges = 0; starT = 0; updateStarUI();
@@ -5743,7 +5798,7 @@ const LEVEL_INFO = {
     lockedHint: 'Buy the Desert in the Shop – or roll all the way through Candy Land to unlock it!',
     shopHint: '🔒 Buy the Desert here – or finish Candy Land to unlock it' },
   sea: { tile: 'lvlSea', sub: 'seaSub', n: 6, need: 'Finish Desert', price: LEVEL_PRICES.sea,
-    hint: '🐠 Underwater – dodge jellyfish, toxic crabs, rocks, clownfish, seahorses and falling giant chess pieces. Don’t fall into the deep trench!',
+    hint: '🐠 Underwater – dodge glowing jellyfish, red crabs, rocks, clownfish, seahorses and falling giant chess pieces. Don’t fall into the deep trench!',
     lockedHint: 'Buy Underwater in the Shop – or roll all the way through the Desert to unlock it!',
     shopHint: '🔒 Buy Underwater here – or finish the Desert to unlock it' },
   spooky: { tile: 'lvlSpooky', sub: 'spookySub', n: 7, need: 'Finish Underwater', price: LEVEL_PRICES.spooky,
@@ -6396,6 +6451,7 @@ function loop() {
     }
     for (const m of s.spinners) { m.rotation.y = time * 0.8 + m.position.z; m.rotation.x = time * 0.5; }
     if (s.owl) updateOwl(s.owl, dt, time);
+    for (const gl of s.glows) gl.material.opacity = 0.42 + 0.18 * Math.sin(time * 2.2 + gl.position.z);
   }
   if (playing && hopT < HOP_IN) {
     const [hy, hz, k] = hopInPose(hopT);

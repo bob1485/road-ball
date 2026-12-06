@@ -128,8 +128,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Bane 6 Undervandsverdenen:** starter ved `DESERT_END` og slutter ved `SEA_END` (målstregen låser Halloween op). Havbund med muslingeskaller (`seabedMat`),
   vejkanter af mosgroet grågrøn sten (`coralCurbMat` – ejeren kunne IKKE lide de lyserøde koral-kanter), en dyb havgrav i siderne (`abyssMat`), blågrøn tæt "tåge", bobler (`bubbleMat` – ét tegnekald, beregnet i shaderen) og lysstråler (`seaFx`).
   Pynt: sunkne skibe (`makeShip`), koraller, tang, sten, borgruiner (`makeRuin`), sjældne skattekister og en gang imellem et kæmpe
-  hvalskelet (`makeWhaleSkeleton`, højst hvert 30. vejstykke – ejeren vil kun have det sjældent). Forhindringer: vandmænd, der svæver (`o.jelly`),
-  giftig limegrønne krabber, der tripper sidelæns (`makeCrab`, `walk` + `pinch`, `move.off` = tilfældig plads på vejen), sten med søstjerne
+  hvalskelet (`makeWhaleSkeleton`, ejeren ville have FLERE: højst hvert 10. vejstykke, 12 %) og en stor, ÅBEN skattekiste ved vejen
+  (`makeTreasure`: guldbunke, mønter, ædelsten, perlekæde, krone og guld på sandet; pulserende gylden glorie i `seg.glows`, sprite med
+  `userData.keep`). Forhindringer: SELVLYSENDE neon-vandmænd (`JELLY_COLORS`, lys kerne + glorie-sprite, der sættes på EFTER compactObstacle),
+  der svæver (`o.jelly`), kogt RØDE krabber (ejerens ønske – før limegrønne), der tripper sidelæns (`makeCrab`, `walk` + `pinch`, `move.off` = tilfældig plads på vejen), sten med søstjerne
   (`makeSeaRock`), klovnefisk, der svømmer hen over vejen og vender sig mod spilleren ved enderne (`makeFish`, `userData.swim`/`tail`),
   og søheste, der svæver op og ned (`makeSeahorse`, `userData.bob`). Ingen ankre og rullende tønder – ejerens ønske.
   **Kæmpe skakbrikker, der falder ned** (`makeChessPiece`, sjældne: 12 % af forhindringerne, højst hvert 7. vejstykke, aldrig ved en borg):
