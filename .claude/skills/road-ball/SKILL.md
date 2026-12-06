@@ -20,8 +20,7 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   musikknapperne nederst til venstre, tastaturstyring (← → / A D, mellemrum, M).
 - **Mobil (`max-width: 700px` / `max-height: 500px`):** kun en lille pille med mønter + best øverst til højre;
   scoreboard og HUD skjules i menuen (`body:not(.playing)`), så menuen får hele skærmen.
-- **Touch (`pointer: coarse`):** to tommelfingre – ◀ ▶ side om side nederst til venstre, stor JUMP-knap (`#tpJump`)
-  nederst til højre. Tryk andre steder styrer efter skærmhalvdel; et HURTIGT strøg opad hopper. Hver finger spores i
+- **Touch (`pointer: coarse`):** tre lige store knapper i hele bredden nederst: ◀, JUMP (`#tpJump`) i midten, ▶. Tryk andre steder styrer efter skærmhalvdel; et HURTIGT strøg opad hopper. Hver finger spores i
   `fingers`/`fingerInfo`, nyeste vinder. Hop går via `requestJump()` (husket kort før landing + `coyoteT` efter en kant).
 
 ### Tjekliste for hver ændring
