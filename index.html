@@ -392,7 +392,9 @@
   .backBtn .ico { font-size: 20px; line-height: 1; }
   .backBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0007; }
   /* Style your ball: stor bold i midten, der snurrer, når man ændrer noget */
-  .previewWrap { position: relative; width: 150px; height: 150px; margin: 6px auto 16px; }
+  .previewWrap { position: relative; width: 150px; height: 150px; margin: 6px auto 4px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .previewWrap.grabbing { cursor: grabbing; }
+  .pvHint { font-size: 13px; font-weight: 700; opacity: .65; margin-bottom: 12px; }
   #preview { display: block; width: 100%; height: 100%; border-radius: 50%; }
   /* Danger zone: rød i stedet for guld, og nulstil kræver to tryk */
   .mRow.dangerRow .rIco { background: #ef476f33; }
@@ -570,7 +572,25 @@
   #refreshScores.loading { pointer-events: none; filter: saturate(.7); }
   #refreshScores.loading .ri { animation: spinR .8s linear infinite; }
   @keyframes spinR { to { transform: rotate(360deg); } }
-  #style input[type=color] { width: 36px; height: 28px; border: 0; padding: 0; background: none; cursor: pointer; }
+  /* Farver: tydeligt afsnit (ejerens ønske) – stor rund farveprøve (åbner den fulde farvevælger) + hurtige farveprikker */
+  .colorsBox { display: flex; flex-direction: column; gap: 10px; max-width: 420px; margin: 12px auto 6px; padding: 12px 14px; border-radius: 16px;
+               background: #ffffff10; box-shadow: inset 0 0 0 1px #ffffff1f; text-align: left; }
+  .colorsBox .rowLbl { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
+  .colorPick { display: flex; align-items: center; gap: 12px; }
+  .cBig { position: relative; flex: none; width: 58px; height: 58px; border-radius: 50%; cursor: pointer;
+          box-shadow: 0 0 0 3px #fff, 0 4px 12px #0008; }
+  .cBig input[type=color] { -webkit-appearance: none; appearance: none; width: 100%; height: 100%; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; }
+  .cBig input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  .cBig input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+  .cBig input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
+  .cEdit { position: absolute; right: -6px; bottom: -6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; pointer-events: none;
+           background: #ffd23f; color: #2a1200; font-size: 14px; font-weight: 900; box-shadow: 0 2px 4px #0008; }
+  .cSide { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .cName { font-weight: 900; font-size: 15px; }
+  .cDots { display: flex; flex-wrap: wrap; gap: 7px; }
+  #style .cDots button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid #ffffff55; background: var(--c); box-shadow: 0 2px 4px #0006; }
+  #style .cDots button.on { border-color: #fff; box-shadow: 0 0 0 3px #ffd23f, 0 2px 4px #0006; }
+  #style .cDots button:active { transform: scale(.9); }
   .hidden { display: none !important; }
 
   /* ---------- Intro ---------- */
@@ -884,12 +904,22 @@
   <div id="style" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
     <h2>Style your ball</h2>
-    <div class="previewWrap"><canvas id="preview" width="320" height="320"></canvas><div class="mlShade"></div></div>
+    <div class="previewWrap" title="Drag to spin the ball"><canvas id="preview" width="320" height="320"></canvas><div class="mlShade"></div></div>
+    <div class="pvHint">👆 Drag to spin</div>
     <div class="row" id="patterns"></div>
     <div class="row" id="sizes"><span class="rowLbl">Pattern size</span></div>
+    <div class="colorsBox">
+      <div class="rowLbl">🎨 Colors – tap to choose</div>
+      <div class="colorPick" data-slot="c1">
+        <label class="cBig" title="Pick any color"><input type="color" id="c1" aria-label="Color 1"><span class="cEdit" aria-hidden="true">✎</span></label>
+        <div class="cSide"><span class="cName">Color 1</span><div class="cDots"></div></div>
+      </div>
+      <div class="colorPick" data-slot="c2">
+        <label class="cBig" title="Pick any color"><input type="color" id="c2" aria-label="Color 2"><span class="cEdit" aria-hidden="true">✎</span></label>
+        <div class="cSide"><span class="cName">Color 2</span><div class="cDots"></div></div>
+      </div>
+    </div>
     <div class="row">
-      <label>Color 1 <input type="color" id="c1"></label>
-      <label>Color 2 <input type="color" id="c2"></label>
       <label><input type="checkbox" id="glow"> Glow <span id="glowPrice"></span></label>
     </div>
     <div class="row"><button id="toShop">🛒 Get more styles in the Shop</button></div>
@@ -2087,13 +2117,15 @@ const punchTex = canvasTex(128, (g, S, wrap) => {
 }, 4, 1);
 const punchMat = new THREE.MeshBasicMaterial({ map: punchTex });
 // Cirkustelte langt ude: stribet telt med spidst tag og et flag
-const tentTexes = [['#e63946', '#fff1d6'], ['#2a6fdb', '#ffe14d'], ['#8e44ad', '#fff1d6']].map(([a, b]) => canvasTex(128, (g, S) => {
+const tentTexes = [['#ff3049', '#fff6e0'], ['#2f7dff', '#ffe14d'], ['#a64dff', '#fff6e0']].map(([a, b]) => canvasTex(128, (g, S) => {
   for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? b : a; g.fillRect(i * S / 8, 0, S / 8 + 1, S); }
 }, 2, 1));
-const tentMats = tentTexes.map(t => std(0xffffff, { map: t, roughness: 0.7 }));
+// Klare farver i hele Frugt-cirkus (ejerens ønske): ting med mønster lyser lidt i deres egne farver (emissiveMap = samme tekstur)
+const circusLit = (t, roughness = 0.6) => std(0xffffff, { map: t, roughness, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.28 });
+const tentMats = tentTexes.map(t => circusLit(t, 0.7));
 const tentWallGeo = new THREE.CylinderGeometry(1, 1, 1, 20); tentWallGeo.translate(0, 0.5, 0);
 const tentRoofGeo = new THREE.ConeGeometry(1.12, 1, 20); tentRoofGeo.translate(0, 0.5, 0);
-const flagPoleMat = std(0xf2f2f2, { roughness: 0.55 }), flagMats = [0xffd23f, 0xe63946, 0x2a6fdb, 0x2ec27e].map(c => std(c, { side: THREE.DoubleSide }));
+const flagPoleMat = std(0xffffff, { roughness: 0.55 }), flagMats = [0xffe14d, 0xff3049, 0x2f7dff, 0x2ee88a].map(c => std(c, { side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.12 }));
 const flagGeo = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.9, -0.25); s.lineTo(0, -0.5); return new THREE.ShapeGeometry(s); })();
 const thinPoleGeo = new THREE.CylinderGeometry(0.05, 0.05, 1, 6); thinPoleGeo.translate(0, 0.5, 0);
 function makeTent() {
@@ -2107,13 +2139,13 @@ function makeTent() {
 }
 // Kæmpefrugter langs vejen
 const pineTex = canvasTex(128, (g, S) => {
-  g.fillStyle = '#e0a526'; g.fillRect(0, 0, S, S); g.strokeStyle = '#8a5a12'; g.lineWidth = 3;
+  g.fillStyle = '#ffd81f'; g.fillRect(0, 0, S, S); g.strokeStyle = '#c98a12'; g.lineWidth = 2.2; // klart gul (ejerens ønske), lysere mønster
   for (let i = -S; i < 2 * S; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + S, S); g.stroke(); g.beginPath(); g.moveTo(i, S); g.lineTo(i + S, 0); g.stroke(); }
-  g.fillStyle = '#ffd25a'; for (let y = 8; y < S; y += 16) for (let x = (y / 16 % 2) * 8; x < S; x += 16) { g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); }
+  g.fillStyle = '#fff3a6'; for (let y = 8; y < S; y += 16) for (let x = (y / 16 % 2) * 8; x < S; x += 16) { g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); }
 }, 3, 2);
-const pineappleMat = std(0xffffff, { map: pineTex, roughness: 0.7 });
-const CIRCUS_SOLID = { roughness: 0.55 };
-const leafMat = std(0x3f9a3a, CIRCUS_SOLID);
+const pineappleMat = circusLit(pineTex, 0.7);
+const CIRCUS_SOLID = { roughness: 0.55, emissive: 0xffffff, emissiveIntensity: 0.1 }; // fælles lille glød = klarere farver, smeltes stadig sammen
+const leafMat = std(0x3fc23a, CIRCUS_SOLID);
 const pineBodyGeo = new THREE.SphereGeometry(0.6, 14, 10); pineBodyGeo.scale(1, 1.35, 1); pineBodyGeo.translate(0, 0.8, 0);
 const pineLeafGeo = new THREE.ConeGeometry(0.14, 1, 4); pineLeafGeo.translate(0, 0.5, 0);
 function makePineapple(scale = 1) {
@@ -2124,10 +2156,10 @@ function makePineapple(scale = 1) {
   return g;
 }
 const berryTex = canvasTex(128, (g, S) => {
-  g.fillStyle = '#e8243c'; g.fillRect(0, 0, S, S); g.fillStyle = '#ffe58a';
+  g.fillStyle = '#ff2448'; g.fillRect(0, 0, S, S); g.fillStyle = '#fff09a';
   for (let y = 6; y < S; y += 12) for (let x = (y / 12 % 2) * 6; x < S; x += 12) { g.beginPath(); g.ellipse(x, y, 1.6, 2.6, 0, 0, 7); g.fill(); }
 }, 3, 2);
-const berryMat = std(0xffffff, { map: berryTex, roughness: 0.45 });
+const berryMat = circusLit(berryTex, 0.45);
 const berryGeo = (() => { // jordbær-form (bred top, spids bund)
   const pts = [];
   for (let i = 0; i <= 14; i++) { const t = i / 14, y = t * 1.2; pts.push(new THREE.Vector2(Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.62) * 0.62 * (1 - 0.25 * t * t) + 0.01, y)); }
@@ -2143,12 +2175,12 @@ function makeStrawberry(scale = 1) {
   return g;
 }
 const orangeTex = canvasTex(128, (g, S) => {
-  g.fillStyle = '#ff9a1f'; g.fillRect(0, 0, S, S);
+  g.fillStyle = '#ffa21a'; g.fillRect(0, 0, S, S);
   for (let i = 0; i < 260; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(200,100,0,0.35)' : 'rgba(255,200,90,0.35)'; g.beginPath(); g.arc(Math.random() * S, Math.random() * S, rand(0.6, 1.6), 0, 7); g.fill(); }
 }, 2, 1);
-const orangeMat = std(0xffffff, { map: orangeTex, roughness: 0.6 });
+const orangeMat = circusLit(orangeTex);
 const orangeGeo = new THREE.SphereGeometry(0.7, 18, 12);
-const grapeMat = std(0x7b3fa0, CIRCUS_SOLID), fruitCherryMat = std(0xc8102e, CIRCUS_SOLID), stalkMat = std(0x5a3d1e, CIRCUS_SOLID);
+const grapeMat = std(0xa04dff, CIRCUS_SOLID), fruitCherryMat = std(0xff1f45, CIRCUS_SOLID), stalkMat = std(0x6b4a24, CIRCUS_SOLID);
 const grapeGeo = new THREE.SphereGeometry(0.22, 10, 8);
 function makeFruitPile() { // appelsiner, druer og kirsebær i en lille bunke
   const g = new THREE.Group(), k = Math.random();
@@ -2189,14 +2221,14 @@ function makeBunting(len) {
   return g;
 }
 // Forhindringer: klovn (hopper og jonglerer), klovn på ethjulet cykel (kører frem og tilbage), rullende appelsin, ananas og jordbær
-const clownSuitTexes = [['#ffd23f', '#e63946'], ['#3ba7ff', '#ffd23f'], ['#2ec27e', '#ff3b8a']].map(([a, b]) => canvasTex(64, (g, S) => {
+const clownSuitTexes = [['#ffe14d', '#ff3049'], ['#3bb0ff', '#ffe14d'], ['#2ee88a', '#ff3b9a']].map(([a, b]) => canvasTex(64, (g, S) => {
   g.fillStyle = a; g.fillRect(0, 0, S, S); g.fillStyle = b;
   for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.beginPath(); g.arc(x * 16 + 8 + (y % 2) * 8, y * 16 + 8, 4.5, 0, 7); g.fill(); }
 }, 2, 2));
-const clownSuitMats = clownSuitTexes.map(t => std(0xffffff, { map: t, roughness: 0.6 }));
+const clownSuitMats = clownSuitTexes.map(t => circusLit(t));
 const clownFaceMat = std(0xfff4ec, { roughness: 0.5 }), clownNoseMat = std(0xff1f3d, { roughness: 0.25, emissive: 0x550010 });
-const clownHairMats = [0xff7a00, 0x2ec27e, 0xff3b8a, 0x3ba7ff].map(c => std(c, { flatShading: true }));
-const shoeMat = std(0xe63946, { roughness: 0.4 }), clownDarkMat = std(0x222222);
+const clownHairMats = [0xff8a00, 0x2ee88a, 0xff3b9a, 0x3bb0ff].map(c => std(c, { flatShading: true, emissive: 0xffffff, emissiveIntensity: 0.1 }));
+const shoeMat = std(0xff3049, { roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0.1 }), clownDarkMat = std(0x222222);
 const sphereGeo = new THREE.SphereGeometry(1, 14, 10);
 const clownHatGeo = new THREE.ConeGeometry(0.16, 0.42, 10); clownHatGeo.translate(0, 0.21, 0);
 function clownTop(b, y0, suit) { // overkrop, hoved og hår (fælles for begge klovne)
@@ -2372,11 +2404,36 @@ function makeBouncyShroom() {
   g.add(b); g.userData.body = b;
   return g;
 }
-// Himlen: store, langsomt drejende regnbue-ringe (følger kameraet)
+// Himlen: en KÆMPE regnbue-spiral, der drejer langsomt (ejerens ønske). Den tegnes af en shader på én stor skive langt ude foran
+// kameraet (følger kameraet) – ét tegnekald og skarp i alle skærmstørrelser. Nede ved horisonten glider den over i himlens farve,
+// så tågen i det fjerne passer til. uSky er den samme farve-instans som scene.background (opdateres af sig selv).
+const psySpiralMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uSky: { value: sky } },
+  vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform float uTime, uOpacity; uniform vec3 uSky; varying vec2 vP;
+    vec3 hue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
+    void main() {
+      float r = length(vP), a = atan(vP.y, vP.x);
+      float s = a / 6.2831853 * 5.0 + log(r + 4.0) * 2.4 - uTime * 0.32;   // 5 arme, der snor sig udad og drejer
+      float band = fract(s);
+      vec3 c = hue(fract(floor(s) / 5.0 + uTime * 0.015));                     // hver arm sin regnbuefarve
+      c = mix(c, vec3(1.0), 0.18);                                             // lidt lysere, ikke helt mættet
+      float line = smoothstep(0.0, 0.06, band) * smoothstep(1.0, 0.94, band);  // mørke streger mellem armene
+      c = mix(vec3(0.16, 0.04, 0.28), c, line);
+      c = mix(vec3(1.0, 0.97, 1.0), c, smoothstep(6.0, 46.0, r));            // lysende øje i midten
+      c = pow(c, vec3(2.2));                                                   // til lineære farver (som resten af scenen)
+      c = mix(uSky, c, smoothstep(-78.0, -8.0, vP.y));                         // glider over i himlen ved horisonten
+      gl_FragColor = vec4(c, uOpacity);
+      #include <colorspace_fragment>
+    }`,
+  transparent: true, depthWrite: false, fog: false,
+});
 const psySky = new THREE.Group();
-for (let i = 0; i < 5; i++) {
-  const m = new THREE.Mesh(new THREE.TorusGeometry(60 + i * 18, 2.2, 6, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(i / 5, 0.9, 0.62), fog: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-  m.position.set(0, 40, -150); m.rotation.set(rand(-0.4, 0.4), rand(-0.4, 0.4), 0); psySky.add(m);
+{
+  const m = new THREE.Mesh(new THREE.CircleGeometry(520, 96), psySpiralMat);
+  m.position.set(0, 38, -225); m.renderOrder = -1; m.frustumCulled = false; // bagerst – alt andet tegnes oven på
+  psySky.add(m); psySky.userData.disc = m;
 }
 psySky.visible = false; scene.add(psySky);
 
@@ -2726,11 +2783,11 @@ const THEMES = {
   spooky: theme(0x3d2862, 0xe4d8ff, 0x5c5244, 0xdcd0ff, 26, 125, 1.7, 1.35, { night: true,
     fx: k => { batMat.opacity = k; bats.visible = k > 0.01; } }),
   // Frugt-cirkus: klar blå himmel med balloner (mere kontrast til de varme frugter og klovne end den første fersken-himmel)
-  circus: theme(0x62c2ff, 0xf2f9ff, 0x7f9455, 0xfff2dc, 50, 175, 1.1, 1.75, {
+  circus: theme(0x62c2ff, 0xf2f9ff, 0x7f9455, 0xfff2dc, 50, 175, 1.3, 1.85, {
     fx: k => { for (const m of skyBalloons.children) m.material.opacity = k; skyBalloons.visible = k > 0.01; } }),
   // Psykedelisk: farverne glider langsomt hele farvehjulet rundt (sættes i loop – ingen blink) + glødende ringe
   psych: theme(0x9b4dff, 0xfff0ff, 0xff5fd0, 0xffffff, 34, 150, 1.35, 1.25, {
-    fx: k => { for (const m of psySky.children) m.material.opacity = k * 0.14; psySky.visible = k > 0.01; } }),
+    fx: k => { psySpiralMat.uniforms.uOpacity.value = k; psySky.visible = k > 0.01; } }),
 };
 const THEME_LIST = LEVEL_ORDER.map(id => THEMES[id]);
 const SPOOKY_I = LEVEL_ORDER.indexOf('spooky'), PSYCH_I = LEVEL_ORDER.indexOf('psych');
@@ -2892,6 +2949,35 @@ function drawSphere(ctx, S, src, roll = 0) { // src = ImageData 512×256
     let u = ang[i] + roll; u -= Math.floor(u);
     const j = (row[i] * 512 + Math.min(511, Math.floor(u * 512))) * 4, k = i * 4;
     o[k] = d[j]; o[k + 1] = d[j + 1]; o[k + 2] = d[j + 2]; o[k + 3] = alpha[i];
+  }
+  ctx.putImageData(out, 0, 0);
+}
+// Samme kugle, men drejet frit (en quaternion) – bruges af forhåndsvisningen, som man kan dreje med fingeren/musen.
+// For hver pixel: punktet på kuglen foran (n), drejet tilbage til boldens egne koordinater (Rᵀ·n), og så samme mønster-opslag som ovenfor.
+const sphereNs = new Map();
+function sphereNormals(S) {
+  let N = sphereNs.get(S); if (N) return N;
+  const n = new Float32Array(S * S * 3), alpha = new Uint8Array(S * S), r = S / 2;
+  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+    const nx = (px + 0.5 - r) / r, ny = (py + 0.5 - r) / r, q = nx * nx + ny * ny, i = py * S + px;
+    if (q >= 1) continue;
+    n[i * 3] = nx; n[i * 3 + 1] = ny; n[i * 3 + 2] = Math.sqrt(1 - q);
+    alpha[i] = Math.round(255 * Math.min(1, (1 - Math.sqrt(q)) * r)); // blød kant
+  }
+  N = { n, alpha }; sphereNs.set(S, N); return N;
+}
+const sphereM = new THREE.Matrix4();
+function drawSphereQ(ctx, S, src, quat) { // src = ImageData 512×256
+  const { n, alpha } = sphereNormals(S), out = ctx.createImageData(S, S), o = out.data, d = src.data, e = sphereM.makeRotationFromQuaternion(quat).elements;
+  const TAU = 2 * Math.PI;
+  for (let i = 0; i < S * S; i++) {
+    const a = alpha[i]; if (!a) continue;
+    const nx = n[i * 3], ny = n[i * 3 + 1], nz = n[i * 3 + 2];
+    const x = e[0] * nx + e[1] * ny + e[2] * nz, y = e[4] * nx + e[5] * ny + e[6] * nz, z = e[8] * nx + e[9] * ny + e[10] * nz;
+    const rw = Math.min(255, Math.floor(Math.acos(Math.max(-1, Math.min(1, -x))) / Math.PI * 256));
+    let u = Math.atan2(y, z) / TAU; u -= Math.floor(u);
+    const j = (rw * 512 + Math.min(511, Math.floor(u * 512))) * 4, k = i * 4;
+    o[k] = d[j]; o[k + 1] = d[j + 1]; o[k + 2] = d[j + 2]; o[k + 3] = a;
   }
   ctx.putImageData(out, 0, 0);
 }
@@ -3191,6 +3277,10 @@ function updateShopUI() {
     btn.classList.toggle('on', name === ballStyle.pattern);
   });
   document.querySelectorAll('#sizes button').forEach(btn => btn.classList.toggle('on', btn.dataset.size === ballStyle.size));
+  for (const box of document.querySelectorAll('.colorPick')) { // markér den valgte farveprik
+    const cur = String(ballStyle[box.dataset.slot]).toLowerCase();
+    box.querySelectorAll('.cDots button').forEach(b => b.classList.toggle('on', b.dataset.c === cur));
+  }
   el('glowPrice').innerHTML = owned.has('Glød') ? '' : '🔒';
   const wl = el('walletLine'), before = wl.dataset.n;
   wl.innerHTML = `${WALLET_ICON}<span class="wlTxt"><span class="wlLbl">Your coins</span><span class="wlNum">${COIN}${wallet}</span></span>`;
@@ -3213,17 +3303,57 @@ function drawLogoBall() {
   drawSphere(cv.getContext('2d'), cv.width, tcData, 0.06);
   cv.parentElement.style.filter = ballStyle.glow ? `drop-shadow(0 0 12px ${ballStyle.c1})` : 'drop-shadow(0 5px 4px #0008)';
 }
-let previewRoll = 0.06, previewAnim = 0;
-function drawPreview() { const pv = document.getElementById('preview'); drawSphere(pv.getContext('2d'), pv.width, tcData, previewRoll); }
+// Forhåndsvisningen kan drejes med fingeren/musen (ejerens ønske): træk i alle retninger, og et hurtigt svirp får den til at snurre videre.
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+const previewQ = new THREE.Quaternion().setFromAxisAngle(X_AXIS, -2 * Math.PI * 0.06); // samme udgangspunkt som logo-bolden
+const dragQ = new THREE.Quaternion(), dragAxis = new THREE.Vector3();
+let previewAnim = 0;
+function drawPreview() { const pv = document.getElementById('preview'); drawSphereQ(pv.getContext('2d'), pv.width, tcData, previewQ); }
+function turnPreview(ax, ay, angle) { // drej om en akse i skærmens plan (x højre, y ned)
+  if (!angle) return;
+  dragAxis.set(ax, ay, 0).normalize(); previewQ.premultiply(dragQ.setFromAxisAngle(dragAxis, angle)).normalize();
+}
 function rollPreview(turns) { // rul bolden fremad (som på vejen) med en blød opbremsning
   cancelAnimationFrame(previewAnim);
-  const from = previewRoll, t0 = performance.now();
+  const t0 = performance.now(); let done = 0;
   const step = now => {
-    const k = Math.min(1, (now - t0) / 900);
-    previewRoll = from + turns * (1 - (1 - k) ** 3); drawPreview();
+    const k = Math.min(1, (now - t0) / 900), eased = turns * (1 - (1 - k) ** 3);
+    turnPreview(-1, 0, 2 * Math.PI * (eased - done)); done = eased; drawPreview();
     if (k < 1) previewAnim = requestAnimationFrame(step);
   };
   previewAnim = requestAnimationFrame(step);
+}
+{
+  const wrap = document.querySelector('.previewWrap');
+  let drag = null, vel = { ax: 0, ay: 0, w: 0 }, pending = false;
+  const redraw = () => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; drawPreview(); }); };
+  wrap.addEventListener('pointerdown', e => {
+    cancelAnimationFrame(previewAnim); wrap.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; vel.w = 0; wrap.classList.add('grabbing');
+  });
+  wrap.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y, now = performance.now(), len = Math.hypot(dx, dy);
+    if (!len) return;
+    const angle = len / (wrap.clientWidth / 2); // en radius trukket = 1 radian
+    turnPreview(-dy, dx, angle); redraw();
+    const dt = Math.max(8, now - drag.t);
+    vel = { ax: -dy, ay: dx, w: angle / dt }; // radianer per ms
+    Object.assign(drag, { x: e.clientX, y: e.clientY, t: now });
+  });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const idle = performance.now() - drag.t; drag = null; wrap.classList.remove('grabbing');
+    if (idle > 80 || vel.w < 0.002) return; // stod stille, før man slap: ingen snurren
+    let w = Math.min(vel.w, 0.03), last = performance.now();
+    const spin = now => { // snurrer videre og bremser blødt op
+      const dt = now - last; last = now;
+      turnPreview(vel.ax, vel.ay, w * dt); drawPreview(); w *= Math.exp(-dt / 450);
+      if (w > 0.0004) previewAnim = requestAnimationFrame(spin);
+    };
+    previewAnim = requestAnimationFrame(spin);
+  };
+  wrap.addEventListener('pointerup', end); wrap.addEventListener('pointercancel', end);
 }
 function applyBallStyle(spin = 300) {
   patternCanvas(ballStyle.pattern, ballStyle.c1, ballStyle.c2, tc, ballStyle.size);
@@ -3259,8 +3389,23 @@ for (const size of Object.keys(PATTERN_SIZES)) { // mønsterstørrelse – grati
 document.getElementById('c1').value = ballStyle.c1;
 document.getElementById('c2').value = ballStyle.c2;
 document.getElementById('glow').checked = ballStyle.glow;
-document.getElementById('c1').oninput = e => { ballStyle.c1 = e.target.value; applyBallStyle(35); };
-document.getElementById('c2').oninput = e => { ballStyle.c2 = e.target.value; applyBallStyle(35); };
+// Både 'input' (mens man vælger) og 'change' (når vælgeren lukkes) – nogle telefoner (fx iPhone) sender kun 'change',
+// og så blev bolden ikke opdateret
+for (const slot of ['c1', 'c2']) {
+  const inp = document.getElementById(slot);
+  inp.oninput = inp.onchange = e => { if (ballStyle[slot] === e.target.value) return; ballStyle[slot] = e.target.value; applyBallStyle(35); };
+}
+// Hurtige farveprikker under hver farve: ét tryk = ny farve (samme vej som farvevælgeren)
+const QUICK_COLORS = ['#ef476f', '#ff8a00', '#ffd23f', '#3ddc6a', '#2fd3ff', '#3a6bff', '#9b5bff', '#ff6ad5', '#ffffff', '#1d1d24'];
+for (const box of document.querySelectorAll('.colorPick')) {
+  const slot = box.dataset.slot, input = document.getElementById(slot), dots = box.querySelector('.cDots');
+  for (const c of QUICK_COLORS) {
+    const b = document.createElement('button');
+    b.dataset.c = c; b.style.setProperty('--c', c); b.setAttribute('aria-label', `${slot === 'c1' ? 'Color 1' : 'Color 2'}: ${c}`);
+    b.onclick = () => { input.value = c; input.dispatchEvent(new Event('input')); };
+    dots.appendChild(b);
+  }
+}
 document.getElementById('glow').onchange = e => {
   if (e.target.checked && !owned.has('Glød')) { e.target.checked = false; openShopFor('Glow'); return; }
   ballStyle.glow = e.target.checked; applyBallStyle();
@@ -4916,7 +5061,7 @@ function renderAvatarOptions() {
     b.appendChild(cv);
     if (AV.NAMES[avTab]) { const t = document.createElement('span'); t.textContent = AV.NAMES[avTab][i]; b.appendChild(t); }
     b.classList.toggle('on', avatar[avTab] === i);
-    b.onclick = () => { avatar[avTab] = i; saveAvatar(); };
+    b.onclick = () => { avatar[avTab] = i; avatarChanged(); };
     box.appendChild(b);
   }
 }
@@ -4924,8 +5069,22 @@ $('btnAvatar').addEventListener('click', () => { openPanel('avatar'); renderAvat
 $('randomAvatar').addEventListener('click', () => {
   const keepName = { adj: avatar.adj, noun: avatar.noun };
   avatar = { ...AV.random(), ...keepName };
-  saveAvatar();
+  avatarChanged();
 });
+// Når spilleren ændrer sin avatar: send den til online-listen med det samme (ellers kom den først med ved næste score).
+// Serveren beholder altid den højeste score – kun avataren skifter. Ventes lidt, så mange klik bliver til ét kald.
+let avatarSync = 0;
+function avatarChanged() {
+  saveAvatar();
+  clearTimeout(avatarSync);
+  avatarSync = setTimeout(async () => {
+    if (!online || best <= 0) return;
+    if (await submitOnlineScore(best)) {
+      loadHallOfFame(true);
+      if (!$('scoresPanel').classList.contains('hidden')) loadOnlineScores();
+    }
+  }, 1200);
+}
 saveAvatar();
 
 async function loadOnlineScores() {
@@ -4943,7 +5102,7 @@ async function loadOnlineScores() {
       const li = document.createElement('li');
       if (i < 3) li.classList.add('top', 'r' + (i + 1));
       const rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1);
-      const av = AV.decode(r.avatar || '');
+      const av = r.username === playerId ? avatar : AV.decode(r.avatar || ''); // ens egen: altid den nyeste avatar
       let face;
       if (av) { face = document.createElement('canvas'); face.width = face.height = 192; AV.draw(face, av); } // stor og skarp
       else { face = document.createElement('span'); face.className = 'noav'; face.textContent = '?'; }
@@ -4979,7 +5138,7 @@ async function loadHallOfFame(force = false) {
     rows.forEach((r, i) => {
       const li = document.createElement('li'); li.className = 'r' + (i + 1); // r1 står i midten af podiet
       const medal = document.createElement('span'); medal.className = 'medal'; medal.textContent = ['🥇', '🥈', '🥉'][i];
-      const av = AV.decode(r.avatar || '');
+      const av = r.username === playerId ? avatar : AV.decode(r.avatar || ''); // ens egen: altid den nyeste avatar
       let face;
       if (av) { face = document.createElement('canvas'); face.width = face.height = 256; AV.draw(face, av); } // stor og skarp
       else { face = document.createElement('span'); face.className = 'noav'; face.textContent = '?'; }
@@ -5358,7 +5517,7 @@ function loop() {
     for (const b of bats.children) { b.scale.y = b.scale.x * (0.55 + 0.45 * Math.sin(time * 9 + b.userData.ph)); b.position.y += Math.sin(time * 1.3 + b.userData.ph) * 0.02; }
   }
   if (skyBalloons.visible) skyBalloons.position.set(camera.position.x, camera.position.y - 12 + Math.sin(time * 0.3) * 2, camera.position.z);
-  if (psySky.visible) { psySky.position.copy(camera.position); const c = psySky.children; for (let i = 0; i < c.length; i++) c[i].rotation.z = time * (0.05 + i * 0.02) * (i % 2 ? -1 : 1); }
+  if (psySky.visible) { psySky.position.copy(camera.position); psySpiralMat.uniforms.uTime.value = time; } // spiralen drejer
   stars.position.copy(camera.position);
   if (flossClouds.visible) flossClouds.position.set(camera.position.x, camera.position.y, camera.position.z);
   moon.position.set(camera.position.x - 25, camera.position.y + 80, camera.position.z - 170);

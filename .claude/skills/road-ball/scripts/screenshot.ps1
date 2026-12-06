@@ -41,6 +41,9 @@ window.addEventListener('load', () => {
 $head = @'
 <head>
 <script>
+  // Testkopien må ALDRIG sende scores/avatarer til den rigtige online-liste: alle Supabase-kald får et tomt svar
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (u, o) => String(u).includes('/rest/v1/') ? Promise.resolve(new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } })) : realFetch(u, o);
   const st = location.search.slice(1);
   if (st === 'jungle') { localStorage.setItem('roadball-jungle', '1'); localStorage.setItem('roadball-level', 'jungle'); }
   else if (st === 'ice') { localStorage.setItem('roadball-jungle', '1'); localStorage.setItem('roadball-ice', '1'); localStorage.setItem('roadball-level', 'ice'); }

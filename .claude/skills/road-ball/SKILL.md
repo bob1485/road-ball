@@ -119,11 +119,14 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Død i sumpen: GLOOP! (`kind 'swamp'`). Musik: `playSpooky` (orgel, kirkeklokke, theremin).
 - **Bane 8 Frugt-cirkus** (`circus`, starter ved `SPOOKY_END`): klar blå himmel med balloner (`skyBalloons`), kongeblå/creme stribet cirkusvej
   (ejeren ville have mere kontrast – de varme frugter og klovne springer frem mod blåt), frugtpunch i siderne
-  (`punchMat`). Pynt: cirkustelte, kæmpeananas/-jordbær, frugtbunker, balloner, vimpelsnore. Forhindringer: jonglerende klovne (`userData.juggle`),
-  klovne på ethjulet cykel (`walk` + `wheel`), rullende appelsiner (`spin`), ananas og jordbær – alle STORE (`sc` i spawnSeg forstørrer en forhindring
+  (`punchMat`). Pynt: cirkustelte, kæmpeananas/-jordbær, frugtbunker, balloner, vimpelsnore.
+  Klare farver (ejerens ønske): ting med mønster bruger `circusLit()` (lyser i deres egne farver via `emissiveMap`), ensfarvede `CIRCUS_SOLID`
+  (fælles lille hvid glød, så de stadig smeltes sammen). Ananas er klart gule.
+  Forhindringer: jonglerende klovne (`userData.juggle`), klovne på ethjulet cykel (`walk` + `wheel`), rullende appelsiner (`spin`), ananas og jordbær – alle STORE (`sc` i spawnSeg forstørrer en forhindring
   efter `compactObstacle`; husk at skalere hitboksen og `move.r`/`move.wr`, så rullen/hjulet passer). Død: SPLOOSH! (`kind 'punch'`). Musik: `playCircus` (oom-pah + kalliope, egen melodi).
-- **Bane 9 Psykedelisk** (`psych`, starter ved `CIRCUS_END`, sidste bane – fortsætter i det uendelige efter målstregen): regnbuevej, der flyder (`psyRoadMat`),
-  regnbue-tomrum i siderne (`voidMat`), himlen glider LANGSOMT hele farvehjulet rundt (ca. 50 sek., ingen blink – `PSYCH` sættes i loop) og glødende ringe (`psySky`).
+- **Bane 9 Psykedelisk** (`psych`, starter ved `CIRCUS_END`, sidste bane – fortsætter i det uendelige efter målstregen): himlen er en KÆMPE regnbue-spiral,
+  der drejer langsomt (`psySpiralMat`, en shader på én stor skive i `psySky`, glider over i himmelfarven ved horisonten), regnbuevej, der flyder (`psyRoadMat`),
+  regnbue-tomrum i siderne (`voidMat`), himmelfarven glider LANGSOMT hele farvehjulet rundt (ca. 50 sek., ingen blink – `THEMES.psych` sættes i loop).
   Pynt: kæmpesvampe, øjne på stilke, blomster, regnbuer, svævende former (`seg.spinners`). Forhindringer: kæmpeøjne, snurrende former (`userData.twirl`),
   rullende diskokugler og hoppende svampe. Død: WHOOOA! (`kind 'void'`). Musik: `playPsych` (drone, trommer, arpeggio med ekko).
 - **Ny bane – sådan:** tilføj den sidst i `LEVEL_ORDER` og i `THEMES` (resten af bane-geografien følger automatisk), et mål i `GOALS`,
@@ -162,6 +165,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Boldens mønstre er STORE og enkle** (ejerens ønske): `PATTERNS` tegnes i 256×128 (= hele vejen rundt × pol til pol) med felter på ~43 px (6 rundt),
   på et 512×256-lærred (`patternCanvas()`). Forhåndsvisning, menu-ikon, intro- og logo-bold tegnes som en rigtig kugle med `drawSphere()`
   (samme tekstur og vinkel som i spillet) – så de ligner bolden på vejen. Gør ikke mønstrene små/detaljerede igen som standard.
+- **Style your ball:** forhåndsvisningen kan drejes med fingeren/musen i alle retninger (`drawSphereQ` + `previewQ`, et svirp snurrer videre).
+  Farverne har deres eget afsnit (`.colorsBox`): stor rund farveprøve (åbner farvevælgeren) + hurtige farveprikker (`QUICK_COLORS`).
+  Farvevælgeren lyttes på med både `input` og `change` (iPhone sender nogle gange kun `change`).
 - **Mønsterstørrelse:** spilleren vælger selv i "Style your ball" (Huge/Big/Medium/Small, `PATTERN_SIZES` = felter rundt om bolden, altid et lige tal,
   så mønstret går sømløst rundt). Gemmes som `size` i `rullebane-bold`; `'big'` er standard (gamle bolde ser ud som før). Gratis for alle.
 - **Bolden i spillet er mat** (`roughness: 0.72`) – ejeren ville ikke have den blank.
@@ -202,6 +208,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Online leaderboard:** Supabase (`SUPABASE_URL`/`SUPABASE_KEY` i `index.html`, den offentlige publishable key).
   Scores sendes med `rpc/submit_score_v2` (spiller-id + score + avatar). SQL ligger i `supabase/`.
   Databaseændringer skal ejeren selv køre i Supabase SQL Editor – skriv en ny `.sql`-fil og forklar trinnene.
+  **Tests må ALDRIG sende til den rigtige online-liste:** hver testside skal besvare alle `/rest/v1/`-kald selv (screenshot.ps1 gør det
+  i testkopien; Playwright: `page.route`). En test uden det sendte engang 29 falske scores (se `supabase/cleanup-test-scores.sql`).
+  Avataren sendes med det samme, når spilleren ændrer den (`avatarChanged()` → `submit_score_v2` med `best`, serveren beholder den
+  højeste score), og ens egen række i listerne tegnes altid med den nuværende avatar.
   Brug aldrig/bed aldrig om service_role- eller secret-nøglen.
 - **Sikkerhed:** Tekst fra databasen indsættes altid med `textContent`, aldrig `innerHTML`.
 
