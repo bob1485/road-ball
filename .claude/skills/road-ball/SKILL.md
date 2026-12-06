@@ -189,9 +189,11 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   efterhånden (`pendingBonus`). `flushBonus()` i `gameOver()` sikrer, at alle point tæller, selv hvis man dør midt i animationen.
 - **Tal i top-rammen** har fast bredde (`#score` min-width + tabular-nums, `#runCoins` min-width på desktop), så chips ikke hopper.
 - **Mønter giver point – flere, jo flere man samler:** +10 for de første 10 på turen, så +20, +30 … op til +50 (`COIN_POINTS`, `COIN_STEP`, `COIN_MAX_MULT`,
-  `runCoinTotal` nulstilles kun ved en ny tur). "+20" hopper op over bolden og svinger i en bue op i scoren ("swoosh": `cpSide` sidelæns + `cpUp` op/ned med hver sin kurve,
-  `.cpIn` læner sig ind i svinget), og scoren laver et lille svip, når de lander (`coinPop`, 6 genbrugte elementer) –
-  så det er tydeligt, at det er point (mønt-tælleren tæller 1 per mønt). Når mønterne stiger i værdi, står et lille "×2" i det gyldne tal.
+  `runCoinTotal` nulstilles kun ved en ny tur). To tal hopper op over bolden, over hinanden: hvide point ("+20", øverst) og gyldne mønter (mønt + antal = samme tal som
+  mønt-tælleren, nederst). Så svinger hvert tal i en bue op i sin egen tæller ("swoosh": `cpSide` sidelæns + `cpUp` op/ned med hver sin kurve,
+  `.cpIn` læner sig ind i svinget) – pointene i scoren, mønterne i mønt-tælleren – og tælleren hopper, når tallet lander (`coinPop`/`flyPop`,
+  6 genbrugte par). Rækkefølgen (point over mønter) svarer til scoren over mønt-tælleren på mobil, så de ikke krydser. Mønter i en række
+  lægges sammen i samme par tal. Når mønterne stiger i værdi, står et lille "×2" ved pointene.
   Ingen stor hvid/rød tekst midt i spillet – ejeren synes, den var for stor og forstyrrende.
 - **Mønter låses inde ved målstregen:** mønter man samler (`runCoins`) er IKKE gemt, før man gennemfører en bane
   (`levelComplete()` → `lockInCoins()`: mønterne flyver fra tælleren over i pungen). Dør man først, er de tabt.

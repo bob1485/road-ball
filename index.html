@@ -86,7 +86,12 @@
   .coinPop { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0; white-space: nowrap; text-align: center;
              font: 400 28px/1 'Luckiest Guy', system-ui, sans-serif; color: #ffe14d; -webkit-text-stroke: 5px #5a2e00; paint-order: stroke fill;
              text-shadow: 0 3px 0 #0007; }
-  .coinPop .mult { font-size: .62em; margin-left: 4px; vertical-align: .25em; } /* "×2" i det gyldne tal, når mønterne stiger i værdi */
+  .coinPop .mult { font-size: .62em; margin-left: 4px; vertical-align: .25em; } /* "×2" ved pointene, når mønterne stiger i værdi */
+  /* To tal over hinanden: hvide point ("+20", flyver op i scoren) øverst, gyldne mønter (mønt + antal, flyver op i mønt-tælleren) nederst –
+     samme rækkefølge som scoren og mønt-tælleren øverst på mobilen, så de ikke krydser hinanden på vejen op */
+  .coinPop.cpPts { font-size: 24px; color: #fff; -webkit-text-stroke: 5px #1d2233; }
+  .coinPop.cpCoins { font-size: 24px; }
+  .coinPop.cpCoins .coin { width: .78em; height: .78em; margin-right: 4px; vertical-align: -0.04em; }
   .coinPop .cpIn { display: inline-block; }
   /* "Swoosh" op i scoren: tallet hopper op over bolden, svinger lidt den forkerte vej (tilløb) og pisker så i en bue op i scoren.
      Sidelæns (translate) og op/ned (transform) har hver sin kurve – det giver buen. Det indre tal (.cpIn) læner sig ind i svinget
@@ -4036,38 +4041,50 @@ let runCoins = 0, bonus = 0;
 const COIN_POINTS = 10, COIN_STEP = 10, COIN_MAX_MULT = 5;
 let runCoinTotal = 0;
 const coinMult = n => Math.min(COIN_MAX_MULT, 1 + Math.floor(n / COIN_STEP));
-// Pointene for en mønt ("+20") hopper op over bolden og flyver op i scoren, som giver et lille hop, når de lander – så man kan se,
-// at det er point (mønt-tælleren tæller stadig 1 per mønt). Mønter i en række lægges sammen i ét tal, der tæller op ("+10", "+20", "+40" …),
-// så tallene ikke ligger oven i hinanden, og tallet der lander er præcis det, scoren stiger. Når mønterne bliver mere værd, står der et lille
-// "×2" i samme gyldne tal (ejeren vil ikke have en stor, ekstra tekst midt i spillet). Kun transform/opacity animeres.
+// Når man tager en mønt, hopper to tal op over bolden: hvide point ("+20") og gyldne mønter (mønt + antal, samme tal som mønt-tælleren).
+// Så svinger hvert tal op i sin egen tæller – pointene i scoren, mønterne i mønt-tælleren – og tælleren hopper, når tallet lander.
+// Mønter i en række lægges sammen i samme par tal, der tæller op ("+10", "+20", "+40" … og 13, 14, 15 …), så tallene ikke ligger oven i
+// hinanden, og det, der lander, er præcis det, tælleren stiger. Når mønterne bliver mere værd, står der et lille "×2" ved pointene
+// (ejeren vil ikke have en stor, ekstra tekst midt i spillet). Kun transform/opacity animeres.
 const makePop = cls => {
   const e = document.createElement('div'); e.className = cls; e.setAttribute('aria-hidden', 'true');
   e.appendChild(document.createElement('span')).className = 'cpIn'; // det indre tal læner sig ind i svinget
   document.body.appendChild(e); return e;
 };
-const coinPopEls = Array.from({ length: 6 }, () => makePop('coinPop'));
-let coinPopI = 0, scoreTarget = null, scoreBumpT = 0, popCur = null, popAt = -1e9, popSum = 0, popMult = 0;
+const ptsPopEls = Array.from({ length: 6 }, () => makePop('coinPop cpPts')), coinsPopEls = Array.from({ length: 6 }, () => makePop('coinPop cpCoins'));
+let coinPopI = 0, scoreTarget = null, coinsTarget = null, scoreBumpT = 0, coinsBumpT = 0, popCur = -1, popAt = -1e9, popSum = 0, popMult = 0;
 const POP_JOIN = 220; // ms: kommer næste mønt inden da (før tallet er fløjet af sted), lægges den til samme tal
-addEventListener('resize', () => { scoreTarget = null; });
+addEventListener('resize', () => { scoreTarget = coinsTarget = null; });
 const popV = new THREE.Vector3();
-function bumpScore() { const e = $('score'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); }
-function coinPop(pts, mult, up) {
-  camera.updateMatrixWorld(); popV.set(bx, by, bz).project(camera); // boldens plads på skærmen
-  const x = (popV.x + 1) / 2 * innerWidth, y = (1 - popV.y) / 2 * innerHeight;
-  if (!scoreTarget) { const r = $('score').getBoundingClientRect(); scoreTarget = { x: r.left + Math.min(r.width, 60) / 2, y: r.top + r.height / 2 }; }
-  const now = performance.now(), more = popCur && now - popAt < POP_JOIN; // samme række mønter → samme tal
-  popAt = now;
-  if (more) { popSum += pts; if (up) popMult = mult; }
-  else { popCur = coinPopEls[coinPopI++ % coinPopEls.length]; popSum = pts; popMult = up ? mult : 0; }
-  const e = popCur, inner = e.firstChild, dx = scoreTarget.x - x, dir = dx < 0 ? -1 : 1;
-  inner.textContent = '+' + popSum;
-  if (popMult) { const m = document.createElement('span'); m.className = 'mult'; m.textContent = '×' + popMult; inner.appendChild(m); } // mønterne er lige blevet mere værd
-  e.style.left = x.toFixed(0) + 'px'; e.style.top = (y - 50).toFixed(0) + 'px';
-  e.style.setProperty('--tx', dx.toFixed(0) + 'px'); e.style.setProperty('--ty', (scoreTarget.y - 12 - (y - 50)).toFixed(0) + 'px'); // -12: midten (ikke toppen) lander på scoren
-  e.style.setProperty('--sw', (-dir * Math.min(60, 22 + Math.abs(dx) * 0.15)).toFixed(0) + 'px'); // tilløb: lidt væk fra scoren først
+const bumpEl = id => { const e = $(id); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); };
+const targetOf = (id, w) => { const r = $(id).getBoundingClientRect(); return { x: r.left + Math.min(r.width, w) / 2, y: r.top + r.height / 2 }; };
+// Send ét tal af sted fra (x, top) i en bue op mod sin tæller (t)
+function flyPop(e, x, top, t, more) {
+  const dx = t.x - x, dir = dx < 0 ? -1 : 1;
+  e.style.left = x.toFixed(0) + 'px'; e.style.top = top.toFixed(0) + 'px';
+  e.style.setProperty('--tx', dx.toFixed(0) + 'px'); e.style.setProperty('--ty', (t.y - 12 - top).toFixed(0) + 'px'); // -12: midten (ikke toppen) lander på tælleren
+  e.style.setProperty('--sw', (-dir * Math.min(60, 22 + Math.abs(dx) * 0.15)).toFixed(0) + 'px'); // tilløb: lidt væk fra tælleren først
   e.style.setProperty('--rot', dir * 14 + 'deg');
   e.classList.remove('go', 'more'); void e.offsetWidth; e.classList.add('go'); if (more) e.classList.add('more');
-  clearTimeout(scoreBumpT); scoreBumpT = setTimeout(bumpScore, 800); // scoren hopper, når pointene lander (.85 s-flyvet)
+}
+function coinPop(pts, mult, up, coins) {
+  camera.updateMatrixWorld(); popV.set(bx, by, bz).project(camera); // boldens plads på skærmen
+  const x = (popV.x + 1) / 2 * innerWidth, y = (1 - popV.y) / 2 * innerHeight;
+  if (!scoreTarget) scoreTarget = targetOf('score', 60);
+  if (!coinsTarget) coinsTarget = targetOf('runCoins', 64); // mønten + antallet (ikke "→ pung"-delen)
+  const now = performance.now(), more = popCur >= 0 && now - popAt < POP_JOIN; // samme række mønter → samme par tal
+  popAt = now;
+  if (more) { popSum += pts; if (up) popMult = mult; }
+  else { popCur = coinPopI++ % ptsPopEls.length; popSum = pts; popMult = up ? mult : 0; }
+  const pe = ptsPopEls[popCur], ce = coinsPopEls[popCur];
+  pe.firstChild.textContent = '+' + popSum;
+  if (popMult) { const m = document.createElement('span'); m.className = 'mult'; m.textContent = '×' + popMult; pe.firstChild.appendChild(m); } // mønterne er lige blevet mere værd
+  const coin = document.createElement('span'); coin.className = 'coin';
+  ce.firstChild.replaceChildren(coin, String(coins));
+  flyPop(pe, x, y - 78, scoreTarget, more);  // hvide point øverst → scoren
+  flyPop(ce, x, y - 50, coinsTarget, more);  // gyldne mønter nederst → mønt-tælleren
+  clearTimeout(scoreBumpT); scoreBumpT = setTimeout(() => bumpEl('score'), 800); // tællerne hopper, når tallene lander (.85 s-flyvet)
+  clearTimeout(coinsBumpT); coinsBumpT = setTimeout(() => bumpEl('runCoins'), 800);
 }
 let best = Number(localStorage.getItem('rullebane-best') || 0);
 let top5 = JSON.parse(localStorage.getItem('roadball-top5') || '[]');
@@ -5457,9 +5474,8 @@ function update(dt) {
         const mult = coinMult(runCoinTotal), pts = COIN_POINTS * mult;
         const up = runCoinTotal > 0 && runCoinTotal % COIN_STEP === 0 && runCoinTotal / COIN_STEP < COIN_MAX_MULT; // første mønt med den nye værdi
         runCoinTotal++; runCoins++; bonus += pts;
-        coinPop(pts, mult, up);
+        coinPop(pts, mult, up, runCoins); // mønt-tælleren hopper, når det gyldne tal lander i den
         sfxCoin();
-        const rc = $('runCoins'); rc.classList.remove('bump'); void rc.offsetWidth; rc.classList.add('bump');
         if (!walletTipShown) {
           walletTipShown = true; localStorage.setItem('roadball-coin-tip', '1');
           showBanner('🔒 Finish the level!', 'Your coins are only saved when you reach the finish line');
