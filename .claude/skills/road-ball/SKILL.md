@@ -184,6 +184,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Æble-power-up:** dukker af og til op på vejen (svæver, gylden ring, lysstråle – skal altid tydeligt se ud
   som noget man samler op). Giver et stort hop (`JUMP_TIME`, `JUMP_H`), hvor bolden styres ind over vejen
   og lander sikkert, efterfulgt af kort beskyttelse (`GRACE_TIME`). Forhindringer må aldrig ligne et æble.
+  Tager man et nyt æble oppe i luften, starter det nye hop fra den højde, bolden har (`startJump()`: `jumpPhase`/`jumpPeak`) – bolden
+  får et nyt skub opad (højst 2 over et almindeligt hop) og falder blødt ned. Hoppet må aldrig starte forfra fra jorden.
 - **Ingen almindeligt hop og ingen huller** – ejeren har prøvet det og valgt det fra. Kun æblet får bolden til at hoppe.
 - **Magi ved målstregen:** `levelMagic()` – guldringe og gnister, og "+500" + stjerner flyver op til scoren, som tæller op
   efterhånden (`pendingBonus`). `flushBonus()` i `gameOver()` sikrer, at alle point tæller, selv hvis man dør midt i animationen.
@@ -192,9 +194,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `runCoinTotal` nulstilles kun ved en ny tur). To tal hopper op over bolden, over hinanden: hvide point ("+20", øverst) og gyldne mønter (mønt + antal = samme tal som
   mønt-tælleren, nederst). Så svinger hvert tal i en bue op i sin egen tæller ("swoosh": `cpSide` sidelæns + `cpUp` op/ned med hver sin kurve,
   `.cpIn` læner sig ind i svinget) – pointene i scoren, mønterne i mønt-tælleren – og tælleren hopper, når tallet lander (`coinPop`/`flyPop`,
-  6 genbrugte par). Rækkefølgen (point over mønter) svarer til scoren over mønt-tælleren på mobil, så de ikke krydser. Mønter i en række
+  5 genbrugte par). Rækkefølgen (point over mønter) svarer til scoren over mønt-tælleren på mobil, så de ikke krydser. Mønter i en række
   lægges sammen i samme par tal. Når mønterne stiger i værdi, står et lille "×2" ved pointene.
   Ingen stor hvid/rød tekst midt i spillet – ejeren synes, den var for stor og forstyrrende.
+  **Ydelse (ejeren mærkede hak, da tallene var CSS-animationer):** tallene animeres med Web Animations API (`el.animate`) og faste
+  pixel-værdier – ALDRIG CSS-variabler i keyframes (Safari kan så ikke køre dem på grafikkortet), ingen `void el.offsetWidth` for at
+  genstarte, ingen nye elementer per mønt (kun tekstnoden ændres), kun transform/opacity, og tællerne hopper med transform alene.
+  Mønt-tælleren (`#runCoins`) bygges én gang; kun `#rcN` ændres. Mål med `coinlag.mjs`-tanken: layouts/style-genberegninger per mønt.
 - **Mønter låses inde ved målstregen:** mønter man samler (`runCoins`) er IKKE gemt, før man gennemfører en bane
   (`levelComplete()` → `lockInCoins()`: mønterne flyver fra tælleren over i pungen). Dør man først, er de tabt.
   Der er INGEN punge på banen længere. Isverdenen har også en målstreg (`GOALS`), så mønter der kan gemmes.
