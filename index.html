@@ -155,6 +155,8 @@
                   background: #0005; border: 3px solid #fff6; transition: transform .08s, background .08s; }
   #tpLeft { left: max(18px, env(safe-area-inset-left)); }
   #tpRight { right: max(18px, env(safe-area-inset-right)); }
+  #tpJump { left: 50%; margin-left: -46px; width: 92px !important; height: 92px !important; pointer-events: auto;
+            background: #ffd23f99 !important; border-color: #fff9 !important; font-size: 44px !important; touch-action: none; }
   /* Pung-ikon (går igen overalt) */
   .wicon { width: 1.2em; height: 1.2em; vertical-align: -0.25em; }
   #walletPill .wicon { width: 32px; height: 32px; vertical-align: middle; filter: drop-shadow(0 1px 0 #fff8); }
@@ -307,7 +309,7 @@
 </div>
 <div id="progress"><div class="pl">🏙️ CITY → 🌴 JUNGLE</div><div class="bar"><div id="progressFill"></div></div></div>
 <div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
-<div id="touchPad"><div id="tpLeft">◀</div><div id="tpRight">▶</div></div>
+<div id="touchPad"><div id="tpLeft">◀</div><div id="tpJump">⤒</div><div id="tpRight">▶</div></div>
 <div id="overlay"><div id="overlayInner">
   <h1 id="title">Road Ball</h1>
   <p id="msg">Steer with ← → or A / D (on mobile: tap left/right side)</p>
@@ -1220,7 +1222,12 @@ let bx, by, bz, vx, vy, speed, fallen, playing = false, score = 0, screechCooldo
 let jumpT = 0, graceT = 0; // æble-hop: tid tilbage i luften / tid med beskyttelse efter landing
 // air = boldens højde over vejen, airV = fart opad (bruges når man falder)
 let air = 0, airV = 0;
-const GRAVITY = 26;
+const GRAVITY = 26, JUMP_V = 10.8; // ca. 2,2 m højt og 0,8 s i luften
+function doJump() {
+  if (!playing || fallen || jumpT > 0 || air > 0.05) return; // kun fra vejen
+  airV = JUMP_V; air = 0.001;
+  sfxJump();
+}
 let jumpTipShown = localStorage.getItem('roadball-jump-tip') === '1';
 let walletTipShown = localStorage.getItem('roadball-wallet-tip') === '1';
 let lockedRun = 0; // mønter låst inde i pungen på denne tur
@@ -1463,6 +1470,13 @@ function sfxApple() {
   const t = audioCtx.currentTime;
   sfxTone(t, 'sine', 260, 980, 0.35, 0.45);
   [784, 988, 1175, 1568].forEach((f, i) => sfxTone(t + 0.05 + i * 0.06, 'triangle', f, f, 0.12, 0.3));
+}
+// Hop
+function sfxJump() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  sfxTone(t, 'square', 220, 520, 0.08, 0.16);
+  sfxTone(t, 'sine', 300, 760, 0.25, 0.18);
 }
 // Blød landing (soft = efter et almindeligt hop)
 function sfxLand(soft) {
@@ -1804,6 +1818,8 @@ addEventListener('keydown', e => {
   // Mellemrum eller Enter starter et nyt spil fra menuen
   if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') && !playing && !inField) { e.preventDefault(); start(); return; }
   // Hop: mellemrum, pil op eller W
+  if (playing && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')) { e.preventDefault(); doJump(); }
+  // Hop: mellemrum, pil op eller W
 });
 addEventListener('keyup', e => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
@@ -1820,14 +1836,19 @@ function updateTouchSteer() {
   $('tpRight').classList.toggle('down', sides.includes(1));
 }
 function clearFingers() { fingers.clear(); updateTouchSteer(); }
+const fingerStartY = new Map(); // til "stryg opad for at hoppe"
 addEventListener('pointerdown', e => {
   if (introState !== 'done' || !playing || e.target.closest('#controls')) return;
+  if (e.target.closest('#tpJump')) { doJump(); return; } // hop-knappen styrer ikke
+  fingerStartY.set(e.pointerId, e.clientY);
   fingers.delete(e.pointerId);
   fingers.set(e.pointerId, sideOf(e.clientX));
   updateTouchSteer();
 });
 addEventListener('pointermove', e => {
   if (!fingers.has(e.pointerId)) return;
+  const sy = fingerStartY.get(e.pointerId);
+  if (sy !== undefined && sy - e.clientY > 45) { fingerStartY.delete(e.pointerId); doJump(); } // strøg opad
   const s = sideOf(e.clientX);
   if (fingers.get(e.pointerId) !== s) { fingers.delete(e.pointerId); fingers.set(e.pointerId, s); updateTouchSteer(); }
 });
@@ -1890,7 +1911,7 @@ function update(dt) {
   if (!jumpTipShown) for (const s of segs) {
     if (s.hole && s.hole[0] < bz && s.hole[0] > bz - 30) {
       jumpTipShown = true; localStorage.setItem('roadball-jump-tip', '1');
-      showBanner('⚠️ HOLES!', 'Steer around the holes – or grab an apple and fly over!');
+      showBanner('⤒ JUMP!', matchMedia('(pointer: coarse)').matches ? 'Tap ⤒ or swipe up to jump – or steer around the holes' : 'Press Space or ↑ to jump – or steer around the holes');
       break;
     }
   }

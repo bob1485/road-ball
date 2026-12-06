@@ -61,7 +61,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Æble-power-up:** dukker af og til op på vejen (svæver, gylden ring, lysstråle – skal altid tydeligt se ud
   som noget man samler op). Giver et stort hop (`JUMP_TIME`, `JUMP_H`), hvor bolden styres ind over vejen
   og lander sikkert, efterfulgt af kort beskyttelse (`GRACE_TIME`). Forhindringer må aldrig ligne et æble.
-- **Ingen almindeligt hop** – det har ejeren fravalgt. Kun æblet får bolden til at hoppe.
+- **Hop:** mellemrum / ↑ / W, på touch ⤒-knappen (#tpJump) eller stryg opad (doJump(), ca. 2 m højt).
+  Man kan hoppe over huller og lave forhindringer (oh = forhindringens højde). Æblet giver et meget større hop.
 - **Huller i vejen:** `seg.hole = [nærmeste z, fjerneste z, venstre x, højre x]` dækker kun den ene side af vejen,
   så man kan styre udenom. Aldrig to i træk, aldrig ved målportalen, ingen ting i et hul-stykke.
 - **Pung og mønter:** mønter man samler (`runCoins`) er IKKE gemt, før man samler en pung (`makeWallet3D`, grøn glorie)
