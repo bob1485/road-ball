@@ -167,6 +167,15 @@
   #introBall { position: absolute; top: -52px; left: 0; width: 56px; height: 56px; border-radius: 50%; }
   .tag { margin-top: 26px; color: #fff; font-size: 22px; letter-spacing: 8px; font-weight: 700; opacity: 0; transition: opacity .8s, letter-spacing 1.2s; }
   .tag.in { opacity: .9; letter-spacing: 12px; }
+  #logo { max-width: 100vw; text-align: center; }
+  @media (max-width: 700px) {
+    .tag { font-size: 14px; letter-spacing: 3px; }
+    .tag.in { letter-spacing: 5px; }
+  }
+  .by { margin-top: 14px; color: #fff; font-size: clamp(15px, 4vw, 20px); letter-spacing: 3px; opacity: 0;
+        transform: translateY(8px); transition: opacity .7s, transform .7s; }
+  .by b { color: #ffd23f; text-shadow: 0 0 14px #ff7a0088; }
+  .by.in { opacity: .85; transform: none; }
   #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
   #flash.go { animation: flash .5s ease-out; }
   @keyframes flash { 0% { opacity: .9; } 100% { opacity: 0; } }
@@ -181,6 +190,7 @@
     <div class="words"><span class="word" id="w1"></span><span class="word" id="w2"></span></div>
     <div id="introRoad"><canvas id="introBall" width="56" height="56"></canvas></div>
     <div class="tag" id="tag">ROLL · DODGE · SURVIVE</div>
+    <div class="by" id="by">by <b>bob1485</b></div>
   </div>
   <div id="flash"></div>
   <div id="skip" class="hidden">Click to skip</div>
@@ -1297,7 +1307,8 @@ function playIntro() {
     sparks($('w1'), 20); sparks($('w2'), 30);
   });
   at(2400, () => { $('logo').classList.add('shine'); $('tag').classList.add('in'); sfxShine(); });
-  at(4300, finishIntro);
+  at(2900, () => $('by').classList.add('in'));
+  at(4600, finishIntro);
 }
 
 function finishIntro() {
