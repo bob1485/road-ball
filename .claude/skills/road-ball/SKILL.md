@@ -284,6 +284,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Banefliserne** (`#grid`, `.tile.lvl`): 3 per række på desktop, 2 på mobil. Nye menupunkter er rækker i `#menuList` under det rigtige afsnit
   (`.listLabel`: Your stuff, Music & sound), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage.
 - **Skins** har danske interne navne (`Striber`, `Prikker` …) og engelske visningsnavne i `LABELS`.
+  **Sjælden style (ejerens ønske):** `Helfarvet` = "💎 Pure" til 10.000 mønter – en HELT ensfarvet bold (kun farve 1, intet bånd).
+  Sjældne styles står i `RARE` og får et gyldent kort med "💎 RARE"-mærke i shoppen. Priser vises med tusindtalsskilletegn (`fmtN`).
 - **Avatar** (`avatar.js`): én kode-karakter per kategori i `FIELDS`. Tilføj kun nye kategorier/muligheder
   til **sidst**, ellers ændres gamle avatarer. Spillere kan ikke skrive tekst – kun vælge.
   Avatarer har **ingen navne** – online-listen viser kun placering, avatar, score og "YOU".
