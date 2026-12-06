@@ -1282,9 +1282,15 @@ function place(group, obj, x, y, z, tilted = true) {
 }
 
 function spawnSeg() {
-  const diff = Math.min(segCount / 150, 1); // 0 = let, 1 = svær
+  // Sværhedsgraden starter forfra på hver bane: ls = antal vejstykker inde i den bane, man er på
+  // (eller fra turens start, hvis man startede midt i en bane fra menuen).
+  const zc0 = nextZ - SEG_LEN / 2, lvl0 = levelAt(zc0);
+  const levelBegin = lvl0 === 'ice' ? JUNGLE_END : lvl0 === 'jungle' ? -LEVEL1_LEN : 0;
+  const ls = Math.min(segCount, Math.floor((levelBegin - zc0) / SEG_LEN));
+  const diff = Math.min(ls / 150, 1); // 0 = let, 1 = svær
   let w, x;
   if (segCount < 6) { w = 10; x = 0; }
+  else if (ls < 10) { w = 10; x = lastX; } // rolig start på en ny bane: bred, lige vej uden forhindringer
   else {
     w = THREE.MathUtils.lerp(9, 4.5, diff) + Math.random() * 2;
     const maxShift = Math.max(0, (w + lastW) / 2 - 2);
@@ -1373,7 +1379,7 @@ function spawnSeg() {
 
   // Forhindringer på vejen
   const obstacles = [];
-  if (segCount > 8 && Math.random() < THREE.MathUtils.lerp(0.3, 0.8, diff)) {
+  if (ls > 12 && Math.random() < THREE.MathUtils.lerp(0.3, 0.8, diff)) { // ingen forhindringer de første ~100 m af en bane
     const r = Math.random();
     let obj, hx, hz, name, oh; // oh = højde: hopper man højere end den, kommer man over
     if (ice) {
