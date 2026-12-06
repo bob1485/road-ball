@@ -87,7 +87,6 @@
   #sizes .rowLbl { flex-basis: 100%; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .75; margin-top: 4px; }
   #sizes button { min-width: 74px; }
   #style button.nope { animation: shake .3s; border-color: #ef476f; }
-  #walletLine { font-size: 17px; font-weight: 800; }
   #shopMsg { font-size: 15px; color: #ffd23f; min-height: 1.2em; }
   #hud { position: fixed; top: 16px; left: 0; right: 0; display: flex; justify-content: space-between;
          padding: 0 24px; color: #fff; font-size: 24px; font-weight: 800; text-shadow: 0 2px 6px #0009; pointer-events: none; }
@@ -130,7 +129,10 @@
   body.dead #title, body.dead #msg { display: none; }
   body.dead #deathHead { display: flex; flex-direction: column; align-items: center; margin-bottom: 14px; }
   body.dead #deathCard { display: block; }
-  #dIco { font-size: 46px; line-height: 1; opacity: 0; transform: scale(.3); animation: dPop .45s .05s cubic-bezier(.2,1.8,.4,1) forwards; }
+  /* Spillerens egen avatar – STOR (ejerens ønske) – med dødsmådens ikon (🔥, 💦, ☠️ …) som mærke i hjørnet */
+  #dIco { position: relative; width: 112px; height: 112px; margin-bottom: 6px; opacity: 0; transform: scale(.3); animation: dPop .45s .05s cubic-bezier(.2,1.8,.4,1) forwards; }
+  #dAvatar { width: 100%; height: 100%; display: block; border-radius: 50%; box-shadow: 0 0 0 4px var(--glow), 0 0 28px var(--glow), 0 8px 16px #0008; }
+  #dBadge { position: absolute; right: -10px; bottom: -6px; font-size: 44px; line-height: 1; filter: drop-shadow(0 3px 3px #000a); }
   #dKick { font-size: clamp(54px, 15vw, 92px); font-weight: 900; font-style: italic; line-height: 1; letter-spacing: 2px; padding: 0 .1em;
            -webkit-background-clip: text; background-clip: text; color: transparent;
            filter: drop-shadow(0 5px 0 #000a) drop-shadow(0 0 18px var(--glow));
@@ -277,7 +279,16 @@
   .tile.shopTile { background: linear-gradient(160deg, #ffe066, #d99a00 60%, #8a5a00); color: #2a1200; }
   .tile.shopTile .sub { font-weight: 800; opacity: 1; }
   /* ---------- Shop ---------- */
-  #walletLine { font-size: 20px; font-weight: 900; }
+  /* Pungen i shoppen: STOR og tydelig (ejerens ønske) – ligger fast under overskriften (ikke sticky, ejerens ønske) */
+  #shopPanel .walletRow { margin: 4px 0 10px; }
+  #walletLine { display: inline-flex; align-items: center; gap: 14px; padding: 10px 26px 10px 16px; border-radius: 22px; color: #2a1200;
+                background: linear-gradient(180deg, #ffe066, #ffb020); box-shadow: 0 5px 0 #b86e00, 0 10px 24px #0008, 0 0 24px #ffb02066; }
+  #walletLine .wicon { width: 54px; height: 54px; flex: none; }
+  #walletLine .wlTxt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; }
+  #walletLine .wlLbl { font-size: 12px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; opacity: .75; }
+  #walletLine .wlNum { display: flex; align-items: center; gap: 8px; margin-top: 4px; font: 400 44px/1 'Luckiest Guy', system-ui; font-variant-numeric: tabular-nums; }
+  #walletLine .wlNum .coin { width: 34px; height: 34px; }
+  #walletLine.bump { animation: walletSpend .5s; }
   #shopGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; width: min(620px, 86vw); margin: 8px auto 0; }
   .shopCard { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; border-radius: 16px;
               background: linear-gradient(160deg, #ffffff22, #ffffff0c); box-shadow: inset 0 1px 0 #ffffff30; }
@@ -672,6 +683,9 @@
   @media (max-width: 700px), (max-height: 500px) {
     /* Mobil: to rækker i rammen – avatar/score · fremskridt · pung, og under dem mønter · rekord */
     #topFrame { height: calc(max(8px, env(safe-area-inset-top)) + 86px); }
+    #walletLine .wlNum { font-size: 38px; }
+    #dIco { width: 100px; height: 100px; }
+    #dBadge { font-size: 38px; }
     #topFrame::before { width: 46vw; height: 12px; bottom: -12px; }
     body:not(.playing) #topFrame { display: none; }
     #hud { top: max(8px, env(safe-area-inset-top)); }
@@ -722,6 +736,10 @@
     #overlayInner { padding-top: calc(84px + env(safe-area-inset-top)); }
     .panel { scroll-margin-top: calc(84px + env(safe-area-inset-top)); } /* et panel, der scrolles frem, havner under rammen – ikke bag den */
   }
+  @media (max-height: 500px) { /* telefon på skrå: lidt plads i højden (står sidst, så den vinder over mobil-reglerne) */
+    #dIco { width: 76px; height: 76px; margin-bottom: 2px; }
+    #dBadge { font-size: 30px; right: -8px; }
+  }
 </style>
 </head>
 <body>
@@ -748,7 +766,7 @@
   <div id="title" class="miniLogo" role="img" aria-label="Road Ball"><div class="mlWords"><span>ROAD</span><span>BALL</span></div><div class="mlStage"><div class="mlBallWrap"><canvas id="mlBall" width="128" height="128"></canvas><div class="mlShade"></div></div><div class="mlRoad"><div class="mlDash"></div></div></div></div>
   <p id="msg"><span class="onDesk">Steer with ← → or A / D</span><span class="onTouch">Steer with the ◀ ▶ buttons</span></p>
   <!-- Efter død: flot dødsbesked + statistik i et kort (vises kun med body.dead) -->
-  <div id="deathHead"><div id="dIco"></div><div id="dKick"></div><div id="dReason"></div></div>
+  <div id="deathHead"><div id="dIco"><canvas id="dAvatar" width="256" height="256" aria-hidden="true"></canvas><span id="dBadge"></span></div><div id="dKick"></div><div id="dReason"></div></div>
   <div id="deathCard">
     <div class="dcTop"><span id="dcLevel"></span><span id="dcPct"></span></div>
     <div id="dcBar"><div id="dcFill"></div></div>
@@ -870,7 +888,7 @@
   <div id="shopPanel" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
     <h2>🛒 Shop</h2>
-    <div class="row"><span id="walletLine"></span></div>
+    <div class="row walletRow"><div id="walletLine" aria-live="polite"></div></div>
     <div id="shopGrid"></div>
     <div class="row"><span id="shopMsg"></span></div>
   </div>
@@ -927,7 +945,7 @@ const roadMat = std(0x55585c, { roughness: 0.9 });
 const curbGeo = new THREE.BoxGeometry(0.5, 1.05, L);
 const curbMat = std(0xc9c6bd);
 const groundGeo = new THREE.BoxGeometry(70, 0.5, L);
-const groundMat = std(0x8a8d90, { roughness: 0.95 });
+const groundMat = std(0x8a8d90, { roughness: 0.9 }); // samme glans som vejen → smeltes sammen (færre tegnekald)
 const dashGeo = new THREE.BoxGeometry(0.15, 0.02, 3.5);
 const dashMat = std(0xf2f2f2);
 
@@ -987,7 +1005,16 @@ const coinEdgeMat = new THREE.MeshStandardMaterial({ color: 0xffd02a, emissive: 
 const coinMat = coinFaceMat;
 
 // ---------- Bane 2: Junglen (nat) ----------
-const LEVEL1_LEN = 1000; // så langt skal man rulle for at gennemføre City
+// ---------- Banerne: rækkefølge og længde (ét sted) ----------
+// Banerne ligger i forlængelse af hinanden ned ad bakken (mod -z), hver LEVEL_LEN meter. Den sidste bane fortsætter for evigt.
+// Ny bane: tilføj den her og giv den et tema (THEMES), et mål (GOALS), info (LEVEL_INFO, LEVEL_NAMES), en flise i menuen,
+// musik (LEVEL_MUSIC) og pynt/forhindringer i spawnSeg(). Se SKILL.md for hele listen.
+const LEVEL_ORDER = ['city', 'jungle', 'ice', 'candy', 'desert', 'sea', 'spooky', 'circus', 'psych'];
+const LEVEL_LEN = 1000;
+const LEVEL_BEGIN = Object.fromEntries(LEVEL_ORDER.map((id, i) => [id, -i * LEVEL_LEN])); // hvor hver bane begynder (sværhedsgraden starter forfra her)
+const levelEnd = id => LEVEL_BEGIN[id] - LEVEL_LEN;                                       // banens målstreg (= hvor den næste begynder)
+const levelAt = z => LEVEL_ORDER[THREE.MathUtils.clamp(Math.ceil(-z / LEVEL_LEN) - 1, 0, LEVEL_ORDER.length - 1)];
+const LEVEL1_LEN = LEVEL_LEN; // City-målstregen ligger ved -LEVEL1_LEN
 
 // Junglestien: græs med jordpletter, småsten og lysere græstotter (tegnet på et lærred, der gentages sømløst)
 const grassCanvas = document.createElement('canvas');
@@ -1143,23 +1170,9 @@ function makeBanana() {
 }
 
 // ---------- Bane 3: Isverdenen (lang isbane med iskoldt vand og sneklædte bjerge) ----------
-const LEVEL2_LEN = 1000;                          // så langt er Junglen
-const JUNGLE_END = -(LEVEL1_LEN + LEVEL2_LEN);    // her begynder isen
-const LEVEL3_LEN = 1000;                          // så lang er Isverdenen
-const ICE_END = JUNGLE_END - LEVEL3_LEN;          // her begynder Candy Land
-const LEVEL4_LEN = 1000;                          // så lang er Candy Land
-const CANDY_END = ICE_END - LEVEL4_LEN;           // her begynder Ørkenen
-const LEVEL5_LEN = 1000;                          // så lang er Ørkenen
-const DESERT_END = CANDY_END - LEVEL5_LEN;        // her begynder Undervandsverdenen
-const LEVEL6_LEN = 1000;                          // så lang er Undervandsverdenen
-const SEA_END = DESERT_END - LEVEL6_LEN;          // her begynder Halloween
-const LEVEL7_LEN = 1000;                          // så lang er Halloween
-const SPOOKY_END = SEA_END - LEVEL7_LEN;          // her begynder Frugt-cirkus
-const LEVEL8_LEN = 1000;                          // så langt er Frugt-cirkus
-const CIRCUS_END = SPOOKY_END - LEVEL8_LEN;       // her begynder Psykedelisk (sidste bane – fortsætter for evigt)
-const levelAt = z => z < CIRCUS_END ? 'psych' : z < SPOOKY_END ? 'circus' : z < SEA_END ? 'spooky' : z < DESERT_END ? 'sea' : z < CANDY_END ? 'desert' : z < ICE_END ? 'candy' : z < JUNGLE_END ? 'ice' : z < -LEVEL1_LEN ? 'jungle' : 'city';
-// Hvor hver bane begynder (sværhedsgraden starter forfra her)
-const LEVEL_BEGIN = { city: 0, jungle: -LEVEL1_LEN, ice: JUNGLE_END, candy: ICE_END, desert: CANDY_END, sea: DESERT_END, spooky: SEA_END, circus: SPOOKY_END, psych: CIRCUS_END };
+// Banernes målstreger (her begynder den næste bane)
+const JUNGLE_END = levelEnd('jungle'), ICE_END = levelEnd('ice'), CANDY_END = levelEnd('candy'), DESERT_END = levelEnd('desert'),
+  SEA_END = levelEnd('sea'), SPOOKY_END = levelEnd('spooky'), CIRCUS_END = levelEnd('circus');
 const iceMat = std(0xbfe6ff, { roughness: 0.06, metalness: 0.2, emissive: 0x1a3a55, emissiveIntensity: 0.35 });
 const iceLineMat = new THREE.MeshBasicMaterial({ color: 0xeaf8ff, transparent: true, opacity: 0.55 });
 const snowMat = std(0xf4f9ff, { roughness: 0.9 });
@@ -2405,16 +2418,16 @@ const spikes = new THREE.Group();
   geo.translate(0, 0.21, 0);
   const mat = starBallMat; // piggene er også vild regnbue (samme hvirvlende tekstur som bolden)
   const dirs = new THREE.IcosahedronGeometry(1, 1).getAttribute('position');
-  const seen = new Set(), up = new THREE.Vector3(0, 1, 0);
+  const seen = new Set(), up = new THREE.Vector3(0, 1, 0), parts = [], q = new THREE.Quaternion(), m = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
   for (let i = 0; i < dirs.count; i++) {
     const v = new THREE.Vector3().fromBufferAttribute(dirs, i).normalize();
     const k = v.toArray().map(n => n.toFixed(2)).join();
     if (seen.has(k)) continue; seen.add(k);
-    const s = new THREE.Mesh(geo, mat);
-    s.position.copy(v).multiplyScalar(R * 0.92);
-    s.quaternion.setFromUnitVectors(up, v);
-    spikes.add(s);
+    m.compose(v.clone().multiplyScalar(R * 0.92), q.setFromUnitVectors(up, v), one);
+    parts.push(geo.clone().applyMatrix4(m));
   }
+  spikes.add(new THREE.Mesh(mergeGeometries(parts), mat)); // alle pigge i ét objekt = ét tegnekald
+  parts.forEach(g => g.dispose()); geo.dispose();
   spikes.visible = false;
 }
 // Regnbue-aura mens man er udødelig
@@ -2510,25 +2523,53 @@ const JUMP_TIME = 1.6, JUMP_H = 5, GRACE_TIME = 0.6;
 // Lyssøjlen over æble, slim og stjerne når ca. 7 m op – hele søjlen tæller, også når man er i luften
 const BEAM_TOP = 7.5;
 
-// Målportal ved slutningen af en bane
-function makeFinishGate(width, text) {
-  const g = new THREE.Group();
-  const pillarGeo = new THREE.BoxGeometry(0.8, 9, 0.8);
-  const pillarMat = std(0xffffff);
-  for (const s of [-1, 1]) { const p = new THREE.Mesh(pillarGeo, pillarMat); p.position.set(s * width / 2, 3.5, 0); g.add(p); }
-  const c = document.createElement('canvas'); c.width = 512; c.height = 112;
+// Målportal ved slutningen af en bane: et stort ternet racerflag-banner med "FINISH" i store, seje bogstaver (ejerens ønske)
+// og sort-hvide ternede stolper. Tekstur og materialer deles af alle portaler.
+const finishTex = (() => {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 320;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const draw = () => {
+    const x = c.getContext('2d'), W = c.width, H = c.height, S = 40;
+    for (let i = 0; i * S < W; i++) for (let r = 0; r * S < H; r++) { x.fillStyle = (i + r) % 2 ? '#111' : '#f4f4f4'; x.fillRect(i * S, r * S, S, S); } // racerflag
+    x.strokeStyle = '#111'; x.lineWidth = 14; x.strokeRect(7, 7, W - 14, H - 14);                                                      // sort kant
+    x.save(); x.translate(W / 2, H / 2 + 18); x.transform(1, 0, -0.16, 1, 0, 0);                                                         // skrå, fart-agtig skrift
+    x.font = "400 232px 'Luckiest Guy', 'Arial Black', system-ui, sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineJoin = 'round';
+    x.fillStyle = '#000a'; x.fillText('FINISH', 10, 14);                                                                                // skygge
+    x.strokeStyle = '#111'; x.lineWidth = 34; x.strokeText('FINISH', 0, 0);                                                              // tyk sort kant
+    x.strokeStyle = '#fff'; x.lineWidth = 14; x.strokeText('FINISH', 0, 0);                                                              // hvid inderkant
+    const gr = x.createLinearGradient(0, -95, 0, 95);
+    gr.addColorStop(0, '#fff6a8'); gr.addColorStop(0.35, '#ffd23f'); gr.addColorStop(0.7, '#ff8a00'); gr.addColorStop(1, '#ff3d1f');
+    x.fillStyle = gr; x.fillText('FINISH', 0, 0);                                                                                        // guld → orange
+    x.restore();
+    t.needsUpdate = true;
+  };
+  draw();
+  document.fonts?.load("400 232px 'Luckiest Guy'").then(draw, () => {}); // tegn igen, når spillets skrift er hentet
+  return t;
+})();
+const finishBannerMat = new THREE.MeshBasicMaterial({ map: finishTex, side: THREE.DoubleSide });
+const finishPoleTex = (() => {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 128;
   const x = c.getContext('2d');
-  for (let i = 0; i < 32; i++) for (let r = 0; r < 2; r++) {
-    x.fillStyle = (i + r) % 2 ? '#111' : '#fff';
-    x.fillRect(i * 16, r * 16, 16, 16); x.fillRect(i * 16, 80 + r * 16, 16, 16);
+  for (let r = 0; r < 8; r++) for (let i = 0; i < 2; i++) { x.fillStyle = (i + r) % 2 ? '#111' : '#f4f4f4'; x.fillRect(i * 16, r * 16, 16, 16); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 3);
+  return t;
+})();
+const finishPoleMat = new THREE.MeshStandardMaterial({ map: finishPoleTex, roughness: 0.6 });
+const finishPoleGeo = new THREE.CylinderGeometry(0.32, 0.38, 10.5, 12);
+const finishKnobGeo = new THREE.SphereGeometry(0.55, 14, 10);
+const finishKnobMat = std(0xffd23f, { roughness: 0.4, emissive: 0xff8a00, emissiveIntensity: 0.25 });
+function makeFinishGate(width) {
+  const g = new THREE.Group(), bh = Math.min(width * 0.31, 4.4);
+  for (const s of [-1, 1]) {
+    const p = new THREE.Mesh(finishPoleGeo, finishPoleMat); p.position.set(s * width / 2, 4.25, 0); g.add(p);
+    const k = new THREE.Mesh(finishKnobGeo, finishKnobMat); k.position.set(s * width / 2, 9.7, 0); g.add(k);
   }
-  x.fillStyle = '#ff7a00'; x.fillRect(0, 32, 512, 48);
-  x.fillStyle = '#fff'; x.font = 'bold 40px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(text, 256, 57);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const banner = new THREE.Mesh(new THREE.PlaneGeometry(width, width * 112 / 512),
-    new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
-  banner.position.y = 7.2; g.add(banner);
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(width, bh), finishBannerMat);
+  banner.userData.ownGeo = true;
+  banner.position.y = 9.2 - bh / 2; g.add(banner);
   return g;
 }
 
@@ -2648,79 +2689,99 @@ const rayMat = (() => {
   scene.add(seaFx);
 }
 
-// Dag (City) → stjernehimmel (Jungle) → klar, kold dag (Is). t: 0 = dag, 1 = stjernehimmel. u: 0 = ikke is, 1 = is.
-const DAY = { sky: new THREE.Color(0xa9c4dc), hemiSky: new THREE.Color(0xffffff), hemiGround: new THREE.Color(0x445566), sun: new THREE.Color(0xfff2dd) };
-// Junglen: ikke mørk nat, men lys stjernehimmel (tusmørkeblå himmel med stjerner og måne, almindeligt lys på banen)
-const NIGHT = { sky: new THREE.Color(0x34478f), hemiSky: new THREE.Color(0xeef1ff), hemiGround: new THREE.Color(0x3a6a30), sun: new THREE.Color(0xfff1dc) };
-const ICE = { sky: new THREE.Color(0xcfe7f7), hemiSky: new THREE.Color(0xffffff), hemiGround: new THREE.Color(0xa9c6e2), sun: new THREE.Color(0xf2f8ff) };
-// Candy Land: klar blå himmel med candyfloss-skyer. v: 0 = ikke slik, 1 = slik.
-const CANDY = { sky: new THREE.Color(0x8fd0ff), hemiSky: new THREE.Color(0xfff2fa), hemiGround: new THREE.Color(0xe39ac2), sun: new THREE.Color(0xfff0e6) };
-// Ørkenen: varm, diset himmel og stærk sol. d: 0 = ikke ørken, 1 = ørken.
-const DESERT = { sky: new THREE.Color(0xf4c98a), hemiSky: new THREE.Color(0xfff4e0), hemiGround: new THREE.Color(0xd39a55), sun: new THREE.Color(0xffe6b8) };
-// Under vandet: blågrønt vand hele vejen rundt og tættere "tåge". w: 0 = ikke under vandet, 1 = under vandet.
-const SEA = { sky: new THREE.Color(0x0f6d98), hemiSky: new THREE.Color(0xaef2ff), hemiGround: new THREE.Color(0x1a5a74), sun: new THREE.Color(0xd2f4ff) };
-// Halloween: mørk lilla nat med en stor orange måne. hw: 0 = ikke Halloween, 1 = Halloween.
-const SPOOKY = { sky: new THREE.Color(0x2e1a4a), hemiSky: new THREE.Color(0xd6c2ff), hemiGround: new THREE.Color(0x3a3326), sun: new THREE.Color(0xc9b8ff) };
-// Frugt-cirkus: varm fersken-himmel. fc: 0/1.
-const CIRCUS = { sky: new THREE.Color(0xffcfa8), hemiSky: new THREE.Color(0xfff6e8), hemiGround: new THREE.Color(0xd9a35c), sun: new THREE.Color(0xfff0d6) };
-// Psykedelisk: farverne glider langsomt hele farvehjulet rundt (sættes i loop – ingen blink). ps: 0/1.
-const PSYCH = { sky: new THREE.Color(0x9b4dff), hemiSky: new THREE.Color(0xfff0ff), hemiGround: new THREE.Color(0xff5fd0), sun: new THREE.Color(0xffffff) };
+// ---------- Tema per bane: himmel, lys og tåge ----------
+// Omkring hver målstreg glider det blødt over i den næste banes tema (se loop: themeAt). Værdierne lægges oven på hinanden i banernes rækkefølge.
+// fogNear/fogFar: tågen. hemiI/sunI: lysstyrke. night: stjerner og måne. fx(k): banens egne himmel-effekter, k = 0–1 (hvor meget man er i banen).
+const theme = (sky, hemiSky, hemiGround, sun, fogNear, fogFar, hemiI, sunI, extra = {}) => ({ sky: new THREE.Color(sky), hemiSky: new THREE.Color(hemiSky),
+  hemiGround: new THREE.Color(hemiGround), sun: new THREE.Color(sun), fogNear, fogFar, hemiI, sunI, ...extra });
+const THEMES = {
+  // City: dag
+  city: theme(0xa9c4dc, 0xffffff, 0x445566, 0xfff2dd, 35, 140, 1.4, 1.5),
+  // Junglen: ikke mørk nat, men lys stjernehimmel (tusmørkeblå himmel med stjerner og måne, almindeligt lys på banen)
+  jungle: theme(0x34478f, 0xeef1ff, 0x3a6a30, 0xfff1dc, 30, 135, 1.2, 1.3, { night: true }),
+  // Isverdenen: klar, kold dag
+  ice: theme(0xcfe7f7, 0xffffff, 0xa9c6e2, 0xf2f8ff, 30, 160, 1.25, 1.35),
+  // Candy Land: klar blå himmel med candyfloss-skyer
+  candy: theme(0x8fd0ff, 0xfff2fa, 0xe39ac2, 0xfff0e6, 30, 160, 1.25, 1.35, {
+    fx: k => { for (const m of flossClouds.children) m.material.opacity = k; flossClouds.visible = k > 0.01; } }),
+  // Ørkenen: varm, diset himmel og en stor sol
+  desert: theme(0xf4c98a, 0xfff4e0, 0xd39a55, 0xffe6b8, 45, 175, 1.3, 1.65, {
+    fx: k => { desertSun.children[0].material.opacity = k; desertSun.children[1].material.opacity = k * 0.45; desertSun.visible = k > 0.01; } }),
+  // Under vandet: blågrønt vand hele vejen rundt, tættere "tåge", bobler og lysstråler
+  sea: theme(0x0f6d98, 0xaef2ff, 0x1a5a74, 0xd2f4ff, 18, 105, 1.35, 1.0, {
+    fx: k => { bubbleMat.uniforms.uOpacity.value = k; rayMat.opacity = k * 0.16; seaFx.visible = seaFx.userData.bubbles.visible = k > 0.01; } }),
+  // Halloween: mørk lilla nat med en stor orange måne (se applyTheme) og flagermus
+  spooky: theme(0x2e1a4a, 0xd6c2ff, 0x3a3326, 0xc9b8ff, 16, 95, 1.25, 0.9, { night: true,
+    fx: k => { batMat.opacity = k; bats.visible = k > 0.01; } }),
+  // Frugt-cirkus: varm fersken-himmel med balloner
+  circus: theme(0xffcfa8, 0xfff6e8, 0xd9a35c, 0xfff0d6, 42, 175, 1.35, 1.55, {
+    fx: k => { for (const m of skyBalloons.children) m.material.opacity = k; skyBalloons.visible = k > 0.01; } }),
+  // Psykedelisk: farverne glider langsomt hele farvehjulet rundt (sættes i loop – ingen blink) + glødende ringe
+  psych: theme(0x9b4dff, 0xfff0ff, 0xff5fd0, 0xffffff, 34, 150, 1.35, 1.25, {
+    fx: k => { for (const m of psySky.children) m.material.opacity = k * 0.14; psySky.visible = k > 0.01; } }),
+};
+const THEME_LIST = LEVEL_ORDER.map(id => THEMES[id]);
+const SPOOKY_I = LEVEL_ORDER.indexOf('spooky'), PSYCH_I = LEVEL_ORDER.indexOf('psych');
 const MOON_WHITE = new THREE.Color(0xfff5d6), MOON_ORANGE = new THREE.Color(0xffa64a);
-let themeT = -1, themeU = -1, themeV = -1, themeD = -1, themeW = -1, themeH = -1, themeC = -1, themeP = -1;
-function applyTheme(t, u = 0, v = 0, d = 0, w = 0, hw = 0, fc = 0, ps = 0) {
-  const same = (a, b) => Math.abs(a - b) < 0.001;
-  if (same(t, themeT) && same(u, themeU) && same(v, themeV) && same(d, themeD) && same(w, themeW) && same(hw, themeH) && same(fc, themeC) && same(ps, themeP)) return;
-  themeT = t; themeU = u; themeV = v; themeD = d; themeW = w; themeH = hw; themeC = fc; themeP = ps;
-  const L = THREE.MathUtils.lerp;
-  sky.copy(DAY.sky).lerp(NIGHT.sky, t).lerp(ICE.sky, u).lerp(CANDY.sky, v).lerp(DESERT.sky, d).lerp(SEA.sky, w).lerp(SPOOKY.sky, hw).lerp(CIRCUS.sky, fc).lerp(PSYCH.sky, ps);
-  scene.fog.color.copy(sky);
-  scene.fog.near = L(L(L(L(L(L(L(35, 30, t), 30, u), 45, d), 18, w), 16, hw), 42, fc), 34, ps);
-  scene.fog.far = L(L(L(L(L(L(L(140, 135, t), 160, u), 175, d), 105, w), 95, hw), 175, fc), 150, ps);
-  hemi.color.copy(DAY.hemiSky).lerp(NIGHT.hemiSky, t).lerp(ICE.hemiSky, u).lerp(CANDY.hemiSky, v).lerp(DESERT.hemiSky, d).lerp(SEA.hemiSky, w).lerp(SPOOKY.hemiSky, hw).lerp(CIRCUS.hemiSky, fc).lerp(PSYCH.hemiSky, ps);
-  hemi.groundColor.copy(DAY.hemiGround).lerp(NIGHT.hemiGround, t).lerp(ICE.hemiGround, u).lerp(CANDY.hemiGround, v).lerp(DESERT.hemiGround, d).lerp(SEA.hemiGround, w).lerp(SPOOKY.hemiGround, hw).lerp(CIRCUS.hemiGround, fc).lerp(PSYCH.hemiGround, ps);
-  hemi.intensity = L(L(L(L(L(L(L(1.4, 1.2, t), 1.25, u), 1.3, d), 1.35, w), 1.25, hw), 1.35, fc), 1.35, ps);
-  sun.color.copy(DAY.sun).lerp(NIGHT.sun, t).lerp(ICE.sun, u).lerp(CANDY.sun, v).lerp(DESERT.sun, d).lerp(SEA.sun, w).lerp(SPOOKY.sun, hw).lerp(CIRCUS.sun, fc).lerp(PSYCH.sun, ps);
-  sun.intensity = L(L(L(L(L(L(L(1.5, 1.3, t), 1.35, u), 1.65, d), 1.0, w), 0.9, hw), 1.55, fc), 1.25, ps);
-  const night = Math.max(t * (1 - u), hw * (1 - fc)); // stjerner og måne i Junglen og på Halloween
+const themeW = new Float64Array(LEVEL_ORDER.length), themeLast = new Float64Array(LEVEL_ORDER.length).fill(-1);
+let themeDirty = true;
+// ws[i] = hvor langt man er kommet ind i bane i (0–1; glider over omkring banens start). ws[0] (City) er altid 1.
+function applyTheme(ws) {
+  let changed = themeDirty;
+  for (let i = 0; i < ws.length && !changed; i++) if (Math.abs(ws[i] - themeLast[i]) >= 0.001) changed = true;
+  if (!changed) return;
+  themeLast.set(ws); themeDirty = false;
+  const L = THREE.MathUtils.lerp, T = THEME_LIST;
+  sky.copy(T[0].sky); hemi.color.copy(T[0].hemiSky); hemi.groundColor.copy(T[0].hemiGround); sun.color.copy(T[0].sun);
+  let near = T[0].fogNear, far = T[0].fogFar, hi = T[0].hemiI, si = T[0].sunI;
+  for (let i = 1; i < T.length; i++) {
+    const w = ws[i], t = T[i];
+    sky.lerp(t.sky, w); hemi.color.lerp(t.hemiSky, w); hemi.groundColor.lerp(t.hemiGround, w); sun.color.lerp(t.sun, w);
+    near = L(near, t.fogNear, w); far = L(far, t.fogFar, w); hi = L(hi, t.hemiI, w); si = L(si, t.sunI, w);
+  }
+  scene.fog.color.copy(sky); scene.fog.near = near; scene.fog.far = far; hemi.intensity = hi; sun.intensity = si;
+  // Hvor meget man er "i" hver bane: på vej ind (ws[i]) og endnu ikke på vej over i den næste (1 - ws[i+1])
+  let night = 0;
+  for (let i = 0; i < T.length; i++) {
+    const k = ws[i] * (1 - (i + 1 < T.length ? ws[i + 1] : 0));
+    if (T[i].night) night = Math.max(night, k);
+    if (T[i].fx) T[i].fx(k);
+  }
   starMat.opacity = night; moon.material.opacity = night;
   stars.visible = moon.visible = night > 0.01;
-  moon.material.color.copy(MOON_WHITE).lerp(MOON_ORANGE, hw); moon.scale.setScalar(1 + hw * 0.7); // stor orange Halloween-måne
-  const floss = v * (1 - d); // candyfloss-skyerne forsvinder igen i ørkenen
-  for (const m of flossClouds.children) m.material.opacity = floss;
-  flossClouds.visible = floss > 0.01;
-  const ds = d * (1 - w); // ørkensolen forsvinder under vandet
-  desertSun.children[0].material.opacity = ds; desertSun.children[1].material.opacity = ds * 0.45;
-  desertSun.visible = ds > 0.01;
-  const sea = w * (1 - hw); // boblerne forsvinder igen på Halloween
-  bubbleMat.uniforms.uOpacity.value = sea; rayMat.opacity = sea * 0.16;
-  seaFx.visible = seaFx.userData.bubbles.visible = sea > 0.01;
-  const bt = hw * (1 - fc); batMat.opacity = bt; bats.visible = bt > 0.01;
-  const ba = fc * (1 - ps); for (const m of skyBalloons.children) m.material.opacity = ba; skyBalloons.visible = ba > 0.01;
-  for (const m of psySky.children) m.material.opacity = ps * 0.14; psySky.visible = ps > 0.01;
+  moon.material.color.copy(MOON_WHITE).lerp(MOON_ORANGE, ws[SPOOKY_I]); moon.scale.setScalar(1 + ws[SPOOKY_I] * 0.7); // stor orange Halloween-måne
 }
 
 // Lejlighedsblokke med vinduer
-function windowTexture(base) {
-  const c = document.createElement('canvas');
-  c.width = 64; c.height = 128;
+// Alle seks husfarver ligger side om side i ÉN tekstur (et atlas), så alle huse i et vejstykke smeltes sammen til ét tegnekald.
+// Hver farve har sin egen kasse-geometri, hvis UV'er peger på dens felt i atlasset.
+const BUILDING_COLORS = ['#c56b4f', '#d9b48f', '#8e9aa6', '#b5523b', '#e6dccb', '#6f7f8f'];
+const buildingMat = (() => {
+  const W = 64, c = document.createElement('canvas');
+  c.width = W * BUILDING_COLORS.length; c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = base; g.fillRect(0, 0, 64, 128);
-  for (let row = 0; row < 10; row++) for (let col = 0; col < 4; col++) {
-    g.fillStyle = Math.random() < 0.3 ? '#ffe9a8' : '#2b3a4a';
-    g.fillRect(5 + col * 15, 5 + row * 12, 9, 7);
-  }
-  return new THREE.CanvasTexture(c);
-}
-const buildingGeo = new THREE.BoxGeometry(1, 1, 1);
-const buildingMats = ['#c56b4f', '#d9b48f', '#8e9aa6', '#b5523b', '#e6dccb', '#6f7f8f']
-  .map(c => new THREE.MeshStandardMaterial({ map: windowTexture(c), roughness: 0.85 }));
+  BUILDING_COLORS.forEach((base, k) => {
+    g.fillStyle = base; g.fillRect(k * W, 0, W, 128);
+    for (let row = 0; row < 10; row++) for (let col = 0; col < 4; col++) {
+      g.fillStyle = Math.random() < 0.3 ? '#ffe9a8' : '#2b3a4a';
+      g.fillRect(k * W + 5 + col * 15, 5 + row * 12, 9, 7);
+    }
+  });
+  const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; // ingen mipmaps → farverne flyder ikke sammen i kanten
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 });
+})();
+const buildingGeos = BUILDING_COLORS.map((_, k) => {
+  const geo = new THREE.BoxGeometry(1, 1, 1), uv = geo.attributes.uv, n = BUILDING_COLORS.length;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, (k + 0.02 + uv.getX(i) * 0.96) / n); // lidt luft til nabofeltet
+  return geo;
+});
 
 // Biler
 const carBodyGeo = new THREE.BoxGeometry(1.6, 0.6, 3.2);
 const carCabinGeo = new THREE.BoxGeometry(1.4, 0.5, 1.7);
 const wheelGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.25, 12);
 const carMats = [0xd62828, 0x1d70b8, 0xf6c445, 0xffffff, 0x222222, 0x2a9d8f].map(c => std(c, { roughness: 0.35 }));
-const glassMat = std(0x1c2a3a, { roughness: 0.2 });
+const glassMat = std(0x1c2a3a, { roughness: 0.35 }); // samme glans som lakken → smeltes sammen
 const tireMat = std(0x111111);
 function makeCar() {
   const g = new THREE.Group();
@@ -2747,7 +2808,7 @@ function makeTree() {
 
 // Lygtepæle
 const poleGeo = new THREE.CylinderGeometry(0.08, 0.1, 4.5, 8);
-const poleMat = std(0x3d4248, { roughness: 0.4 });
+const poleMat = std(0x3d4248, { roughness: 0.35 }); // samme glans som bilerne → smeltes sammen
 const armGeo = new THREE.BoxGeometry(0.9, 0.08, 0.08);
 const headGeo = new THREE.BoxGeometry(0.5, 0.15, 0.3);
 const lampMat = std(0xfff3b0, { emissive: 0xffe680, emissiveIntensity: 0.8 });
@@ -3119,7 +3180,10 @@ function updateShopUI() {
   });
   document.querySelectorAll('#sizes button').forEach(btn => btn.classList.toggle('on', btn.dataset.size === ballStyle.size));
   el('glowPrice').innerHTML = owned.has('Glød') ? '' : '🔒';
-  el('walletLine').innerHTML = `${WALLET_ICON} Your wallet: ${COIN} ${wallet}`;
+  const wl = el('walletLine'), before = wl.dataset.n;
+  wl.innerHTML = `${WALLET_ICON}<span class="wlTxt"><span class="wlLbl">Your coins</span><span class="wlNum">${COIN}${wallet}</span></span>`;
+  if (before !== undefined && before !== String(wallet)) { wl.classList.remove('bump'); void wl.offsetWidth; wl.classList.add('bump'); } // hopper, når tallet ændrer sig
+  wl.dataset.n = String(wallet);
   el('shopTileCoins').innerHTML = `${WALLET_ICON} ${wallet}`;
   showWallet();
   if (!el('shopPanel').classList.contains('hidden')) renderShop();
@@ -3276,11 +3340,12 @@ function spawnSeg() {
   const side = w / 2 + LAVA_W; // hvor fortovet/junglebunden begynder
   const spinners = []; // svævende former, der drejer (Psykedelisk)
 
-  // Målportaler, der hvor City og Jungle slutter
+  // Målportaler, der hvor hver bane slutter
+  let hasGate = false;
   for (const g of GOALS) if (z0 >= g.z && z0 - SEG_LEN < g.z) {
-    const gate = makeFinishGate(2 * side + 2, g.gateText);
+    const gate = makeFinishGate(2 * side + 2);
     gate.position.set(x, h(g.z) - 1, g.z);
-    group.add(gate); gate.userData.keep = true;
+    group.add(gate); gate.userData.keep = true; hasGate = true;
   }
 
   if (spooky) {
@@ -3396,7 +3461,7 @@ function spawnSeg() {
       const bw = rand(5, 10), bh = row ? rand(20, 45) : rand(8, 26);
       const bx = x + s * (inner + row * 12 + bw / 2);
       const bottom = h(zc) - 3;
-      const b = place(group, new THREE.Mesh(buildingGeo, pick(buildingMats)), bx, bottom + bh / 2, zc, false);
+      const b = place(group, new THREE.Mesh(pick(buildingGeos), buildingMat), bx, bottom + bh / 2, zc, false);
       b.scale.set(bw, bh, SEG_LEN - 0.8);
     }
     if (Math.random() < 0.4) {
@@ -3596,7 +3661,8 @@ function spawnSeg() {
   bakeStatic(group, keep);
 
   scene.add(group);
-  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem, over, spinners });
+  // beacon: lyssøjler og målportaler kan ses gennem tågen, så det vejstykke skjules aldrig (se fog-afskæringen i loop)
+  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem, over, spinners, beacon: hasGate || !!(apple || slime || starItem) });
   nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
 }
 
@@ -3795,32 +3861,30 @@ renderBoard();
 // Banerne ligger i forlængelse af hinanden: City → Jungle → Is. En bane låses op, når den forrige er gennemført.
 const GOALS = [
   { from: 0, z: -LEVEL1_LEN, name: 'CITY', unlock: 'jungle', key: 'roadball-jungle', next: 'Jungle', into: 'the jungle',
-    label: '🏙️ CITY → 🌴 JUNGLE', gateText: 'FINISH  ·  CITY COMPLETE' },
+    label: '🏙️ CITY → 🌴 JUNGLE' },
   { from: -LEVEL1_LEN, z: JUNGLE_END, name: 'JUNGLE', unlock: 'ice', key: 'roadball-ice', next: 'Ice World', into: 'the ice',
-    label: '🌴 JUNGLE → 🧊 ICE', gateText: 'FINISH  ·  JUNGLE COMPLETE' },
+    label: '🌴 JUNGLE → 🧊 ICE' },
   { from: JUNGLE_END, z: ICE_END, name: 'ICE', unlock: 'candy', key: 'roadball-candy', next: 'Candy Land', into: 'Candy Land',
-    label: '🧊 ICE → 🍭 CANDY', gateText: 'FINISH  ·  ICE COMPLETE' },
+    label: '🧊 ICE → 🍭 CANDY' },
   { from: ICE_END, z: CANDY_END, name: 'CANDY LAND', unlock: 'desert', key: 'roadball-desert', next: 'Desert', into: 'the desert',
-    label: '🍭 CANDY → 🏜️ DESERT', gateText: 'FINISH  ·  CANDY LAND COMPLETE' },
+    label: '🍭 CANDY → 🏜️ DESERT' },
   { from: CANDY_END, z: DESERT_END, name: 'DESERT', unlock: 'sea', key: 'roadball-sea', next: 'Underwater', into: 'the deep sea',
-    label: '🏜️ DESERT → 🐠 UNDERWATER', gateText: 'FINISH  ·  DESERT COMPLETE' },
+    label: '🏜️ DESERT → 🐠 UNDERWATER' },
   { from: DESERT_END, z: SEA_END, name: 'UNDERWATER', unlock: 'spooky', key: 'roadball-spooky', next: 'Halloween', into: 'Halloween night',
-    label: '🐠 UNDERWATER → 🎃 HALLOWEEN', gateText: 'FINISH  ·  UNDERWATER COMPLETE' },
+    label: '🐠 UNDERWATER → 🎃 HALLOWEEN' },
   { from: SEA_END, z: SPOOKY_END, name: 'HALLOWEEN', unlock: 'circus', key: 'roadball-circus', next: 'Fruit Circus', into: 'the Fruit Circus',
-    label: '🎃 HALLOWEEN → 🎪 CIRCUS', gateText: 'FINISH  ·  HALLOWEEN COMPLETE' },
+    label: '🎃 HALLOWEEN → 🎪 CIRCUS' },
   { from: SPOOKY_END, z: CIRCUS_END, name: 'FRUIT CIRCUS', unlock: 'psych', key: 'roadball-psych', next: 'Psychedelic', into: 'the psychedelic world',
-    label: '🎪 CIRCUS → 🌀 PSYCHEDELIC', gateText: 'FINISH  ·  FRUIT CIRCUS COMPLETE' },
+    label: '🎪 CIRCUS → 🌀 PSYCHEDELIC' },
   { from: CIRCUS_END, z: CIRCUS_END - 1000, name: 'PSYCHEDELIC', unlock: null, key: null, next: null, into: 'the endless rainbow',
-    label: '🌀 PSYCHEDELIC → 🏁 FINISH', gateText: 'FINISH  ·  PSYCHEDELIC COMPLETE' },
+    label: '🌀 PSYCHEDELIC → 🏁 FINISH' },
 ];
-const LEVEL_START = { city: 0, jungle: -LEVEL1_LEN - 100, ice: JUNGLE_END - 100, candy: ICE_END - 100, desert: CANDY_END - 100, sea: DESERT_END - 100,
-  spooky: SEA_END - 100, circus: SPOOKY_END - 100, psych: CIRCUS_END - 100 }; // langt nok inde til fuldt tema
+// Hvor man starter, når man vælger en bane: 100 m inde, så temaet er helt skiftet (City starter ved 0)
+const LEVEL_START = Object.fromEntries(LEVEL_ORDER.map((id, i) => [id, i ? LEVEL_BEGIN[id] - 100 : 0]));
 const LEVEL_NAMES = { city: '🏙️ City', jungle: '🌴 Jungle', ice: '🧊 Ice World', candy: '🍭 Candy Land', desert: '🏜️ Desert', sea: '🐠 Underwater',
   spooky: '🎃 Halloween', circus: '🎪 Fruit Circus', psych: '🌀 Psychedelic' };
-// Ørkenen og Undervandsverdenen låses op ved at gennemføre banen før – eller ved at købe dem i shoppen
-const unlocked = { city: true, jungle: localStorage.getItem('roadball-jungle') === '1', ice: localStorage.getItem('roadball-ice') === '1', candy: localStorage.getItem('roadball-candy') === '1',
-  desert: localStorage.getItem('roadball-desert') === '1', sea: localStorage.getItem('roadball-sea') === '1',
-  spooky: localStorage.getItem('roadball-spooky') === '1', circus: localStorage.getItem('roadball-circus') === '1', psych: localStorage.getItem('roadball-psych') === '1' };
+// En bane låses op ved at gennemføre banen før – eller ved at købe den i shoppen. Gemmes som 'roadball-<bane>' = '1' (omdøb aldrig nøglerne).
+const unlocked = Object.fromEntries(LEVEL_ORDER.map(id => [id, id === 'city' || localStorage.getItem('roadball-' + id) === '1']));
 let startLevel = unlocked[localStorage.getItem('roadball-level')] ? localStorage.getItem('roadball-level') : 'city';
 let startZ = 0, goalIdx = 0;
 function goalPct(g) { return THREE.MathUtils.clamp((g.from - bz) / (g.from - g.z), 0, 1); }
@@ -3884,7 +3948,7 @@ function showDeathScreen(reason, kind, newBest) {
   const ico = { lava: '🔥', water: lv === 'ice' ? '🧊' : '💦', choco: '🍫', sand: '⏳', deep: '🌊', swamp: '☠️', punch: '🍹', void: '🌀', crash: '💥' }[style];
   const head = $('deathHead');
   head.className = 'k-' + style;
-  $('dIco').textContent = ico;
+  AV.draw($('dAvatar'), avatar); $('dBadge').textContent = ico; // spillerens avatar (stor) + dødsmådens ikon
   $('dKick').textContent = kick;
   $('dReason').textContent = reason.replace(/^Bang!\s*/, '');
   // Genstart animationerne hver gang man dør
@@ -5164,6 +5228,12 @@ function adaptResolution(raw) {
   else perfGood = 0;
   if (next !== pixelRatio) { pixelRatio = next; renderer.setPixelRatio(pixelRatio); renderer.setSize(innerWidth, innerHeight); }
 }
+// Æble, slim og stjerne svæver op og ned og drejer rundt
+function bobPickup(a, time) {
+  if (!a || a.taken) return;
+  a.mesh.position.y = a.baseY + Math.sin(time * 3 + a.z) * 0.22;
+  a.mesh.userData.spin.rotation.y = time * 2.5;
+}
 function loop() {
   const raw = clock.getDelta();
   const dt = Math.min(raw, 0.05);
@@ -5183,32 +5253,29 @@ function loop() {
   // Mønterne snurrer, rumvæsnerne hopper
   for (const s of segs) {
     for (const c of s.coins) if (!c.taken) c.mesh.rotation.y = time * 3 + c.z * 0.3;
-    for (const a of [s.apple, s.slime, s.star]) if (a && !a.taken) {
-      a.mesh.position.y = a.baseY + Math.sin(time * 3 + a.z) * 0.22;
-      a.mesh.userData.spin.rotation.y = time * 2.5;
-    }
-    for (const o of s.obstacles) if (o.move && !o.smashed) { // donuts ruller fra side til side
-      o.x = o.x0 + Math.sin(time * o.move.sp + o.phase) * o.move.amp;
-      o.mesh.position.x = o.x;
+    bobPickup(s.apple, time); bobPickup(s.slime, time); bobPickup(s.star, time);
+    for (const o of s.obstacles) {
       const ud = o.mesh.userData;
-      if (ud.spin) ud.spin.rotation.z = -(o.x - o.x0) / (o.move.r || 1.1);              // ruller
-      if (ud.walk) { ud.walk.rotation.z = Math.sin(time * 7 + o.phase) * 0.12; ud.walk.position.y = Math.abs(Math.sin(time * 7 + o.phase)) * 0.07; } // vralter (zombie, klovn)
-      if (ud.wheel) ud.wheel.rotation.z = -(o.x - o.x0) / 0.41;                          // ethjulet cykel
-    }
-    for (const o of s.obstacles) if (!o.smashed && (o.mesh.userData.twirl || o.mesh.userData.juggle)) {
-      const ud = o.mesh.userData;
+      if (o.move && !o.smashed) { // ruller/går fra side til side
+        o.x = o.x0 + Math.sin(time * o.move.sp + o.phase) * o.move.amp;
+        o.mesh.position.x = o.x;
+        if (ud.spin) ud.spin.rotation.z = -(o.x - o.x0) / (o.move.r || 1.1);              // ruller
+        if (ud.walk) { ud.walk.rotation.z = Math.sin(time * 7 + o.phase) * 0.12; ud.walk.position.y = Math.abs(Math.sin(time * 7 + o.phase)) * 0.07; } // vralter (zombie, klovn)
+        if (ud.wheel) ud.wheel.rotation.z = -(o.x - o.x0) / 0.41;                          // ethjulet cykel
+      }
+      if (o.smashed) continue;
       if (ud.twirl) { ud.twirl.rotation.y = time * 2.2 + o.phase; ud.twirl.rotation.x = time * 1.3; } // snurrende form
       if (ud.juggle) ud.juggle.rotation.z = time * 4 + o.phase;                                     // klovnen jonglerer
+      if (o.jelly) { // vandmænd og spøgelser svæver op og ned og pulserer
+        const q = Math.sin(time * 2.2 + o.phase);
+        o.jelly.position.y = 1.45 + q * 0.3; o.jelly.scale.set(1 + q * 0.07, 1 - q * 0.09, 1 + q * 0.07);
+      }
+      if (o.alien) { // rumvæsner, skeletter og svampe hopper
+        o.alien.position.y = Math.abs(Math.sin(time * 3 + o.phase)) * 0.35;
+        o.alien.rotation.y = Math.sin(time * 2 + o.phase) * 0.4;
+      }
     }
     for (const m of s.spinners) { m.rotation.y = time * 0.8 + m.position.z; m.rotation.x = time * 0.5; }
-    for (const o of s.obstacles) if (o.jelly) { // vandmænd svæver op og ned og pulserer
-      const q = Math.sin(time * 2.2 + o.phase);
-      o.jelly.position.y = 1.45 + q * 0.3; o.jelly.scale.set(1 + q * 0.07, 1 - q * 0.09, 1 + q * 0.07);
-    }
-    for (const o of s.obstacles) if (o.alien) {
-      o.alien.position.y = Math.abs(Math.sin(time * 3 + o.phase)) * 0.35;
-      o.alien.rotation.y = Math.sin(time * 2 + o.phase) * 0.4;
-    }
   }
   if (playing && hopT < HOP_IN) {
     const [hy, hz, k] = hopInPose(hopT);
@@ -5242,18 +5309,20 @@ function loop() {
   updateCamera(dt);
   // Dag → nat → is: skifter blødt omkring målstregerne
   const themeAt = z0 => THREE.MathUtils.smoothstep(z0 + 40 - bz, 0, 80);
-  if (themeP > 0.001) { // Psykedelisk: himlen glider langsomt hele farvehjulet rundt (ca. 50 sek. – ingen blink)
-    const hh = (0.78 + time * 0.02) % 1; // starter i lilla
-    PSYCH.sky.setHSL(hh, 0.7, 0.45); PSYCH.hemiGround.setHSL((hh + 0.5) % 1, 0.7, 0.5); PSYCH.hemiSky.setHSL((hh + 0.25) % 1, 0.5, 0.88);
-    themeT = -1; // tving en opdatering
+  if (themeLast[PSYCH_I] > 0.001) { // Psykedelisk: himlen glider langsomt hele farvehjulet rundt (ca. 50 sek. – ingen blink)
+    const hh = (0.78 + time * 0.02) % 1, P = THEMES.psych; // starter i lilla
+    P.sky.setHSL(hh, 0.7, 0.45); P.hemiGround.setHSL((hh + 0.5) % 1, 0.7, 0.5); P.hemiSky.setHSL((hh + 0.25) % 1, 0.5, 0.88);
+    themeDirty = true; // tving en opdatering
   }
-  applyTheme(themeAt(-LEVEL1_LEN), themeAt(JUNGLE_END), themeAt(ICE_END), themeAt(CANDY_END), themeAt(DESERT_END), themeAt(SEA_END), themeAt(SPOOKY_END), themeAt(CIRCUS_END));
+  themeW[0] = 1;
+  for (let i = 1; i < LEVEL_ORDER.length; i++) themeW[i] = themeAt(LEVEL_BEGIN[LEVEL_ORDER[i]]);
+  applyTheme(themeW);
   if (bats.visible) { // flagermus: følger kameraet, slår med vingerne og svinger lidt
     bats.position.copy(camera.position); bats.rotation.y = Math.sin(time * 0.15) * 0.35;
     for (const b of bats.children) { b.scale.y = b.scale.x * (0.55 + 0.45 * Math.sin(time * 9 + b.userData.ph)); b.position.y += Math.sin(time * 1.3 + b.userData.ph) * 0.02; }
   }
   if (skyBalloons.visible) skyBalloons.position.set(camera.position.x, camera.position.y - 12 + Math.sin(time * 0.3) * 2, camera.position.z);
-  if (psySky.visible) { psySky.position.copy(camera.position); psySky.children.forEach((m, i) => { m.rotation.z = time * (0.05 + i * 0.02) * (i % 2 ? -1 : 1); }); }
+  if (psySky.visible) { psySky.position.copy(camera.position); const c = psySky.children; for (let i = 0; i < c.length; i++) c[i].rotation.z = time * (0.05 + i * 0.02) * (i % 2 ? -1 : 1); }
   stars.position.copy(camera.position);
   if (flossClouds.visible) flossClouds.position.set(camera.position.x, camera.position.y, camera.position.z);
   moon.position.set(camera.position.x - 25, camera.position.y + 80, camera.position.z - 170);
@@ -5264,6 +5333,10 @@ function loop() {
     u.uTime.value = time; u.uCam.value.copy(camera.position);
     u.uScale.value = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
   }
+  // Vejstykker helt inde i tågen har himlens farve og kan ikke ses – spring dem over (færre tegnekald, især på Halloween og under vandet).
+  // Tågen måles langs kameraets synsretning, så der er en margen. Lyssøjler og målportaler ses gennem tågen, så de skjules aldrig.
+  const fogEnd = scene.fog.far + 15;
+  for (const s of segs) s.group.visible = s.beacon || camera.position.z - s.z0 < fogEnd;
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }

@@ -58,6 +58,9 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   - Rør ikke DOM'en hver frame – `updateHud()`/`updateStarUI()` opdaterer kun, når værdien ændrer sig.
   - Effekter skal være lette: få DOM-elementer, kun `transform`/`opacity`-animationer (ingen `filter` på hele skærmen).
   - Opløsningen tilpasses automatisk (`adaptResolution`). Mål tegnekald med `renderer.info.render.calls` (mål: ~200 eller færre).
+  - Vejstykker helt inde i tågen skjules (sidst i `loop`: `scene.fog.far + 15`). Vejstykker med lyssøjle eller målportal (`beacon`) skjules aldrig.
+  - Husene i City deler ÉN tekstur (`buildingMat`, atlas med 6 farver; `buildingGeos` peger på hver sit felt), så de smeltes til ét tegnekald.
+  - Stjerne-piggene er ét objekt. Undgå at lave nye arrays/objekter i `loop()` (fx `[a, b, c]` eller `forEach` med ny funktion hver frame).
 
 ## Sådan tester du
 
@@ -79,16 +82,19 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `roadball-ice` ('1' = Isverdenen låst op), `roadball-candy` ('1' = Candy Land låst op), `roadball-desert` ('1' = Ørkenen låst op),
   `roadball-sea` ('1' = Undervandsverdenen låst op), `roadball-spooky` ('1' = Halloween låst op), `roadball-circus` ('1' = Frugt-cirkus låst op),
   `roadball-psych` ('1' = Psykedelisk låst op), `roadball-level` (valgt startbane: city/jungle/ice/candy/desert/sea/spooky/circus/psych), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-jump-tip`. Omdøb dem aldrig – så mister spillerne deres ting.
-- **Baner:** Bane 1 City (dag) slutter ved `LEVEL1_LEN` meter med en målportal; derefter ruller man direkte
-  ind i bane 2 Jungle (IKKE mørk nat – lys bane under en stjernehimmel med måne, jordsti, rumvæsner og kæmpebananer). `isJungleZ(z)` bestemmer
-  temaet per vejstykke, og `applyTheme(t)` skifter blødt fra dag til stjernehimmel. Jungle kan kun vælges i menuen,
-  når City er gennemført. Nye baner: tilføj et nyt tema efter junglen på samme måde.
+- **Baner – ét sted:** `LEVEL_ORDER` (rækkefølgen) og `LEVEL_LEN` (1000 m) styrer alt: `LEVEL_BEGIN`, `levelEnd(id)`, `levelAt(z)`,
+  `LEVEL_START` (100 m inde) og `unlocked` (fra `roadball-<bane>`) udregnes af dem. `CITY…CIRCUS_END`-konstanterne er bare `levelEnd()`.
+- **Tema per bane:** tabellen `THEMES` (himmel, lys, tåge, `night` = stjerner/måne, `fx(k)` = banens egne himmel-effekter, k = 0–1).
+  `applyTheme(ws)` blander dem i rækkefølge, og loop'et udregner `themeW` med `themeAt()` ved hver banes start. Psykedelisk ændrer `THEMES.psych`'s farver over tid.
+  Ændringer af temaerne kan tjekkes tal for tal med testscriptet `themeprobe.mjs` (sammenlign før/efter).
+- **Bane 1 City** (dag) slutter med en målportal; derefter ruller man direkte ind i bane 2 Jungle (IKKE mørk nat – lys bane under en stjernehimmel
+  med måne, jordsti, rumvæsner og kæmpebananer). Jungle kan kun vælges i menuen, når City er gennemført.
 - **Bane 3 Isverdenen:** starter ved `JUNGLE_END`. Glat isbane (styringen reagerer langsommere), iskoldt vand i siderne
   (`waterMat`), sneklædte bjerge, graner, isflager; forhindringer er snemænd og iskrystaller. Banerne styres af `GOALS`
   (målstreg, oplåsning, fremskridtsbjælke) og `LEVEL_START`/`LEVEL_INFO` – en ny bane tilføjes ved at udvide dem og `levelAt()`.
 - **Bane 4 Candy Land (den SVÆRE bane):** starter ved `ICE_END` (Isverdenens målstreg låser den op, `roadball-candy`).
   Lyserød glasurvej med krymmel (`frostMat`), polkagris-kanter, chokoladeflod i siderne (`chocoMat`), blå himmel med candyfloss-skyer
-  (`flossClouds`, følger kameraet, fader ind med `v` i `applyTheme`), lagkager, cupcakes,
+  (`flossClouds`, følger kameraet, fader ind via `THEMES.candy.fx`), lagkager, cupcakes,
   slikkepinde, slikstokke og gumdrops. Forhindringer: hoppende bolsjer i papir med snoede ender (`makeWrappedCandy`, sammensmeltet geometri)
   og donuts, der ruller fra side til side (`o.move`, `o.x` opdateres i loop). Svær via `hard` i `spawnSeg`: smallere vej,
   flere sving og forhindringer, af og til et ekstra bolsje, og farten stiger lidt hurtigere. (Gjort ca. 30 % lettere i dec. 2026 – ejeren syntes, den var for svær.) Slik-materialer deler
@@ -116,15 +122,18 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   regnbue-tomrum i siderne (`voidMat`), himlen glider LANGSOMT hele farvehjulet rundt (ca. 50 sek., ingen blink – `PSYCH` sættes i loop) og glødende ringe (`psySky`).
   Pynt: kæmpesvampe, øjne på stilke, blomster, regnbuer, svævende former (`seg.spinners`). Forhindringer: kæmpeøjne, snurrende former (`userData.twirl`),
   rullende diskokugler og hoppende svampe. Død: WHOOOA! (`kind 'void'`). Musik: `playPsych` (drone, trommer, arpeggio med ekko).
-- **Ny bane – sådan:** grænse-konstant + `levelAt()` + `LEVEL_BEGIN`, tema-konstant + nyt led i `applyTheme()` (og kaldet i loop), et mål i `GOALS`,
-  `LEVEL_START`, `LEVEL_NAMES`, `unlocked`, `LEVEL_PRICES`/`SHOP_LEVELS`/`LEVEL_INFO`, en flise i HTML + CSS (`.tile.x`, `.lvlBadge.x`), materialer i `spawnSeg()`'s
+- **Ny bane – sådan:** tilføj den sidst i `LEVEL_ORDER` og i `THEMES` (resten af bane-geografien følger automatisk), et mål i `GOALS`,
+  `LEVEL_NAMES`, `LEVEL_PRICES`/`SHOP_LEVELS`/`LEVEL_INFO`, en flise i HTML + CSS (`.tile.x`, `.lvlBadge.x`), materialer i `spawnSeg()`'s
   vej/kant/jord/"lava"-kæder, en pynt-gren og en forhindrings-gren, `SMASH_COLORS`, dødsbesked + `#deathHead.k-x` + `showDeathScreen()`, og et nummer i `LEVEL_MUSIC`.
   Forhindringer smeltes sammen af `compactObstacle()` – dele, der bevæger sig, skal ligge i `userData` (`body`, `float`, `walk`, `spin`, `wheel`, `juggle`, `twirl`).
   Materialer, der skal smeltes sammen, skal have samme glans/glød (fx `PSY_GLOW`, `CIRCUS_SOLID`, `CANDY_R`).
 - **Baner i shoppen:** Ørkenen, Undervandsverdenen, Halloween, Frugt-cirkus og Psykedelisk kan købes (`LEVEL_PRICES`, `SHOP_LEVELS`, `buyLevel()`) – eller låses op ved at gennemføre banen før.
   Låste banefliser viser prisen, og et tryk åbner shoppen. Køb vælger banen som startbane med det samme.
   Alt fast i de nye baner deler materiale-indstillinger (`DESERT_P`/`SEA_P`), så hvert vejstykke smeltes til få tegnekald (~150-200 i alt).
-- **Dødsskærm (alle baner):** `showDeathScreen()` – stort udråb efter dødsmåde (BANG!/SIZZLE!/SPLASH!/SPLAT!, `#deathHead`),
+- **Målportalen** (`makeFinishGate`): stort ternet racerflag-banner med "FINISH" i Luckiest Guy (guld → orange, tyk sort kant) og ternede stolper.
+  Samme tekstur til alle baner (`finishTex`, tegnes igen, når skriften er hentet) – ingen banenavn på portalen (ejerens ønske).
+- **Dødsskærm (alle baner):** `showDeathScreen()` – spillerens avatar STOR øverst (`#dAvatar`, dødsmådens ikon 🔥/💦/☠️ som mærke, `#dBadge`),
+  stort udråb efter dødsmåde (BANG!/SIZZLE!/SPLASH!/SPLAT!, `#deathHead`),
   beskeden i en pille og statistik i et kort (`#deathCard`: banens fremskridt, score, best + NEW!, gemte/tabte mønter). Vises med `body.dead`.
 - **Logoet** (intro og forside): super fed skrift Luckiest Guy (gemt i `fonts/`, Apache 2.0 – ingen opslag hos Google), en mørkerød 3D-klods bagud
   (`--graffiti`, flere drop-shadows) og ordene lidt på skrå. INGEN sort kant (ejeren valgte den fra). Forsidens logo er stort (`.mlWords`).
@@ -176,6 +185,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Shop:** pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun via
   `showWallet()`. Alt, der koster mønter, købes i shoppen (`#shopPanel`, `SHOP_ITEMS`, `tryBuy()`); køb giver
   `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`. "Style your ball" viser kun det, man ejer.
+  Øverst i shoppen står et STORT gyldent mønt-kort ("YOUR COINS", `#walletLine`), så man altid kan se, hvor mange mønter man har.
+  Det ligger fast under overskriften – IKKE sticky (ejerens ønske). Det hopper, når tallet ændrer sig.
 - **Banefliserne** (`#grid`, `.tile.lvl`): 3 per række på desktop, 2 på mobil. Nye menupunkter er rækker i `#menuList` under det rigtige afsnit
   (`.listLabel`: Your stuff, Music & sound), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage.
 - **Skins** har danske interne navne (`Striber`, `Prikker` …) og engelske visningsnavne i `LABELS`.
