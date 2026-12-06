@@ -1,0 +1,394 @@
+// Road Ball – avatarer
+// Tegner en avatar på et <canvas> ud fra en række valg (ét tal per kategori).
+// En avatar gemmes som en kort kode: ét tegn (0-9, a-z) per kategori, fx "3a07152b4..."
+(function () {
+  'use strict';
+
+  // ---------- Valgmuligheder ----------
+  const COLORS = {
+    bg: ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#38d9a9', '#4dabf7', '#748ffc', '#da77f2', '#f783ac', '#adb5bd', '#343a40', '#fff4e6'],
+    skin: ['#ffe0c7', '#f9c9a0', '#e8b08a', '#d19a6a', '#b07b4f', '#8d5a3b', '#6b4029', '#4a2b1a', '#8fd694', '#7ab8f5', '#c9a7f5'],
+    hairColor: ['#1b1b1b', '#4a2c17', '#7b4a24', '#e8c26a', '#d9622b', '#e9ecef', '#ff6fb5', '#3b82f6', '#22c55e', '#8b5cf6', '#dc2626', '#14b8a6'],
+    shirt: ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#073b4c', '#ffffff', '#1b1b1b', '#f77f00', '#9b5de5', '#00bbf9'],
+  };
+  const NAMES = {
+    face: ['Round', 'Oval', 'Square', 'Wide'],
+    eyes: ['Dots', 'Big', 'Happy', 'Wink', 'Sleepy', 'Angry', 'Stars', 'Hearts', 'Shocked', 'X'],
+    brows: ['None', 'Normal', 'Thick', 'Angry', 'Raised'],
+    mouth: ['Smile', 'Grin', 'Laugh', 'Tongue', 'Flat', 'Oh!', 'Smirk', 'Frown', 'Fangs'],
+    hair: ['Bald', 'Buzz', 'Short', 'Spiky', 'Mohawk', 'Long', 'Afro', 'Bun', 'Swoop', 'Pigtails', 'Bob', 'Curly'],
+    hat: ['None', 'Cap', 'Backwards cap', 'Beanie', 'Crown', 'Top hat', 'Headphones', 'Party hat', 'Horns', 'Halo', 'Cowboy'],
+    glasses: ['None', 'Round', 'Square', 'Shades', 'Hearts', 'Eyepatch', 'Visor'],
+    beard: ['None', 'Stubble', 'Mustache', 'Curly mustache', 'Goatee', 'Full beard'],
+    extra: ['None', 'Freckles', 'Blush', 'Scar', 'Earrings', 'War paint', 'Star', 'Bandage'],
+  };
+  const ADJ = ['Swift', 'Lucky', 'Wild', 'Brave', 'Sneaky', 'Turbo', 'Cosmic', 'Fuzzy', 'Mighty', 'Silent', 'Spicy', 'Frosty',
+    'Golden', 'Rapid', 'Crazy', 'Chill', 'Epic', 'Shiny', 'Rusty', 'Neon', 'Lazy', 'Jolly', 'Stormy', 'Sunny', 'Royal', 'Tiny',
+    'Giant', 'Hyper', 'Mystic', 'Rocket', 'Sly', 'Funky'];
+  const NOUN = ['Tiger', 'Panda', 'Falcon', 'Otter', 'Fox', 'Shark', 'Wolf', 'Koala', 'Dragon', 'Moose', 'Gecko', 'Rhino', 'Llama',
+    'Raven', 'Bison', 'Lynx', 'Cobra', 'Yeti', 'Badger', 'Hawk', 'Beaver', 'Owl', 'Crab', 'Squid', 'Turtle', 'Bear', 'Lion', 'Eagle',
+    'Mole', 'Frog', 'Pug', 'Moth'];
+
+  // Rækkefølgen bestemmer koden – tilføj kun nye kategorier til SIDST, så gamle koder stadig virker
+  const FIELDS = ['bg', 'skin', 'face', 'eyes', 'brows', 'mouth', 'hair', 'hairColor', 'hat', 'glasses', 'beard', 'extra', 'shirt', 'adj', 'noun'];
+  const count = f => (COLORS[f] || NAMES[f] || (f === 'adj' ? ADJ : NOUN)).length;
+
+  // ---------- Kode <-> avatar ----------
+  function encode(a) { return FIELDS.map(f => (a[f] | 0).toString(36)).join(''); }
+  function decode(code) {
+    if (typeof code !== 'string' || !/^[0-9a-z]{1,32}$/.test(code)) return null;
+    const a = {};
+    FIELDS.forEach((f, i) => {
+      const v = i < code.length ? parseInt(code[i], 36) : 0;
+      a[f] = v < count(f) ? v : 0;
+    });
+    return a;
+  }
+  function random() {
+    const a = {};
+    for (const f of FIELDS) a[f] = Math.floor(Math.random() * count(f));
+    // Lidt færre hatte/briller/skæg, så ikke alle ligner juletræer
+    for (const f of ['hat', 'glasses', 'beard', 'extra']) if (Math.random() < 0.45) a[f] = 0;
+    return a;
+  }
+  const nickname = a => ADJ[a.adj] + ' ' + NOUN[a.noun];
+
+  // ---------- Små tegnehjælpere ----------
+  const TAU = Math.PI * 2;
+  function shade(hex, amt) { // amt < 0 = mørkere, > 0 = lysere
+    const n = parseInt(hex.slice(1), 16);
+    const mix = (c) => Math.round(amt < 0 ? c * (1 + amt) : c + (255 - c) * amt);
+    const r = mix(n >> 16), g = mix((n >> 8) & 255), b = mix(n & 255);
+    return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+  }
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+  function circle(c, x, y, r, color) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = color; c.fill(); }
+  function line(c, x1, y1, x2, y2, color, w) {
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2);
+    c.strokeStyle = color; c.lineWidth = w; c.lineCap = 'round'; c.stroke();
+  }
+  function star(c, x, y, r, color) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 ? r * 0.45 : r, ang = -Math.PI / 2 + i * Math.PI / 5;
+      c.lineTo(x + Math.cos(ang) * rad, y + Math.sin(ang) * rad);
+    }
+    c.closePath(); c.fillStyle = color; c.fill();
+  }
+  function heart(c, x, y, s, color) {
+    c.beginPath();
+    c.moveTo(x, y + s * 0.9);
+    c.bezierCurveTo(x - s * 1.6, y - s * 0.2, x - s * 0.6, y - s * 1.3, x, y - s * 0.35);
+    c.bezierCurveTo(x + s * 0.6, y - s * 1.3, x + s * 1.6, y - s * 0.2, x, y + s * 0.9);
+    c.fillStyle = color; c.fill();
+  }
+
+  // Ansigtsform: top (hvor håret starter) og halv bredde
+  const TOPS = [25, 24, 26, 29], HWS = [29, 26, 28, 33];
+  function headPath(c, f) {
+    c.beginPath();
+    if (f === 0) c.ellipse(50, 56, 29, 31, 0, 0, TAU);
+    else if (f === 1) c.ellipse(50, 57, 26, 33, 0, 0, TAU);
+    else if (f === 2) c.roundRect(22, 26, 56, 60, 14);
+    else c.ellipse(50, 57, 33, 28, 0, 0, TAU);
+  }
+  function inHead(c, face, fn) { c.save(); headPath(c, face); c.clip(); fn(); c.restore(); }
+
+  // ---------- Hår ----------
+  function hairBack(c, a, hc, top, hw) {
+    c.fillStyle = hc;
+    switch (a.hair) {
+      case 5: rr(c, 50 - hw - 5, top - 2, 2 * hw + 10, 74, 20); c.fill(); break; // langt
+      case 6: // afro
+        circle(c, 50, top + 14, hw + 12, hc);
+        for (let i = 0; i < 12; i++) { const t = i / 12 * TAU; circle(c, 50 + Math.cos(t) * (hw + 10), top + 14 + Math.sin(t) * (hw + 10), 8, hc); }
+        break;
+      case 7: circle(c, 50, top - 6, 11, hc); break; // knold
+      case 9: // pigtails
+        for (const s of [-1, 1]) {
+          circle(c, 50 + s * (hw + 7), 60, 11, hc);
+          circle(c, 50 + s * (hw + 1), 50, 4, '#ff6fb5');
+        }
+        break;
+      case 10: rr(c, 50 - hw - 4, top - 1, 2 * hw + 8, 56, 16); c.fill(); break; // bob
+    }
+  }
+  function hairFront(c, a, hc, top, hw) {
+    const fillTop = (h) => inHead(c, a.face, () => { c.fillStyle = hc; c.fillRect(0, 0, 100, top + h); });
+    switch (a.hair) {
+      case 1: c.globalAlpha = 0.75; fillTop(9); c.globalAlpha = 1; break;
+      case 2: // kort
+        fillTop(11);
+        inHead(c, a.face, () => { for (let x = 50 - hw; x < 50 + hw; x += 9) circle(c, x + 4, top + 11, 5, hc); });
+        break;
+      case 3: // spidst
+        fillTop(10);
+        c.fillStyle = hc; c.beginPath(); c.moveTo(50 - hw, top + 10);
+        for (let i = 0; i <= 6; i++) {
+          const x = 50 - hw + (i * 2 * hw) / 6;
+          c.lineTo(x, top + 6); if (i < 6) c.lineTo(x + hw / 6, top - 12);
+        }
+        c.lineTo(50 + hw, top + 10); c.closePath(); c.fill();
+        break;
+      case 4: rr(c, 44, top - 16, 12, 32, 6); c.fillStyle = hc; c.fill(); break; // hanekam
+      case 5: // langt: pande + sider
+        fillTop(10);
+        inHead(c, a.face, () => { c.fillStyle = hc; c.fillRect(0, 0, 50 - hw + 6, 100); c.fillRect(50 + hw - 6, 0, 50, 100); });
+        break;
+      case 6: fillTop(8); break;
+      case 7: fillTop(11); break;
+      case 8: // swoop
+        fillTop(8);
+        c.fillStyle = hc; c.beginPath();
+        c.moveTo(50 - hw - 2, top + 22);
+        c.quadraticCurveTo(40, top - 6, 50 + hw + 2, top + 12);
+        c.lineTo(50 + hw, top); c.lineTo(50 - hw, top + 2); c.closePath(); c.fill();
+        break;
+      case 9: fillTop(11); line(c, 50, top - 1, 50, top + 10, shade(hc, -0.3), 1.5); break;
+      case 10: fillTop(17); break;
+      case 11: // krøllet
+        fillTop(7);
+        for (let i = 0; i <= 8; i++) {
+          const t = Math.PI + (i / 8) * Math.PI;
+          circle(c, 50 + Math.cos(t) * (hw - 1), top + 14 + Math.sin(t) * 16, 7, hc);
+        }
+        break;
+    }
+  }
+
+  // ---------- Ansigt ----------
+  const INK = '#222';
+  const EY = 54, EL = 40, ER = 60;
+  function eyes(c, a) {
+    switch (a.eyes) {
+      case 0: circle(c, EL, EY, 3.2, INK); circle(c, ER, EY, 3.2, INK); break;
+      case 1:
+        for (const x of [EL, ER]) { circle(c, x, EY, 6, '#fff'); c.strokeStyle = INK; c.lineWidth = 1; c.stroke(); circle(c, x + 1, EY + 1, 3, INK); circle(c, x + 2, EY - 0.5, 1.1, '#fff'); }
+        break;
+      case 2:
+        for (const x of [EL, ER]) { c.beginPath(); c.arc(x, EY + 2, 5, Math.PI * 1.1, Math.PI * 1.9); c.strokeStyle = INK; c.lineWidth = 2.5; c.lineCap = 'round'; c.stroke(); }
+        break;
+      case 3:
+        circle(c, EL, EY, 3.5, INK);
+        c.beginPath(); c.arc(ER, EY - 1, 5, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.lineCap = 'round'; c.stroke();
+        break;
+      case 4:
+        for (const x of [EL, ER]) { c.beginPath(); c.arc(x, EY, 4, 0, Math.PI); c.fillStyle = INK; c.fill(); line(c, x - 6, EY, x + 6, EY, INK, 2); }
+        break;
+      case 5:
+        circle(c, EL, EY + 1, 3.2, INK); circle(c, ER, EY + 1, 3.2, INK);
+        line(c, EL - 6, EY - 6, EL + 5, EY - 2, INK, 2.5); line(c, ER + 6, EY - 6, ER - 5, EY - 2, INK, 2.5);
+        break;
+      case 6: star(c, EL, EY, 6, '#ffd000'); star(c, ER, EY, 6, '#ffd000'); break;
+      case 7: heart(c, EL, EY, 5, '#e8173a'); heart(c, ER, EY, 5, '#e8173a'); break;
+      case 8: for (const x of [EL, ER]) { circle(c, x, EY, 7, '#fff'); c.strokeStyle = INK; c.lineWidth = 1; c.stroke(); circle(c, x, EY, 2, INK); } break;
+      case 9: for (const x of [EL, ER]) { line(c, x - 4, EY - 4, x + 4, EY + 4, INK, 2.5); line(c, x + 4, EY - 4, x - 4, EY + 4, INK, 2.5); } break;
+    }
+  }
+  function brows(c, a, hc) {
+    const col = shade(hc, -0.1);
+    switch (a.brows) {
+      case 1: line(c, EL - 5, 45, EL + 4, 44, col, 2); line(c, ER - 4, 44, ER + 5, 45, col, 2); break;
+      case 2: line(c, EL - 6, 45, EL + 5, 44, col, 4.5); line(c, ER - 5, 44, ER + 6, 45, col, 4.5); break;
+      case 3: line(c, EL - 6, 42, EL + 5, 46, col, 3); line(c, ER - 5, 46, ER + 6, 42, col, 3); break;
+      case 4:
+        for (const x of [EL, ER]) { c.beginPath(); c.arc(x, 45, 6, Math.PI * 1.2, Math.PI * 1.8); c.strokeStyle = col; c.lineWidth = 2.5; c.lineCap = 'round'; c.stroke(); }
+        break;
+    }
+  }
+  function mouth(c, a) {
+    const y = 71;
+    c.lineCap = 'round';
+    switch (a.mouth) {
+      case 0: c.beginPath(); c.arc(50, y - 4, 8, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); break;
+      case 1:
+        c.beginPath(); c.arc(50, y - 2, 9, 0, Math.PI); c.closePath(); c.fillStyle = INK; c.fill();
+        c.fillStyle = '#fff'; c.fillRect(42, y - 2, 16, 3.5);
+        break;
+      case 2:
+        c.beginPath(); c.arc(50, y - 3, 10, 0, Math.PI); c.closePath(); c.fillStyle = '#5a1020'; c.fill();
+        c.beginPath(); c.arc(50, y + 4, 5, Math.PI, 0); c.fillStyle = '#ff6b81'; c.fill();
+        break;
+      case 3:
+        c.beginPath(); c.arc(50, y - 4, 8, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
+        rr(c, 51, y + 1, 7, 8, 3.5); c.fillStyle = '#ff6b81'; c.fill();
+        break;
+      case 4: line(c, 43, y, 57, y, INK, 2.5); break;
+      case 5: c.beginPath(); c.ellipse(50, y, 4, 5, 0, 0, TAU); c.fillStyle = INK; c.fill(); break;
+      case 6: c.beginPath(); c.moveTo(43, y + 1); c.quadraticCurveTo(52, y + 3, 58, y - 3); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); break;
+      case 7: c.beginPath(); c.arc(50, y + 6, 8, Math.PI * 1.15, Math.PI * 1.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); break;
+      case 8:
+        c.beginPath(); c.arc(50, y - 4, 8, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
+        c.fillStyle = '#fff';
+        for (const x of [45, 55]) { c.beginPath(); c.moveTo(x - 2, y + 2.5); c.lineTo(x + 2, y + 2.5); c.lineTo(x, y + 7); c.closePath(); c.fill(); }
+        break;
+    }
+  }
+  function beard(c, a, hc) {
+    c.fillStyle = hc;
+    switch (a.beard) {
+      case 1:
+        inHead(c, a.face, () => {
+          c.globalAlpha = 0.35;
+          for (let y = 66; y < 92; y += 3) for (let x = 20; x < 82; x += 3) if ((x + y) % 2 === 0) circle(c, x + (y % 2), y, 0.9, hc);
+          c.globalAlpha = 1;
+        });
+        break;
+      case 2: rr(c, 41, 64, 18, 5, 3); c.fill(); break;
+      case 3:
+        for (const s of [-1, 1]) {
+          c.beginPath(); c.moveTo(50, 65);
+          c.quadraticCurveTo(50 + s * 9, 62, 50 + s * 11, 67);
+          c.quadraticCurveTo(50 + s * 13, 71, 50 + s * 15, 66);
+          c.quadraticCurveTo(50 + s * 12, 73, 50 + s * 6, 69);
+          c.closePath(); c.fill();
+        }
+        break;
+      case 4: c.beginPath(); c.moveTo(44, 77); c.lineTo(56, 77); c.lineTo(50, 90); c.closePath(); c.fill(); break;
+      case 5:
+        inHead(c, a.face, () => {
+          c.beginPath(); c.moveTo(0, 58); c.lineTo(27, 58); c.quadraticCurveTo(50, 92, 73, 58); c.lineTo(100, 58); c.lineTo(100, 100); c.lineTo(0, 100); c.closePath();
+          c.fillStyle = hc; c.fill();
+        });
+        c.beginPath(); c.ellipse(50, 71, 9, 6, 0, 0, TAU); c.fillStyle = hc; c.fill();
+        break;
+    }
+  }
+  function glasses(c, a) {
+    switch (a.glasses) {
+      case 1:
+        for (const x of [EL, ER]) { c.beginPath(); c.arc(x, EY, 8, 0, TAU); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
+        line(c, EL + 8, EY, ER - 8, EY, INK, 2);
+        break;
+      case 2:
+        for (const x of [EL, ER]) { rr(c, x - 8, EY - 6, 16, 12, 2); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); }
+        line(c, EL + 8, EY - 1, ER - 8, EY - 1, INK, 2.5);
+        break;
+      case 3:
+        for (const x of [EL, ER]) { rr(c, x - 9, EY - 6, 18, 12, 5); c.fillStyle = '#111'; c.fill(); line(c, x - 5, EY - 3, x - 1, EY - 3, '#ffffff88', 1.5); }
+        line(c, EL + 8, EY - 2, ER - 8, EY - 2, '#111', 2.5);
+        break;
+      case 4: heart(c, EL, EY, 7.5, '#ff2d6fcc'); heart(c, ER, EY, 7.5, '#ff2d6fcc'); line(c, EL + 7, EY - 2, ER - 7, EY - 2, '#c2185b', 2); break;
+      case 5:
+        line(c, 22, 44, 78, 40, '#111', 1.8);
+        c.beginPath(); c.ellipse(ER, EY, 8, 7, 0, 0, TAU); c.fillStyle = '#111'; c.fill();
+        break;
+      case 6: rr(c, 26, EY - 6, 48, 12, 6); c.fillStyle = '#22d3eecc'; c.fill(); line(c, 30, EY - 3, 46, EY - 3, '#ffffffaa', 1.5); break;
+    }
+  }
+  function extrasUnder(c, a) {
+    switch (a.extra) {
+      case 1: for (const [x, y] of [[34, 62], [37, 65], [31, 65], [66, 62], [63, 65], [69, 65]]) circle(c, x, y, 1.1, '#a0522d'); break;
+      case 2: c.globalAlpha = 0.45; circle(c, 33, 64, 5, '#ff4d6d'); circle(c, 67, 64, 5, '#ff4d6d'); c.globalAlpha = 1; break;
+      case 5: for (const s of [-1, 1]) { line(c, 50 + s * 13, 61, 50 + s * 22, 61, '#e63946', 2.5); line(c, 50 + s * 13, 65, 50 + s * 22, 65, '#1d3557', 2.5); } break;
+    }
+  }
+  function extrasOver(c, a, top, hw) {
+    switch (a.extra) {
+      case 3:
+        line(c, 35, 44, 43, 64, '#b5524a', 2);
+        for (let i = 0; i < 3; i++) { const t = 0.25 + i * 0.25, x = 35 + 8 * t, y = 44 + 20 * t; line(c, x - 3, y + 1, x + 3, y - 1, '#b5524a', 1.2); }
+        break;
+      case 4: circle(c, 50 - hw - 1, 64, 2.6, '#ffd000'); circle(c, 50 + hw + 1, 64, 2.6, '#ffd000'); break;
+      case 6: star(c, 68, 66, 5, '#ffd000'); break;
+      case 7:
+        c.save(); c.translate(36, top + 12); c.rotate(-0.5);
+        rr(c, -9, -3.5, 18, 7, 3); c.fillStyle = '#f5c99b'; c.fill();
+        c.fillStyle = '#e0a979'; c.fillRect(-3, -3.5, 6, 7);
+        c.restore();
+        break;
+    }
+  }
+
+  // ---------- Hatte ----------
+  function hat(c, a, top, hw) {
+    switch (a.hat) {
+      case 1: case 2: { // kasket (forlæns / baglæns)
+        const col = '#e03131';
+        c.beginPath(); c.ellipse(50, top + 9, hw + 3, 17, 0, Math.PI, 0); c.closePath(); c.fillStyle = col; c.fill();
+        c.beginPath();
+        if (a.hat === 1) c.ellipse(50 + hw * 0.55, top + 9, hw * 0.85, 4, 0, 0, TAU);
+        else c.ellipse(50 - hw - 2, top + 7, 9, 3, -0.3, 0, TAU);
+        c.fillStyle = shade(col, -0.25); c.fill();
+        circle(c, 50, top - 8, 2.5, shade(col, -0.25));
+        break;
+      }
+      case 3: { // hue
+        const col = '#1971c2';
+        c.beginPath(); c.ellipse(50, top + 12, hw + 3, 22, 0, Math.PI, 0); c.closePath(); c.fillStyle = col; c.fill();
+        rr(c, 50 - hw - 4, top + 6, 2 * hw + 8, 9, 4); c.fillStyle = shade(col, -0.2); c.fill();
+        circle(c, 50, top - 12, 6, '#fff');
+        break;
+      }
+      case 4: { // krone
+        c.beginPath(); c.moveTo(32, top + 8); c.lineTo(32, top - 10); c.lineTo(41, top - 2); c.lineTo(50, top - 15);
+        c.lineTo(59, top - 2); c.lineTo(68, top - 10); c.lineTo(68, top + 8); c.closePath();
+        c.fillStyle = '#ffc928'; c.fill(); c.strokeStyle = '#d99a00'; c.lineWidth = 1.5; c.stroke();
+        circle(c, 50, top + 1, 2.8, '#e8173a'); circle(c, 40, top + 3, 2, '#3b82f6'); circle(c, 60, top + 3, 2, '#22c55e');
+        break;
+      }
+      case 5: // høj hat
+        rr(c, 50 - hw - 5, top, 2 * hw + 10, 5, 2); c.fillStyle = '#111'; c.fill();
+        rr(c, 35, top - 28, 30, 30, 3); c.fill();
+        c.fillStyle = '#c92a2a'; c.fillRect(35, top - 6, 30, 5);
+        break;
+      case 6: // høretelefoner
+        c.beginPath(); c.arc(50, 56, hw + 4, Math.PI * 1.05, Math.PI * 1.95); c.strokeStyle = '#222'; c.lineWidth = 5; c.stroke();
+        for (const s of [-1, 1]) { rr(c, 50 + s * (hw + 4) - 6, 47, 12, 20, 5); c.fillStyle = '#e03131'; c.fill(); }
+        break;
+      case 7: { // festhat
+        c.save();
+        c.beginPath(); c.moveTo(37, top + 6); c.lineTo(63, top + 6); c.lineTo(50, top - 26); c.closePath(); c.clip();
+        for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#ffd43b' : '#9b5de5'; c.fillRect(30, top - 26 + i * 6, 40, 6); }
+        c.restore();
+        circle(c, 50, top - 26, 4, '#ff6b6b');
+        break;
+      }
+      case 8: // horn
+        for (const s of [-1, 1]) {
+          c.beginPath(); c.moveTo(50 + s * 10, top + 6); c.quadraticCurveTo(50 + s * 24, top - 2, 50 + s * 20, top - 16);
+          c.quadraticCurveTo(50 + s * 18, top - 2, 50 + s * 20, top + 8); c.closePath(); c.fillStyle = '#d62828'; c.fill();
+        }
+        break;
+      case 9: c.beginPath(); c.ellipse(50, top - 9, 18, 5, 0, 0, TAU); c.strokeStyle = '#ffd43b'; c.lineWidth = 3.5; c.stroke(); break;
+      case 10: // cowboyhat
+        c.beginPath(); c.ellipse(50, top + 5, hw + 15, 6, 0, 0, TAU); c.fillStyle = '#8b5a2b'; c.fill();
+        rr(c, 34, top - 16, 32, 22, 8); c.fill();
+        c.fillStyle = '#5c3a1a'; c.fillRect(34, top, 32, 4);
+        break;
+    }
+  }
+
+  // ---------- Tegn hele avataren ----------
+  function draw(canvas, a) {
+    const c = canvas.getContext('2d');
+    const top = TOPS[a.face], hw = HWS[a.face];
+    const skin = COLORS.skin[a.skin], hc = COLORS.hairColor[a.hairColor];
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    c.scale(canvas.width / 100, canvas.height / 100);
+    c.beginPath(); c.arc(50, 50, 50, 0, TAU); c.fillStyle = COLORS.bg[a.bg]; c.fill();
+    c.clip();
+
+    rr(c, 14, 86, 72, 40, 20); c.fillStyle = COLORS.shirt[a.shirt]; c.fill();   // trøje
+    c.fillStyle = shade(skin, -0.12); c.fillRect(42, 76, 16, 13);                // hals
+    hairBack(c, a, hc, top, hw);
+    circle(c, 50 - hw - 1, 57, 6, shade(skin, -0.05));                         // ører
+    circle(c, 50 + hw + 1, 57, 6, shade(skin, -0.05));
+    headPath(c, a.face); c.fillStyle = skin; c.fill();
+    extrasUnder(c, a);
+    hairFront(c, a, hc, top, hw);
+    beard(c, a, hc);
+    brows(c, a, hc);
+    eyes(c, a);
+    c.beginPath(); c.arc(50, 61, 3, Math.PI * 0.1, Math.PI * 0.9); c.strokeStyle = shade(skin, -0.3); c.lineWidth = 1.8; c.stroke(); // næse
+    mouth(c, a);
+    glasses(c, a);
+    extrasOver(c, a, top, hw);
+    hat(c, a, top, hw);
+    c.restore();
+  }
+
+  window.RoadAvatar = { FIELDS, COLORS, NAMES, ADJ, NOUN, count, encode, decode, random, nickname, draw };
+})();

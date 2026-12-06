@@ -83,14 +83,18 @@
     #board .r { margin: 0; gap: 5px; }
     #board .r span { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
     #board .r-wallet > span:first-child { display: none; } /* mønt-ikonet er nok */
-    body:not(.playing) #board { display: none; } /* menuen får hele skærmen */
+    body:not(.playing) #board, body:not(.playing) #hud { display: none; } /* menuen får hele skærmen */
     #overlay p { font-size: 16px; }
     #overlay .hint { display: none; }
     #menu { gap: 8px; margin-top: 12px; }
     .menuBtn { font-size: 16px; padding: 11px 16px; }
     .menuBtn.play { font-size: 20px; padding: 12px 26px; flex-basis: 100%; max-width: 320px; }
-    #nameRow { font-size: 16px; }
-    #username { width: 160px; font-size: 16px; }
+    #hudAvatar { width: 34px; height: 34px; }
+    #menuAvatar { width: 64px; height: 64px; }
+    #nickName { font-size: 17px; }
+    #avOptions { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
+    #avOptions canvas { width: 46px; height: 46px; }
+    #bigAvatar { width: 96px; height: 96px; }
     .panel { padding: 10px 12px; width: 100%; box-sizing: border-box; }
     .panel button { font-size: 14px; padding: 7px 10px; }
     #onlineList { min-width: 0; font-size: 15px; }
@@ -102,14 +106,27 @@
   .panel button.on { border-color: #ffd166; background: #ffd16633; }
   .panel label { font-size: 15px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
   #mNow { font-size: 15px; color: #ffd23f; }
-  #nameRow { margin-top: 10px; font-size: 18px; }
-  #nameRow label { display: flex; align-items: center; gap: 10px; }
-  #username { font-size: 18px; padding: 8px 12px; border-radius: 10px; border: 2px solid #ffffff55; background: #0008; color: #fff; width: 190px; }
-  #username:focus { outline: none; border-color: #ffd23f; }
-  #username.missing { border-color: #ef476f; animation: shake .3s; }
-  #onlineList { text-align: left; margin: 0 auto; padding-left: 34px; min-width: 260px; font-size: 17px; }
-  #onlineList li { padding: 3px 0; }
-  #onlineList li span.s { float: right; font-weight: 800; margin-left: 24px; }
+  /* Avatar */
+  #scoreLine { display: flex; align-items: center; gap: 8px; }
+  #hudAvatar { width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 2px 6px #0008; }
+  #avatarRow { display: flex; align-items: center; gap: 14px; margin-top: 8px; text-align: left; }
+  #menuAvatar { width: 80px; height: 80px; border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 4px 14px #0008; cursor: pointer; }
+  #nickName, #nickName2 { font-size: 20px; font-weight: 800; margin-bottom: 6px; text-shadow: 0 2px 6px #0008; }
+  #nickName2 { text-align: center; margin: 8px 0 4px; }
+  .menuBtn.small { font-size: 15px; padding: 8px 14px; }
+  #bigAvatar { display: block; margin: 0 auto; width: 120px; height: 120px; border-radius: 50%; box-shadow: 0 0 0 3px #fff; }
+  #avTabs { display: flex; gap: 6px; overflow-x: auto; padding: 8px 2px; margin-top: 6px; scrollbar-width: thin; touch-action: pan-x; }
+  #avTabs button { flex: none; white-space: nowrap; }
+  #avOptions { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; max-width: 560px; margin: 6px auto 0; }
+  #avOptions button { padding: 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
+  #avOptions canvas { width: 54px; height: 54px; border-radius: 50%; }
+  /* Online-listen */
+  #onlineList { text-align: left; margin: 0 auto; padding-left: 30px; min-width: 280px; font-size: 17px; }
+  #onlineList li { padding: 4px 0; }
+  #onlineList li > div { display: flex; align-items: center; gap: 10px; }
+  #onlineList li canvas { width: 34px; height: 34px; border-radius: 50%; flex: none; }
+  #onlineList li .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #onlineList li .s { font-weight: 800; margin-left: 12px; }
   #onlineList li.me { color: #ffd23f; font-weight: 800; }
   #onlineStatus { font-size: 14px; opacity: .8; }
   #style input[type=color] { width: 36px; height: 28px; border: 0; padding: 0; background: none; cursor: pointer; }
@@ -168,7 +185,7 @@
   <div id="flash"></div>
   <div id="skip" class="hidden">Click to skip</div>
 </div>
-<div id="hud"><div><div id="score">0</div><div id="runCoins"><span class="coin"></span> 0</div></div></div>
+<div id="hud"><div><div id="scoreLine"><canvas id="hudAvatar" width="88" height="88"></canvas><span id="score">0</span></div><div id="runCoins"><span class="coin"></span> 0</div></div></div>
 <div id="board">
   <h3>SCOREBOARD</h3>
   <div class="r r-score"><span>Score</span><b id="bScore">0</b></div>
@@ -182,8 +199,12 @@
 <div id="overlay"><div id="overlayInner">
   <h1 id="title">Road Ball</h1>
   <p id="msg">Steer with ← → or A / D (on mobile: tap left/right side)</p>
-  <div id="nameRow">
-    <label>Your name: <input id="username" type="text" maxlength="16" placeholder="Enter your name" autocomplete="off"></label>
+  <div id="avatarRow">
+    <canvas id="menuAvatar" width="160" height="160"></canvas>
+    <div>
+      <div id="nickName"></div>
+      <button id="btnAvatar" class="menuBtn small">✏️ Customize avatar</button>
+    </div>
   </div>
   <div id="menu">
     <button id="btnPlay" class="menuBtn play">▶ Start</button>
@@ -192,6 +213,17 @@
     <button id="btnMusic" class="menuBtn">🎵 Music</button>
   </div>
   <p class="hint">Space = start / try again</p>
+  <div id="avatarPanel" class="panel hidden">
+    <h2>Your avatar</h2>
+    <canvas id="bigAvatar" width="240" height="240"></canvas>
+    <div id="nickName2"></div>
+    <div class="row">
+      <button id="newName">🎲 New name</button>
+      <button id="randomAvatar">🎲 Randomize everything</button>
+    </div>
+    <div id="avTabs"></div>
+    <div id="avOptions"></div>
+  </div>
   <div id="scoresPanel" class="panel hidden">
     <h2>🏆 Online leaderboard</h2>
     <ol id="onlineList"></ol>
@@ -232,6 +264,7 @@
 </div>
 <audio id="customAudio" loop></audio>
 
+<script src="avatar.js"></script>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -638,14 +671,10 @@ function gameOver(reason, kind) {
   $('btnPlay').textContent = '↻ Try again';
   // Send scoren til den fælles online-liste
   if (online && score > 0) {
-    if (!playerName()) {
-      $('msg').insertAdjacentHTML('beforeend', '<br>Enter your name to get on the online leaderboard!');
-    } else {
-      submitOnlineScore(score).then(ok => {
-        if (!$('scoresPanel').classList.contains('hidden')) loadOnlineScores();
-        if (!ok) $('msg').insertAdjacentHTML('beforeend', '<br>Could not send your score online');
-      });
-    }
+    submitOnlineScore(score).then(ok => {
+      if (!$('scoresPanel').classList.contains('hidden')) loadOnlineScores();
+      if (!ok) $('msg').insertAdjacentHTML('beforeend', '<br>Could not send your score online');
+    });
   }
   $('msg').innerHTML = `Score: ${score}   ·   Coins: ${COIN} ${runCoins}   ·   Best: ${best}`;
   $('overlay').classList.remove('hidden');
@@ -656,6 +685,8 @@ function gameOver(reason, kind) {
 let audioCtx = null, master = null, noiseBuf = null, nextNoteTime = 0, step = 0;
 let muted = false, useCustom = false;
 const customAudio = $('customAudio');
+// Afspil soundtracket – hvis browseren blokerer lyd (før et klik), sker der bare ingenting
+const playCustom = () => customAudio.play().catch(() => {});
 const BPM = 90, STEP = 60 / BPM / 4;
 const CHORDS = [ // Am – F – C – G
   { bass: 55.0, notes: [220.0, 261.6, 329.6] },
@@ -785,7 +816,7 @@ let musicStarted = false;
 function startMusic() {
   ensureAudio();
   if (!musicStarted) { musicStarted = true; nextNoteTime = audioCtx.currentTime + 0.1; step = 0; }
-  if (useCustom && !muted) customAudio.play();
+  if (useCustom && !muted) playCustom();
 }
 
 // ---------- Musikvalg og lydstyrke ----------
@@ -828,7 +859,7 @@ $('mTrack').addEventListener('click', () => {
   customName = SOUNDTRACK.name;
   useCustom = true;
   updateMusicUI();
-  if (audioCtx && !muted) customAudio.play();
+  if (audioCtx && !muted) playCustom();
 });
 $('musicFile').addEventListener('change', e => {
   const file = e.target.files[0];
@@ -837,12 +868,12 @@ $('musicFile').addEventListener('change', e => {
   customName = file.name;
   useCustom = true;
   updateMusicUI();
-  if (audioCtx && !muted) customAudio.play(); // spil den med det samme, så du kan høre den
+  if (audioCtx && !muted) playCustom(); // spil den med det samme, så du kan høre den
 });
 function toggleMute() {
   muted = !muted;
   applyVolume();
-  if (!muted && useCustom && audioCtx) customAudio.play();
+  if (!muted && useCustom && audioCtx) playCustom();
 }
 $('mute').addEventListener('click', toggleMute);
 $('mMute').addEventListener('click', toggleMute);
@@ -861,6 +892,7 @@ function openPanel(which) {
     style: [$('style'), $('btnStyle')],
     music: [$('musicPanel'), $('btnMusic')],
     scores: [$('scoresPanel'), $('btnScores')],
+    avatar: [$('avatarPanel'), $('btnAvatar')],
   };
   if (which === 'scores' && $('scoresPanel').classList.contains('hidden')) loadOnlineScores();
   for (const [key, [panel, btn]] of Object.entries(panels)) {
@@ -882,13 +914,78 @@ const SUPABASE_KEY = 'sb_publishable_GjjVVGVBZAIXr0q6Zk1JOQ_QKcbVyLW';
 const online = Boolean(SUPABASE_URL && SUPABASE_KEY);
 const sbHeaders = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' };
 
-const nameInput = $('username');
-nameInput.value = localStorage.getItem('roadball-name') || '';
-const playerName = () => nameInput.value.trim().slice(0, 16);
-nameInput.addEventListener('input', () => {
-  localStorage.setItem('roadball-name', playerName());
-  nameInput.classList.remove('missing');
+// ---------- Spiller-id og avatar (ingen skrivning – alt vælges) ----------
+const AV = window.RoadAvatar;
+// Et tilfældigt, fast id for denne browser. Bruges som nøgle i online-listen.
+let playerId = localStorage.getItem('roadball-player');
+if (!/^[0-9a-z]{10}$/.test(playerId || '')) {
+  playerId = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => (b % 36).toString(36)).join('');
+  localStorage.setItem('roadball-player', playerId);
+}
+// Første gang får man en tilfældig avatar, så alle ser forskellige ud fra start
+let avatar = AV.decode(localStorage.getItem('roadball-avatar') || '') || AV.random();
+
+const AV_TABS = [
+  ['skin', 'Skin'], ['face', 'Face'], ['eyes', 'Eyes'], ['brows', 'Brows'], ['mouth', 'Mouth'],
+  ['hair', 'Hair'], ['hairColor', 'Hair color'], ['hat', 'Hat'], ['glasses', 'Glasses'],
+  ['beard', 'Beard'], ['extra', 'Extras'], ['shirt', 'Shirt'], ['bg', 'Background'],
+];
+let avTab = 'hair';
+
+function saveAvatar() {
+  localStorage.setItem('roadball-avatar', AV.encode(avatar));
+  for (const id of ['menuAvatar', 'bigAvatar', 'hudAvatar']) AV.draw($(id), avatar);
+  $('nickName').textContent = AV.nickname(avatar);
+  $('nickName2').textContent = AV.nickname(avatar);
+  renderAvatarOptions();
+}
+function renderAvatarTabs() {
+  const tabs = $('avTabs');
+  tabs.innerHTML = '';
+  for (const [key, text] of AV_TABS) {
+    const b = document.createElement('button');
+    b.textContent = text;
+    b.classList.toggle('on', key === avTab);
+    b.onclick = () => { avTab = key; renderAvatarTabs(); renderAvatarOptions(); };
+    tabs.appendChild(b);
+  }
+}
+// Hver mulighed vises som en lille avatar, så man kan se præcis, hvordan den ser ud
+function renderAvatarOptions() {
+  const box = $('avOptions');
+  if ($('avatarPanel').classList.contains('hidden')) return;
+  box.innerHTML = '';
+  for (let i = 0; i < AV.count(avTab); i++) {
+    const b = document.createElement('button');
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 108;
+    AV.draw(cv, { ...avatar, [avTab]: i });
+    b.appendChild(cv);
+    if (AV.NAMES[avTab]) { const t = document.createElement('span'); t.textContent = AV.NAMES[avTab][i]; b.appendChild(t); }
+    b.classList.toggle('on', avatar[avTab] === i);
+    b.onclick = () => { avatar[avTab] = i; saveAvatar(); };
+    box.appendChild(b);
+  }
+}
+$('btnAvatar').addEventListener('click', () => {
+  openPanel('avatar'); renderAvatarTabs(); renderAvatarOptions();
+  // På små skærme ligger panelet langt nede – scroll det frem
+  if (!$('avatarPanel').classList.contains('hidden') && innerHeight < 900) {
+    $('avatarPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 });
+$('menuAvatar').addEventListener('click', () => $('btnAvatar').click());
+$('newName').addEventListener('click', () => {
+  avatar.adj = Math.floor(Math.random() * AV.ADJ.length);
+  avatar.noun = Math.floor(Math.random() * AV.NOUN.length);
+  saveAvatar();
+});
+$('randomAvatar').addEventListener('click', () => {
+  const keepName = { adj: avatar.adj, noun: avatar.noun };
+  avatar = { ...AV.random(), ...keepName };
+  saveAvatar();
+});
+saveAvatar();
 
 async function loadOnlineScores() {
   const list = $('onlineList'), status = $('onlineStatus');
@@ -896,15 +993,22 @@ async function loadOnlineScores() {
   if (!online) { status.textContent = 'The online leaderboard is not set up yet.'; return; }
   status.textContent = 'Loading…';
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/highscores?select=username,score&order=score.desc&limit=10`, { headers: sbHeaders });
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/highscores?select=username,score,avatar&order=score.desc&limit=10`, { headers: sbHeaders });
     if (!res.ok) throw new Error(res.status);
     const rows = await res.json();
     for (const r of rows) {
       const li = document.createElement('li');
-      li.textContent = r.username; // textContent, så ingen kan putte kode ind via deres navn
+      const row = document.createElement('div');
+      const av = AV.decode(r.avatar || '');
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 68;
+      if (av) AV.draw(cv, av);
+      const n = document.createElement('span'); n.className = 'n';
+      n.textContent = av ? AV.nickname(av) : r.username; // textContent, så ingen kan putte kode ind
       const s = document.createElement('span'); s.className = 's'; s.textContent = r.score;
-      li.appendChild(s);
-      if (r.username === playerName()) li.classList.add('me');
+      row.append(cv, n, s);
+      li.appendChild(row);
+      if (r.username === playerId) li.classList.add('me');
       list.appendChild(li);
     }
     status.textContent = rows.length ? '' : 'No scores yet – be the first!';
@@ -914,24 +1018,14 @@ async function loadOnlineScores() {
 }
 
 async function submitOnlineScore(points) {
-  if (!online || points <= 0 || !playerName()) return false;
+  if (!online || points <= 0) return false;
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_score`, {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_score_v2`, {
       method: 'POST', headers: sbHeaders,
-      body: JSON.stringify({ p_username: playerName(), p_score: points }),
+      body: JSON.stringify({ p_player: playerId, p_score: points, p_avatar: AV.encode(avatar) }),
     });
     return res.ok;
   } catch { return false; }
-}
-
-// Kræv et navn, før man starter, når online-listen er slået til
-$('btnPlay').addEventListener('click', e => {
-  if (online && !playerName()) { e.stopImmediatePropagation(); askForName(); }
-}, true);
-function askForName() {
-  nameInput.classList.remove('missing'); void nameInput.offsetWidth;
-  nameInput.classList.add('missing');
-  nameInput.focus();
 }
 
 // ---------- Styring ----------
