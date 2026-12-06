@@ -94,6 +94,7 @@
   .coinPop .mult { font-size: .62em; margin-left: 4px; vertical-align: .25em; } /* "×2" ved pointene, når mønterne stiger i værdi */
   /* To tal over hinanden: hvide point ("+20") øverst, gyldne mønter (mønt + antal = mønt-tælleren) nederst */
   .coinPop.cpPts { color: #fff; -webkit-text-stroke-color: #1d2233; }
+  .coinPop.cpApple { color: #ff6b5a; } .coinPop.cpSlime { color: #8dff5a; } .coinPop.cpStar { color: #ff9bf0; } /* point for æble/slim/stjerne */
   .coinPop.cpCoins .coin { width: .78em; height: .78em; margin-right: 4px; vertical-align: -0.04em; }
   @keyframes bump { 50% { transform: scale(1.35); } }
   #style button.locked { opacity: .75; }
@@ -178,6 +179,7 @@
   #deathHead.k-deep  { --glow: #2ee6ff; } #deathHead.k-deep  #dKick { background-image: linear-gradient(180deg, #e0fbff, #6ee7ff 35%, #1a8fd6 70%, #0b3a7a); }
   #deathHead.k-swamp { --glow: #7dff4a; } #deathHead.k-swamp #dKick { background-image: linear-gradient(180deg, #f0ffe0, #a8ff6a 35%, #3fbf2a 70%, #135a12); }
   #deathHead.k-punch { --glow: #ff6a8a; } #deathHead.k-punch #dKick { background-image: linear-gradient(180deg, #fff0f4, #ffb0c4 35%, #ff4f78 70%, #b0122f); }
+  #deathHead.k-acid  { --glow: #9dff3a; } #deathHead.k-acid  #dKick { background-image: linear-gradient(180deg, #f4ffd8, #c6ff3a 35%, #3cdc4a 70%, #0f6a2a); }
   #deathHead.k-void  { --glow: #c06bff; } #deathHead.k-void  #dKick { background-image: linear-gradient(180deg, #ff8be0, #ffd23f 30%, #3cff9e 55%, #3bd5ff 75%, #9b5bff); }
   #deathHead.k-choco { --glow: #ff8bd0; } #deathHead.k-choco #dKick { background-image: linear-gradient(180deg, #ffe9f6, #ff9ad5 35%, #a0522d 70%, #4a2410); }
   @keyframes dPop { to { opacity: 1; transform: scale(1); } }
@@ -2412,21 +2414,29 @@ const swampTex = canvasTex(128, (g, S, wrap) => {
   }
 }, 4, 1);
 const swampMat = new THREE.MeshBasicMaterial({ map: swampTex });
-// Døde træer: krum stamme og nøgne grene
-const deadWoodMat = std(0x2a2320, SPOOKY_P);
+// Døde træer (ejerens ønske: MØRKEBRUNE og mange flere grene): krum stamme, hvor hver gren deler sig i mindre grene og kviste
+// (deadBranches – bruges også af de væltede træer og uglens træ). En svag brun glød, så de stadig ses som brune i natten.
+const deadWoodMat = std(0x3f2414, { ...SPOOKY_P, emissive: 0x3a1c0c, emissiveIntensity: 0.45 });
 const deadTrunkGeo = new THREE.CylinderGeometry(0.1, 0.28, 1, 6); deadTrunkGeo.translate(0, 0.5, 0);
 const deadBranchGeo = new THREE.CylinderGeometry(0.03, 0.09, 1, 5); deadBranchGeo.translate(0, 0.5, 0);
+const deadLimbGeo = new THREE.CylinderGeometry(0.09, 0.035, 1, 5, 1, true); deadLimbGeo.translate(0, -0.5, 0); // til limb(): tyk i a, tynd i b
+function deadBranches(g, mat, a, dir, len, th, depth) { // en gren fra a i retning dir, der deler sig (depth gange) i mindre grene
+  const b = [a[0] + dir.x * len, a[1] + dir.y * len, a[2] + dir.z * len];
+  limb(g, deadLimbGeo, mat, a, b, th);
+  if (depth <= 0) return;
+  for (let i = 0, n = depth > 1 ? 3 : 2; i < n; i++) {
+    const k = i === 0 ? 1 : rand(0.45, 0.8); // den første fortsætter fra enden, de andre skyder ud undervejs
+    const d = new THREE.Vector3(dir.x + rand(-0.85, 0.85), dir.y + rand(-0.25, 0.45), dir.z + rand(-0.85, 0.85)).normalize();
+    deadBranches(g, mat, [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], d, len * rand(0.5, 0.72), th * 0.6, depth - 1);
+  }
+}
 function makeDeadTree() {
-  const g = new THREE.Group(), hgt = rand(2.6, 4.6);
-  const t = new THREE.Mesh(deadTrunkGeo, deadWoodMat); t.scale.set(1, hgt, 1); t.rotation.z = rand(-0.12, 0.12); g.add(t);
-  const n = 3 + Math.floor(Math.random() * 3);
-  for (let i = 0; i < n; i++) {
-    const b = new THREE.Mesh(deadBranchGeo, deadWoodMat), y = hgt * rand(0.45, 0.95), len = rand(0.8, 1.8);
-    b.scale.set(1, len, 1); b.position.y = y; b.rotation.set(rand(-0.5, 0.5), rand(0, 6.3), (Math.random() < 0.5 ? -1 : 1) * rand(0.6, 1.2)); g.add(b);
-    if (Math.random() < 0.6) { // en lille kvist for enden
-      const k = new THREE.Mesh(deadBranchGeo, deadWoodMat); k.scale.set(0.7, len * 0.6, 0.7);
-      k.position.copy(new THREE.Vector3(0, len, 0).applyEuler(b.rotation)).add(b.position); k.rotation.set(b.rotation.x, b.rotation.y, b.rotation.z * 0.3); g.add(k);
-    }
+  const g = new THREE.Group(), hgt = rand(2.6, 4.4), lean = rand(-0.12, 0.12), axis = new THREE.Vector3(0, 0, 1);
+  const t = new THREE.Mesh(deadTrunkGeo, deadWoodMat); t.scale.set(1.25, hgt, 1.25); t.rotation.z = lean; g.add(t);
+  for (let i = 0, n = 4 + Math.floor(Math.random() * 3); i < n; i++) {
+    const a = rand(0, 6.3), top = new THREE.Vector3(0, hgt * (i === 0 ? 0.97 : rand(0.4, 0.92)), 0).applyAxisAngle(axis, lean);
+    const d = new THREE.Vector3(Math.cos(a) * rand(0.5, 1), i === 0 ? 1.3 : rand(0.2, 0.9), Math.sin(a) * rand(0.5, 1)).normalize();
+    deadBranches(g, deadWoodMat, top.toArray(), d, rand(0.9, 1.6), 1.6, 2);
   }
   return g;
 }
@@ -2474,17 +2484,20 @@ function makeSpookyHill() {
 // Væltede døde træer på tværs af vejen (ejerens ønske): et træ er knækket ved roden og ligger skråt hen over vejen. Den høje ende
 // hviler på den knækkede stub i sumpen ved siden af vejen – dér kan man rulle under. Den lave ende (kronen med nøgne grene) spærrer.
 // Virker som den væltede søjle under vand (se spawnSeg / seg.over: træet bliver gennemsigtigt, mens bolden ruller under).
-const spookyLogMat = std(0x6b5240, { ...SPOOKY_P, emissive: 0xffffff, emissiveIntensity: 0.1 }); // lyser en anelse, så træet ses mod den mørke vej
+const spookyLogMat = std(0x4f301c, { ...SPOOKY_P, emissive: 0x5a3016, emissiveIntensity: 0.4 }); // mørkebrun (ejerens ønske) med en brun glød, så træet ses mod den mørke vej
 const logGeo = new THREE.CylinderGeometry(0.34, 0.2, 1, 9); logGeo.rotateZ(-Math.PI / 2); // langs x – tyk ende mod +x (den høje ende ved stubben)
 const stumpGeo = new THREE.CylinderGeometry(0.42, 0.56, 1, 8); stumpGeo.translate(0, 0.5, 0);
 const stumpSpikeGeo = new THREE.ConeGeometry(0.16, 0.6, 5); stumpSpikeGeo.translate(0, 0.3, 0);
 function makeFallenTree(len, ang) {
   const g = new THREE.Group(), trunk = new THREE.Group();
   const lg = new THREE.Mesh(logGeo, spookyLogMat); lg.scale.x = len; trunk.add(lg);
-  for (let i = 0; i < 7; i++) { // nøgne grene i kronen (den lave ende), der stritter til alle sider
-    const b = new THREE.Mesh(deadBranchGeo, spookyLogMat);
-    b.scale.set(1.8, rand(1.0, 1.9), 1.8); b.position.set(-len / 2 + rand(0.15, 1.5), 0, 0);
-    b.rotation.set(rand(-Math.PI, Math.PI), 0, Math.PI / 2 + rand(0.5, 1.15)); trunk.add(b);
+  for (let i = 0; i < 7; i++) { // kronen (den lave ende): grene med mindre grene og kviste, der stritter til alle sider
+    const a = rand(-Math.PI, Math.PI);
+    deadBranches(trunk, spookyLogMat, [-len / 2 + rand(0.15, 1.6), 0, 0], new THREE.Vector3(rand(-0.4, 0.1), Math.cos(a), Math.sin(a)).normalize(), rand(1.0, 1.7), 2.6, 2);
+  }
+  for (let i = 0; i < 3; i++) { // et par knækkede grenstumper opad langs stammen
+    const a = rand(-1, 1);
+    deadBranches(trunk, spookyLogMat, [rand(-len * 0.2, len * 0.3), 0.1, 0], new THREE.Vector3(rand(-0.3, 0.3), Math.cos(a), Math.sin(a)).normalize(), rand(0.4, 0.8), 2.2, 0);
   }
   trunk.rotation.z = ang; g.add(trunk);
   return g;
@@ -2513,7 +2526,18 @@ function makePumpkin(scale = 1, face = 0) {
   g.scale.setScalar(scale); g.rotation.y = face;
   return g;
 }
-// Kæmpeugle (ejerens ønske – kun ÉN per tur): sidder på en knækket stub ved vejen, drejer hovedet efter bolden, blinker med de
+// Største græskar-størrelse på vejen (ejerens ønske): et kæmpegræskar med to mindre græskar ved siden af – det mindste er mindre end
+// det lille græskar. userData.extra = de små græskars kollisionskasser (i forhold til midten), span = hvor langt bunken når [venstre, højre].
+function makePumpkinPile() {
+  const g = new THREE.Group(), sd = Math.random() < 0.5 ? -1 : 1;
+  g.add(makePumpkin(2.7, rand(-0.15, 0.15)));
+  const mid = makePumpkin(1.75, sd * 0.5); mid.position.set(sd * 1.9, 0, 1.25); g.add(mid);
+  const small = makePumpkin(1.05, -sd * 0.6); small.position.set(-sd * 1.55, 0, 1.2); g.add(small);
+  g.userData.extra = [{ x: sd * 1.9, z: 1.25, r: 0.85 }, { x: -sd * 1.55, z: 1.2, r: 0.5 }];
+  g.userData.span = sd > 0 ? [2.2, 2.95] : [2.95, 2.2];
+  return g;
+}
+// Kæmpeugle (ejerens ønske – kun ÉN per tur): sidder i kløften på et stort, dødt træ ved vejen, drejer hovedet efter bolden, blinker med de
 // gule, lysende øjne og siger "uhu", når man kommer forbi. Hoved og øjne er bevægelige dele; resten smeltes sammen.
 const OWL_P = { ...SPOOKY_P, emissive: 0xffffff, emissiveIntensity: 0.14 }; // som SPOOKY_OB: lyser en anelse i natten
 const owlBrown = std(0x7d5634, OWL_P), owlDark = std(0x4f3420, OWL_P), owlLight = std(0xe0c193, OWL_P), owlFace = std(0xecd9b4, OWL_P);
@@ -2523,8 +2547,11 @@ const owlConeGeo = new THREE.ConeGeometry(1, 1, 6); // (chessBox og stumpGeo del
 function makeOwl() {
   const g = new THREE.Group(), head = new THREE.Group(), eyes = new THREE.Group();
   const P = (par, geo, mat, sx, sy, sz, x, y, z, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); par.add(o); return o; };
-  const st = P(g, stumpGeo, spookyLogMat, 1.5, 2.3, 1.5, 0, 0, 0);                                  // stubben
-  for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28 + 0.4; P(g, stumpSpikeGeo, spookyLogMat, 1.4, rand(0.8, 1.4), 1.4, Math.cos(a) * 0.45, 2.25, Math.sin(a) * 0.45, Math.sin(a) * 0.3, -Math.cos(a) * 0.3); }
+  P(g, stumpGeo, deadWoodMat, 1.5, 2.3, 1.5, 0, 0, 0);                                     // den tykke, døde stamme
+  for (const [x, y, z, dx, dy, dz, len, th] of [                                            // store grene op bag uglen + en til siden
+    [-0.45, 2.15, -0.4, -0.55, 0.85, -0.6, 2.6, 4], [0.45, 2.15, -0.45, 0.6, 0.9, -0.55, 2.4, 3.6],
+    [0.05, 2.15, -0.6, 0.05, 1, -0.45, 3.2, 4.2], [-0.6, 1.5, 0.1, -1, 0.45, 0.2, 2.1, 3.4], [0.6, 1.1, -0.2, 1, 0.35, -0.3, 1.6, 3]])
+    deadBranches(g, deadWoodMat, [x, y, z], new THREE.Vector3(dx, dy, dz).normalize(), len, th, 2);
   P(g, lobSphere, owlBrown, 1.05, 1.35, 0.95, 0, 3.45, 0);                                    // krop
   P(g, lobSphere, owlLight, 0.78, 1.02, 0.5, 0, 3.3, 0.55);                                   // lys mave
   for (let r = 0; r < 3; r++) for (let c = -1; c <= 1; c++) P(g, lobSphere, owlDark, 0.11, 0.05, 0.05, c * 0.26 + (r % 2) * 0.13, 3.7 - r * 0.32, 1.0 - Math.abs(c) * 0.08); // fjer-mønster
@@ -2555,6 +2582,22 @@ function updateOwl(owl, dt, time) {
   ud.head.rotation.z = Math.sin(time * 0.9 + ud.ph) * 0.08;                                    // lidt på skrå, som ugler gør
   ud.eyes.scale.y = (time + ud.ph) % 3.6 < 0.13 ? 0.12 : 1;                                    // blink
   if (!ud.hooted && playing && bz - owl.position.z < 22) { ud.hooted = true; sfxHoot(); }
+}
+// Dragen brøler, når den flyver forbi: dyb, knurrende tone, der stiger og falder, og varm luft (ild)
+function sfxRoar() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime, out = sfxOut(), dur = 1.5;
+  const lp = audioCtx.createBiquadFilter(), am = audioCtx.createGain(), g = audioCtx.createGain(), lfo = audioCtx.createOscillator(), lg = audioCtx.createGain();
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(1500, t + 0.35); lp.frequency.linearRampToValueAtTime(400, t + dur);
+  am.gain.value = 0.6; lfo.frequency.value = 32; lg.gain.value = 0.4; lfo.connect(lg).connect(am.gain);           // knurren
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3, t + 0.12); g.gain.setValueAtTime(0.27, t + 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  for (const [type, m] of [['sawtooth', 1], ['square', 1.5]]) {
+    const o = audioCtx.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(70 * m, t); o.frequency.linearRampToValueAtTime(118 * m, t + 0.35); o.frequency.exponentialRampToValueAtTime(52 * m, t + dur);
+    o.connect(lp); o.start(t); o.stop(t + dur + 0.05);
+  }
+  lp.connect(am).connect(g).connect(out); lfo.start(t); lfo.stop(t + dur + 0.05);
+  sfxNoise(t + 0.05, 'bandpass', 900, 0.8, 0.12, dur * 0.8); // pust/ild
 }
 // "Uhuu ... uhu-uhuu": blød, hul tone med lidt luft – som en ugle i natten
 function sfxHoot() {
@@ -2924,17 +2967,39 @@ const eyeTexes = ['#3bd5ff', '#ff3b8a', '#3cff9e', '#ffd23f'].map(c => canvasTex
 const eyeMats = eyeTexes.map(t => std(0xffffff, { map: t, roughness: 0.25 }));
 const eyeGeo = new THREE.SphereGeometry(0.6, 24, 16);
 const eyeStalkMat = std(0x7a2fd0, PSY_GLOW);
+// Kæmpeøjne (ejerens ønske – før små øjne på stilke): et STORT øjeæble, der ligger direkte på vejen i en kødfarvet fatning med
+// blodårer ud over vejen. Det følger bolden med blikket (gaze/eyeball) og blinker med et øjenlåg med vipper (lid).
+const eyeSkinMat = std(0xc04ad8, PSY_GLOW), eyeLashMat = std(0x3a1450, PSY_GLOW), veinMat = std(0xff3a6a, PSY_GLOW);
+const eyeLidGeo = new THREE.SphereGeometry(1.07, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2); // øverste halvkugle – lukker ved at dreje frem
+const eyeLashGeo = new THREE.ConeGeometry(0.05, 0.36, 4); eyeLashGeo.translate(0, 0.18, 0);
+const eyeRimGeo = new THREE.TorusGeometry(0.98, 0.26, 8, 28); eyeRimGeo.rotateX(Math.PI / 2);
+const veinGeo = new THREE.CylinderGeometry(0.07, 0.03, 1, 5); veinGeo.translate(0, -0.5, 0); // til limb()
+const EYE_S = 1.68; // eyeGeo (r 0.6) × 1.68 ≈ 1 m
 function makeEyeball() {
-  const g = new THREE.Group(), b = new THREE.Group();
-  const stalk = new THREE.Mesh(shroomStemGeo, eyeStalkMat); stalk.scale.set(0.6, 1.0, 0.6); b.add(stalk);
-  const eye = new THREE.Mesh(eyeGeo, pick(eyeMats)); eye.position.y = 1.45; b.add(eye);
-  g.add(b); g.userData.body = b;
+  const g = new THREE.Group(), gaze = new THREE.Group(), lid = new THREE.Group();
+  const rim = new THREE.Mesh(eyeRimGeo, eyeSkinMat); rim.position.y = 0.2; g.add(rim);                // fatningen
+  for (let i = 0; i < 7; i++) {                                                                     // blodårer ud over vejen
+    const a = rand(0, 6.3), a2 = a + rand(-0.35, 0.35), r1 = rand(1.6, 2.3);
+    limb(g, veinGeo, veinMat, [Math.cos(a) * 0.95, 0.06, Math.sin(a) * 0.95], [Math.cos(a2) * r1, 0.03, Math.sin(a2) * r1], rand(0.8, 1.2));
+  }
+  const ball = new THREE.Mesh(eyeGeo, pick(eyeMats)); ball.scale.setScalar(EYE_S); gaze.add(ball);
+  lid.add(new THREE.Mesh(eyeLidGeo, eyeSkinMat));
+  for (let i = 0; i < 9; i++) { // vipper langs låget forkant
+    const a = 0.2 * Math.PI + i / 8 * 0.6 * Math.PI, l = new THREE.Mesh(eyeLashGeo, eyeLashMat);
+    l.position.set(Math.cos(a) * 1.04, 0, Math.sin(a) * 1.04);
+    l.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(a), 0.2, Math.sin(a)).normalize()); lid.add(l);
+  }
+  lid.rotation.x = -0.45; gaze.add(lid);                                                            // åbent: låget dækker toppen
+  gaze.position.y = 1.02; g.add(gaze);
+  Object.assign(g.userData, { gaze, eyeball: ball, lid });
   return g;
 }
-function makeEyePlant() { // scenery: øje på en lang stilk, der kigger ind på vejen
-  const g = new THREE.Group(), hgt = rand(1.4, 2.6);
-  const stalk = new THREE.Mesh(shroomStemGeo, eyeStalkMat); stalk.scale.set(0.35, hgt, 0.35); g.add(stalk);
-  const eye = new THREE.Mesh(eyeGeo, pick(eyeMats)); eye.scale.setScalar(0.7); eye.position.y = hgt + 0.3; g.add(eye);
+function makeEyePlant() { // pynt: et kæmpeøje, der ligger halvt nede i jorden ved vejen og kigger ind på vejen
+  const g = new THREE.Group();
+  const ball = new THREE.Mesh(eyeGeo, pick(eyeMats)); ball.scale.setScalar(EYE_S); ball.rotation.x = rand(-0.05, 0.2); ball.position.y = 0.35; g.add(ball);
+  const lid = new THREE.Mesh(eyeLidGeo, eyeSkinMat); lid.rotation.x = rand(-0.7, -0.2); lid.position.y = 0.35; g.add(lid); // tungt øjenlåg
+  const rim = new THREE.Mesh(eyeRimGeo, eyeSkinMat); rim.scale.set(1.06, 1, 1.06); g.add(rim);
+  g.scale.setScalar(rand(1.1, 1.9));
   return g;
 }
 // Svævende former (torusknuder, ikosaedre …) i neon
@@ -2984,7 +3049,212 @@ function makeBouncyShroom() {
   g.add(b); g.userData.body = b;
   return g;
 }
-// Himlen: en KÆMPE regnbue-spiral, der drejer langsomt (ejerens ønske). Den tegnes af en shader på én stor skive langt ude foran
+// KÆMPE-svampe på vejen (ejerens ønske: "very very big"): tyk stok på vejen og en enorm, prikket hat højt oppe (over kameraet) –
+// man kører uden om stokken og ruller ind under hatten, hvor lamellerne lyser i lyserøde striber.
+const gillTex = canvasTex(256, (g, S) => {
+  g.fillStyle = '#ffd9f0'; g.fillRect(0, 0, S, S); g.translate(S / 2, S / 2);
+  for (let i = 0; i < 90; i++) { g.rotate(Math.PI * 2 / 90); g.strokeStyle = i % 2 ? 'rgba(210,80,180,0.55)' : 'rgba(255,255,255,0.7)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(S * 0.09, 0); g.lineTo(S * 0.5, 0); g.stroke(); }
+  g.fillStyle = '#f7b6e2'; g.beginPath(); g.arc(0, 0, S * 0.1, 0, 7); g.fill();
+}, 1, 1);
+const gillMat = std(0xffffff, { ...PSY_GLOW, map: gillTex });
+const gillGeo = new THREE.CircleGeometry(1, 40); gillGeo.rotateX(Math.PI / 2); // vender nedad
+const shroomRingGeo = new THREE.TorusGeometry(0.62, 0.13, 6, 20); shroomRingGeo.rotateX(Math.PI / 2);
+function makeMegaShroom() {
+  const g = new THREE.Group(), hgt = rand(6.4, 7.4), capR = rand(3.4, 4.2), cm = pick(shroomCapMats);
+  const st = new THREE.Mesh(shroomStemGeo, shroomStemMat); st.scale.set(2.6, hgt, 2.6); g.add(st);
+  const bulb = new THREE.Mesh(lobSphere, shroomStemMat); bulb.scale.set(0.95, 0.5, 0.95); bulb.position.y = 0.2; g.add(bulb);
+  const ring = new THREE.Mesh(shroomRingGeo, cm); ring.position.y = hgt * 0.7; g.add(ring);
+  const cap = new THREE.Mesh(shroomCapGeo, cm); cap.scale.setScalar(capR); cap.position.y = hgt; g.add(cap);
+  const gl = new THREE.Mesh(gillGeo, gillMat); gl.scale.setScalar(capR * 0.99); gl.position.y = hgt + 0.03; g.add(gl);
+  for (let i = 0; i < 14; i++) {
+    const a = rand(0, 6.3), e = rand(0.15, 1.25), sp = new THREE.Mesh(spotGeo, spotMat);
+    sp.position.set(Math.cos(a) * Math.sin(e) * capR, hgt + Math.cos(e) * capR * 0.6, Math.sin(a) * Math.sin(e) * capR); sp.scale.setScalar(capR * 1.4); g.add(sp);
+  }
+  return g;
+}
+// Syrehuller i vejen (ejerens ønske): et hul med en ujævn, lysegrøn kant og boblende, selvlysende syre, der drejer langsomt.
+// Bobler i forskellige klare farver stiger op og springer (acidBubbles – ÉN InstancedMesh for alle huller = ét tegnekald).
+// Ruller man i, bliver man opløst (FIZZ!). Kun stjernen (og æble-hoppet) kommer over.
+const acidTex = canvasTex(128, (g, S, wrap) => {
+  g.fillStyle = '#47f02c'; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 26; i++) {
+    const x = Math.random() * S, y = Math.random() * S, r = rand(3, 12), c = pick(['rgba(205,255,130,0.75)', 'rgba(25,160,40,0.55)', 'rgba(245,255,200,0.6)']);
+    wrap((dx, dy) => { g.fillStyle = c; g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); });
+  }
+  g.strokeStyle = 'rgba(250,255,210,0.55)'; g.lineWidth = 3;
+  for (let i = 0; i < 6; i++) { const x = Math.random() * S, y = Math.random() * S; wrap((dx, dy) => { g.beginPath(); g.arc(x + dx, y + dy, rand(8, 20), 0, 3.5); g.stroke(); }); }
+}, 1, 1);
+const acidMat = new THREE.MeshBasicMaterial({ map: acidTex, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+const ACID_P = { roughness: 0.52, emissive: 0xffffff, emissiveIntensity: 0.12, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }; // egen glans → egen bage-nøgle
+const acidCrustMat = std(0xc6ff3a, ACID_P), acidDeepMat = std(0x12702a, ACID_P);
+const acidGeos = [0, 1, 2].map(() => {
+  const k1 = rand(0, 6.3), k2 = rand(0, 6.3);
+  const shape = jag => { const sh = new THREE.Shape(); for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2, r = 1 + 0.08 * Math.sin(a * 3 + k1) + 0.05 * Math.sin(a * 5 + k2) + (jag ? rand(0, 0.12) : 0); sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } return sh; };
+  const crust = new THREE.ShapeGeometry(shape(true)); crust.scale(1.25, 1.25, 1); crust.rotateX(-Math.PI / 2);
+  const deep = new THREE.ShapeGeometry(shape(false)); deep.rotateX(-Math.PI / 2);
+  const acid = deep.clone(); acid.scale(0.86, 1, 0.86);
+  return { crust, deep, acid };
+});
+function makeAcidHole() {
+  const g = new THREE.Group(), v = pick(acidGeos), r = rand(1.05, 1.3);
+  const c = new THREE.Mesh(v.crust, acidCrustMat); c.position.y = 0.025; g.add(c);   // lysegrøn, ujævn kant
+  const d = new THREE.Mesh(v.deep, acidDeepMat); d.position.y = 0.04; g.add(d);      // mørkere grøn "væg" ned i hullet
+  const a = new THREE.Mesh(v.acid, acidMat); a.position.y = 0.055; g.add(a);         // syren
+  g.scale.set(r, 1, r); g.rotation.y = rand(0, 6.3); g.userData.acidR = r;
+  return g;
+}
+const ACID_BUBBLES = 10, ACID_MAX = 24; // bobler per hul, højst så mange huller ad gangen
+const ACID_COLORS = [0xff2fd1, 0xffe600, 0x2ef7ff, 0xff7a1a, 0xb04dff, 0x5cff3a, 0xff3b5c];
+const acidBubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial(), ACID_BUBBLES * ACID_MAX);
+{ const c = new THREE.Color(); for (let i = 0; i < ACID_BUBBLES * ACID_MAX; i++) acidBubbles.setColorAt(i, c.set(ACID_COLORS[i % ACID_BUBBLES % ACID_COLORS.length])); }
+acidBubbles.count = 0; acidBubbles.visible = false; acidBubbles.frustumCulled = false; scene.add(acidBubbles);
+const _am = new THREE.Matrix4(), fr = v => v - Math.floor(v);
+function updateAcid(time) { // boblerne: hver tredje sprøjter højt op, resten blubber i overfladen – svulmer op og springer
+  acidTex.rotation = time * 0.35;
+  let n = 0;
+  for (const s of segs) for (const o of s.acids) {
+    const d = bz - o.z;
+    if (d > 110 || d < -12 || n >= ACID_BUBBLES * ACID_MAX) continue;
+    const yb = h(o.z) + 0.06;
+    for (let i = 0; i < ACID_BUBBLES; i++) {
+      const sd = o.seed + i * 1.618, big = i % 3 === 0, ph = fr(time * (0.45 + fr(sd * 7.3) * 0.5) + fr(sd * 3.1));
+      const ang = sd * 2.4 + i, rr = o.r * 0.7 * Math.sqrt(fr(sd * 5.7));
+      let sz = (big ? 0.15 + 0.07 * fr(sd * 2.9) : 0.16 + 0.14 * fr(sd * 9.1)) * Math.min(1, ph * 6);
+      if (ph > 0.86) sz *= 1 + (ph - 0.86) / 0.14 * 0.6;
+      _am.makeScale(sz, sz * (big ? 1 : 0.75), sz);
+      _am.setPosition(o.x + Math.cos(ang) * rr + Math.sin(time * 3 + sd) * 0.04, yb + (big ? 0.08 + ph * (1.3 + fr(sd * 2.3)) : ph * 0.12), o.z + Math.sin(ang) * rr);
+      acidBubbles.setMatrixAt(n++, _am);
+    }
+  }
+  acidBubbles.count = n; acidBubbles.visible = n > 0;
+  if (n) acidBubbles.instanceMatrix.needsUpdate = true;
+}
+// Fælles: giv en geometri én farve som vertex colors (til de færdigbyggede, sammensmeltede figurer herunder)
+function vcolor(geo, hex) {
+  const n = geo.attributes.position.count, a = new Float32Array(n * 3), c = new THREE.Color(hex);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo;
+}
+const glowVC = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * 0.32;'); }; // farverne lyser lidt selv
+// Knækkede DNA-stykker, der svæver og drejer over vejen (ejerens ønske). Fire stykker bygges én gang (delt geometri, farverne bagt
+// ind) – hvert stykke er ét tegnekald. To strenge i en dobbelt spiral med basepar imellem; strengene er knækket i forskellige
+// længder med takkede ender, nogle basepar mangler eller er halve, og små stumper svæver ved enderne. Højt nok til, at kameraet kører under.
+const DNA_R = 1.1, DNA_PITCH = 3.6, DNA_STEP = 0.45;
+const dnaMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }); dnaMat.onBeforeCompile = glowVC;
+const dnaGeos = [[0xff3bd0, 0x2ef0ff], [0xff8a1f, 0xa64dff], [0x9dff3a, 0xff2f8a], [0xffd23f, 0x2affc8]].map(([cA, cB]) => {
+  const parts = [], L = rand(6.5, 8.5), up = new THREE.Vector3(0, 1, 0);
+  const at = (x, ph) => { const a = x / DNA_PITCH * Math.PI * 2 + ph; return new THREE.Vector3(x, Math.cos(a) * DNA_R, Math.sin(a) * DNA_R); };
+  const rod = (a, b, r, col) => { const d = b.clone().sub(a), len = d.length(), g = new THREE.CylinderGeometry(r, r, len, 7, 1, true);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); parts.push(vcolor(g, col)); };
+  const chunk = (p, s, col) => { const g = new THREE.IcosahedronGeometry(s, 0); g.rotateX(rand(0, 3)); g.rotateY(rand(0, 3)); g.translate(p.x, p.y, p.z); parts.push(vcolor(g, col)); };
+  const strand = (x0, x1, ph, col) => {
+    const pts = []; for (let x = x0; x <= x1 + 1e-6; x += 0.15) pts.push(at(x, ph));
+    parts.push(vcolor(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.17, 7, false), col));
+    chunk(at(x0, ph), 0.24, col); chunk(at(x1, ph), 0.24, col);                                   // takkede, knækkede ender
+  };
+  const PH_B = Math.PI * 0.8, a0 = 0, a1 = L * rand(0.72, 1), b0 = L * rand(0, 0.28), b1 = L;
+  strand(a0, a1, 0, cA); strand(b0, b1, PH_B, cB);
+  const pairs = [[0xffe14d, 0x3b7dff], [0x3cff6e, 0xff3b6a]];
+  for (let x = 0.25; x < L - 0.1; x += DNA_STEP) {
+    const inA = x > a0 + 0.1 && x < a1 - 0.1, inB = x > b0 + 0.1 && x < b1 - 0.1, pa = at(x, 0), pb = at(x, PH_B), mid = pa.clone().lerp(pb, 0.5);
+    let [c1, c2] = pick(pairs); if (Math.random() < 0.5) [c1, c2] = [c2, c1];
+    if (inA && inB) {
+      const q = Math.random();
+      if (q < 0.1) continue;                                                                       // et basepar mangler
+      if (q < 0.2) { rod(pa, pa.clone().lerp(mid, 0.8), 0.1, c1); continue; }                      // halvt, knækket
+      rod(pa, mid, 0.1, c1); rod(mid, pb, 0.1, c2);
+    } else if (inA && Math.random() < 0.6) rod(pa, pa.clone().lerp(mid, rand(0.5, 0.9)), 0.1, c1); // stumper, hvor den anden streng er knækket
+    else if (inB && Math.random() < 0.6) rod(pb, pb.clone().lerp(mid, rand(0.5, 0.9)), 0.1, c2);
+  }
+  for (let i = 0; i < 4; i++) { // små stumper, der svæver ved enderne
+    const x = i % 2 ? L + rand(0.6, 1.6) : -rand(0.6, 1.6), c = new THREE.Vector3(x, rand(-1.2, 1.2), rand(-1.2, 1.2));
+    if (i < 2) rod(c, c.clone().add(new THREE.Vector3(rand(-0.4, 0.4), rand(-0.5, 0.5), rand(-0.5, 0.5))), 0.1, pick([0xffe14d, 0x3b7dff, 0x3cff6e, 0xff3b6a]));
+    else chunk(c, 0.2, i === 2 ? cA : cB);
+  }
+  const flat = parts.map(g => g.index ? g.toNonIndexed() : g), geo = mergeGeometries(flat); parts.forEach(g => g.dispose()); flat.forEach(g => g.dispose());
+  geo.translate(-L / 2, 0, 0); geo.computeBoundingSphere();
+  return geo;
+});
+// Drager (ejerens ønske): lange, slangeagtige regnbuedrager (kinesisk stil) med horn, knurhår og store øjne, der flyver hen over
+// vejen højt oppe og brøler (sfxRoar). Hver drage er ÉN færdig geometri (farverne bagt ind); kroppen bølger i vertex-shaderen,
+// så den "svømmer" gennem luften (dragonT) – ét tegnekald per drage. Hovedet sidder ved z = 0 (+z = frem), halen ved -DRAGON_L.
+const DRAGON_L = 13, dragonT = { value: 0 };
+const dragonMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.45 });
+dragonMat.onBeforeCompile = sh => {
+  sh.uniforms.uTime = dragonT; glowVC(sh);
+  sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    float dzz = min(position.z, 0.0), dk = clamp(-dzz / ${DRAGON_L.toFixed(1)}, 0.0, 1.0), da = 0.3 + dk;
+    transformed.y += sin(dzz * 0.55 + uTime * 3.2) * da;
+    transformed.x += sin(dzz * 0.3 + uTime * 2.0 + 1.3) * da * 0.7;`);
+};
+function buildDragon(hue0) {
+  const parts = [], C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), D = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
+  const rad = t => 0.1 + 0.62 * Math.pow(1 - t, 0.9) * (0.75 + 0.25 * Math.min(1, t / 0.15));
+  const hueAt = t => C.setHSL((hue0 + t * 1.6) % 1, 0.95, 0.56, THREE.SRGBColorSpace).getHex();
+  const add = (geo, col, sx, sy, sz, x, y, z, rx = 0, ry = 0, rz = 0) => { const g = geo.clone(); g.applyMatrix4(M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(sx, sy, sz))); parts.push(vcolor(g, col)); };
+  const rod = (geo, col, a, b, th) => { D.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const len = D.length(), g = geo.clone();
+    g.applyMatrix4(M.compose(V.set(a[0], a[1], a[2]), Q.setFromUnitVectors(DOWN, D.normalize()), S.set(th, len, th))); parts.push(vcolor(g, col)); };
+  // Kroppen: et rør, der bliver tyndere mod halen, i regnbuefarver med striber som skæl og en lys bug
+  const body = new THREE.CylinderGeometry(1, 1, DRAGON_L, 10, 56, true); body.rotateX(Math.PI / 2); body.translate(0, 0, -DRAGON_L / 2);
+  const pos = body.attributes.position, cols = new Float32Array(pos.count * 3), belly = new THREE.Color(0xfff0a0);
+  for (let i = 0; i < pos.count; i++) {
+    const t = -pos.getZ(i) / DRAGON_L, r = rad(t), ring = Math.round(t * 56);
+    pos.setX(i, pos.getX(i) * r); pos.setY(i, pos.getY(i) * r);
+    C.setHSL((hue0 + t * 1.6) % 1, 0.95, ring % 2 ? 0.5 : 0.6, THREE.SRGBColorSpace);
+    if (pos.getY(i) < -r * 0.35) C.lerp(belly, 0.75);
+    cols[i * 3] = C.r; cols[i * 3 + 1] = C.g; cols[i * 3 + 2] = C.b;
+  }
+  body.setAttribute('color', new THREE.BufferAttribute(cols, 3)); body.computeVertexNormals(); parts.push(body);
+  const sph = new THREE.SphereGeometry(1, 12, 9), spike = new THREE.ConeGeometry(0.16, 1, 4); spike.translate(0, 0.5, 0);
+  const leg = new THREE.CylinderGeometry(0.12, 0.08, 1, 6); leg.translate(0, -0.5, 0);
+  const horn = new THREE.CylinderGeometry(0.09, 0.025, 1, 5); horn.translate(0, -0.5, 0);
+  const whisker = new THREE.CylinderGeometry(0.035, 0.012, 1, 4); whisker.translate(0, -0.5, 0);
+  const claw = new THREE.ConeGeometry(0.06, 1, 4); claw.rotateX(Math.PI); claw.translate(0, -0.5, 0); // tyk ende i y = 0, spids i y = -1
+  for (let z = -0.4, k = 0; z > -DRAGON_L + 0.6; z -= 0.42, k++) { const t = -z / DRAGON_L; add(spike, k % 2 ? 0xffd23f : 0xff4fb8, 1, 0.35 + 0.55 * (1 - t), 1, 0, rad(t) * 0.85, z, -0.55); } // manke langs ryggen
+  for (const t of [0.16, 0.55]) for (const sd of [-1, 1]) { // fire små ben med kløer
+    const z = -t * DRAGON_L, r = rad(t), col = hueAt(t), knee = [sd * (r + 0.35), -r - 0.4, z + 0.2], foot = [sd * (r + 0.42), -r - 0.95, z + 0.6];
+    rod(leg, col, [sd * r * 0.6, -r * 0.4, z], knee, 1.4); rod(leg, col, knee, foot, 1.1);
+    for (const k of [-1, 0, 1]) rod(claw, 0xffffff, foot, [foot[0] + sd * 0.08 + k * 0.12, foot[1] - 0.12, foot[2] + 0.3], 1);
+  }
+  const hc = hueAt(0);
+  add(sph, hc, 0.62, 0.55, 0.75, 0, 0.12, 0.35);                    // hoved
+  add(sph, hc, 0.46, 0.34, 0.85, 0, 0.0, 1.15);                     // snude
+  add(sph, 0xff6fae, 0.22, 0.18, 0.18, 0, 0.12, 1.95);              // næsetip
+  add(sph, 0xff3355, 0.36, 0.1, 0.62, 0, -0.24, 1.1);               // rød mund
+  add(sph, hc, 0.4, 0.13, 0.72, 0, -0.4, 1.0, 0.2);                 // underkæbe (lidt åben)
+  add(spike, 0xfff3c0, 1.3, 0.7, 1.3, 0, -0.45, 0.75, Math.PI - 0.5); // skæg
+  for (const sd of [-1, 1]) {
+    add(sph, 0xffffff, 0.22, 0.24, 0.2, sd * 0.36, 0.38, 0.75);     // store øjne
+    add(sph, 0x2a0a4a, 0.11, 0.13, 0.08, sd * 0.42, 0.4, 0.92);     // pupiller
+    add(sph, 0xffffff, 0.04, 0.04, 0.03, sd * 0.4, 0.47, 0.99);     // glimt
+    add(claw, 0xffffff, 1, 0.18, 1, sd * 0.24, -0.2, 1.55);         // tænder
+    rod(horn, 0xffd23f, [sd * 0.28, 0.55, 0.3], [sd * 0.6, 1.4, -0.6], 1.2);       // gyldne horn bagud
+    rod(horn, 0xffd23f, [sd * 0.45, 1.0, -0.2], [sd * 0.9, 1.3, -0.05], 0.7);
+    rod(whisker, 0xfff3c0, [sd * 0.36, -0.02, 1.55], [sd * 1.2, -0.25, 1.0], 1);  // lange knurhår
+    rod(whisker, 0xfff3c0, [sd * 1.2, -0.25, 1.0], [sd * 1.8, -0.75, 0.2], 0.8);
+    for (const k of [0, 1, 2]) add(spike, [0xff4fb8, 0xffd23f, 0x3cff9e][k], 1.4, 0.7 - k * 0.12, 1.4, sd * 0.42, 0.25 - k * 0.25, -0.1, -1.25, 0, sd * (0.7 + k * 0.25)); // manke om halsen
+  }
+  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; add(spike, [0xff4fb8, 0xffd23f, 0x3cff9e][k % 3], 1.3, 1.1, 1.3, Math.cos(a) * 0.08, Math.sin(a) * 0.08, -DRAGON_L + 0.1, -Math.PI / 2 + Math.sin(a) * 0.6, 0, Math.cos(a) * 0.6); } // halekvast
+  const geo = mergeGeometries(parts); parts.forEach(g => g.dispose());
+  geo.computeBoundingSphere(); geo.boundingSphere.radius += 2.5; // kroppen bølger ud over den beregnede kugle
+  return geo;
+}
+const dragonGeos = [buildDragon(0), buildDragon(0.5)];
+const DRAGON_FROM = 100, DRAGON_TO = 15; // dragen flyver hen over vejen, mens bolden nærmer sig (afstand forude, m)
+function makeDragon(x, z) {
+  const d = new THREE.Mesh(pick(dragonGeos), dragonMat);
+  d.scale.setScalar(rand(1.2, 1.6));
+  Object.assign(d.userData, { keep: true, x, z, s: Math.random() < 0.5 ? -1 : 1, y: rand(8, 11), dz: rand(-20, 20), roared: false });
+  updateDragon(d, 0);
+  return d;
+}
+function updateDragon(d, time) {
+  const ud = d.userData, p = THREE.MathUtils.clamp((DRAGON_FROM - (bz - ud.z)) / (DRAGON_FROM - DRAGON_TO), 0, 1);
+  d.position.set(ud.x + ud.s * (p * 2 - 1) * 55, h(ud.z) + ud.y + Math.sin(p * Math.PI) * 3 + Math.sin(time * 1.3 + ud.z) * 0.6, ud.z + ud.dz * (p - 0.5));
+  d.rotation.y = Math.atan2(ud.s * 110, ud.dz); d.rotation.z = Math.sin(time * 1.1 + ud.z) * 0.15;
+  if (!ud.roared && p > 0.3 && playing) { ud.roared = true; sfxRoar(); }
+}
+// Himlen: en KÆMPE regnbue-spiral, der drejer langsomt (ejerens ønske – uden sort, tripet med en modsat spiral vævet ind). Den tegnes af en shader på én stor skive langt ude foran
 // kameraet (følger kameraet) – ét tegnekald og skarp i alle skærmstørrelser. Nede ved horisonten glider den over i himlens farve,
 // så tågen i det fjerne passer til. uSky er den samme farve-instans som scene.background (opdateres af sig selv).
 const psySpiralMat = new THREE.ShaderMaterial({
@@ -2994,16 +3264,20 @@ const psySpiralMat = new THREE.ShaderMaterial({
     uniform float uTime, uOpacity; uniform vec3 uSky; varying vec2 vP;
     vec3 hue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
     void main() {
-      float r = length(vP), a = atan(vP.y, vP.x);
-      float s = a / 6.2831853 * 5.0 + log(r + 4.0) * 2.4 - uTime * 0.32;   // 5 arme, der snor sig udad og drejer
-      float band = fract(s);
-      vec3 c = hue(fract(floor(s) / 5.0 + uTime * 0.015));                     // hver arm sin regnbuefarve
-      c = mix(c, vec3(1.0), 0.18);                                             // lidt lysere, ikke helt mættet
-      float line = smoothstep(0.0, 0.06, band) * smoothstep(1.0, 0.94, band);  // mørke streger mellem armene
-      c = mix(vec3(0.16, 0.04, 0.28), c, line);
-      c = mix(vec3(1.0, 0.97, 1.0), c, smoothstep(6.0, 46.0, r));            // lysende øje i midten
-      c = pow(c, vec3(2.2));                                                   // til lineære farver (som resten af scenen)
-      c = mix(uSky, c, smoothstep(-78.0, -8.0, vP.y));                         // glider over i himlen ved horisonten
+      // Ejerens ønske: INGEN sort og mere tripet. Kun rene regnbuefarver og hvidt – mørke streger er skiftet ud med lyse.
+      float r = length(vP), a = atan(vP.y, vP.x), lr = log(r + 5.0), T = 6.2831853;
+      float wob = sin(lr * 6.0 - uTime * 1.4) * 0.22 + sin(a * 3.0 + uTime * 0.6) * 0.05; // bølger, der løber ud gennem armene
+      float s1 = a / T * 6.0 + lr * 3.0 - uTime * 0.35 + wob;                           // 6 arme, der snor sig og drejer
+      float s2 = -a / T * 5.0 + lr * 4.6 - uTime * 0.2;                                 // en modsat spiral væver sig ind i den
+      float b1 = fract(s1);
+      float hh = s1 / 6.0 + lr * 0.45 - uTime * 0.05 + 0.14 * smoothstep(0.15, 0.85, b1); // regnbuen flyder udad og rundt
+      vec3 c = hue(fract(hh));                                                          // altid en klar farve (aldrig mørk)
+      c = mix(c, vec3(1.0), 0.1);
+      c = mix(c, vec3(1.0), 0.55 * smoothstep(0.72, 0.96, 0.5 + 0.5 * sin(s2 * T)));    // lyse, vævede striber
+      c = mix(c, vec3(1.0), 0.7 * (smoothstep(0.9, 1.0, b1) + 1.0 - smoothstep(0.0, 0.1, b1))); // lyse streger mellem armene
+      c = mix(vec3(1.0, 0.97, 1.0), c, smoothstep(6.0, 46.0, r));                     // lysende øje i midten
+      c = pow(c, vec3(2.2));                                                            // til lineære farver (som resten af scenen)
+      c = mix(uSky, c, smoothstep(-78.0, -8.0, vP.y));                                  // glider over i himlen ved horisonten
       gl_FragColor = vec4(c, uOpacity);
       #include <colorspace_fragment>
     }`,
@@ -4131,7 +4405,7 @@ function place(group, obj, x, y, z, tilted = true) {
   return obj;
 }
 
-let lastCastleSeg = -99, lastAppleSeg = -99, lastWhaleSeg = -99, lastChessSeg = -99, lastTreasureSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
+let lastCastleSeg = -99, lastAppleSeg = -99, lastWhaleSeg = -99, lastChessSeg = -99, lastTreasureSeg = -99, lastDnaSeg = -99, lastDragonSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
 function spawnSeg() {
   // Sværhedsgraden starter forfra på hver bane: ls = antal vejstykker inde i den bane, man er på
   // (eller fra turens start, hvis man startede midt i en bane fra menuen).
@@ -4183,6 +4457,7 @@ function spawnSeg() {
   const spinners = []; // svævende former, der drejer (Psykedelisk)
   let owl = null;      // kæmpeuglen (Halloween)
   const glows = [];    // glorier, der pulserer (skattekister)
+  const dnas = [], dragons = [], acids = []; // psykedelisk: DNA-stykker, drager og syrehuller (boblerne)
 
   // Målportaler, der hvor hver bane slutter
   let hasGate = false;
@@ -4227,11 +4502,26 @@ function spawnSeg() {
       if (segCount % 2 === 0 && Math.random() < 0.6) place(group, makeBunting(SEG_LEN - 0.6), x + s * (side + 0.4), h(zc) - 1, zc);
     }
   } else if (psych) {
-    // Regnbuer langt ude, kæmpesvampe, øjne på stilke, blomster og svævende former, der drejer
+    // Knækkede DNA-stykker, der svæver og drejer over vejen (højt nok til, at kameraet kører under dem)
+    if (ls > 3 && segCount - lastDnaSeg > 3 && Math.random() < 0.22) {
+      lastDnaSeg = segCount;
+      const dz = zc + rand(-2, 2), d = new THREE.Mesh(pick(dnaGeos), dnaMat), sc = rand(1.15, 1.6), tilt = rand(-0.18, 0.18);
+      d.scale.setScalar(sc); d.rotation.order = 'YZX'; d.rotation.set(rand(0, 6.3), rand(0, Math.PI), tilt); // drejer om sin egen akse (x)
+      const y0 = h(dz) + 5.8 + d.geometry.boundingSphere.radius * sc * Math.abs(Math.sin(tilt)) + (DNA_R + 0.3) * sc + rand(0, 2);
+      d.position.set(x + rand(-1.5, 1.5), y0, dz);
+      Object.assign(d.userData, { keep: true, y0, sp: rand(0.35, 0.7) * (Math.random() < 0.5 ? -1 : 1), ph: rand(0, 6.3) });
+      group.add(d); dnas.push(d);
+    }
+    // En gang imellem en regnbuedrage, der flyver hen over vejen
+    if (ls > 8 && segCount - lastDragonSeg > 7 && Math.random() < 0.13) {
+      lastDragonSeg = segCount;
+      const d = makeDragon(x, zc); group.add(d); dragons.push(d);
+    }
+    // Regnbuer langt ude, kæmpesvampe, kæmpeøjne i jorden, blomster og svævende former, der drejer
     for (const s of [-1, 1]) {
       if (Math.random() < 0.12) { const rz = zc + rand(-2, 2); const r = makeRainbow(); r.position.set(x + s * (side + 22 + rand(0, 25)), h(rz) - 2, rz); group.add(r); }
       if (Math.random() < 0.5) { const mz = zc + rand(-3, 3); const m = makeGiantShroom(rand(1, 2.6)); m.position.set(x + s * (side + rand(2, 14)), h(mz) - 1, mz); m.rotation.y = rand(0, 6.3); group.add(m); }
-      if (Math.random() < 0.35) { const ez = zc + rand(-3, 3); const e = makeEyePlant(); e.position.set(x + s * (side + rand(0.8, 4)), h(ez) - 1, ez); e.rotation.y = s < 0 ? 1.1 : -1.1; group.add(e); }
+      if (Math.random() < 0.3) { const ez = zc + rand(-3, 3); const e = makeEyePlant(); e.position.set(x + s * (side + rand(2.6, 7)), h(ez) - 1, ez); e.rotation.y = s < 0 ? 1.1 : -1.1; group.add(e); }
       for (let i = 0; i < 2; i++) if (Math.random() < 0.5) { const fz = zc + rand(-3.5, 3.5); const f = makeFlower(); f.position.set(x + s * (side + rand(0.6, 6)), h(fz) - 1, fz); f.rotation.y = s < 0 ? 1.2 : -1.2; group.add(f); }
       if (Math.random() < 0.3) {
         const sz = zc + rand(-3, 3), sh = makeFloatShape(); sh.position.set(x + s * (side + rand(2, 10)), h(sz) + rand(1, 5), sz); sh.scale.setScalar(rand(0.8, 2));
@@ -4423,8 +4713,13 @@ function spawnSeg() {
       if (r < 0.28) { obj = makeZombie(); hx = 0.45; hz = 0.55; oh = 2.0; name = 'a zombie'; move = { amp: Math.max(0, w / 2 - 0.7), sp: rand(0.7, 1.1) + diff * 0.5, walk: true }; }
       else if (r < 0.52) { obj = makeSkeleton(); hx = hz = 0.45; oh = 2.0; name = 'a skeleton'; }
       else if (r < 0.74) { obj = makeGhost(); hx = hz = 0.6; oh = 2.6; name = 'a ghost'; }
-      else if (r < 0.9) { obj = makeGrave(1.25); obj.rotation.y = rand(-0.15, 0.15); hx = 0.65; hz = 1.15; oh = 99; name = 'a grave'; } // jordhøj + gravsten eller kors
-      else { obj = makePumpkin(1.5, 0); hx = hz = 0.85; oh = 1.3; name = 'a pumpkin'; }
+      else if (r < 0.86) { obj = makeGrave(1.25); obj.rotation.y = rand(-0.15, 0.15); hx = 0.65; hz = 1.15; oh = 99; name = 'a grave'; } // jordhøj + gravsten eller kors
+      else { // græskar i tre størrelser (ejerens ønske): lille (som før), stort og en bunke med et kæmpegræskar og to mindre
+        const k = Math.random();
+        if (k < 0.3 && w >= 7) { obj = makePumpkinPile(); hx = hz = 1.3; oh = 2.4; name = 'a pile of pumpkins'; }
+        else if (k < 0.62) { obj = makePumpkin(2.1, 0); hx = hz = 1.15; oh = 1.8; name = 'a big pumpkin'; }
+        else { obj = makePumpkin(1.5, 0); hx = hz = 0.85; oh = 1.3; name = 'a pumpkin'; }
+      }
     }
     else if (circus) {
       // Store forhindringer (ejerens ønske): klovnene ×1.3, frugterne ×1.35–1.45
@@ -4435,9 +4730,11 @@ function spawnSeg() {
       else { obj = makeStrawberry(1.6); hx = hz = 0.85; oh = 2.0; name = 'a giant strawberry'; }
     }
     else if (psych) {
-      if (r < 0.3) { obj = makeEyeball(); hx = hz = 0.6; oh = 2.1; name = 'a giant eyeball'; }
-      else if (r < 0.5) { obj = makeSpinShape(); hx = hz = 0.65; oh = 99; name = 'a spinning shape'; }
-      else if (r < 0.75) { obj = makeDiscoBall(); hx = hz = 0.62; oh = 1.3; name = 'a rolling disco ball'; move = { amp: Math.max(0, w / 2 - 0.75), sp: rand(1.1, 1.7) + diff, r: 0.62 }; }
+      if (r < 0.22) { obj = makeEyeball(); hx = hz = 0.95; oh = 99; name = 'a giant eyeball'; }
+      else if (r < 0.34) { obj = makeSpinShape(); hx = hz = 0.65; oh = 99; name = 'a spinning shape'; }
+      else if (r < 0.66 && r >= 0.54) { obj = makeMegaShroom(); hx = hz = 0.8; oh = 99; name = 'a giant mushroom'; }
+      else if (r >= 0.82) { obj = makeAcidHole(); hx = hz = obj.userData.acidR * 0.62; oh = 0.6; name = 'an acid hole'; }
+      else if (r < 0.54) { obj = makeDiscoBall(); hx = hz = 0.62; oh = 1.3; name = 'a rolling disco ball'; move = { amp: Math.max(0, w / 2 - 0.75), sp: rand(1.1, 1.7) + diff, r: 0.62 }; }
       else { obj = makeBouncyShroom(); hx = hz = 0.85; oh = 2.0; name = 'a bouncy mushroom'; }
     }
     else if (desert) {
@@ -4484,11 +4781,20 @@ function spawnSeg() {
     compactObstacle(obj); // færre tegnekald
     if (obj.userData.halo) obj.userData.float.add(obj.userData.halo); // vandmandens glorie (en sprite ville blive smeltet væk)
     if (sc !== 1) obj.scale.multiplyScalar(sc); // efter sammensmeltningen, så det ikke tæller dobbelt
-    const ox = move ? x + (move.off || 0) : x + (Math.random() - 0.5) * (w - 2 * hx - 0.4);
+    let ox = move ? x + (move.off || 0) : x + (Math.random() - 0.5) * (w - 2 * hx - 0.4);
+    const span = obj.userData.span; // græskarbunken er bredere end sin midterste kollisionskasse – hold hele bunken på vejen
+    if (span) ox = THREE.MathUtils.clamp(ox, x - w / 2 + span[0] + 0.15, x + w / 2 - span[1] - 0.15);
     const oz = z0 - hz - 0.5 - Math.random() * (SEG_LEN - 2 * hz - 1);
     place(group, obj, ox, h(oz), oz);
     if (name === 'a car' && Math.random() < 0.5) obj.rotation.y = Math.PI;
     obstacles.push({ x: ox, z: oz, hx, hz, oh, name, mesh: obj, alien: obj.userData.body, jelly: obj.userData.float, phase: rand(0, 6), move, x0: ox });
+    const ob = obstacles[obstacles.length - 1];
+    if (obj.userData.acidR) { ob.acid = true; ob.r = obj.userData.acidR; ob.seed = rand(0, 100); acids.push(ob); }
+    if (obj.userData.extra) { // de to mindre græskar i bunken får egne kollisionskasser (smadres sammen med det store)
+      const grp = [ob, ...obj.userData.extra.map(e => ({ x: ox + e.x, z: oz + e.z, hx: e.r, hz: e.r, oh, name, mesh: obj, phase: 0 }))];
+      for (const o2 of grp) o2.links = grp;
+      obstacles.push(...grp.slice(1));
+    }
     // Candy Land: længere inde i banen kommer der tit et ekstra bolsje på den anden side
     if (hard && ls > 35 && !move && Math.random() < 0.1 + 0.25 * diff) {
       const side2 = ox > x ? -1 : 1, room = w / 2 - 0.85;
@@ -4576,7 +4882,7 @@ function spawnSeg() {
 
   scene.add(group);
   // beacon: lyssøjler og målportaler kan ses gennem tågen, så det vejstykke skjules aldrig (se fog-afskæringen i loop)
-  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem, over, spinners, owl, glows, beacon: hasGate || !!(apple || slime || starItem) });
+  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem, over, spinners, owl, glows, dnas, dragons, acids, beacon: hasGate || !!(apple || slime || starItem) });
   nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
 }
 
@@ -4609,7 +4915,7 @@ function bakeLocal(grp, keep) {
 // En forhindring består tit af 10–20 dele – smelt de faste dele sammen (få tegnekald), men lad de dele, der bevæger sig,
 // være (krop, der hopper, hjul, jonglerbolde, snurrende form …). De dybeste først.
 function compactObstacle(obj) {
-  const ud = obj.userData, moving = [ud.body, ud.float, ud.walk, ud.spin, ud.wheel, ud.juggle, ud.twirl, ud.glide, ud.swim, ud.tail, ud.bob, ud.drop, ud.shadow, ...(ud.pinch || [])].filter(Boolean);
+  const ud = obj.userData, moving = [ud.body, ud.float, ud.walk, ud.spin, ud.wheel, ud.juggle, ud.twirl, ud.glide, ud.swim, ud.tail, ud.bob, ud.drop, ud.shadow, ud.gaze, ud.eyeball, ud.lid, ...(ud.pinch || [])].filter(Boolean);
   const depth = o => { let d = 0; while (o.parent) { o = o.parent; d++; } return d; };
   for (const m of [...moving].sort((a, b) => depth(b) - depth(a))) if (m.children.length) bakeLocal(m, new Set(moving));
   bakeLocal(obj, new Set(moving));
@@ -4728,7 +5034,8 @@ const SMASH_COLORS = { 'a wrapped candy': 0xff2d55, 'a rolling donut': 0xd9975a,
   'a castle wall': 0x7f978c, 'a bridge pillar': 0x7f978c, 'a fallen pillar': 0xe0ddd0,
   'a zombie': 0x86b06f, 'a skeleton': 0xefe9da, 'a ghost': 0xf2f2ff, 'a tombstone': 0x8a8794, 'a grave': 0x8a8794, 'a fallen tree': 0x6b5240, 'a pumpkin': 0xff8a1f,
   'a clown': 0xff3b5c, 'a clown on a unicycle': 0xffd23f, 'a rolling orange': 0xff9a1f, 'a giant pineapple': 0xe0a526, 'a giant strawberry': 0xe8243c,
-  'a giant eyeball': 0xfbfbff, 'a spinning shape': 0xff3b8a, 'a rolling disco ball': 0xd8d8e8, 'a bouncy mushroom': 0x9b5bff };
+  'a giant eyeball': 0xfbfbff, 'a spinning shape': 0xff3b8a, 'a rolling disco ball': 0xd8d8e8, 'a bouncy mushroom': 0x9b5bff,
+  'a giant mushroom': 0xff3b8a, 'a big pumpkin': 0xff8a1f, 'a pile of pumpkins': 0xff8a1f };
 function smash(o) {
   o.smashed = true; o.mesh.visible = false;
   if (o.links) for (const l of o.links) l.smashed = true; // fx begge sider af en borgport
@@ -4760,6 +5067,14 @@ const makePop = cls => { // bygges én gang: <div.coinPop><span.cpIn>[mønt] tek
   return { e, txt, mult, anims: [] };
 };
 const pops = Array.from({ length: 4 }, () => ({ pts: makePop('cpPts'), coins: makePop('cpCoins') }));
+// Æble, slim og stjerne giver også point (ejerens ønske): "+50" stiger op over bolden i tingens farve (ét element per slags, bygget én gang)
+const PICK_PTS = { apple: 50, slime: 30, star: 100 };
+const pickPops = { apple: makePop('cpPts cpApple'), slime: makePop('cpPts cpSlime'), star: makePop('cpPts cpStar') };
+function pickupPoints(kind) {
+  const pts = PICK_PTS[kind], pop = pickPops[kind]; bonus += pts;
+  camera.updateMatrixWorld(); popV.set(bx, by, bz).project(camera);
+  pop.txt.data = '+' + pts; rise(pop, (popV.x + 1) / 2 * innerWidth, (1 - popV.y) / 2 * innerHeight - 96); bumpEl('score');
+}
 let popI = 0, popCur = null, popAt = -1e9, popStart = -1e9, popSum = 0, popMult = 0;
 const popV = new THREE.Vector3();
 const POP_FADE = [{ opacity: 1 }, { offset: .5, opacity: 1 }, { opacity: 0 }];
@@ -4866,7 +5181,7 @@ function reset() {
   segs = [];
   startZ = LEVEL_START[startLevel];
   goalIdx = GOALS.findIndex(g => g.z < startZ); if (goalIdx < 0) goalIdx = GOALS.length;
-  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = lastWhaleSeg = lastChessSeg = lastTreasureSeg = -99; owlDone = false; owlAt = Math.floor(rand(30, 75));
+  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = lastWhaleSeg = lastChessSeg = lastTreasureSeg = lastDnaSeg = lastDragonSeg = -99; owlDone = false; owlAt = Math.floor(rand(30, 75));
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; runCoinTotal = 0; bonus = 0; pendingBonus = 0;
   jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; snapMusic(); slowDown = false; stopCrazy(); slimeT = 0; slimeBack = 0; clearSlimeTrail(); document.body.classList.remove('slimed'); starCharges = 0; starT = 0; updateStarUI();
@@ -4960,9 +5275,9 @@ function start() {
 // og statistikken i et kort: hvor langt man nåede på banen, score, rekord og mønter (gemt/tabt).
 function showDeathScreen(reason, kind, newBest) {
   const lv = levelAt(bz), g = GOALS[goalIdx];
-  const style = ['lava', 'sand', 'deep', 'swamp', 'punch', 'void'].includes(kind) ? kind : kind === 'water' ? (lv === 'candy' ? 'choco' : 'water') : 'crash';
-  const kick = { lava: 'SIZZLE!', water: 'SPLASH!', choco: 'SPLAT!', sand: 'GULP!', deep: 'BLUB!', swamp: 'GLOOP!', punch: 'SPLOOSH!', void: 'WHOOOA!', crash: 'BANG!' }[style];
-  const ico = { lava: '🔥', water: lv === 'ice' ? '🧊' : '💦', choco: '🍫', sand: '⏳', deep: '🌊', swamp: '☠️', punch: '🍹', void: '🌀', crash: '💥' }[style];
+  const style = ['lava', 'sand', 'deep', 'swamp', 'punch', 'void', 'acid'].includes(kind) ? kind : kind === 'water' ? (lv === 'candy' ? 'choco' : 'water') : 'crash';
+  const kick = { lava: 'SIZZLE!', water: 'SPLASH!', choco: 'SPLAT!', sand: 'GULP!', deep: 'BLUB!', swamp: 'GLOOP!', punch: 'SPLOOSH!', void: 'WHOOOA!', acid: 'FIZZ!', crash: 'BANG!' }[style];
+  const ico = { lava: '🔥', water: lv === 'ice' ? '🧊' : '💦', choco: '🍫', sand: '⏳', deep: '🌊', swamp: '☠️', punch: '🍹', void: '🌀', acid: '🧪', crash: '💥' }[style];
   const head = $('deathHead');
   head.className = 'k-' + style;
   AV.draw($('dAvatar'), avatar); $('dBadge').textContent = ico; // spillerens avatar (stor) + dødsmådens ikon
@@ -4995,7 +5310,7 @@ function gameOver(reason, kind) {
   document.body.classList.remove('playing');
   clearFingers();
   $('overlay').scrollTop = 0;
-  if (audioCtx) { kind === 'lava' ? sfxLava() : kind === 'water' ? sfxSplash() : kind === 'sand' ? sfxSand() : kind === 'deep' ? sfxDeep() : sfxCrash(); sfxLose(); }
+  if (audioCtx) { kind === 'lava' || kind === 'acid' ? sfxLava() : kind === 'water' ? sfxSplash() : kind === 'sand' ? sfxSand() : kind === 'deep' ? sfxDeep() : sfxCrash(); sfxLose(); }
   flushBonus(); // point fra målstregen, der stadig er på vej op til scoren, tæller med
   // Et banner (fx STAR!) må ikke ligge oven i dødsbeskeden – fjern det med det samme
   clearTimeout(bannerTimer);
@@ -5215,7 +5530,7 @@ function playSea(i, t) {
   if (at >= 0) { const f = chord.notes[arp[at] % chord.notes.length] * 2; bell(t, f, 0.04, 1.6); bell(t + STEP * 3, f, 0.015, 1.2); } // klokke + ekko
   if (Math.random() < 0.18) blip(t + Math.random() * 0.05, rand(500, 900), 0.035);              // bobler
 }
-// Halloween: akkorderne i d-mol (bruges af spøgelseskoret og thereminen)
+// Halloween: akkorderne i d-mol (bruges af spøgelseskoret)
 const SPOOKY_CHORDS = [
   { bass: 73.42, notes: [293.7, 349.2, 440] },   // Dm
   { bass: 58.27, notes: [233.1, 293.7, 349.2] }, // Bb
@@ -5250,32 +5565,150 @@ function ghostChoir(t, f, peak, dur) {
   lfo.start(t); lfo.stop(t + dur + 0.05);
 }
 // Vinden suser: støj gennem et båndpas, der langsomt glider op og ned
-function wind(t, dur, peak) {
+function wind(t, dur, peak, q = 3, lo = 350, hi = 950) { // (q højere = vinden "hyler" mere)
   const n = audioCtx.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
-  const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3;
-  bp.frequency.setValueAtTime(350, t); bp.frequency.linearRampToValueAtTime(950, t + dur * 0.45); bp.frequency.linearRampToValueAtTime(420, t + dur);
+  const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+  bp.frequency.setValueAtTime(lo, t); bp.frequency.linearRampToValueAtTime(hi, t + dur * 0.45); bp.frequency.linearRampToValueAtTime(lo * 1.2, t + dur);
   const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + dur * 0.4); g.gain.linearRampToValueAtTime(0.0001, t + dur);
   n.connect(bp).connect(g).connect(master); n.start(t); n.stop(t + dur + 0.05);
 }
-// Spilledåsens lille melodi (d-mol, med et uhyggeligt cis), to takter à 8 ottendedele – null = pause
-const SPOOKY_BOX = [880, null, 698.5, null, 587.3, null, 698.5, null, 932.3, null, 880, null, 554.4, null, null, null];
-// Halloween (ejerens ønske: mere spøgelsesagtig): langsomt, svævende spøgelseskor i d-mol over en dyb drone, et theremin-hyl med
-// ekko, en spilledåse, der klimter med ekko, vind, der suser, en dyb kirkeklokke og et langsomt hjerteslag. 76 bpm.
+// Halloween (ejerens ønske: hyl og forskellige uhyggelige lyde – IKKE en kørende melodi med tangenter): et lydbillede med en dyb,
+// mørk drone og vind, der hyler, og hvert 2.–4. sekund en ny uhyggelig lyd i tilfældig rækkefølge (fra en "pose", så den samme lyd
+// ikke kommer lige efter sig selv): ulve, der hyler (oftest – også en hel flok), spøgelser, der jamrer, en knirkende dør, krager, en
+// heks, der griner, torden, kæder, der rasler, hvisken, en kirkeklokke, hjerteslag og et spøgelseskor. Lydene kommer fra forskellige sider.
+function spookyOut(pan) { // til musikbussen, placeret til venstre/højre – lidt kraftigere end dronen, så hylene træder frem
+  const g = audioCtx.createGain(); g.gain.value = 1.65; g.connect(master);
+  if (!audioCtx.createStereoPanner) return g;
+  const sp = audioCtx.createStereoPanner(); sp.pan.value = pan; sp.connect(g); return sp;
+}
+function spookyNoise(t, dur) { const n = audioCtx.createBufferSource(); n.buffer = noiseBuf; n.loop = true; n.start(t, Math.random() * 0.5); n.stop(t + dur + 0.05); return n; }
+function wolfHowl(t, f, peak, dur, pan) { // "a-wuuuuh": glider op, holder med vibrato og falder – gennem vokal-filtre, der går fra "a" til "u"
+  const out = spookyOut(pan), g = audioCtx.createGain(), mix = audioCtx.createGain(), body = audioCtx.createGain(); body.gain.value = 0.3;
+  const f1 = audioCtx.createBiquadFilter(), f2 = audioCtx.createBiquadFilter(); f1.type = f2.type = 'bandpass'; f1.Q.value = 5; f2.Q.value = 7;
+  f1.frequency.setValueAtTime(780, t); f1.frequency.linearRampToValueAtTime(470, t + dur * 0.5); f1.frequency.linearRampToValueAtTime(380, t + dur);
+  f2.frequency.setValueAtTime(1300, t); f2.frequency.linearRampToValueAtTime(850, t + dur * 0.5);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + dur * 0.18); g.gain.setValueAtTime(peak, t + dur * 0.62); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  const lfo = audioCtx.createOscillator(), lg = audioCtx.createGain(); lfo.frequency.value = rand(4.8, 6);
+  lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.018, t + dur * 0.5); lfo.connect(lg);
+  for (const [type, lvl, det] of [['sawtooth', 0.55, -6], ['triangle', 1, 5]]) {
+    const o = audioCtx.createOscillator(), og = audioCtx.createGain(); o.type = type; o.detune.value = det; og.gain.value = lvl;
+    o.frequency.setValueAtTime(f * 0.5, t); o.frequency.exponentialRampToValueAtTime(f, t + dur * 0.22);
+    o.frequency.linearRampToValueAtTime(f * 1.04, t + dur * 0.55); o.frequency.exponentialRampToValueAtTime(f * 0.62, t + dur);
+    lg.connect(o.frequency); o.connect(og).connect(mix); o.start(t); o.stop(t + dur + 0.05);
+  }
+  mix.connect(f1).connect(g); mix.connect(f2).connect(g); mix.connect(body).connect(g); g.connect(out);
+  lfo.start(t); lfo.stop(t + dur + 0.05);
+}
+function sWolves(t) { // en ulv hyler – og ekkoet svarer svagt fra den anden side
+  const f = rand(470, 610), d = rand(2.4, 3.4), p = rand(-0.7, 0.7);
+  wolfHowl(t, f, 0.2, d, p); wolfHowl(t + 0.42, f, 0.05, d, -p);
+}
+function sWolfPack(t) { // en hel flok: tre ulve, der falder ind efter hinanden i hver sin tone
+  [[0, 520, -0.7], [rand(0.6, 1.0), 610, 0.6], [rand(1.4, 2.0), 455, 0]].forEach(([d, f, p]) => wolfHowl(t + d, f * rand(0.96, 1.04), 0.14, rand(2.4, 3.2), p));
+}
+function sGhostWail(t) { // et spøgelse jamrer: "wuuuoOOOooOOoo" med en luftig hvislen
+  const out = spookyOut(rand(-0.8, 0.8)), dur = rand(2.6, 3.6), f = rand(300, 400), g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.11, t + dur * 0.3); g.gain.setValueAtTime(0.1, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  const lfo = audioCtx.createOscillator(), lg = audioCtx.createGain(); lfo.frequency.value = 4; lg.gain.value = f * 0.03; lfo.connect(lg);
+  for (const [m, lvl] of [[1, 1], [2.01, 0.25]]) {
+    const o = audioCtx.createOscillator(), og = audioCtx.createGain(); og.gain.value = lvl; o.type = 'sine';
+    o.frequency.setValueAtTime(f * m, t); o.frequency.exponentialRampToValueAtTime(f * 1.6 * m, t + dur * 0.35); o.frequency.exponentialRampToValueAtTime(f * 1.15 * m, t + dur * 0.6);
+    o.frequency.exponentialRampToValueAtTime(f * 1.45 * m, t + dur * 0.8); o.frequency.exponentialRampToValueAtTime(f * 0.8 * m, t + dur);
+    lg.connect(o.frequency); o.connect(og).connect(g); o.start(t); o.stop(t + dur + 0.05);
+  }
+  const bp = audioCtx.createBiquadFilter(), ng = audioCtx.createGain(); bp.type = 'bandpass'; bp.frequency.value = f * 2.5; bp.Q.value = 1.2; ng.gain.value = 0.25;
+  spookyNoise(t, dur).connect(bp).connect(ng).connect(g);
+  g.connect(out); lfo.start(t); lfo.stop(t + dur + 0.05);
+}
+function sCreak(t) { // en gammel dør knirker langsomt op: klik, der kommer tættere og tættere, gennem træets klang
+  const out = spookyOut(rand(-0.6, 0.6)), dur = rand(1.5, 2.3), o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(rand(13, 19), t); o.frequency.linearRampToValueAtTime(rand(45, 70), t + dur * 0.55); o.frequency.linearRampToValueAtTime(rand(22, 30), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.85, t + 0.15); g.gain.setValueAtTime(0.85, t + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  for (const [f, q, lvl] of [[620, 9, 1], [1450, 12, 0.8], [2900, 14, 0.5]]) {
+    const bp = audioCtx.createBiquadFilter(), bg = audioCtx.createGain(); bp.type = 'bandpass'; bp.frequency.value = f * rand(0.9, 1.1); bp.Q.value = q; bg.gain.value = lvl;
+    o.connect(bp).connect(bg).connect(g);
+  }
+  g.connect(out); o.start(t); o.stop(t + dur + 0.05);
+}
+function sCrows(t) { // krager: to-tre hæse "kraa"
+  const p = rand(-0.9, 0.9), f0 = rand(520, 640), n = 2 + (Math.random() < 0.5 ? 1 : 0), out = spookyOut(p);
+  for (let i = 0; i < n; i++) {
+    const tt = t + i * rand(0.38, 0.5), f = f0 * rand(0.95, 1.05), g = audioCtx.createGain(), rasp = audioCtx.createGain(), am = audioCtx.createOscillator(), ag = audioCtx.createGain();
+    const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = 1.2;
+    rasp.gain.value = 0.55; am.type = 'square'; am.frequency.value = 55; ag.gain.value = 0.45; am.connect(ag).connect(rasp.gain); // hæs
+    g.gain.setValueAtTime(0.0001, tt); g.gain.linearRampToValueAtTime(0.2, tt + 0.03); g.gain.exponentialRampToValueAtTime(0.001, tt + 0.34);
+    for (const [type, m] of [['sawtooth', 1], ['square', 1.01]]) {
+      const o = audioCtx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f * m, tt); o.frequency.exponentialRampToValueAtTime(f * 0.7 * m, tt + 0.32);
+      o.connect(bp); o.start(tt); o.stop(tt + 0.38);
+    }
+    bp.connect(rasp).connect(g).connect(out); am.start(tt); am.stop(tt + 0.38);
+  }
+}
+function sCackle(t) { // en heks griner: "hi-hi-hi-ha-ha-ha-ha", der falder i tone
+  const out = spookyOut(rand(-0.6, 0.6)), f0 = rand(560, 680);
+  for (let i = 0; i < 8; i++) {
+    const tt = t + i * 0.15, f = f0 * (1 - i * 0.045), o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.12, tt); o.frequency.exponentialRampToValueAtTime(f, tt + 0.1);
+    g.gain.setValueAtTime(0.0001, tt); g.gain.linearRampToValueAtTime(0.16, tt + 0.02); g.gain.exponentialRampToValueAtTime(0.001, tt + 0.13);
+    for (const [ff, q] of [[i < 3 ? 2300 : 900, 3], [i < 3 ? 3000 : 1450, 5]]) { const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = q; o.connect(bp).connect(g); }
+    g.connect(out); o.start(tt); o.stop(tt + 0.15);
+  }
+}
+function sThunder(t) { // torden: et knald og en lang rumlen, der ruller væk
+  const out = spookyOut(rand(-0.5, 0.5)), dur = rand(3.5, 5), lp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(2000, t); lp.frequency.exponentialRampToValueAtTime(170, t + 0.6); lp.frequency.exponentialRampToValueAtTime(90, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.7, t + 0.04); g.gain.linearRampToValueAtTime(0.35, t + 0.5);
+  for (let k = 1; k <= 6; k++) g.gain.linearRampToValueAtTime(rand(0.2, 0.5) * (1 - k / 7), t + 0.5 + k * (dur - 0.6) / 7);
+  g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  spookyNoise(t, dur).connect(lp).connect(g).connect(out);
+}
+function sChains(t) { // kæder, der rasler: korte, metalliske klink
+  const out = spookyOut(rand(-0.8, 0.8));
+  let tt = t;
+  for (let i = 0, n = 10 + Math.floor(Math.random() * 6); i < n; i++) {
+    tt += rand(0.04, 0.15) + (i % 4 === 3 ? 0.22 : 0);
+    const f = rand(2200, 3800);
+    for (const [m, lvl] of [[1, 0.05], [2.76, 0.025]]) {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = f * m;
+      g.gain.setValueAtTime(lvl, tt); g.gain.exponentialRampToValueAtTime(0.0005, tt + 0.13); o.connect(g).connect(out); o.start(tt); o.stop(tt + 0.15);
+    }
+    const hp = audioCtx.createBiquadFilter(), ng = audioCtx.createGain(); hp.type = 'highpass'; hp.frequency.value = 3500;
+    ng.gain.setValueAtTime(0.08, tt); ng.gain.exponentialRampToValueAtTime(0.001, tt + 0.04); spookyNoise(tt, 0.05).connect(hp).connect(ng).connect(out);
+  }
+}
+function sWhispers(t) { // hvisken: korte, hæse "stavelser" og et langt "ssss" til sidst
+  const out = spookyOut(rand(-0.9, 0.9));
+  let tt = t;
+  for (let i = 0, n = 4 + Math.floor(Math.random() * 3); i < n; i++) {
+    const d = rand(0.14, 0.32), bp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+    bp.type = 'bandpass'; bp.Q.value = 2.5; bp.frequency.setValueAtTime(rand(1800, 3200), tt); bp.frequency.linearRampToValueAtTime(rand(2400, 4200), tt + d);
+    g.gain.setValueAtTime(0.0001, tt); g.gain.linearRampToValueAtTime(0.22, tt + d * 0.3); g.gain.exponentialRampToValueAtTime(0.001, tt + d);
+    spookyNoise(tt, d).connect(bp).connect(g).connect(out);
+    tt += d + rand(0.03, 0.12);
+  }
+  const hp = audioCtx.createBiquadFilter(), g = audioCtx.createGain(); hp.type = 'highpass'; hp.frequency.value = 5000;
+  g.gain.setValueAtTime(0.0001, tt); g.gain.linearRampToValueAtTime(0.12, tt + 0.15); g.gain.exponentialRampToValueAtTime(0.001, tt + 0.7);
+  spookyNoise(tt, 0.7).connect(hp).connect(g).connect(out);
+}
+function sBell(t) { for (let k = 0; k < 3; k++) { bell(t + k * 2.1, 110, 0.07, 4.5); bell(t + k * 2.1, 164.8, 0.025, 3.5); } } // kirkeklokken slår tre slag
+function sHeartbeat(t) { // hjerteslag, der bliver hurtigere: bum-bum … bum-bum
+  for (let k = 0, tt = t; k < 6; k++) { tone(tt, 55, 'sine', 0.28, 0.28, 140); tone(tt + 0.22, 55, 'sine', 0.2, 0.28, 140); tt += 0.85 - k * 0.06; }
+}
+function sChoir(t) { // et spøgelseskor svulmer op og forsvinder igen: "oooooh"
+  const chord = pick(SPOOKY_CHORDS); chord.notes.forEach((f, k) => ghostChoir(t + k * 0.09, f, 0.1, 3.6));
+}
+const SPOOKY_FX = [sWolves, sWolves, sWolves, sWolfPack, sGhostWail, sGhostWail, sCreak, sCrows, sCackle, sThunder, sChains, sWhispers, sBell, sHeartbeat, sChoir];
+let spookyBag = [], spookyNextT = 0, spookyLast = null;
 function playSpooky(i, t) {
-  const s = i % 16, bar = Math.floor(i / 16), chord = SPOOKY_CHORDS[bar % 4], st = 60 / 76 / 4;
-  if (s === 0) {
-    chord.notes.forEach((f, k) => ghostChoir(t + k * 0.09, f, 0.125, st * 17));
-    tone(t, chord.bass, 'sine', 0.19, st * 15, 200);                                                    // dyb drone
+  const st = 60 / 76 / 4;
+  if (i % 32 === 0) { tone(t, 73.42, 'sine', 0.13, st * 34, 200); tone(t, 77.78, 'sine', 0.04, st * 34, 200); } // mørk drone (en anelse skæv)
+  if (i % 16 === 0) wind(t, st * rand(20, 34), rand(0.05, 0.085), 6, rand(300, 450), rand(750, 1300));           // vinden hyler
+  if (spookyNextT - t > 10 || t - spookyNextT > 6) spookyNextT = t + 0.8;                                         // nummeret er lige startet
+  if (t >= spookyNextT) {
+    if (!spookyBag.length) { spookyBag = [...SPOOKY_FX].sort(() => Math.random() - 0.5); if (spookyBag[spookyBag.length - 1] === spookyLast) spookyBag.unshift(spookyBag.pop()); }
+    spookyLast = spookyBag.pop(); spookyLast(t);
+    spookyNextT = t + rand(2.2, 4.2);
   }
-  if (s === 0 || s === 3) tone(t, 55, 'sine', s ? 0.18 : 0.26, 0.28, 140);                             // hjerteslag: bum-bum
-  if (s === 0 && bar % 4 === 0) bell(t, 110, 0.065, 4.5);                                               // dyb kirkeklokke
-  if (s === 0 && bar % 4 === 2) wind(t, st * 16, 0.08);                                                // vinden suser
-  if (s === 8 && bar % 2 === 1) {                                                                      // theremin-hyl + ekko
-    const f0 = chord.notes[2] * 2, f1 = pick(chord.notes) * 2 * pick([1, 0.75]);
-    theremin(t, f0, f1, 0.055, st * 7); theremin(t + st * 3, f0, f1, 0.021, st * 6);
-  }
-  const mb = s % 2 === 0 ? SPOOKY_BOX[(bar % 2) * 8 + s / 2] : null;                                   // spilledåse + ekko
-  if (mb) { pluck(t, mb, 'triangle', 0.045, 0.9, 2400); pluck(t + st * 3, mb, 'triangle', 0.016, 0.7, 1800); }
 }
 // Frugt-cirkus: oom-pah-march (tuba + "pah"-akkorder) med en lystig kalliope-melodi i C-dur (egen melodi)
 const CIRCUS_CHORDS = [
@@ -5326,7 +5759,7 @@ const LEVEL_MUSIC = {
   candy:  { name: 'Candy Land – Sugar pop', bpm: 118, play: playCandy },
   desert: { name: 'Desert – Sand dance', bpm: 98, play: playDesert },
   sea:    { name: 'Underwater – Deep blue', bpm: 70, play: playSea },
-  spooky: { name: 'Halloween – Ghost choir', bpm: 76, play: playSpooky },
+  spooky: { name: 'Halloween – Howling night', bpm: 76, play: playSpooky },
   circus: { name: 'Fruit Circus – Big top march', bpm: 140, play: playCircus },
   psych:  { name: 'Psychedelic – Kaleidoscope', bpm: 108, play: playPsych },
 };
@@ -5659,8 +6092,16 @@ function snapMusic() {
   const want = levelAt(bz);
   if (want === musicLevel || !LEVEL_MUSIC[want]) return;
   musicLevel = want; step = 0;
-  if (audioCtx) nextNoteTime = audioCtx.currentTime + 0.03;
+  if (audioCtx) { cutMusic(); nextNoteTime = audioCtx.currentTime + 0.03; }
   updateMusicUI();
+}
+// Det gamle nummers toner – også dem, der klinger i flere sekunder (spøgelseskor, ulvehyl, flader) – toner ud på et øjeblik:
+// de hænger på den gamle musikbus, der skrues ned og kobles fra, og det nye nummer spiller på en frisk bus.
+function cutMusic() {
+  const old = master, now = audioCtx.currentTime;
+  old.gain.cancelScheduledValues(now); old.gain.setValueAtTime(old.gain.value, now); old.gain.linearRampToValueAtTime(0, now + 0.06);
+  setTimeout(() => old.disconnect(), 200);
+  master = audioCtx.createGain(); master.gain.value = muted ? 0 : 0.35 * volume; master.connect(musicFade);
 }
 function startMusic() {
   ensureAudio();
@@ -5810,7 +6251,7 @@ const LEVEL_INFO = {
     lockedHint: 'Buy the Fruit Circus in the Shop – or roll all the way through Halloween to unlock it!',
     shopHint: '🔒 Buy the Fruit Circus here – or finish Halloween to unlock it' },
   psych: { tile: 'lvlPsych', sub: 'psychSub', n: 9, need: 'Finish Fruit Circus', price: LEVEL_PRICES.psych,
-    hint: '🌀 Psychedelic – a rainbow road with giant eyeballs, spinning shapes and rolling disco balls!',
+    hint: '🌀 Psychedelic – a rainbow road with giant eyeballs, huge mushrooms, bubbling acid holes, broken DNA and flying dragons!',
     lockedHint: 'Buy Psychedelic in the Shop – or roll all the way through the Fruit Circus to unlock it!',
     shopHint: '🔒 Buy Psychedelic here – or finish the Fruit Circus to unlock it' },
 };
@@ -6252,7 +6693,7 @@ function update(dt) {
       sl.taken = true; sl.mesh.visible = false;
       if (slimeT <= 0 && slimeBack <= 0) slimeBack = speed; // farten, der skal tilbage bagefter
       slimeT = SLIME_TIME;
-      sfxSlime();
+      sfxSlime(); pickupPoints('slime');
       document.body.classList.add('slimed');
     }
   }
@@ -6262,7 +6703,7 @@ function update(dt) {
     if (st && !st.taken && Math.abs(bx - st.x) < 1 && Math.abs(bz - st.z) < 1 && air < BEAM_TOP) {
       st.taken = true; st.mesh.visible = false;
       starCharges = Math.min(STAR_MAX, starCharges + 1);
-      sfxStarPick();
+      sfxStarPick(); pickupPoints('star');
       starCelebration();
       showBanner('⭐ STAR!', matchMedia('(pointer: coarse)').matches ? 'Tap the ⭐ button to become invincible' : 'Press SPACE to become invincible');
       updateStarUI();
@@ -6274,7 +6715,7 @@ function update(dt) {
     const a = s.apple;
     if (a && !a.taken && Math.abs(bx - a.x) < 1 && Math.abs(bz - a.z) < 1 && air < BEAM_TOP) {
       a.taken = true; a.mesh.visible = false;
-      startJump(); bonus += 25; // fra den højde, bolden har nu (også midt i et hop)
+      startJump(); pickupPoints('apple'); // fra den højde, bolden har nu (også midt i et hop)
       sfxApple();
     }
   }
@@ -6285,8 +6726,8 @@ function update(dt) {
     for (const o of s.obstacles) {
       if (o.smashed) continue;
       if (air < o.oh && Math.abs(bx - o.x) < o.hx + R * 0.8 && Math.abs(bz - o.z) < o.hz + R * 0.8) {
-        if (starT > 0) { smash(o); continue; } // med pigge smadrer man den i stedet
-        return gameOver('Bang! You hit ' + o.name, 'crash');
+        if (starT > 0) { if (!o.acid) smash(o); continue; } // med pigge smadrer man den i stedet (og ruller hen over syren)
+        return o.acid ? gameOver('You fell into an acid hole!', 'acid') : gameOver('Bang! You hit ' + o.name, 'crash');
       }
     }
   }
@@ -6438,6 +6879,13 @@ function loop() {
         ud.drop.scale.set(1 + q * 0.5, 1 - q, 1 + q * 0.5);
       } else if (o.landT !== undefined && ud.drop.scale.y !== 1) ud.drop.scale.set(1, 1, 1);
       if (ud.twirl) { ud.twirl.rotation.y = time * 2.2 + o.phase; ud.twirl.rotation.x = time * 1.3; } // snurrende form
+      if (ud.gaze) { // kæmpeøjet følger bolden med blikket og blinker
+        const dx = bx - o.x, dz = bz - o.z;
+        ud.gaze.rotation.y = THREE.MathUtils.clamp(Math.atan2(dx, dz), -1.3, 1.3);
+        ud.eyeball.rotation.x = THREE.MathUtils.clamp(Math.atan2(0.55, Math.hypot(dx, dz)), 0, 0.5);
+        const bt = (time + o.phase) % 4.2;
+        ud.lid.rotation.x = -0.45 + (bt < 0.24 ? Math.sin(bt / 0.24 * Math.PI) * 1.95 : 0);
+      }
       if (ud.juggle) ud.juggle.rotation.z = time * 4 + o.phase;
       if (ud.bob) { ud.bob.position.y = 0.1 + Math.sin(time * 1.8 + o.phase) * 0.22; ud.bob.rotation.z = Math.sin(time * 1.8 + o.phase + 1.2) * 0.07; } // søhesten svæver og vugger                                     // klovnen jonglerer
       if (o.jelly) { // vandmænd og spøgelser svæver op og ned og pulserer
@@ -6452,7 +6900,10 @@ function loop() {
     for (const m of s.spinners) { m.rotation.y = time * 0.8 + m.position.z; m.rotation.x = time * 0.5; }
     if (s.owl) updateOwl(s.owl, dt, time);
     for (const gl of s.glows) gl.material.opacity = 0.42 + 0.18 * Math.sin(time * 2.2 + gl.position.z);
+    for (const d of s.dnas) { d.rotation.x = time * d.userData.sp + d.userData.ph; d.position.y = d.userData.y0 + Math.sin(time * 0.7 + d.userData.ph) * 0.35; }
+    for (const d of s.dragons) updateDragon(d, time);
   }
+  if (themeLast[PSYCH_I] > 0.001) { dragonT.value = time; updateAcid(time); } else if (acidBubbles.visible) acidBubbles.visible = false;
   if (playing && hopT < HOP_IN) {
     const [hy, hz, k] = hopInPose(hopT);
     ballRoot.position.set(bx, by + hy - R * k, bz + hz);

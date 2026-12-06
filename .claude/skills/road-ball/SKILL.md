@@ -151,13 +151,19 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Gør den aldrig mørkere igen – forhindringerne skal kunne ses tydeligt mod vejen.
   brostensvej (`spookyRoadMat`), giftig grøn sump i siderne (`swampMat`). Pynt: spøgelseshuse, døde træer, gravsten, græskarlygter, smedejernshegn.
   Forhindringer: zombier, der vralter fra side til side (`move` + `userData.walk`), skeletter, svævende spøgelser (`userData.float`), grave og græskar.
+  **Græskar i tre størrelser** (ejerens ønske): lille (1,5 – den oprindelige), stort (2,1) og en bunke (`makePumpkinPile`: kæmpegræskar 2,7 + to
+  mindre, det mindste 1,05 – mindre end det lille). Bunken har ekstra kollisionskasser (`userData.extra` → `links`) og holdes på vejen (`userData.span`).
+  **Døde træer** (ejerens ønske: MØRKEBRUNE og mange grene): `deadBranches()` lader hver gren dele sig i mindre grene og kviste (også i de væltede
+  træers krone og uglens træ). Brun glød (`deadWoodMat`/`spookyLogMat` emissive), så de ses som brune i natten – ikke grå/sorte.
   **Grave** (`makeGrave`, ejerens ønske: kors og gravsten hører til hver sin grav): jordhøj + gravsten ELLER jordhøj + kors, hovedenden mod −z.
   **Væltede døde træer** (`deadLog` i `spawnSeg`, bruger borgruinernes opsætning `castle`/`over`/`castleCoinX`): knækket ved stubben i sumpen,
   ligger skråt over vejen – rul under den høje ende, kronen spærrer. **Få bakker** langt ude (`makeSpookyHill`, 4,5 % per side per vejstykke).
-  **Kæmpeuglen** (`makeOwl`): kun ÉN per tur (`owlDone`/`owlAt`), sidder på en stub ved vejen, drejer hovedet efter bolden, blinker og siger
+  **Kæmpeuglen** (`makeOwl`): kun ÉN per tur (`owlDone`/`owlAt`), sidder i kløften på et stort, dødt træ ved vejen (ejerens ønske), drejer hovedet efter bolden, blinker og siger
   "uhu" (`sfxHoot`), når man kommer forbi (`seg.owl`, `updateOwl`).
-  Død i sumpen: GLOOP! (`kind 'swamp'`). Musik (ejerens ønske: spøgelsesagtig): `playSpooky` 76 bpm – spøgelseskor (`ghostChoir`), dyb drone,
-  hjerteslag, kirkeklokke, vind (`wind`), theremin med ekko og en spilledåse med ekko (`SPOOKY_BOX`). Lydstyrke som de andre baner (RMS ~0,023).
+  Død i sumpen: GLOOP! (`kind 'swamp'`). Musik (ejerens ønske: HYL og forskellige uhyggelige lyde – IKKE en kørende melodi med tangenter/spilledåse):
+  `playSpooky` er et lydbillede – dyb drone og hylende vind (`wind` med høj Q) og hvert 2.–4. sek. en ny lyd fra en blandet "pose" (`SPOOKY_FX`):
+  ulvehyl (oftest, `wolfHowl`, også en flok), spøgelser, der jamrer, knirkende dør, krager, heksegrin, torden, kæder, hvisken, kirkeklokke,
+  hjerteslag og spøgelseskor – fra forskellige sider (`spookyOut`, stereo). Lydstyrke som de andre baner (RMS ~0,023).
 - **Bane 8 Frugt-cirkus** (`circus`, starter ved `SPOOKY_END`): klar blå himmel med balloner (`skyBalloons`), kongeblå/creme stribet cirkusvej
   (ejeren ville have mere kontrast – de varme frugter og klovne springer frem mod blåt), frugtpunch i siderne
   (`punchMat`). Pynt: cirkustelte, kæmpeananas/-jordbær, frugtbunker, balloner, vimpelsnore.
@@ -168,8 +174,15 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Bane 9 Psykedelisk** (`psych`, starter ved `CIRCUS_END`, sidste bane – fortsætter i det uendelige efter målstregen): himlen er en KÆMPE regnbue-spiral,
   der drejer langsomt (`psySpiralMat`, en shader på én stor skive i `psySky`, glider over i himmelfarven ved horisonten), regnbuevej, der flyder (`psyRoadMat`),
   regnbue-tomrum i siderne (`voidMat`), himmelfarven glider LANGSOMT hele farvehjulet rundt (ca. 50 sek., ingen blink – `THEMES.psych` sættes i loop).
-  Pynt: kæmpesvampe, øjne på stilke, blomster, regnbuer, svævende former (`seg.spinners`). Forhindringer: kæmpeøjne, snurrende former (`userData.twirl`),
-  rullende diskokugler og hoppende svampe. Død: WHOOOA! (`kind 'void'`). Musik: `playPsych` (drone, trommer, arpeggio med ekko).
+  Spiralen må ALDRIG have sort (ejeren): kun regnbuefarver og hvide striber, med en modsat spiral vævet ind (tripet), stadig uden blink.
+  Pynt: kæmpesvampe, store øjne halvt nede i jorden (`makeEyePlant` – ikke på stilke), blomster, regnbuer, svævende former (`seg.spinners`),
+  knækkede DNA-stykker, der svæver og drejer HØJT over vejen (`dnaGeos`, 4 færdige stykker, ét tegnekald hver, `seg.dnas`) og regnbuedrager
+  (`makeDragon`: én færdig geometri, kroppen bølger i vertex-shaderen via `dragonT`; flyver hen over vejen styret af boldens afstand og brøler, `sfxRoar`).
+  Forhindringer: STORE øjne på vejen (`makeEyeball`: følger bolden med blikket og blinker – `gaze`/`eyeball`/`lid`), snurrende former (`userData.twirl`),
+  rullende diskokugler, hoppende svampe, KÆMPE-svampe (`makeMegaShroom`: stok på vejen, hatten over kameraet – man ruller ind under den) og
+  syrehuller (`makeAcidHole`, `o.acid`): bobler i klare farver (`acidBubbles`, ÉN InstancedMesh for alle huller), FIZZ! (`kind 'acid'`), stjernen
+  ruller hen over. (Syrehullerne er ejerens eget ønske – de er farer, man styrer udenom, ikke huller man hopper over.)
+  Død i tomrummet: WHOOOA! (`kind 'void'`). Musik: `playPsych` (drone, trommer, arpeggio med ekko).
 - **Ny bane – sådan:** tilføj den sidst i `LEVEL_ORDER` og i `THEMES` (resten af bane-geografien følger automatisk), et mål i `GOALS`,
   `LEVEL_NAMES`, `LEVEL_PRICES`/`SHOP_LEVELS`/`LEVEL_INFO`, en flise i HTML + CSS (`.tile.x`, `.lvlBadge.x`), materialer i `spawnSeg()`'s
   vej/kant/jord/"lava"-kæder, en pynt-gren og en forhindrings-gren, `SMASH_COLORS`, dødsbesked + `#deathHead.k-x` + `showDeathScreen()`, og et nummer i `LEVEL_MUSIC`.
@@ -191,6 +204,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Samme farver som stjerne-pillen i top-rammen (gul→lyserød med mørk tekst; regnbue, når den er aktiv) – ligesom ⭐-knappen på mobil. Pillen viser kun "⭐ ×n".
 - **Hop ind:** ved Start/Restart hopper bolden blødt ind på vejen (`hopT`, `hopInPose()`, kun det visuelle via `ballRoot` – fysik og kamera er uændrede).
 - **Musik skifter med det samme**, når bolden flyttes til en anden bane (`snapMusic()` i `reset()`); ruller man selv ind i næste bane, skifter den blødt på takten.
+  Ved skiftet skifter `cutMusic()` musikbussen (`master`) ud: det gamle nummers toner – også dem, der klinger i flere sekunder (kor, hyl, flader) –
+  toner ud på 0,06 s. Uden det fortsatte den gamle musik ind i den nye bane (ejeren: "not instant and swift").
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
   og farten skifter tilfældigt; animationerne står stille, når forsiden ikke kan ses), Start og Menu (`#quick`). Efter død: Restart og Menu.
   Styringen vises i et lille mørkt kort (`#msg .ctlHint`) med kopier af de rigtige knapper: mobil "[◀][▶] Hold to steer  [⭐] Star power",
@@ -224,6 +239,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Tager man et nyt æble oppe i luften, starter det nye hop fra den højde, bolden har (`startJump()`: `jumpPhase`/`jumpPeak`) – bolden
   får et nyt skub opad (højst 2 over et almindeligt hop) og falder blødt ned. Hoppet må aldrig starte forfra fra jorden.
 - **Ingen almindeligt hop og ingen huller** – ejeren har prøvet det og valgt det fra. Kun æblet får bolden til at hoppe.
+  (Undtagelse efter ejerens eget ønske: syrehullerne i Psykedelisk – farer, man styrer udenom.)
+- **Point for æble, slim og stjerne** (ejerens ønske): `pickupPoints()` – æble +50, slim +30, stjerne +100 (`PICK_PTS`); tallet stiger op over
+  bolden i tingens farve (`.cpApple`/`.cpSlime`/`.cpStar`, ét genbrugt element per slags – samme lette animation som mønternes).
 - **Magi ved målstregen:** `levelMagic()` – guldringe og gnister, og "+500" + stjerner flyver op til scoren, som tæller op
   efterhånden (`pendingBonus`). `flushBonus()` i `gameOver()` sikrer, at alle point tæller, selv hvis man dør midt i animationen.
   Derudover en sejrs-fanfare (`sfxWin()`: dur-arpeggio op, holdt akkord, glimmer) og konfetti (`confettiBurst()`: 44 genbrugte
