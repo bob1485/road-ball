@@ -20,7 +20,7 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   avatar/score/mønter/best (`#bestChip`) til venstre, fremskridt i midten (med en fane under, kun under spil), pung til højre.
   På mobil har rammen to rækker (best står til højre i række 2) og vises kun under spil.
 - **Desktop:** scoreboardet (`#board`: last score, coins, best, "Your top 5") er et glas-kort i menuen under fliserne – ikke i spillet.
-  Tastaturstyring (← → / A D, mellemrum, M = mute).
+  Tastaturstyring (← → / A D, mellemrum, M = mute). Musen er skjult under spil (`body.playing`), synlig ved død og i menuen.
 - **Mobil (`max-width: 700px` / `max-height: 500px`):** intet scoreboard-kort i menuen; HUD skjules i menuen (`body:not(.playing)`), så menuen får hele skærmen.
 - **Musik og lyd** ligger kun i menuen: fliserne Music (panel), Own music (`#btnOwnMusic`, vælg egen fil) og Sound on/off (`#btnSound`). Ingen svævende knapper på skærmen.
 - **Kamera på mobil:** `fitScreen()` zoomer ind på høje skærme (`camUp`/`camBack`/`camAhead`, smallere synsfelt), så banen er stor; desktop er uændret.

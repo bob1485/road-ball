@@ -271,6 +271,8 @@
     #progress { top: calc(max(8px, env(safe-area-inset-top)) + 4px); }
   }
   #overlay { cursor: default; }
+  /* Musen skjules, mens man spiller – den kommer tilbage ved død og i menuen */
+  body.playing, body.playing * { cursor: none !important; }
 
   /* ---------- Mobil ---------- */
   body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
