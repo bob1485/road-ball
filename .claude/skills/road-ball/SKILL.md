@@ -55,8 +55,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `rullebane-best`, `roadball-top5`, `roadball-volume`, `roadball-jungle` ('1' = Jungle låst op),
   `roadball-ice` ('1' = Isverdenen låst op), `roadball-level` (valgt startbane: city/jungle/ice), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-jump-tip`. Omdøb dem aldrig – så mister spillerne deres ting.
 - **Baner:** Bane 1 City (dag) slutter ved `LEVEL1_LEN` meter med en målportal; derefter ruller man direkte
-  ind i bane 2 Jungle (nat, stjerner, måne, jordsti, rumvæsner og kæmpebananer). `isJungleZ(z)` bestemmer
-  temaet per vejstykke, og `applyTheme(t)` skifter blødt fra dag til nat. Jungle kan kun vælges i menuen,
+  ind i bane 2 Jungle (IKKE mørk nat – lys bane under en stjernehimmel med måne, jordsti, rumvæsner og kæmpebananer). `isJungleZ(z)` bestemmer
+  temaet per vejstykke, og `applyTheme(t)` skifter blødt fra dag til stjernehimmel. Jungle kan kun vælges i menuen,
   når City er gennemført. Nye baner: tilføj et nyt tema efter junglen på samme måde.
 - **Bane 3 Isverdenen:** starter ved `JUNGLE_END`. Glat isbane (styringen reagerer langsommere), iskoldt vand i siderne
   (`waterMat`), sneklædte bjerge, graner, isflager; forhindringer er snemænd og iskrystaller. Banerne styres af `GOALS`
