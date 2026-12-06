@@ -2577,6 +2577,7 @@ ballPivot.add(spikes);
 // ballRoot bærer boldens position (og hop-ind/klem), ballPivot drejer (ruller)
 const ballRoot = new THREE.Group();
 ballRoot.add(ballPivot);
+ballRoot.visible = false; // bolden vises først, når man trykker Start/Restart (så hopper den ind)
 scene.add(ballRoot);
 // Hop ind: når man trykker Start/Restart, springer bolden blødt ind på vejen – en bue op og frem, en blød landing og et par små hop.
 // Kun det, man ser: fysik, kamera og styring er uændrede (og starten af en bane er altid fri for forhindringer).
@@ -3154,7 +3155,7 @@ function start() {
   closeMenu();
   reset();
   playing = true;
-  hopT = 0; // bolden hopper blødt ind
+  hopT = 0; ballRoot.visible = true; // bolden hopper blødt ind
   document.body.classList.remove('dead');
   document.body.classList.add('playing');
   $('overlay').classList.add('hidden');
@@ -3898,6 +3899,7 @@ function showStartScreen() {
 }
 function loadStartLevel() { // den valgte bane lægges klar bag forsiden/menuen
   if (playing) return;
+  ballRoot.visible = false; // ingen bold på forsiden
   document.body.classList.remove('dead');
   $('btnPlay').querySelector('.ico').textContent = '▶';
   $('btnPlay').querySelector('.lbl').textContent = 'Start';
