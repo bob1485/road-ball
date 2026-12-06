@@ -104,8 +104,15 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   flere sving og forhindringer, af og til et ekstra bolsje, og farten stiger lidt hurtigere. (Gjort ca. 30 % lettere i dec. 2026 – ejeren syntes, den var for svær.) Slik-materialer deler
   `CANDY_R`-glans, så de kan smeltes sammen (hold tegnekald ~200-250).
 - **Bane 5 Ørkenen:** starter ved `CANDY_END`. Sandvej med klitriller (`sandRoadMat`), sandstens-kanter, mørkt kviksand i siderne
-  (`quickMat`, hvirvler langsomt – skal tydeligt se farligt ud), klitter, pyramider, kaktusser, klipper, vandmelon-marker og en stor sol (`desertSun`).
-  Forhindringer: vandmelonskiver (`makeMelonSlice`), hele vandmeloner, der ruller fra side til side om deres lange akse (`makeRollingMelon`, `move.r`), og kaktusser.
+  (`quickMat`, hvirvler langsomt – skal tydeligt se farligt ud), klitter, kaktusser, klipper, vandmelon-marker og en stor sol (`desertSun`).
+  Pyramider (`makePyramid`, `addPyramid`): sandsten med murstensskifter (`pyramidTex`) og guldspids (`goldCapMat`), af og til tre sammen.
+  Små cowboy-gader (`makeWestBuilding`, `westTown`): 2-4 træhuse i træk på samme side med falsk facade, skilt (SALOON/SHERIFF/BANK …,
+  `westSignMats`), veranda, plankegang og tønde – kun nu og da.
+  Forhindringer: vandmelonskiver (`makeMelonSlice`), hummere, der glider fra side til side (`makeLobster`, `move`, `userData.glide`
+  svajer og `userData.pinch` knipser med kløerne), faraoer med stribet hovedklæde, krogstav og plejl (`makePharaoh`) og kaktusser
+  (ejeren vil have kaktusser på vejen). Ingen rullende vandmeloner mere – ejeren ville have hummere i stedet.
+  **Bevægelige dele i en forhindring** (`glide`, `pinch`, …) skal sidde direkte på en gruppe, der selv beholdes – lægges de inde i en
+  gruppe, der smeltes sammen, går `mergeGeometries()` i stykker.
   Død i kviksandet: GULP! (`kind 'sand'`).
 - **Bane 6 Undervandsverdenen:** starter ved `DESERT_END` og slutter ved `SEA_END` (målstregen låser Halloween op). Havbund med muslingeskaller (`seabedMat`),
   lyserøde koral-kanter, en dyb havgrav i siderne (`abyssMat`), blågrøn tæt "tåge", bobler (`bubbleMat` – ét tegnekald, beregnet i shaderen) og lysstråler (`seaFx`).
@@ -113,7 +120,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   **Sunkne borgruiner på tværs af vejen** (højst hver 5. vejstykke, aldrig lige efter et æble – hoppet ville gå gennem stenen; vejen er lige og bred der):
   borgport med ÉN åbning og et hejst faldgitter (rul igennem), borgbro med søjler på vejen (rul under broen gennem en bue) og en væltet søjle,
   der ligger skråt hen over vejen (den lave ende spærrer – rul under den høje ende). Mønterne viser vejen igennem. Flere kollisions-kasser deler én mesh
-  (`o.links`, så stjernen smadrer hele ruinen). Kameraet dukker sig under port/bro og løfter sig over søjlen (`seg.over` i `updateCamera()`).
+  (`o.links`, så stjernen smadrer hele ruinen). **Kameraet bliver i samme højde hele vejen igennem** – det må IKKE dykke ned/vippe
+  (ejerens ønske). I stedet bliver muren/søjlen næsten gennemsigtig, mens den står mellem kameraet og bolden (`seg.over`, `setGhost()` i `updateCamera()`).
   Styringen er lidt blødere under vandet. Død i graven: BLUB! (`kind 'deep'`).
 - **Bane 7 Halloween** (`spooky`, starter ved `SEA_END`): lilla nat med stjerner og en stor orange måne, flagermus (`bats`, følger kameraet).
   Ejeren syntes, den var for mørk: lyset er skruet op, tågen starter senere, og forhindringerne lyser en anelse (`SPOOKY_OB`, ens glød = smeltes stadig sammen).
@@ -197,6 +205,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   5 genbrugte par). Rækkefølgen (point over mønter) svarer til scoren over mønt-tælleren på mobil, så de ikke krydser. Mønter i en række
   lægges sammen i samme par tal. Når mønterne stiger i værdi, står et lille "×2" ved pointene.
   Ingen stor hvid/rød tekst midt i spillet – ejeren synes, den var for stor og forstyrrende.
+  **Ingen zoom/skalering af tallene** – de stiger bare op med samme størrelse. Et zoom-pop mod skærmen fik bolden til at se ud,
+  som om den bremsede.
   **Ydelse (ejeren mærkede hak, da tallene var CSS-animationer):** tallene animeres med Web Animations API (`el.animate`) og faste
   pixel-værdier – ALDRIG CSS-variabler i keyframes (Safari kan så ikke køre dem på grafikkortet), ingen `void el.offsetWidth` for at
   genstarte, ingen nye elementer per mønt (kun tekstnoden ændres), kun transform/opacity, og tællerne hopper med transform alene.

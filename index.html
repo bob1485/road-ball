@@ -1511,9 +1511,9 @@ function makeDonut() {
   g.add(spin); g.userData.spin = spin;
   return g;
 }
-// ---------- Bane 5: Ørkenen (sand, kaktusser, pyramider – og vandmeloner!) ----------
-// Sandvej med klitriller, kviksand i siderne (i stedet for lava), klitter, pyramider og vandmelon-marker.
-// Forhindringer: vandmelonskiver, hele vandmeloner der ruller fra side til side, og kaktusser.
+// ---------- Bane 5: Ørkenen (sand, kaktusser, pyramider, cowboy-byer – og hummere!) ----------
+// Sandvej med klitriller, kviksand i siderne (i stedet for lava), klitter, pyramider med guldtop, små cowboy-gader og vandmelon-marker.
+// Forhindringer: vandmelonskiver, hummere der glider fra side til side, faraoer og kaktusser.
 // Ydelse: alt fast i ørkenen deler samme materiale-indstillinger (DESERT_P), så hvert vejstykke smeltes til få tegnekald.
 const DESERT_P = { flatShading: true, roughness: 0.9 };
 const sandRoadTex = canvasTex(256, (g, S, wrap) => {
@@ -1573,12 +1573,30 @@ function makeCactus() {
 const duneGeo = new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
 const duneMats = [0xe9c27c, 0xdcae66, 0xf0cf8e].map(c => std(c, DESERT_P));
 const pyramidGeo = new THREE.ConeGeometry(1, 1, 4); pyramidGeo.rotateY(Math.PI / 4); pyramidGeo.translate(0, 0.5, 0);
-const pyramidMat = std(0xd9a95e, DESERT_P);
+// Sandstensblokke i vandrette lag med forskudte fuger (ejeren skal tydeligt kunne se, at det er pyramider)
+const pyramidTex = canvasTex(256, (g, S) => {
+  const rows = 16, rh = S / rows;
+  for (let r = 0; r < rows; r++) {
+    const y = r * rh;
+    g.fillStyle = pick(['#e2b670', '#d6a55c', '#e8c07e', '#dbab63']); g.fillRect(0, y, S, rh);
+    g.fillStyle = 'rgba(255,240,200,0.4)'; g.fillRect(0, y, S, 1.5);        // lys overkant
+    g.fillStyle = 'rgba(110,70,25,0.55)'; g.fillRect(0, y + rh - 2.5, S, 2.5); // fuge
+    for (let x = (r % 2) * 16; x < S; x += 32) { g.fillStyle = 'rgba(110,70,25,0.4)'; g.fillRect(x, y, 2, rh); }
+  }
+}, 4, 1);
+const pyramidMat = std(0xffffff, { map: pyramidTex, flatShading: true, roughness: 0.9 });
+const goldCapMat = std(0xffd24a, { flatShading: true, roughness: 0.35, metalness: 0.55, emissive: 0x6a4800, emissiveIntensity: 0.35 });
 const rockGeo = new THREE.DodecahedronGeometry(1, 0);
 const rockMats = [0xb5683a, 0xc27a45, 0x9c5a33].map(c => std(c, DESERT_P));
+function addPyramid(g, H, x, z) {
+  const p = new THREE.Mesh(pyramidGeo, pyramidMat); p.scale.set(H * 0.8, H, H * 0.8); p.position.set(x, 0, z); g.add(p);
+  const cap = new THREE.Mesh(pyramidGeo, goldCapMat); cap.scale.set(H * 0.096, H * 0.12, H * 0.096); cap.position.set(x, H * 0.885, z); g.add(cap); // guldtop
+}
+// En pyramide – eller en gang imellem tre i en række (stor, mellem, lille)
 function makePyramid() {
-  const g = new THREE.Group(), H = rand(18, 34);
-  const p = new THREE.Mesh(pyramidGeo, pyramidMat); p.scale.set(H * 0.8, H, H * 0.8); g.add(p);
+  const g = new THREE.Group(), H = rand(16, 30);
+  addPyramid(g, H, 0, 0);
+  if (Math.random() < 0.3) { addPyramid(g, H * 0.75, rand(-6, 6), -H * 1.35); addPyramid(g, H * 0.45, rand(-6, 6), -H * 2.3); }
   g.rotation.y = rand(-0.3, 0.3);
   g.userData.rad = H * 0.8;
   return g;
@@ -1621,14 +1639,6 @@ function makeMelonSlice() {
   g.rotation.y = rand(-0.25, 0.25);
   return g;
 }
-// Hel vandmelon, der ruller fra side til side (ruller om sin lange akse – ligesom en rigtig melon)
-function makeRollingMelon() {
-  const g = new THREE.Group(), spin = new THREE.Group();
-  const m = new THREE.Mesh(melonGeo, melonMat); m.scale.set(0.78, 0.78, 1.05); spin.add(m);
-  spin.position.y = 0.78;
-  g.add(spin); g.userData.spin = spin;
-  return g;
-}
 // Vandmelon-mark langs vejen: et par meloner i forskellige størrelser og nogle blade
 const melonLeafMat = std(0x3f9a4a, DESERT_P);
 function makeMelonPatch() {
@@ -1639,6 +1649,141 @@ function makeMelonPatch() {
     m.scale.set(s, s * 0.9, s * 1.3); m.rotation.y = rand(0, 6.3); m.position.set(rand(-1.4, 1.4), s * 0.8, rand(-1.2, 1.2)); g.add(m);
   }
   for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(jLeafGeo, melonLeafMat); l.scale.set(rand(0.5, 0.8), 0.18, rand(0.5, 0.8)); l.position.set(rand(-1.6, 1.6), 0.1, rand(-1.4, 1.4)); g.add(l); }
+  return g;
+}
+
+// Cowboy-hus ("false front"): træhus med en høj facade og skilt, veranda med tag på stolper og en plankesti foran.
+// Bygget med facaden mod +z (vender ud mod vejen, når det drejes). Alt træ deler DESERT_P → smeltes til ét tegnekald; skiltene er egne teksturer.
+const woodMats = [0x8a5a34, 0x9c6b3f, 0x7a4b2a, 0xa8794a, 0x8e4a32].map(c => std(c, DESERT_P));
+const woodDarkMat = std(0x4a2e1a, DESERT_P), westWinMat = std(0x241812, DESERT_P), westTrimMat = std(0xe8d8b0, DESERT_P);
+const westSignMats = ['SALOON', 'SHERIFF', 'GENERAL STORE', 'BANK', 'HOTEL'].map(text => {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e3c387'; g.fillRect(0, 0, 512, 128);
+  g.strokeStyle = 'rgba(120,80,40,0.35)'; g.lineWidth = 2;
+  for (let y = 10; y < 128; y += 14) { g.beginPath(); g.moveTo(0, y + rand(-2, 2)); g.bezierCurveTo(170, y + rand(-4, 4), 340, y + rand(-4, 4), 512, y + rand(-2, 2)); g.stroke(); } // træårer
+  g.strokeStyle = '#4a2e1a'; g.lineWidth = 12; g.strokeRect(6, 6, 500, 116);
+  let size = 78; g.font = `900 ${size}px Georgia, 'Times New Roman', serif`;
+  while (g.measureText(text).width > 450 && size > 30) { size -= 4; g.font = `900 ${size}px Georgia, 'Times New Roman', serif`; }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a1f0e'; g.fillText(text, 256, 68);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return std(0xffffff, { map: t, roughness: 0.9 });
+});
+const signGeo = new THREE.PlaneGeometry(1, 1);
+function makeWestBuilding() {
+  const g = new THREE.Group(), W = rand(5, 6.8), D = rand(4, 6), Hb = rand(3, 3.7), Hf = Hb + rand(1.4, 2.2);
+  const box = (mat, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(boxGeo1, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); g.add(m); return m; };
+  const wood = pick(woodMats);
+  box(wood, W, Hb, D, 0, Hb / 2, -D / 2);                                  // selve huset
+  box(pick(woodMats), W + 0.3, Hf, 0.25, 0, Hf / 2, 0.12);                  // den høje facade
+  box(westTrimMat, W + 0.6, 0.22, 0.45, 0, Hf, 0.12);                       // gesims
+  if (Math.random() < 0.5) { box(wood, W * 0.45, 0.7, 0.25, 0, Hf + 0.35, 0.12); box(westTrimMat, W * 0.45 + 0.3, 0.18, 0.4, 0, Hf + 0.7, 0.12); } // trappetop
+  const sw = Math.min(W * 0.78, 4.6), sign = new THREE.Mesh(signGeo, pick(westSignMats));
+  sign.scale.set(sw, sw / 4, 1); sign.position.set(0, (Hb + Hf) / 2 + 0.25, 0.26); g.add(sign);
+  box(woodDarkMat, W + 0.4, 0.14, 1.9, 0, 2.65, 1.0).rotation.x = 0.12;    // verandatag
+  for (const px of [-W / 2, 0, W / 2]) box(woodDarkMat, 0.16, 2.6, 0.16, px, 1.3, 1.85); // stolper
+  box(woodDarkMat, W + 0.4, 0.2, 2.0, 0, 0.1, 1.0);                         // plankesti
+  box(westWinMat, 1.1, 2.0, 0.08, 0, 1.2, 0.27);                            // dør
+  for (const sd of [-1, 1]) {
+    box(westTrimMat, 1.25, 1.35, 0.05, sd * W * 0.31, 1.55, 0.26);          // vindueskarm
+    box(westWinMat, 1.0, 1.1, 0.08, sd * W * 0.31, 1.55, 0.28);             // vindue
+  }
+  if (Math.random() < 0.6) { // tønde ved verandaen
+    const b = new THREE.Mesh(barrelGeoW, woodDarkMat); b.position.set(pick([-1, 1]) * (W / 2 - 0.4), 0.55, 1.5); g.add(b);
+  }
+  g.userData.W = W;
+  return g;
+}
+const barrelGeoW = new THREE.CylinderGeometry(0.32, 0.32, 0.7, 10);
+let westTown = { [-1]: 0, 1: 0 }; // hvor mange huse der mangler i den cowboy-gade, der er i gang (per side af vejen)
+
+// Hummer, der glider fra side til side hen over sandet: læner sig ind i svinget, drejer hovedet efter, hvor den skal hen, og knipser med kløerne.
+// Hovedet og kløerne vender mod bolden (+z), halen bagud. Kroppen (glide) og de to kløer (pinch) bevæger sig – resten smeltes sammen.
+const lobsterMat = std(0xe8392b, { flatShading: true, roughness: 0.5, emissive: 0x401000, emissiveIntensity: 0.35 });
+const lobsterDarkMat = std(0xb8261a, { flatShading: true, roughness: 0.5, emissive: 0x300800, emissiveIntensity: 0.3 });
+const lobsterEyeMat = std(0x111111, { roughness: 0.3 });
+const lobSphere = new THREE.SphereGeometry(1, 12, 8);
+const lobLegGeo = new THREE.CylinderGeometry(0.045, 0.03, 1, 5); lobLegGeo.translate(0, -0.5, 0);
+const antennaGeo = new THREE.CylinderGeometry(0.012, 0.03, 1, 4); antennaGeo.translate(0, 0.5, 0);
+function makeLobster() {
+  const g = new THREE.Group(), b = new THREE.Group();
+  const S = (geo, mat, sx, sy, sz, x, y, z, par = b) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); par.add(m); return m; };
+  S(lobSphere, lobsterMat, 0.38, 0.32, 0.58, 0, 0.44, 0.12);                // skjold
+  S(lobSphere, lobsterMat, 0.22, 0.2, 0.26, 0, 0.47, 0.62);                 // hoved
+  for (let i = 0; i < 4; i++) S(lobSphere, i % 2 ? lobsterDarkMat : lobsterMat, 0.32 - i * 0.04, 0.21 - i * 0.025, 0.2, 0, 0.38 - i * 0.05, -0.42 - i * 0.27); // halens led
+  for (const a of [-0.55, 0, 0.55]) { const f = S(lobSphere, lobsterMat, 0.13, 0.04, 0.24, Math.sin(a) * 0.2, 0.2, -1.6 - Math.cos(a) * 0.06); f.rotation.y = a; } // halevifte
+  for (const sd of [-1, 1]) {
+    const st = S(lobLegGeo, lobsterMat, 0.7, 0.16, 0.7, sd * 0.1, 0.78, 0.72); st.rotation.x = Math.PI; // øjenstilk
+    S(lobSphere, lobsterEyeMat, 0.065, 0.065, 0.065, sd * 0.1, 0.8, 0.72);
+    const an = S(antennaGeo, lobsterDarkMat, 1, 1.5, 1, sd * 0.07, 0.6, 0.82); an.rotation.set(1.05, 0, -sd * 0.55); // følehorn
+    for (let i = 0; i < 3; i++) { const l = S(lobLegGeo, lobsterDarkMat, 1, 0.5, 1, sd * 0.3, 0.4, 0.25 - i * 0.22); l.rotation.z = sd * 0.95; } // ben
+    S(lobSphere, lobsterMat, 0.1, 0.1, 0.3, sd * 0.4, 0.5, 0.62).rotation.y = sd * 0.55; // arm
+    // Kloen sidder direkte på kroppen (ingen mellem-gruppe – ellers smeltes den knipsende finger med ind i kroppen)
+    const cx = sd * 0.6, cy = 0.55, cz = 1.0;
+    S(lobSphere, lobsterMat, 0.22, 0.17, 0.32, cx, cy, cz);                 // klo
+    S(lobSphere, lobsterDarkMat, 0.07, 0.06, 0.28, cx - sd * 0.06, cy - 0.06, cz + 0.34); // nederste "finger" (fast)
+    const pinch = new THREE.Group(); pinch.position.set(cx + sd * 0.05, cy + 0.06, cz + 0.12); b.add(pinch);
+    S(lobSphere, lobsterDarkMat, 0.07, 0.06, 0.3, 0, 0.03, 0.22, pinch);   // øverste "finger" (knipser)
+    (g.userData.pinch ??= []).push(pinch);
+  }
+  b.scale.setScalar(1.25);
+  g.add(b); g.userData.glide = b;
+  return g;
+}
+
+// Farao midt på vejen: stribet hovedklæde (nemes) i guld og blåt, guldkrave, armene over kors med stav og plejl
+const nemesTex = canvasTex(64, (g, S) => { for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? '#1f4fb8' : '#f3c534'; g.fillRect(0, i * S / 14, S, S / 14 + 1); } });
+const collarTex = canvasTex(128, g => {
+  for (const [r, c] of [[64, '#f3c534'], [56, '#1f4fb8'], [48, '#2fb3a5'], [41, '#f3c534'], [34, '#c0392b'], [27, '#f3c534']]) { g.fillStyle = c; g.beginPath(); g.arc(64, 64, r, 0, 7); g.fill(); }
+});
+const nemesMat = std(0xffffff, { map: nemesTex, roughness: 0.45, metalness: 0.15 });
+const collarMat = std(0xffffff, { map: collarTex, roughness: 0.4, metalness: 0.2 });
+const pharaohGoldMat = std(0xf2c230, { flatShading: true, roughness: 0.35, metalness: 0.55, emissive: 0x5a3c00, emissiveIntensity: 0.35 });
+const pharaohSkinMat = std(0xc68a52, { flatShading: true, roughness: 0.7 });
+const linenMat = std(0xf6f0dc, { flatShading: true, roughness: 0.8 });
+const skirtGeo = new THREE.CylinderGeometry(0.28, 0.44, 0.66, 12);
+const collarGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.07, 22);
+const crookGeo = new THREE.TorusGeometry(0.1, 0.028, 5, 10, Math.PI * 1.3);
+const rodGeo = new THREE.CylinderGeometry(0.028, 0.028, 1, 6);
+function makePharaoh() {
+  const g = new THREE.Group();
+  const S = (geo, mat, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); g.add(m); return m; };
+  for (const sd of [-1, 1]) {
+    S(lobSphere, pharaohSkinMat, 0.1, 0.36, 0.1, sd * 0.13, 0.38, 0);        // ben
+    S(boxGeo1, pharaohGoldMat, 0.16, 0.06, 0.3, sd * 0.14, 0.03, 0.05);     // sandal
+  }
+  S(skirtGeo, linenMat, 1, 1, 1, 0, 0.96, 0);                                // lændeklæde
+  S(boxGeo1, nemesMat, 0.2, 0.46, 0.04, 0, 0.98, 0.36).rotation.x = -0.12;  // forklæde i guld og blåt
+  S(rodGeo, pharaohGoldMat, 10.5, 0.1, 10.5, 0, 1.29, 0);                    // guldbælte
+  S(lobSphere, pharaohSkinMat, 0.3, 0.42, 0.22, 0, 1.62, 0);                 // overkrop
+  S(collarGeo, collarMat, 1, 1, 0.75, 0, 1.9, 0.02).rotation.x = 0.12;       // krave
+  for (const sd of [-1, 1]) {
+    S(lobSphere, pharaohSkinMat, 0.09, 0.28, 0.09, sd * 0.37, 1.6, 0).rotation.z = sd * 0.12; // overarm
+    S(lobSphere, pharaohSkinMat, 0.08, 0.27, 0.08, sd * 0.13, 1.66, 0.2).rotation.z = sd * 1.15; // underarm over kors
+  }
+  // Stav (krog) og plejl over kors foran brystet – toppene ved skuldrene, så ansigtet er frit
+  S(rodGeo, nemesMat, 1, 0.7, 1, -0.09, 1.72, 0.3).rotation.z = 0.655;     // krogstav: fra hånden op mod venstre skulder
+  S(crookGeo, pharaohGoldMat, 1, 1, 1, -0.4, 2.02, 0.3).rotation.z = -0.4;  // krogen
+  S(rodGeo, nemesMat, 1, 0.7, 1, 0.09, 1.72, 0.32).rotation.z = -0.655;    // plejl: op mod højre skulder
+  for (let i = 0; i < 3; i++) S(rodGeo, pharaohGoldMat, 0.8, 0.3, 0.8, 0.31 + i * 0.06, 1.86, 0.32).rotation.z = 0.15 - i * 0.12; // plejlens snore
+  S(lobSphere, pharaohSkinMat, 0.2, 0.24, 0.21, 0, 2.18, 0.02);             // hoved
+  for (const sd of [-1, 1]) {
+    S(lobSphere, lobsterEyeMat, 0.05, 0.026, 0.02, sd * 0.075, 2.2, 0.215); // sorte, sminkede øjne
+    S(boxGeo1, lobsterEyeMat, 0.06, 0.012, 0.01, sd * 0.11, 2.195, 0.21).rotation.z = sd * 0.15; // sminkestreg ud mod siden
+  }
+  S(rodGeo, nemesMat, 1.6, 0.2, 1.6, 0, 1.93, 0.17).rotation.x = -0.25;      // skæg
+  // Hovedklædet (nemes) – det, man kender en farao på: stort og stribet, med brede vinger ud over skuldrene,
+  // to striber ned foran skuldrene og en flig bagpå
+  S(lobSphere, nemesMat, 0.29, 0.26, 0.29, 0, 2.25, -0.03);
+  for (const sd of [-1, 1]) {
+    S(boxGeo1, nemesMat, 0.15, 0.56, 0.36, sd * 0.31, 2.06, -0.03).rotation.z = sd * 0.32; // vinger
+    S(boxGeo1, nemesMat, 0.14, 0.56, 0.07, sd * 0.24, 1.88, 0.11);          // striber ned foran skuldrene
+  }
+  S(boxGeo1, nemesMat, 0.56, 0.56, 0.1, 0, 1.98, -0.2);                      // flig bagpå
+  S(rodGeo, pharaohGoldMat, 10.2, 0.05, 10.2, 0, 2.34, -0.02);               // guldpandebånd
+  S(lobSphere, pharaohGoldMat, 0.045, 0.1, 0.045, 0, 2.45, 0.26);           // kobra (uraeus)
+  g.scale.setScalar(1.3);
+  g.rotation.y = rand(-0.2, 0.2);
   return g;
 }
 
@@ -3585,9 +3730,18 @@ function spawnSeg() {
       }
     }
   } else if (desert) {
-    // Pyramider og klitter langt ude, kaktusser og klipper tættere på, og vandmelon-marker lige ved kviksandet
+    // Pyramider (med guldtop, nogle gange tre i en række) og klitter længere ude, en gang imellem en lille cowboy-gade (2-4 huse),
+    // kaktusser og klipper tættere på, og vandmelon-marker lige ved kviksandet
     for (const s of [-1, 1]) {
-      if (Math.random() < 0.12) { const pz = zc + rand(-3, 3); const p = makePyramid(); p.position.set(x + s * (side + 24 + p.userData.rad + rand(0, 25)), h(pz) - 3, pz); group.add(p); }
+      if (Math.random() < 0.08) { const pz = zc + rand(-3, 3); const p = makePyramid(); p.position.set(x + s * (side + 16 + p.userData.rad + rand(0, 18)), h(pz) - 3, pz); group.add(p); }
+      if (westTown[s] <= 0 && ls > 4 && Math.random() < 0.035) westTown[s] = 2 + Math.floor(Math.random() * 3); // en ny lille gade begynder
+      if (westTown[s] > 0) {
+        westTown[s]--;
+        const b = makeWestBuilding(), d = rand(3.2, 4.2);
+        b.rotation.y = s < 0 ? Math.PI / 2 - 0.3 : -Math.PI / 2 + 0.3; // facaden mod vejen, lidt drejet mod spilleren
+        b.position.set(x + s * (side + d + 2.2), h(zc) - 1, zc); group.add(b);
+        continue; // ikke kaktusser/klipper oven i huset
+      }
       if (Math.random() < 0.5) {
         const dz = zc + rand(-3, 3), r = rand(6, 14);
         const d = new THREE.Mesh(duneGeo, pick(duneMats)); d.scale.set(r, r * rand(0.18, 0.32), r * rand(0.8, 1.4));
@@ -3677,7 +3831,7 @@ function spawnSeg() {
 
   // Forhindringer på vejen
   const obstacles = [];
-  let over = null, castleCoinX = null; // over = noget, kameraet skal under/over
+  let over = null, castleCoinX = null; // over = borgmur/søjle, der bliver gennemsigtig, når bolden ruller igennem (se updateCamera)
   if (castle) {
     lastCastleSeg = segCount;
     const r = Math.random(), cz = zc;
@@ -3688,7 +3842,7 @@ function spawnSeg() {
       const lh = (GATE_HALF - GATE_OPEN) / 2;
       const wall = [-1, 1].map(sd => ({ x: gx + sd * (GATE_OPEN + lh), z: cz, hx: lh, hz: GATE_DEPTH / 2, oh: 99, name: 'a castle wall', mesh: gate }));
       for (const o of wall) { o.links = wall; obstacles.push(o); }
-      over = { z: cz, hd: GATE_DEPTH / 2 + 0.3, ceil: 2.2, mesh: gate };
+      over = { z: cz, hd: GATE_DEPTH / 2 + 0.3, mesh: gate };
       castleCoinX = gx;
     } else if (r < 0.7) {
       // Borgbro: søjler på vejen, rul under broen gennem en af buerne
@@ -3700,7 +3854,7 @@ function spawnSeg() {
         if (Math.abs(px - x) < w / 2 + 0.6) pillars.push({ x: px, z: cz, hx: 0.5, hz: BRIDGE_DEPTH / 2, oh: 99, name: 'a bridge pillar', mesh: br });
       }
       for (const o of pillars) { o.links = pillars; obstacles.push(o); }
-      over = { z: cz, hd: BRIDGE_DEPTH / 2 + 0.3, ceil: 2.2, mesh: br };
+      over = { z: cz, hd: BRIDGE_DEPTH / 2 + 0.3, mesh: br };
       let best = Infinity; // mønterne går gennem buen nærmest vejens midte
       for (let k = -4; k < 4; k++) { const ox = bx0 + k * BRIDGE_P + BRIDGE_P / 2; if (Math.abs(ox - x) < Math.abs(best - x)) best = ox; }
       castleCoinX = best;
@@ -3716,7 +3870,7 @@ function spawnSeg() {
       // Den lave del (hvor søjlen er under 1,15 m over vejen) kan man ikke komme under
       const yCut = 1.15 + COL_R / cosA, xCut = xLo + (yCut - yLo) / dy * dx, xEdge = x - sd * (w / 2 + 0.5);
       obstacles.push({ x: (xCut + xEdge) / 2, z: cz, hx: Math.abs(xCut - xEdge) / 2, hz: COL_R + 0.05, oh: 99, name: 'a fallen pillar', mesh: col });
-      over = { z: cz, hd: COL_R + 0.3, floor: { xLo, xHi, yLo, yHi, add: COL_R / cosA + 0.45 }, mesh: col };
+      over = { z: cz, hd: COL_R + 0.3, mesh: col };
       castleCoinX = (xCut + sd * 0.4 + x + sd * w / 2) / 2;
     }
   }
@@ -3746,8 +3900,10 @@ function spawnSeg() {
       else { obj = makeBouncyShroom(); hx = hz = 0.85; oh = 2.0; name = 'a bouncy mushroom'; }
     }
     else if (desert) {
-      if (r < 0.42 || (diff < 0.15 && r < 0.75)) { obj = makeMelonSlice(); hx = 0.95; hz = 0.3; oh = 1.0; name = 'a watermelon slice'; }
-      else if (r < 0.75) { obj = makeRollingMelon(); hx = 0.8; hz = 1.0; oh = 1.6; name = 'a rolling watermelon'; move = { amp: Math.max(0, w / 2 - 0.95), sp: rand(1.1, 1.7) + diff, r: 0.78 }; }
+      // Hummere glider fra side til side (i stedet for rullende vandmeloner – ejerens ønske), og en gang imellem står der en farao på vejen
+      if (r < 0.3 || (diff < 0.15 && r < 0.6)) { obj = makeMelonSlice(); hx = 0.95; hz = 0.3; oh = 1.0; name = 'a watermelon slice'; }
+      else if (r < 0.61) { obj = makeLobster(); hx = 0.95; hz = 1.1; oh = 1.3; name = 'a gliding lobster'; move = { amp: Math.max(0, w / 2 - 1.05), sp: rand(1.0, 1.5) + diff * 0.8 }; }
+      else if (r < 0.76) { obj = makePharaoh(); hx = 0.6; hz = 0.5; oh = 3.3; name = 'a pharaoh'; }
       else { obj = makeCactus(); obj.rotation.y = rand(0, 6.3); hx = hz = 0.45; oh = 99; name = 'a cactus'; }
     }
     else if (sea) {
@@ -3897,7 +4053,7 @@ function bakeLocal(grp, keep) {
 // En forhindring består tit af 10–20 dele – smelt de faste dele sammen (få tegnekald), men lad de dele, der bevæger sig,
 // være (krop, der hopper, hjul, jonglerbolde, snurrende form …). De dybeste først.
 function compactObstacle(obj) {
-  const ud = obj.userData, moving = [ud.body, ud.float, ud.walk, ud.spin, ud.wheel, ud.juggle, ud.twirl].filter(Boolean);
+  const ud = obj.userData, moving = [ud.body, ud.float, ud.walk, ud.spin, ud.wheel, ud.juggle, ud.twirl, ud.glide, ...(ud.pinch || [])].filter(Boolean);
   const depth = o => { let d = 0; while (o.parent) { o = o.parent; d++; } return d; };
   for (const m of [...moving].sort((a, b) => depth(b) - depth(a))) if (m.children.length) bakeLocal(m, new Set(moving));
   bakeLocal(obj, new Set(moving));
@@ -4011,7 +4167,7 @@ function starCelebration() {
   }
 }
 const SMASH_COLORS = { 'a wrapped candy': 0xff2d55, 'a rolling donut': 0xd9975a, 'a snowman': 0xffffff, 'an ice crystal': 0x9fe8ff,
-  'a giant banana': 0xffd23f, 'an alien': 0x8a3ffc, 'a tree': 0x3c9a3f, 'a watermelon slice': 0xff4d5e, 'a rolling watermelon': 0x2e8b3a,
+  'a giant banana': 0xffd23f, 'an alien': 0x8a3ffc, 'a tree': 0x3c9a3f, 'a watermelon slice': 0xff4d5e, 'a gliding lobster': 0xe8392b, 'a pharaoh': 0xf2c230,
   'a cactus': 0x3f9a4a, 'a jellyfish': 0xff6ec7, 'an anchor': 0x3b4650, 'a rolling barrel': 0x8a5a2b,
   'a castle wall': 0x7f978c, 'a bridge pillar': 0x7f978c, 'a fallen pillar': 0xe0ddd0,
   'a zombie': 0x86b06f, 'a skeleton': 0xefe9da, 'a ghost': 0xf2f2ff, 'a tombstone': 0x8a8794, 'a pumpkin': 0xff8a1f,
@@ -4069,14 +4225,16 @@ function flyPop(pop, x, top, t, more) {
                    { offset: .46, transform: X(x + sw), easing: 'cubic-bezier(.6, 0, .8, .9)' }, { offset: 1, transform: X(x + dx) }], o),
     pop.y.animate([{ offset: 0, transform: Y(more ? top - 20 : top), easing: more ? 'ease-out' : 'cubic-bezier(.2, .8, .4, 1)' },
                    { offset: .2, transform: Y(top - 26), easing: 'cubic-bezier(.45, .05, .35, 1)' }, { offset: 1, transform: Y(endY) }], o),
+    // Ingen zoom (ejeren: et tal, der vokser ud mod en, får bolden til at se ud, som om den bremser) – samme størrelse hele vejen,
+    // det toner bare frem, stiger op, læner sig lidt ind i svinget og toner ud i tælleren
     pop.inner.animate([
-      more ? { offset: 0, opacity: 1, transform: L(1.3, 0) } : { offset: 0, opacity: 0, transform: L(.5, 0) },
-      { offset: .11, opacity: 1, transform: more ? L(1.15, 0) : L(1.22, 0) },
+      { offset: 0, opacity: more ? 1 : 0, transform: L(1, 0) },
+      { offset: .1, opacity: 1, transform: L(1, 0) },
       { offset: .2, opacity: 1, transform: L(1, 0) },
-      { offset: .46, opacity: 1, transform: L(1.06, -rot / 2) },
-      { offset: .78, opacity: 1, transform: L(.9, rot) },
-      { offset: .9, opacity: 1, transform: L(.63, rot * .45) },
-      { offset: 1, opacity: 0, transform: L(.4, 0) }], o),
+      { offset: .46, opacity: 1, transform: L(1, -rot / 2) },
+      { offset: .78, opacity: 1, transform: L(1, rot) },
+      { offset: .9, opacity: .8, transform: L(1, rot * .45) },
+      { offset: 1, opacity: 0, transform: L(1, 0) }], o),
   ];
 }
 function coinPop(pts, mult, up, coins) {
@@ -4986,7 +5144,7 @@ const LEVEL_INFO = {
   candy: { tile: 'lvlCandy', sub: 'candySub', n: 4, need: 'Finish Ice World',
     hint: '🍭 Candy Land – the HARDEST level! Wrapped candies, rolling donuts and a chocolate river', lockedHint: 'Roll all the way through the Ice World to unlock Candy Land!' },
   desert: { tile: 'lvlDesert', sub: 'desertSub', n: 5, need: 'Finish Candy Land', price: LEVEL_PRICES.desert,
-    hint: '🏜️ The Desert – dodge rolling watermelons and cacti, and stay out of the quicksand!',
+    hint: '🏜️ The Desert – dodge gliding lobsters, pharaohs and cacti, and stay out of the quicksand!',
     lockedHint: 'Buy the Desert in the Shop – or roll all the way through Candy Land to unlock it!',
     shopHint: '🔒 Buy the Desert here – or finish Candy Land to unlock it' },
   sea: { tile: 'lvlSea', sub: 'seaSub', n: 6, need: 'Finish Desert', price: LEVEL_PRICES.sea,
@@ -5504,26 +5662,33 @@ function update(dt) {
   ballPivot.rotation.z = THREE.MathUtils.lerp(ballPivot.rotation.z, -vx * 0.03, 0.2);
 }
 
+// Borgen bliver gennemsigtig, mens den står mellem kameraet og bolden (i stedet for at kameraet dykker ned under den – ejerens ønske)
+const castleGhostMats = new Map(); // fast materiale → gennemsigtig kopi
+const ghostOf = m => { let g = castleGhostMats.get(m); if (!g) { g = m.clone(); g.transparent = true; g.depthWrite = false; castleGhostMats.set(m, g); } return g; };
+function setGhost(obj, op) {
+  obj.traverse(o => {
+    if (!o.isMesh) return;
+    if (op < 0.99) { o.userData.solidMat ??= o.material; o.material = ghostOf(o.userData.solidMat); o.material.opacity = op; }
+    else if (o.userData.solidMat) { o.material = o.userData.solidMat; delete o.userData.solidMat; }
+  });
+}
 function updateCamera(dt) {
-  // Borgruiner: kameraet dukker sig under port og bro og løfter sig over den væltede søjle.
-  // Tæt på følger det også bolden helt til siden, så det går gennem samme bue som bolden.
+  // Borgruiner (Undervandsverdenen): kameraet bliver i SAMME højde hele vejen igennem – det må ikke dykke ned under port og bro
+  // eller løfte sig over søjlen (ejerens ønske). I stedet toner muren til næsten gennemsigtig, mens bolden ruller igennem,
+  // og den forbliver sådan, til kameraet er forbi (så står den bag kameraet og bliver fast igen).
   const cz = bz + camBack;
-  let ceil = Infinity, floor = -Infinity, tight = false;
   for (const s of segs) {
-    const o = s.over; if (!o || !o.mesh.visible) continue;
-    const d = Math.max(0, Math.abs(cz - o.z) - o.hd); if (d > 9) continue;
-    if (o.floor) {
-      const f = o.floor, t = THREE.MathUtils.clamp((camX - f.xLo) / (f.xHi - f.xLo), 0, 1);
-      floor = Math.max(floor, f.yLo + t * (f.yHi - f.yLo) + f.add - d * 0.45);
-    } else { ceil = Math.min(ceil, o.ceil + d * 0.45); if (d < 6) tight = true; }
+    const o = s.over; if (!o) continue;
+    const past = o.z - bz; // hvor langt bolden er forbi murens midte (negativ = endnu ikke)
+    const op = cz > o.z - o.hd - 0.5 ? 1 - 0.8 * THREE.MathUtils.smoothstep(past, -o.hd, 0.5) : 1;
+    if (op < 0.99 || o.ghost) { setGhost(o.mesh, op); o.ghost = op < 0.99; }
   }
   const k = 1 - Math.exp(-6 * dt);
-  camX += (bx - camX) * (tight ? 1 - Math.exp(-30 * dt) : k);
+  camX += (bx - camX) * k;
   // Under et æble-hop følger kameraet kun halvt med op, så man kan se, hvor man lander
   const targetY = air > 0 ? h(bz) + R + air * 0.4 : by;
   if (!fallen) camY += (targetY - camY) * k;
-  const road = h(cz);
-  camera.position.set(camX, Math.max(Math.min(camY + camUp, road + ceil), road + floor), cz);
+  camera.position.set(camX, camY + camUp, cz);
   camera.lookAt(camX, camY, bz - camAhead);
 }
 
@@ -5577,6 +5742,11 @@ function loop() {
         if (ud.spin) ud.spin.rotation.z = -(o.x - o.x0) / (o.move.r || 1.1);              // ruller
         if (ud.walk) { ud.walk.rotation.z = Math.sin(time * 7 + o.phase) * 0.12; ud.walk.position.y = Math.abs(Math.sin(time * 7 + o.phase)) * 0.07; } // vralter (zombie, klovn)
         if (ud.wheel) ud.wheel.rotation.z = -(o.x - o.x0) / (o.move.wr || 0.41);           // ethjulet cykel
+        if (ud.glide) { // hummeren glider: drejer hovedet efter, hvor den skal hen, læner sig ind i svinget og vipper blødt
+          const v = Math.cos(time * o.move.sp + o.phase);
+          ud.glide.rotation.y = v * 0.4; ud.glide.rotation.z = -v * 0.12; ud.glide.position.y = 0.05 + Math.sin(time * 5 + o.phase) * 0.03;
+          for (const p of ud.pinch) p.rotation.x = -0.15 - Math.abs(Math.sin(time * 6 + o.phase)) * 0.5; // knips, knips
+        }
       }
       if (o.smashed) continue;
       if (ud.twirl) { ud.twirl.rotation.y = time * 2.2 + o.phase; ud.twirl.rotation.x = time * 1.3; } // snurrende form
