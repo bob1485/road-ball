@@ -540,9 +540,31 @@ const lavaGeo = new THREE.BoxGeometry(1, 0.5, L);
 const LAVA_W = 5; // lavabredde på hver side af vejen
 
 // Mønter
-const coinGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.07, 24);
+const coinGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.08, 28);
 coinGeo.rotateX(Math.PI / 2); // så mønten vender mod kameraet
-const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.6, roughness: 0.3, emissive: 0x6a4500 });
+// Skinnende guld: forsiden har glans, en præget kant og en stjerne; mønten lyser selv, så den er gul i alt slags lys
+const coinFaceCanvas = document.createElement('canvas');
+coinFaceCanvas.width = coinFaceCanvas.height = 128;
+{
+  const g = coinFaceCanvas.getContext('2d');
+  const base = g.createRadialGradient(44, 40, 4, 64, 64, 64);
+  base.addColorStop(0, '#fffbd0'); base.addColorStop(0.35, '#ffe23a'); base.addColorStop(0.8, '#ffc400'); base.addColorStop(1, '#e09a00');
+  g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+  g.lineWidth = 7; g.strokeStyle = '#d99200'; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.stroke();   // præget kant
+  g.lineWidth = 3; g.strokeStyle = '#fff3a0'; g.beginPath(); g.arc(63, 62, 46, 0, 7); g.stroke();
+  const star = (ox, oy, col) => {
+    g.fillStyle = col; g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 13 : 30; g.lineTo(64 + ox + Math.cos(a) * r, 64 + oy + Math.sin(a) * r); }
+    g.closePath(); g.fill();
+  };
+  star(2, 3, '#c98500'); star(0, 0, '#fff0a0');                                                          // stjerne med skygge
+  g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(42, 36, 18, 9, -0.6, 0, 7); g.fill(); // glans
+}
+const coinFaceTex = new THREE.CanvasTexture(coinFaceCanvas);
+coinFaceTex.colorSpace = THREE.SRGBColorSpace;
+const coinFaceMat = new THREE.MeshStandardMaterial({ map: coinFaceTex, emissiveMap: coinFaceTex, emissive: 0xffffff, emissiveIntensity: 0.55, metalness: 0.3, roughness: 0.25 });
+const coinEdgeMat = new THREE.MeshStandardMaterial({ color: 0xffd02a, emissive: 0xc98a00, emissiveIntensity: 0.7, metalness: 0.3, roughness: 0.3 });
+const coinMat = [coinEdgeMat, coinFaceMat, coinFaceMat]; // kant, forside, bagside
 
 // ---------- Bane 2: Junglen (nat) ----------
 const LEVEL1_LEN = 1000; // så langt skal man rulle for at gennemføre City
@@ -739,6 +761,7 @@ function makeMountain() {
   const base = new THREE.Mesh(mountainGeo, pick(mountainMats)); base.scale.set(Rad, H, Rad); g.add(base);
   const cap = new THREE.Mesh(mountainGeo, snowCapMat); cap.scale.set(Rad * 0.44, H * 0.44, Rad * 0.44); cap.position.y = H * 0.565; g.add(cap);
   g.rotation.y = rand(0, 6.3);
+  g.userData.rad = Rad; // bjergets fod – bruges til at holde det væk fra vejen
   return g;
 }
 // Graner med sne
@@ -1364,7 +1387,7 @@ function spawnSeg() {
   if (ice) {
     // Sneklædte bjerge langt ude, graner med sne og isflager på vandet
     for (const s of [-1, 1]) {
-      if (Math.random() < 0.45) { const mz = zc + rand(-3, 3); const m = makeMountain(); m.position.set(x + s * (side + rand(16, 50)), h(mz) - 3, mz); group.add(m); }
+      if (Math.random() < 0.45) { const mz = zc + rand(-3, 3); const m = makeMountain(); m.position.set(x + s * (side + 14 + m.userData.rad + rand(0, 25)), h(mz) - 3, mz); group.add(m); }
       for (let i = 0; i < 2; i++) if (Math.random() < 0.6) {
         const pz = zc + rand(-3.5, 3.5); const p = makeSnowPine(); p.position.set(x + s * (side + rand(1.5, 12)), h(pz) - 1, pz); group.add(p);
       }
