@@ -265,7 +265,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   rumklang på sin egen bus, `fadeFameFanfare()` toner den ud ved klik). Ejeren kan lide fanfaren frem til de tre podier; temaet SLUTTER
   på vinderens lange tone (hele orkestret, der klinger ud) – ingen melodi eller outro bagefter. Titlen: hvert BOGSTAV bølger blødt ind på plads
   (`ifWave`, venstre → højre, tidsplan i `FAME_LETTERS`/`FAME_LAND`) og glimter med små gnister, når det lander, med en magisk klokke per
-  bogstav op ad D-dur-pentatonen, et klokketræ og et klart "kling" til sidst (`bell` i fanfaren). Ejeren syntes, de hårde slag/sus/messing-
+  bogstav op ad D-dur-pentatonen, små høje glitter-pling om hvert bogstav (`ping`), et tæt klokketræ, et klart "kling" og et glitter-drys,
+  der falder bagefter. Ejeren ville have den lidt LAVERE og mere klingende glitter – skru ikke klokkerne op igen. Ejeren syntes, de hårde slag/sus/messing-
   toner var for hårde – ingen slam/braam på titlen. Overgangen
   Hall of fame → forside: alt toner HELT i sort først (`#intro.dark`, `DARK_MS`), så toner forsiden frem (ejerens ønske) – også ved klik. Banemusikken starter først, når forsiden kommer.
 - **Hemmelig funktion (ejerens ønske):** 13 tryk i træk (højst 1,5 s imellem, intet andet tryk ind imellem) på den HØJRE krone
