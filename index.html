@@ -3276,21 +3276,23 @@ function updateOwl(owl, dt, time) {
   ud.eyes.scale.y = (time + ud.ph) % 3.6 < 0.13 ? 0.12 : 1;                                    // blink
   if (!ud.hooted && playing && bz - owl.position.z < 22) { ud.hooted = true; sfxHoot(); }
 }
-// Dragen brøler, når den flyver forbi: dyb, knurrende tone, der stiger og falder, og varm luft (ild)
+// Dragen brøler, når den flyver forbi: dyb, knurrende tone, der stiger og falder, og varm luft (ild).
+// Ejeren: brølet var alt for højt – skruet ned til ca. en fjerdedel (ROAR_VOL, ca. -12 dB). Skru ikke op igen.
+const ROAR_VOL = 0.25;
 function sfxRoar() {
   if (!audioCtx) return;
-  const t = audioCtx.currentTime, out = sfxOut(), dur = 1.5;
+  const t = audioCtx.currentTime, out = sfxOut(), dur = 1.5, V = ROAR_VOL;
   const lp = audioCtx.createBiquadFilter(), am = audioCtx.createGain(), g = audioCtx.createGain(), lfo = audioCtx.createOscillator(), lg = audioCtx.createGain();
   lp.type = 'lowpass'; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(1500, t + 0.35); lp.frequency.linearRampToValueAtTime(400, t + dur);
   am.gain.value = 0.6; lfo.frequency.value = 32; lg.gain.value = 0.4; lfo.connect(lg).connect(am.gain);           // knurren
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3, t + 0.12); g.gain.setValueAtTime(0.27, t + 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3 * V, t + 0.12); g.gain.setValueAtTime(0.27 * V, t + 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   for (const [type, m] of [['sawtooth', 1], ['square', 1.5]]) {
     const o = audioCtx.createOscillator(); o.type = type;
     o.frequency.setValueAtTime(70 * m, t); o.frequency.linearRampToValueAtTime(118 * m, t + 0.35); o.frequency.exponentialRampToValueAtTime(52 * m, t + dur);
     o.connect(lp); o.start(t); o.stop(t + dur + 0.05);
   }
   lp.connect(am).connect(g).connect(out); lfo.start(t); lfo.stop(t + dur + 0.05);
-  sfxNoise(t + 0.05, 'bandpass', 900, 0.8, 0.12, dur * 0.8); // pust/ild
+  sfxNoise(t + 0.05, 'bandpass', 900, 0.8, 0.12 * V, dur * 0.8); // pust/ild
 }
 // "Uhuu ... uhu-uhuu": blød, hul tone med lidt luft – som en ugle i natten
 function sfxHoot() {

@@ -239,7 +239,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Spiralen må ALDRIG have sort (ejeren): kun regnbuefarver og hvide striber, med en modsat spiral vævet ind (tripet), stadig uden blink.
   Pynt: kæmpesvampe, store øjne halvt nede i jorden (`makeEyePlant` – ikke på stilke), blomster, regnbuer, svævende former (`seg.spinners`),
   knækkede DNA-stykker, der svæver og drejer HØJT over vejen (`dnaGeos`, 4 færdige stykker, ét tegnekald hver, `seg.dnas`) og regnbuedrager
-  (`makeDragon`: én færdig geometri, kroppen bølger i vertex-shaderen via `dragonT`; flyver hen over vejen styret af boldens afstand og brøler, `sfxRoar`).
+  (`makeDragon`: én færdig geometri, kroppen bølger i vertex-shaderen via `dragonT`; flyver hen over vejen styret af boldens afstand og brøler, `sfxRoar`). Brølet skal være STILLE i baggrunden (ejeren: det var alt for højt) –
+  `ROAR_VOL = 0.25` (ca. -12 dB i forhold til før); skru ikke op igen.
   Forhindringer: STORE øjne på vejen (`makeEyeball`: følger bolden med blikket og blinker – `gaze`/`eyeball`/`lid`), snurrende former (`userData.twirl`),
   rullende diskokugler, hoppende svampe, KÆMPE-svampe (`makeMegaShroom`: stok på vejen, hatten over kameraet – man ruller ind under den) og
   syrehuller (`makeAcidHole`, `o.acid`): bobler i klare farver (`acidBubbles`, ÉN InstancedMesh for alle huller), FIZZ! (`kind 'acid'`), stjernen
