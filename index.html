@@ -95,6 +95,8 @@
   /* To tal over hinanden: hvide point ("+20") øverst, gyldne mønter (mønt + antal = mønt-tælleren) nederst */
   .coinPop.cpPts { color: #fff; -webkit-text-stroke-color: #1d2233; }
   .coinPop.cpApple { color: #ff6b5a; } .coinPop.cpSlime { color: #8dff5a; } .coinPop.cpStar { color: #ff9bf0; } /* point for æble/slim/stjerne */
+  .coinPop.cpSmash { color: #ffb02e; font-size: 30px; -webkit-text-stroke-width: 6px; } /* point for det, man smadrer i stjerne-tilstand (større, ligger øverst) */
+  @media (min-width: 701px) and (min-height: 501px) { .coinPop.cpSmash { font-size: 38px; } } /* desktop: stor skærm – større tal */
   .coinPop.cpCoins .coin { width: .78em; height: .78em; margin-right: 4px; vertical-align: -0.04em; }
   @keyframes bump { 50% { transform: scale(1.35); } }
   #style button.locked { opacity: .75; }
@@ -6181,7 +6183,7 @@ const SMASH_COLORS = { 'a wrapped candy': 0xff2d55, 'a diamond rock': 0xbff4ff, 
 function smash(o) {
   o.smashed = true; o.mesh.visible = false;
   if (o.links) for (const l of o.links) l.smashed = true; // fx begge sider af en borgport
-  bonus += 50;
+  smashPoints();
   burstDebris(o.x, h(o.z), o.z, SMASH_COLORS[o.name] ?? o.mesh.userData.debris ?? 0x888888);
   sfxSmash();
 }
@@ -6219,6 +6221,19 @@ function pickupPoints(kind) {
 }
 let popI = 0, popCur = null, popAt = -1e9, popStart = -1e9, popSum = 0, popMult = 0;
 const popV = new THREE.Vector3();
+// Stjerne-tilstand: ALT, man smadrer, giver point (ejerens ønske) – og man skal kunne SE det: "+50" stiger op over bolden.
+// Smadrer man flere lige efter hinanden (inden SMASH_COMBO ms), tæller tallet op som en combo (+100, +150 …).
+// Ligger højere end mønt- og pickup-tallene, så de ikke dækker hinanden.
+const SMASH_PTS = 50, SMASH_COMBO = 1200;
+const smashPop = makePop('cpPts cpSmash');
+let smashAt = -1e9, smashSum = 0;
+function smashPoints() {
+  bonus += SMASH_PTS;
+  const now = performance.now();
+  smashSum = now - smashAt < SMASH_COMBO ? smashSum + SMASH_PTS : SMASH_PTS; smashAt = now;
+  camera.updateMatrixWorld(); popV.set(bx, by, bz).project(camera);
+  smashPop.txt.data = '+' + smashSum; rise(smashPop, (popV.x + 1) / 2 * innerWidth, (1 - popV.y) / 2 * innerHeight - 124); bumpEl('score');
+}
 const POP_FADE = [{ opacity: 1 }, { offset: .5, opacity: 1 }, { opacity: 0 }];
 function rise(pop, x, y) {
   for (const a of pop.anims) a.cancel();

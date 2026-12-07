@@ -311,6 +311,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Mønsterstørrelse:** spilleren vælger selv i "Style your ball" (Huge/Big/Medium/Small, `PATTERN_SIZES` = felter rundt om bolden, altid et lige tal,
   så mønstret går sømløst rundt). Gemmes som `size` i `rullebane-bold`; `'big'` er standard (gamle bolde ser ud som før). Gratis for alle.
 - **Bolden i spillet er mat** (`roughness: 0.72`) – ejeren ville ikke have den blank.
+- **Point for alt, man smadrer i stjerne-tilstand (ejerens ønske):** hver ting giver `SMASH_PTS` (50) via `smashPoints()` i `smash()`,
+  og det skal kunne SES: et orange "+50" (`.cpSmash`, større end de andre tal, 38 px på desktop) stiger op over bolden. Smadrer man flere
+  inden `SMASH_COMBO` (1,2 s), tæller tallet op som en combo (+100, +150 …). Ligger højere end mønt-/pickup-tallene.
 - **Udødeligheds-stjerne:** sjælden pickup (`makeStarPickup`, lyserød ring). Når den samles op (ejerens ønske – ENKELT): kun ⭐ + et stort "STAR!"
   (`starPop()`, `.starPop`, samme sted/stil-familie som "COMPLETED!") – INGEN forklarende tekst under. Lyden (`sfxStarPick`, ejeren valgte
   "D" / "4 D yeah"): en hurtig magisk spil-pickup (glitrende C-dur-arpeggio op + klart "ding" + glitter), og så råber en flok børn
