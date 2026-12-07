@@ -4337,7 +4337,7 @@ const starGeo3 = new THREE.ExtrudeGeometry(starShape, { depth: 0.18, bevelEnable
 starGeo3.center();
 const starPickMat = std(0xffe14d, { metalness: 0.4, roughness: 0.25, emissive: 0xffa800, emissiveIntensity: 0.8 });
 const starRingMat = new THREE.MeshBasicMaterial({ color: 0xff4fd8 });
-const starBeamMat = new THREE.MeshBasicMaterial({ color: 0xff8bea, vertexColors: true, transparent: true, opacity: 0.25,
+const starBeamMat = new THREE.MeshBasicMaterial({ color: 0xff8bea, vertexColors: true, transparent: true, opacity: 0.14, // (lyssøjlerne er lette og gennemsigtige – ejerens ønske)
   blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 function makeStarPickup() {
   const g = new THREE.Group(), spin = new THREE.Group();
@@ -4432,7 +4432,7 @@ const appleBeamGeo = (() => {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 })();
-const appleBeamMat = new THREE.MeshBasicMaterial({ color: 0xfff3a0, vertexColors: true, transparent: true, opacity: 0.22,
+const appleBeamMat = new THREE.MeshBasicMaterial({ color: 0xfff3a0, vertexColors: true, transparent: true, opacity: 0.12,
   blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 function makeApple() {
   const g = new THREE.Group(), spin = new THREE.Group();
@@ -4441,7 +4441,7 @@ function makeApple() {
   const lf = new THREE.Mesh(appleLeafGeo, appleLeafMat); lf.scale.set(1, 0.3, 0.55); lf.position.set(0.16, 0.48, 0); lf.rotation.z = -0.5; spin.add(lf);
   const ring = new THREE.Mesh(appleRingGeo, appleRingMat); ring.rotation.x = Math.PI / 2 - 0.25; spin.add(ring);
   g.add(spin);
-  const beam = new THREE.Mesh(appleBeamGeo, appleBeamMat); beam.position.y = 2.5; g.add(beam);
+  const beam = new THREE.Mesh(appleBeamGeo, appleBeamMat); beam.position.y = 2.5; g.add(beam); g.userData.beam = beam;
   g.userData.spin = spin;
   return g;
 }
@@ -4461,10 +4461,10 @@ const epicWingGeo = (() => { // en blød fjervinge (flad form), roden i (0,0)
   w.bezierCurveTo(1.0, 0.0, 1.05, -0.16, 0.8, -0.18); w.bezierCurveTo(0.5, -0.22, 0.2, -0.2, 0, 0);
   return new THREE.ShapeGeometry(w, 10);
 })();
-const epicBeamMat = new THREE.MeshBasicMaterial({ color: 0xffd34a, vertexColors: true, transparent: true, opacity: 0.32,
-  blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 const epicRingMat = new THREE.MeshBasicMaterial({ color: 0xfff1a0 });
-let epicGlowMat = null, epicDotMat = null; // laves første gang (bruger månens glorie-tekstur)
+// Det episke æble har INGEN lyssøjle (ejerens ønske) – kun en aura: en blød gylden glorie, der ånder, en varm kerne og små gnister,
+// der kredser og glimter omkring det. Laves første gang (bruger månens glorie-tekstur).
+let epicGlowMat = null, epicCoreMat = null, epicDotMat = null, epicSparkMat = null, epicSparkGeo = null;
 function makeEpicApple() {
   const g = new THREE.Group(), spin = new THREE.Group();
   const a = new THREE.Mesh(appleGeo, epicGoldMat); a.scale.set(1.55, 1.42, 1.55); spin.add(a);
@@ -4479,10 +4479,18 @@ function makeEpicApple() {
     const piv = new THREE.Group(); piv.position.set(sd * 0.5, 0.2, 0.05);
     const w = new THREE.Mesh(epicWingGeo, epicWingMat); w.scale.set(sd * 1.05, 1.05, 1); piv.add(w); g.add(piv); wings.push(piv);
   }
-  epicGlowMat ??= new THREE.SpriteMaterial({ map: moonGlowTex, color: 0xffd76a, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending });
-  const glow = new THREE.Sprite(epicGlowMat); glow.scale.setScalar(6.5); g.add(glow);
-  const beam = new THREE.Mesh(appleBeamGeo, epicBeamMat); beam.scale.set(1.5, 1.35, 1.5); beam.position.y = -EPIC_H + 4.7; g.add(beam); // fra vejen og op
-  g.userData.spin = spin; g.userData.wings = wings; g.userData.glow = glow;
+  epicGlowMat ??= new THREE.SpriteMaterial({ map: moonGlowTex, color: 0xffcf55, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending });
+  epicCoreMat ??= new THREE.SpriteMaterial({ map: moonGlowTex, color: 0xfff2c0, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending });
+  if (!epicSparkGeo) {                                            // gnisterne: et løst skal omkring æblet
+    const pts = [];
+    for (let i = 0; i < 22; i++) { const u = rand(-0.8, 0.8), a = rand(0, Math.PI * 2), r = rand(1.5, 2.3), c = Math.sqrt(1 - u * u); pts.push(Math.cos(a) * c * r, u * r * 0.8, Math.sin(a) * c * r); }
+    epicSparkGeo = new THREE.BufferGeometry(); epicSparkGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    epicSparkMat = new THREE.PointsMaterial({ map: moonGlowTex, color: 0xfff0a0, size: 0.6, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+  }
+  const glow = new THREE.Sprite(epicGlowMat); glow.scale.setScalar(7); g.add(glow);
+  const core = new THREE.Sprite(epicCoreMat); core.scale.setScalar(3.4); g.add(core);
+  const sparks = new THREE.Points(epicSparkGeo, epicSparkMat); g.add(sparks);
+  g.userData.spin = spin; g.userData.wings = wings; g.userData.glow = glow; g.userData.sparks = sparks;
   return g;
 }
 // Gyldne prikker langs hoppets bue fra guide-æblet op til det episke æble (viser, at man skal hoppe derop)
@@ -4509,7 +4517,7 @@ const walletFlapGeo = new THREE.BoxGeometry(1.03, 0.24, 0.31);
 const walletStrapGeo = new THREE.BoxGeometry(0.36, 0.24, 0.33);
 const walletClaspGeo = new THREE.SphereGeometry(0.07, 10, 8);
 const walletRingMat = new THREE.MeshBasicMaterial({ color: 0x3dff8a });
-const walletBeamMat = new THREE.MeshBasicMaterial({ color: 0x7dffb0, vertexColors: true, transparent: true, opacity: 0.22,
+const walletBeamMat = new THREE.MeshBasicMaterial({ color: 0x7dffb0, vertexColors: true, transparent: true, opacity: 0.12,
   blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 // ---------- Slim (bremse): samles op i en grøn lyssøjle – bolden bliver slimet og sætter farten ned ----------
 const slimeMat = std(0x5dff3a, { roughness: 0.15, metalness: 0.05, emissive: 0x1f7a10, emissiveIntensity: 0.7, transparent: true, opacity: 0.88 });
@@ -5588,7 +5596,10 @@ function animEpic(e, time, dt) {
   const ud = e.mesh.userData;
   ud.spin.rotation.y = time * 1.6;
   ud.wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (0.15 + Math.sin(time * 9) * 0.5); });
-  ud.glow.material.opacity = 0.65 + 0.2 * Math.sin(time * 4);
+  const br = Math.sin(time * 2.6);                                // auraen ånder: glorien vokser og lysner blødt
+  ud.glow.scale.setScalar(7 + br * 0.7); ud.glow.material.opacity = 0.6 + 0.15 * br;
+  ud.sparks.rotation.y = time * 0.9; ud.sparks.rotation.x = Math.sin(time * 0.7) * 0.3;
+  ud.sparks.material.opacity = 0.65 + 0.3 * Math.sin(time * 7);
 }
 let lastCastleSeg = -99, lastAppleSeg = -99, lastWhaleSeg = -99, lastChessSeg = -99, lastTreasureSeg = -99, lastDnaSeg = -99, lastDragonSeg = -99, lastBannerSeg = -99, lastBananaSeg = -99, lastCarouselSeg = -99, lastMountSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
 function spawnSeg() {
@@ -6108,6 +6119,9 @@ function spawnSeg() {
   let epicItem = null, epicArc = null;
   if (ep && !apple && ep.gz <= z0 && ep.gz > z0 - SEG_LEN) {
     const gx = x + rand(-1.2, 1.2), m = makeApple();
+    // Guide-æblets lyssøjle er lav (ca. 3,7 m): en fuld søjle ville set fra kameraet gå lige op gennem det episke æble bagved,
+    // og det episke æble skal IKKE have en lyssøjle – kun sin aura (ejerens ønske). Søjlen står stadig på vejen.
+    const bm = m.userData.beam; bm.scale.y = 0.4; bm.position.y = -1 + 3.5 * 0.4;
     m.position.set(gx, h(ep.gz) + 1, ep.gz); group.add(m);
     apple = { mesh: m, x: gx, z: ep.gz, baseY: h(ep.gz) + 1, taken: false, guide: true }; lastAppleSeg = segCount;
     // farten, bolden har, når den når herop (den stiger hele tiden) → hvor hoppets top bliver, og hvor langt den rolige vej skal gå
@@ -8764,7 +8778,7 @@ function islePuff(parts, x, y, z, sc) { // en sky af bløde kugler
   }
 }
 // Skattekisten (præmien på den sidste ø): træ med guldbånd, et gyldent lys indeni og en lyssøjle
-let skyChestGeos = null;
+let skyChestGeos = null, skyChestBeamMat = null;
 const skyChestWoodMat = std(0x8a4a1c, { roughness: 0.8 });
 const skyChestGoldMat = std(0xffc934, { roughness: 0.3, metalness: 0.6, emissive: 0x9a5c00, emissiveIntensity: 0.7 });
 const skyChestInsideMat = new THREE.MeshBasicMaterial({ color: 0xffe27a });
@@ -8782,7 +8796,9 @@ function makeSkyChest() {
   const lock = new THREE.Mesh(G.lock, skyChestGoldMat); lock.position.set(0, -0.05, 1.5); lid.add(lock);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonGlowTex, color: 0xffd76a, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
   glow.scale.setScalar(7); glow.position.y = 1; glow.userData.ownMat = true; g.add(glow);
-  const beam = new THREE.Mesh(appleBeamGeo, epicBeamMat); beam.scale.set(2.4, 1.4, 2.4); beam.position.y = 4.9; g.add(beam);
+  skyChestBeamMat ??= new THREE.MeshBasicMaterial({ color: 0xffd34a, vertexColors: true, transparent: true, opacity: 0.18,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const beam = new THREE.Mesh(appleBeamGeo, skyChestBeamMat); beam.scale.set(2.4, 1.4, 2.4); beam.position.y = 4.9; g.add(beam);
   g.scale.setScalar(1.25);
   g.userData.lid = lid; g.userData.glow = glow;
   return g;
