@@ -491,8 +491,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (flad = hmm/uuh/huh, smirk = heh, oh = ooh, sur = aww, hugtænder = grr, smil = hm …); samme mund siger aldrig samme klip to gange
   i træk, og tonehøjden varierer lidt hver gang (avatarens stemme `voiceOf` 0,9–1,12 × mund-type × glad/svimmel × lille tilfældig
   forskel, holdt inden for 0,85–1,3 – aldrig "Mickey Mouse"; lange klip klippes blødt af ved `MOUTH_MAX` 1,3 s). Dødsskærmen (ejerens ønske):
-  det FØRSTE, avataren siger efter hver død, er altid "ooh" uanset mund-type (`oohFirst` sættes i `showDeathScreen()` og bruges op af
-  det første klip); derefter vælges klippene som normalt. Avatarerne taler
+  det FØRSTE, avataren siger efter hver død, er altid "uuuh" (lyd nr. 2 af de 12, `DEATH_FIRST = 'uuh'` – ejeren valgte den frem for "ooh")
+  uanset mund-type (`deathFirst` sættes i `showDeathScreen()` og bruges op af det første klip); derefter vælges klippene som normalt. Avatarerne taler
   PÅ SKIFT: `speak()` i avatar.js giver ordet til én synlig avatar ad gangen (sporets slutning + 0,9 s pause); de andre venter med
   lukket mund (i Hall of fame hopper de så med lukket mund). Munden må aldrig åbne sig uden om `speak()`/sporet, ellers kommer der
   en åbning uden lyd. En avatar taler KUN, når den rent faktisk ses (ejerens ønske – Hall of fame-introens avatarer sagde noget,
