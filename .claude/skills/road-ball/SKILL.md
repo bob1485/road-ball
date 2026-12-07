@@ -286,6 +286,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   trimmes og laves til små bogstaver), erstat `SECRET_HASH`, og tjek at den gamle nøgle afvises. Nøglen må hverken stå i filer,
   commit-beskeder eller test-scripts (giv den til testen via en miljøvariabel, fx `KEY=… node secret.mjs`).
   Kronen findes kun, når Hall of fame vises (online med scores).
+  Mens nøgle-skærmen er fremme (ejerens ønske): INGEN avatar-lyde – `AV.quiet(true)` i `openSecret()` stopper dem, der taler, og
+  `speak()` siger intet, før `closeSecret()` kalder `AV.quiet(false)` (avatarerne i Hall of fame bagved tæller ellers som "synlige").
+  Skærmen kan IKKE scrolles eller trækkes: `#secret` har `touch-action: none` + `overscroll-behavior: none`, `touchmove`/`wheel`
+  stoppes (`preventDefault`), og skubber telefonens tastatur siden, rulles den tilbage (`scrollTo(0, 0)`). Feltet fokuseres med `preventScroll`.
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
   og farten skifter tilfældigt; animationerne står stille, når forsiden ikke kan ses), Start og Menu (`#quick`). Efter død: Restart og Menu.
   Styringen vises i et lille mørkt kort (`#msg .ctlHint`) med kopier af de rigtige knapper: mobil "[◀][▶] Hold to steer  [⭐] Star power",
@@ -335,7 +339,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   og lander sikkert, efterfulgt af kort beskyttelse (`GRACE_TIME`). Forhindringer må aldrig ligne et æble.
   Tager man et nyt æble oppe i luften, starter det nye hop fra den højde, bolden har (`startJump()`: `jumpPhase`/`jumpPeak`) – bolden
   får et nyt skub opad (højst 2 over et almindeligt hop) og falder blødt ned. Hoppet må aldrig starte forfra fra jorden.
-- **Episk æble (ejerens ønske):** ét per bane – og hver 1000 m i den endeløse Psychedelic (`epicPlanFor()`, nøgle = banens start).
+- **Episk æble (ejerens ønske):** ét per bane – men IKKE i de to første baner, City og Jungle (`EPIC_SKIP`; det første er i
+  Isverdenen) – og hver 1000 m i den endeløse Psychedelic (`epicPlanFor()`, nøgle = banens start).
   Et stort, gyldent æble med baskende vinger og gyldne ringe svæver højt over vejen (`EPIC_H`). Det har INGEN lyssøjle (ejerens ønske) –
   kun en aura: en blød gylden glorie, der ånder, en varm kerne og små gnister, der kredser og glimter (`animEpic`). Guide-æblets lyssøjle
   er lav (scale.y 0,4), så den set fra kameraet ikke går op gennem det episke æble. Det ligger et sted midt i banen
@@ -347,18 +352,25 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Himmel-bonus (ejerens ønske, stil "Starry night"):** det episke æble skyder bolden op gennem skyerne (`enterIsle()`, fase `'rise'`;
   kameraet vipper op efter bolden, `camTilt`), et skytæppe (`#skyVeil`, kun transform/opacity) dækker skiftet, og bolden kommer op i sin
   egen scene (`isleScene`): stjernenat med nordlys, måne, skyhav og svævende krystaløer. Banen nedenunder kan ikke ses og står stille.
-  Man ruller fra ø til ø (`buildIsles()`: 8 øer med et æble for enden, der kaster bolden over til næste ø – samme `JUMP_TIME`/`JUMP_H`
-  og blød styring ind over øen), og samler mønter på øerne og i luften langs hoppene. Ingen forhindringer, man kan ikke dø heroppe,
-  og stjernen kan ikke bruges (stjerne-tilstand slutter, når man flyver op). Senere baner: smallere øer og større spring til siden.
-  Den sidste ø har en skattekiste = præmien (`ISLE_TREASURE_PTS` 1000 point + `ISLE_TREASURE_COINS` 25 mønter, stort "+1000" og
-  mønter, der springer ud). Bagefter ender øen. Misser man et æble eller ruller ud over kanten, falder man ned gennem skyerne
+  Man ruller fra ø til ø (`buildIsles()`: 7 øer + en præmie-ø, hver med et æble for enden, der kaster bolden over til næste ø – samme
+  `JUMP_TIME`/`JUMP_H` og blød styring ind over øen), og samler mønter på øerne og i luften langs hoppene. Man kan ikke dø heroppe,
+  og stjernen kan ikke bruges (stjerne-tilstand slutter, når man flyver op).
+  SVÆRERE (ejerens ønske): øerne har forskellig størrelse (`ISLE_KINDS`: small 19–23 × 3,8–4,6 m, medium 28–34 × 5–6,4 m,
+  big 38–46 × 7–8,6 m; sjældent to små i træk), og der ligger STEN på øerne (`isleBoulder`, lav-poly klippe med krystaller):
+  ingen på små øer, 0–1 på mellem, 1–3 på store, og altid én på øen før præmien. Stenene ligger skiftevis i siderne og efterlader
+  altid en fri bane (mindst `ISLE_LANE` 2,4 m) med 3 mønter i. Rammer man en sten (uden at være i et hop), bliver bolden skubbet
+  ud over kanten (`knockOff()`, "bonk" + fald, `sfxSkyBonk`) og falder ned i banen. Sværhedsgraden `d` vokser med banen
+  (smallere øer, flere sten, større spring til siden).
+  Præmien er ÉN stor diamant (`makeSkyDiamond`: brillantslebet, blå glød og gnister), der svæver på præmie-øen lidt til siden – man
+  skal selv styre hen og TAGE den (`ISLE_TREASURE_PTS` 1000 point + `ISLE_TREASURE_COINS` 25 mønter, stort "+1000", mønter der
+  springer ud, `sfxDiamond`). Bagefter ender øen. Misser man et æble eller ruller ud over kanten, falder man ned gennem skyerne
   (`backToLevel()`) – i BEGGE tilfælde "droppes" man ned på vejen i banen lige efter, hvor man tog det episke æble (fase `'drop'`),
   med kort beskyttelse (`ISLE_GRACE`), og kører videre. Bolden lander i himlens rolige fart (ca. 19–23 m/s; ejerens ønske: ikke for
   hurtigt, når den rammer vejen), og farten kommer så blødt tilbage til det, den var, før man fløj op (`skyBack`, `SKY_BACK_RATE` 2 m/s²). Himlens mønter GEMMES med det samme (ejerens valg): når bonussen slutter,
   flyver de over i pungen (`lockInCoins(n)`) – også selv om man dør senere. Fremskridtsbjælken viser "🌌 SKY BONUS" og hvor langt man er.
   Eget nummer: `LEVEL_MUSIC.sky` (`playSky`, svævende rum-synth: Cmaj7–Am7–Fmaj7–G6, stjerne-klokker med ekko, stjerneskud);
   banens musik toner ud på vej op (`musicAway()`), og nummeret skifter i `scheduler()`. Egne lyde: `sfxEpicApple`, `sfxSkyArrive`,
-  `sfxSkyFall`, `sfxChest`. Alt i himlen er smeltet sammen (ca. 55 tegnekald); øerne bygges bag skytæppet (ca. 10–20 ms).
+  `sfxSkyFall`, `sfxSkyBonk`, `sfxDiamond`. Alt i himlen er smeltet sammen (ca. 55 tegnekald); øerne bygges bag skytæppet (ca. 10–20 ms).
 - **Ingen almindeligt hop og ingen huller** – ejeren har prøvet det og valgt det fra. Kun æblet får bolden til at hoppe.
   (Undtagelse efter ejerens eget ønske: syrehullerne i Psykedelisk – farer, man styrer udenom.)
 - **Point for æble, slim og stjerne** (ejerens ønske): `pickupPoints()` – æble +50, slim +30, stjerne +100 (`PICK_PTS`); tallet stiger op over

@@ -458,7 +458,7 @@
   // o.prompt = spillet styrer selv rækkefølgen (Hall of fame-introen): venter kun, til den, der taler, er færdig – ikke pausen bagefter.
   // o.short = vælg et kort klip, hvis munden har et (så lyden passer ind i sekvensen).
   function speak(cv, e, now, n, yay, o = {}) {
-    if (!cv || now < floor - (o.prompt ? PAUSE : 0) || e.silent || !shown(cv)) return false;
+    if (!cv || quietAll || now < floor - (o.prompt ? PAUSE : 0) || e.silent || !shown(cv)) return false;
     const tr = api.onTalk && api.onTalk({ mouth: e.a.mouth, mode: e.mode, n, yay, voice: voiceOf(e.a), canvas: cv, short: !!o.short });
     e.track = tr && tr.parts && tr.parts.length ? tr : sineTrack(now, n);
     floor = e.track.end + PAUSE; floorOwner = cv;
@@ -509,6 +509,10 @@
   }
   function doneSay(e, ok) { const d = e.sayDone; e.sayDone = null; e.sayTrack = null; if (d) d(ok); }
   function silence(canvas) { const e = live.get(canvas); if (e) e.silent = true; hush(canvas); }
+  // ALLE avatarer tier (ejerens ønske: fx mens den hemmelige nøgle-skærm er fremme – den dækker dem, men de er stadig "synlige"):
+  // ingen nye lyde, og de, der taler, stopper med det samme. quiet(false) = de må tale igen (de starter forfra med lukket mund).
+  let quietAll = false;
+  function quiet(on) { quietAll = !!on; if (quietAll) for (const cv of live.keys()) hush(cv); }
   function pose(e, t, cv) {                                       // cv = lærredet, når det tegnes synligt (så må det sige lyd)
     const p = { x: 0, y: 0, rot: 0, body: 0, hop: 0, blink: 0, pulse: 1, look: 0, open: 0, mrot: 0, msx: 1, tongue: 0, mpulse: 1 };
     const now = t;                                                 // fælles ur for alle avatarer (til turen)
@@ -594,7 +598,7 @@
   }
   function stopAnimate(canvas) { hush(canvas); live.delete(canvas); seen.delete(canvas); if (io) io.unobserve(canvas); }
 
-  const api = { FIELDS, COLORS, NAMES, ADJ, NOUN, count, encode, decode, random, nickname, draw, animate, stopAnimate, silence, say,
+  const api = { FIELDS, COLORS, NAMES, ADJ, NOUN, count, encode, decode, random, nickname, draw, animate, stopAnimate, silence, say, quiet,
     liveOnScreen: () => seen.size,                                 // til test: hvor mange levende avatarer der tegnes lige nu
     onTalk: null,                                                  // sættes af spillet: spiller lyden og giver sporet, munden følger
     onHush: null };                                                // sættes af spillet: stop lyden, når avataren ikke vises længere
