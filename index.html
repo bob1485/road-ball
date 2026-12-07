@@ -3912,6 +3912,50 @@ const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonGlowTex, t
 moonGlow.scale.setScalar(70); moonGlow.visible = false; scene.add(moonGlow);
 let moonSpooky = 0; // 0–1: hvor meget man er i Halloween (fuldmånen står lavt og stort)
 
+// UFO'er på stjernehimlen over junglen (ejerens ønske): flyvende tallerkener, der svæver, drejer og en gang imellem smutter hurtigt
+// til en ny plads, med lys rundt om kanten, der løber rundt og blinker, og nogle gange en grøn lysstråle ned mod junglen.
+// De følger kameraet ligesom månen. Alle UFO'er = 4 tegnekald (én InstancedMesh per del).
+const UFO_N = 4;
+const ufoBodyGeo = (() => {
+  const pts = [[0, -0.55], [1.2, -0.5], [2.6, -0.16], [3.2, 0], [2.65, 0.22], [1.3, 0.38], [0, 0.4]].map(([x, y]) => new THREE.Vector2(x, y));
+  return new THREE.LatheGeometry(pts, 32);
+})();
+const ufoDomeGeo = new THREE.SphereGeometry(1.25, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2); ufoDomeGeo.translate(0, 0.35, 0);
+const ufoLightGeo = (() => {
+  const parts = [], cols = [0xff4f6d, 0xffe14d, 0x4dff9e, 0x4dc3ff], c = new THREE.Color();
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2, g = new THREE.SphereGeometry(0.2, 8, 6); g.translate(Math.cos(a) * 3.02, 0.04, Math.sin(a) * 3.02);
+    vcolor(g, cols[i % 4]); parts.push(g);
+  }
+  const ring = new THREE.TorusGeometry(0.9, 0.12, 6, 24); ring.rotateX(Math.PI / 2); ring.translate(0, -0.55, 0); vcolor(ring, 0x9dffd0); parts.push(ring);
+  return mergeGeometries(parts.map(g => g.index ? g.toNonIndexed() : g));
+})();
+const ufoBeamGeo = new THREE.ConeGeometry(3.4, 26, 24, 1, true); ufoBeamGeo.translate(0, -13, 0);
+const ufoBodyMat = new THREE.MeshStandardMaterial({ color: 0xc4cedd, metalness: 0.35, roughness: 0.3, emissive: 0x3a4660, emissiveIntensity: 0.9, fog: false, transparent: true, opacity: 0 });
+const ufoDomeMat = new THREE.MeshBasicMaterial({ color: 0x8dffd8, fog: false, transparent: true, opacity: 0 });
+const ufoLightMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0 });
+const ufoBeamMat = new THREE.MeshBasicMaterial({ color: 0x8dffb4, fog: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const ufos = new THREE.Group();
+const ufoParts = [ufoBodyGeo, ufoDomeGeo, ufoLightGeo, ufoBeamGeo].map((g, k) => { const m = new THREE.InstancedMesh(g, [ufoBodyMat, ufoDomeMat, ufoLightMat, ufoBeamMat][k], UFO_N); m.frustumCulled = false; ufos.add(m); return m; });
+ufos.visible = false; scene.add(ufos);
+const UFO_SPOTS = Array.from({ length: UFO_N }, (_, i) => ({ a: -Math.PI / 2 + (i - 1.2) * 0.42 + rand(-0.1, 0.1), d: rand(80, 115), y: rand(8, 21), s: rand(2.2, 2.9), ph: rand(0, 6.3) }));
+const ufoM = new THREE.Matrix4(), ufoQ = new THREE.Quaternion(), ufoE = new THREE.Euler(), ufoP = new THREE.Vector3(), ufoS = new THREE.Vector3(), ufoQ2 = new THREE.Quaternion();
+function updateUfos(time) {
+  ufos.position.copy(camera.position);
+  for (let i = 0; i < UFO_N; i++) {
+    const u = UFO_SPOTS[i], ph = u.ph;
+    const a = u.a + Math.sin(time * 0.11 + ph) * 0.18 + Math.tanh(Math.sin(time * 0.19 + ph * 1.7) * 7) * 0.16; // svæver – og smutter pludselig til en ny plads
+    ufoP.set(Math.cos(a) * u.d, u.y + Math.sin(time * 0.6 + ph) * 2, Math.sin(a) * u.d);
+    ufoE.set(Math.sin(time * 0.8 + ph) * 0.12, time * 1.3 + ph, Math.sin(time * 0.7 + ph * 2) * 0.12);
+    ufoQ.setFromEuler(ufoE); ufoS.setScalar(u.s);
+    ufoM.compose(ufoP, ufoQ, ufoS); ufoParts[0].setMatrixAt(i, ufoM); ufoParts[1].setMatrixAt(i, ufoM);
+    ufoQ2.setFromEuler(ufoE.set(ufoE.x, -time * 2.4 + ph, ufoE.z)); ufoM.compose(ufoP, ufoQ2, ufoS); ufoParts[2].setMatrixAt(i, ufoM); // lysene løber den anden vej
+    const beam = THREE.MathUtils.clamp((Math.sin(time * 0.23 + ph * 2.3) - 0.45) * 3, 0, 1);                  // lysstrålen tænder en gang imellem
+    ufoS.set(u.s * (0.4 + 0.6 * beam), u.s * beam + 0.0001, u.s * (0.4 + 0.6 * beam)); ufoM.compose(ufoP, ufoQ.identity(), ufoS); ufoParts[3].setMatrixAt(i, ufoM);
+  }
+  for (const m of ufoParts) m.instanceMatrix.needsUpdate = true;
+  ufoLightMat.color.setScalar(0.75 + 0.25 * Math.sin(time * 9));                                                  // lysene blinker
+}
 // Candyfloss-skyer over Candy Land: bløde klumper af kugler i lyserød, lyseblå og lilla.
 // Ydelse: alle skyer i samme farve smeltes sammen til én form (3 tegnekald i alt). Følger kameraet som månen.
 const flossClouds = new THREE.Group();
@@ -4020,7 +4064,8 @@ const THEMES = {
   // City: dag
   city: theme(0xa9c4dc, 0xffffff, 0x445566, 0xfff2dd, 35, 140, 1.4, 1.5),
   // Junglen: ikke mørk nat, men lys stjernehimmel (tusmørkeblå himmel med stjerner og måne, almindeligt lys på banen)
-  jungle: theme(0x34478f, 0xeef1ff, 0x3a6a30, 0xfff1dc, 30, 135, 1.2, 1.3, { night: true }),
+  jungle: theme(0x34478f, 0xeef1ff, 0x3a6a30, 0xfff1dc, 30, 135, 1.2, 1.3, { night: true,
+    fx: k => { ufoBodyMat.opacity = ufoDomeMat.opacity = ufoLightMat.opacity = k; ufoBeamMat.opacity = 0.22 * k; ufos.visible = k > 0.01; } }), // + UFO'er
   // Isverdenen: klar, kold dag
   ice: theme(0xcfe7f7, 0xffffff, 0xa9c6e2, 0xf2f8ff, 30, 160, 1.25, 1.35),
   // Candy Land: klar blå himmel med candyfloss-skyer
@@ -5774,19 +5819,97 @@ function pluck(t, f, type, peak, decay, cutoff) { // kort, sprød synth-tone
 }
 function clap(t, peak) { for (let k = 0; k < 3; k++) brush(t + k * 0.011, 1400, 0.8, peak * (k === 2 ? 1 : 0.6), k === 2 ? 0.16 : 0.03); }
 
-// Jungle: tromme-groove med bongotrommer, clave, shaker og marimba (A-mol pentaton)
-const JUNGLE_ROOTS = [55, 49, 43.65, 49];                                   // A – G – F – G
-const JUNGLE_SCALE = [220, 261.6, 293.7, 329.6, 392, 440, 523.3, 587.3];    // A C D E G A C D
+// Jungle (ejerens ønske): calypso med steeldrum – og lyde fra rummet (UFO'erne over junglen). F-dur: F – Bb – C7 – F.
+// Steeldrummen spiller en egen 8-takters melodi (lange toner bliver "rullet" som på en rigtig steeldrum), calypso-bas, koklokke,
+// guitar-"tjak" på bagslagene, congas og shaker. Rumlaget: en blød rum-flade, der svæver ind hver anden takt, og hver 1.–2. takt en
+// rumlyd fra en blandet pose: laser-"piu", computer-bip, UFO-tone, der glider, teleport-sus, sonar-ping og robot-arpeggio.
+const JUNGLE_CHORDS = [ // midi
+  { root: 41, notes: [65, 69, 72] }, { root: 46, notes: [65, 70, 74] }, { root: 48, notes: [64, 67, 70, 72] }, { root: 41, notes: [65, 69, 72] },
+  { root: 41, notes: [65, 69, 72] }, { root: 46, notes: [65, 70, 74] }, { root: 48, notes: [64, 67, 70, 72] }, { root: 41, notes: [65, 69, 72] },
+];
+const JUNGLE_BASS = [[0, 0, 5], [6, 0, 2], [8, 7, 3], [12, 12, 2], [14, 7, 2]]; // [16.-del, toner over grundtonen, længde]
+const JUNGLE_TUNE = new Map([ // [16.-del i runden (8 takter), midi, længde i 16.-dele]
+  [0, 72, 3], [3, 74, 3], [6, 72, 2], [8, 69, 2], [10, 72, 2], [12, 77, 4],
+  [16, 74, 3], [19, 72, 3], [22, 70, 2], [24, 74, 2], [26, 77, 2], [28, 72, 4],
+  [32, 70, 3], [35, 72, 3], [38, 74, 2], [40, 76, 2], [42, 79, 2], [44, 76, 4],
+  [48, 77, 6], [54, 76, 2], [56, 72, 4], [60, 69, 4],
+  [64, 65, 2], [66, 69, 2], [68, 72, 2], [70, 77, 2], [72, 76, 3], [75, 74, 3], [78, 72, 2],
+  [80, 74, 3], [83, 77, 3], [86, 74, 2], [88, 70, 4], [92, 74, 4],
+  [96, 79, 3], [99, 77, 3], [102, 76, 2], [104, 74, 2], [106, 72, 2], [108, 70, 2], [110, 67, 2],
+  [112, 69, 3], [115, 72, 3], [118, 77, 10],
+].map(n => [n[0], n]));
+function steelPan(t, f, peak, decay = 0.9) { // steeldrum: blødt metal-"ping" – grundtone, oktav og højere toner, der dør hurtigere ud
+  for (const [m, lvl, d] of [[1, 1, decay], [2, 0.5, decay * 0.55], [3.01, 0.16, decay * 0.3], [4.02, 0.06, decay * 0.18]]) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.setValueAtTime(f * m * 1.012, t); o.frequency.exponentialRampToValueAtTime(f * m, t + 0.035);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak * lvl, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g).connect(master); o.start(t); o.stop(t + d + 0.05);
+  }
+}
+function cowbell(t, peak) { // koklokke: to firkant-toner gennem et båndpas
+  const bp = audioCtx.createBiquadFilter(), g = audioCtx.createGain(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 2.5;
+  env(g, t, peak, 0.18); bp.connect(g).connect(master);
+  for (const f of [540, 800]) { const o = audioCtx.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(bp); o.start(t); o.stop(t + 0.2); }
+}
+function spaceOut(pan) { if (!audioCtx.createStereoPanner) return master; const sp = audioCtx.createStereoPanner(); sp.pan.value = pan; sp.connect(master); return sp; }
+function spacePad(t, notes, dur) { // rum-flade: to let skæve savtakker per tone, filteret svæver op og ned
+  const lp = audioCtx.createBiquadFilter(), g = audioCtx.createGain(); lp.type = 'lowpass'; lp.Q.value = 6;
+  lp.frequency.setValueAtTime(350, t); lp.frequency.linearRampToValueAtTime(1700, t + dur * 0.5); lp.frequency.linearRampToValueAtTime(350, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022, t + dur * 0.35); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  lp.connect(g).connect(master);
+  for (const n of notes) for (const det of [-12, 12]) { const o = audioCtx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(n - 12); o.detune.value = det; o.connect(lp); o.start(t); o.stop(t + dur + 0.05); }
+}
+function zap(t, out, f0, f1, dur, peak, type = 'sawtooth') { // en tone, der glider hurtigt fra f0 til f1
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4500;
+  o.connect(lp).connect(g).connect(out); o.start(t); o.stop(t + dur + 0.03);
+}
+function sLasers(t) { const out = spaceOut(rand(-0.7, 0.7)); for (let k = 0; k < 3; k++) zap(t + k * 0.16, out, rand(1700, 2300), 180, 0.16, 0.07); } // piu-piu-piu
+function sBleeps(t) { const out = spaceOut(rand(-0.6, 0.6)); for (let k = 0; k < 8; k++) if (Math.random() < 0.8) { const f = pick([880, 1175, 1568, 1760, 2093, 2637]); zap(t + k * 0.07, out, f, f * rand(0.97, 1.03), 0.05, 0.05, 'square'); } } // computer-bip
+function sUfo(t) { // UFO-tone: en sinus, der vibrerer hurtigt og glider op og ned
+  const out = spaceOut(rand(-0.8, 0.8)), o = audioCtx.createOscillator(), lfo = audioCtx.createOscillator(), lg = audioCtx.createGain(), g = audioCtx.createGain();
+  o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(980, t + 0.8); o.frequency.exponentialRampToValueAtTime(520, t + 1.6);
+  lfo.frequency.value = 11; lg.gain.value = 45; lfo.connect(lg).connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.06, t + 0.25); g.gain.setValueAtTime(0.06, t + 1.2); g.gain.exponentialRampToValueAtTime(0.001, t + 1.7);
+  o.connect(g).connect(out); o.start(t); o.stop(t + 1.75); lfo.start(t); lfo.stop(t + 1.75);
+}
+function sTeleport(t) { // teleport: sus, der stiger, og en tone, der skyder op
+  const out = spaceOut(rand(-0.5, 0.5)), n = audioCtx.createBufferSource(), bp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+  n.buffer = noiseBuf; n.loop = true; bp.type = 'bandpass'; bp.Q.value = 4; bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(6000, t + 0.9);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.08, t + 0.6); g.gain.exponentialRampToValueAtTime(0.001, t + 1.0);
+  n.connect(bp).connect(g).connect(out); n.start(t, Math.random() * 0.5); n.stop(t + 1.05);
+  zap(t + 0.1, out, 200, 2400, 0.85, 0.025, 'sine');
+}
+function sSonar(t) { const out = spaceOut(rand(-0.6, 0.6)); for (let k = 0; k < 3; k++) zap(t + k * 0.42, out, 1480, 1460, 0.9, 0.065 * (1 - k * 0.32), 'sine'); } // ping … ping … ping
+function sRobot(t, chord) { const out = spaceOut(rand(-0.5, 0.5)); chord.notes.concat(chord.notes.map(n => n + 12)).forEach((n, k) => zap(t + k * 0.065, out, mtof(n + 12), mtof(n + 12), 0.06, 0.045, 'square')); } // robot-arpeggio
+const SPACE_FX = [sLasers, sBleeps, sBleeps, sUfo, sUfo, sTeleport, sSonar, sRobot];
+let jungleBar = -1, jungleT = -1, spaceBag = [];
 function playJungle(i, t) {
-  const s = i % 16, root = JUNGLE_ROOTS[Math.floor(i / 16) % 4];
-  if (s === 0 || s === 6 || s === 10) { softKick(t); tone(t, root, 'sine', 0.34, 0.45, 260); }
-  if ([0, 3, 6, 10, 12].includes(s)) tone(t, 1250, 'triangle', 0.05, 0.05);  // clave 3-2
-  if (s === 3 || s === 11) conga(t, 150, 0.32);                              // lav conga
-  if (s === 6 || s === 7 || s === 14) conga(t, 230, 0.22);                   // høj bongo
-  if (s === 15 && Math.random() < 0.5) conga(t, 200, 0.18);
-  brush(t, 6500, 0.8, s % 2 ? 0.05 : 0.025, 0.05);                         // shaker
-  if ([0, 2, 5, 8, 11, 13].includes(s) && Math.random() < 0.6) marimba(t, pick(JUNGLE_SCALE), 0.06);
-  if (s === 0) marimba(t, root * 4, 0.07);
+  const st = 60 / 108 / 4, s = i % 16;
+  if (t - jungleT > 1 || t < jungleT) jungleBar = -1;                         // nummeret er lige startet: forfra
+  jungleT = t; if (s === 0) jungleBar++;
+  if (jungleBar < 0) return;
+  const b = jungleBar % 8, chord = JUNGLE_CHORDS[b];
+  for (const [at, iv, len] of JUNGLE_BASS) if (s === at) pluck(t, mtof(chord.root + iv), 'triangle', at === 0 ? 0.3 : 0.22, len * st * 1.1, 600); // calypso-bas
+  if (s === 0) softKick(t);
+  if (s === 4 || s === 12) tone(t, 1250, 'triangle', 0.05, 0.05);              // kant
+  if (s % 4 === 2) { cowbell(t, s % 8 === 2 ? 0.05 : 0.035); chord.notes.forEach(n => pluck(t, mtof(n - 12), 'triangle', 0.026, 0.12, 2400)); } // koklokke + guitar-tjak
+  if (s === 3 || s === 11) conga(t, 150, 0.28);
+  if (s === 7 || s === 14 || (s === 15 && Math.random() < 0.5)) conga(t, 230, 0.2);
+  brush(t, 6500, 0.8, s % 2 ? 0.045 : 0.022, 0.05);                            // shaker
+  const n = JUNGLE_TUNE.get(b * 16 + s);                                        // steeldrummen
+  if (n) {
+    const f = mtof(n[1]);
+    if (n[2] >= 4) for (let k = 0; k < n[2]; k++) steelPan(t + k * st, f, 0.12 * (k ? 0.55 - k * 0.025 : 1), k === n[2] - 1 ? 0.9 : 0.3); // rullet tone
+    else steelPan(t, f, 0.12);
+  }
+  if (s === 0 && b % 2 === 0) spacePad(t, chord.notes, st * 30);                 // rum-fladen svæver ind
+  if (s === 8 && Math.random() < 0.75) {                                         // rumlyde fra en blandet pose
+    if (!spaceBag.length) spaceBag = [...SPACE_FX].sort(() => Math.random() - 0.5);
+    spaceBag.pop()(t, chord);
+  }
 }
 // Ice World: roligt og glasagtigt – klokker, en blød flade og spilledåse-toner (D-dur)
 const ICE_CHORDS = [ // Dmaj7 – Bm7 – Gmaj7 – A
@@ -6203,7 +6326,7 @@ function playPsych(i, t) {
 }
 const LEVEL_MUSIC = {
   city:   { name: 'City – Chill lo-fi', bpm: BPM, play: playStep },
-  jungle: { name: 'Jungle – Drum groove', bpm: 104, play: playJungle },
+  jungle: { name: 'Jungle – Space calypso', bpm: 108, play: playJungle },
   ice:    { name: 'Ice World – Frozen bells', bpm: 84, play: playIce },
   candy:  { name: 'Candy Land – Sugar pop', bpm: 118, play: playCandy },
   desert: { name: 'Desert – Sand dance', bpm: 98, play: playDesert },
@@ -6678,7 +6801,7 @@ addEventListener('keydown', e => {
 const LEVEL_INFO = {
   city: { tile: 'lvlCity', hint: '🏙️ Reach the finish line to unlock the Jungle' },
   jungle: { tile: 'lvlJungle', sub: 'jungleSub', n: 2, need: 'Finish City',
-    hint: '🌴 A jungle under the stars – watch out for aliens and bananas!', lockedHint: 'Roll all the way through the City to unlock the Jungle!' },
+    hint: '🌴 A jungle under the stars and UFOs – watch out for aliens and bananas!', lockedHint: 'Roll all the way through the City to unlock the Jungle!' },
   ice: { tile: 'lvlIce', sub: 'iceSub', n: 3, need: 'Finish Jungle',
     hint: '🧊 A long, slippery ice slide – don’t fall into the freezing water!', lockedHint: 'Roll all the way through the Jungle to unlock the Ice World!' },
   candy: { tile: 'lvlCandy', sub: 'candySub', n: 4, need: 'Finish Ice World',
@@ -7401,6 +7524,7 @@ function loop() {
   }
   if (riseBalloons.visible) { updateRise(dt, time); circusBulbTex.offset.y = Math.floor(time * 3) % 2 * 0.5; } // ballonerne stiger, pærerne i vejkanten løber
   if (circusClouds.visible) circusClouds.position.set(camera.position.x, camera.position.y, camera.position.z);
+  if (ufos.visible) updateUfos(time); // UFO'erne over junglen
   if (psySky.visible) { psySky.position.copy(camera.position); psySpiralMat.uniforms.uTime.value = time; } // spiralen drejer
   stars.position.copy(camera.position);
   if (flossClouds.visible) flossClouds.position.set(camera.position.x, camera.position.y, camera.position.z);
