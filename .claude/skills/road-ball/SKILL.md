@@ -300,7 +300,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Mønsterstørrelse:** spilleren vælger selv i "Style your ball" (Huge/Big/Medium/Small, `PATTERN_SIZES` = felter rundt om bolden, altid et lige tal,
   så mønstret går sømløst rundt). Gemmes som `size` i `rullebane-bold`; `'big'` er standard (gamle bolde ser ud som før). Gratis for alle.
 - **Bolden i spillet er mat** (`roughness: 0.72`) – ejeren ville ikke have den blank.
-- **Udødeligheds-stjerne:** sjælden pickup (`makeStarPickup`, lyserød ring). Gemmes (max `STAR_MAX`, kun på denne tur) og
+- **Udødeligheds-stjerne:** sjælden pickup (`makeStarPickup`, lyserød ring). Når den samles op (ejerens ønske – ENKELT): kun ⭐ + et stort "STAR!"
+  (`starPop()`, `.starPop`, samme sted/stil-familie som "COMPLETED!") – INGEN forklarende tekst under. Lyden (`sfxStarPick`): en syntetisk
+  barnestemme, der siger "ju-BIII!" (`sfxJubii`, formant-filtre j→u→b→ii), i en magisk rum-effekt (UFO-sus op, rum-ekko, rumklang, glitter) –
+  ingen blæser-fanfare. Bannere venter altid, til "STAR!"/"COMPLETED!" er væk (`bannerWait`), så tekst aldrig ligger oven i hinanden. Gemmes (max `STAR_MAX`, kun på denne tur) og
   bruges med MELLEMRUM på desktop / ⭐-knappen (`#tpStar`) midt i touch-knapperne. `STAR_TIME` sekunder med pigge
   (`spikes`) og regnbue-aura: forhindringer smadres (`smash()`, stumper + lyd), og kanterne virker som vægge.
   I hele stjerne-tiden er bolden OG piggene en vild, glødende regnbue (`starBallMat`, teksturen hvirvler) – uanset spillerens style. Ingen blink på bolden.
@@ -341,7 +344,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Pung-ikonet `WALLET_ICON` (SVG) bruges i interfacet – men aldrig i `showBanner()`s titel (gradient-tekst; brug ren tekst).
 - **Rolig start på hver bane:** sværhedsgraden (`ls`/`diff` i `spawnSeg`) starter forfra på hver bane; de første ~80 m er
   bred, lige vej, og der er ingen forhindringer de første ~100 m. Farten nulstilles også (`slowDown`).
-- **Bannertekst på skærmen:** vises aldrig efter død (`showBanner()` gør intet, når man ikke spiller, og `gameOver()` fjerner det med det samme). Kun for stjernen (STAR!/INVINCIBLE!) og tips første gang – IKKE ved målstregen (der står kun "COMPLETED!") – IKKE for æble eller slim.
+- **Bannertekst på skærmen:** vises aldrig efter død (`showBanner()` gør intet, når man ikke spiller, og `gameOver()` fjerner det med det samme). Kun for INVINCIBLE! (når stjernen bruges) og tips første gang – IKKE når stjernen samles op (der står kun ⭐ "STAR!") – IKKE ved målstregen (der står kun "COMPLETED!") – IKKE for æble eller slim.
 - **Lyssøjler:** æble, slim og stjerne kan tages i HELE deres lyssøjle (op til `BEAM_TOP` over vejen), også midt i et hop.
   Søjlerne (`appleBeamGeo`, delt) har en stor, blød "candyfloss"-udtoning foroven (ejerens ønske – ingen hård kant): 9 m høj, lidt
   bredere foroven, lang hale og snoede bløde striber. Tonen sidder i formen som farve (materialerne har `vertexColors`, AdditiveBlending).

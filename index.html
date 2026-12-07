@@ -670,6 +670,20 @@
            text-shadow: 0 3px 0 #b34700, 0 0 16px #ffd23f; opacity: 0; animation: ldPts .45s cubic-bezier(.2,1.6,.4,1) .45s forwards; will-change: transform, opacity; }
   @keyframes ldPts { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .ldTitle span, .ldPts { animation-duration: .01s; animation-delay: 0s; } }
+  /* Stjerne samlet op (ejerens ønske: enkelt og sejt – kun stjerne-ikonet og "STAR!", ingen forklarende tekst under) */
+  .starPop { position: fixed; left: 50%; top: max(30vh, calc(env(safe-area-inset-top) + 150px)); z-index: 41; pointer-events: none;
+             display: flex; align-items: center; gap: .14em; white-space: nowrap; transform: translate(-50%, -50%) rotate(-3deg);
+             font: italic 400 clamp(40px, min(12vw, 13vh), 88px)/1.05 'Luckiest Guy', system-ui, sans-serif; letter-spacing: .03em; text-transform: uppercase;
+             animation: spIn .5s cubic-bezier(.2,1.6,.4,1) both, spOut .35s ease-in 1.25s forwards; }
+  .starPop .spIco { font: normal 400 .95em/1 system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+                    filter: drop-shadow(0 0 .18em #ffd23f) drop-shadow(0 .05em .04em #0008); animation: spSpin .65s cubic-bezier(.2,1.4,.4,1) both; }
+  .starPop b { font-weight: 400; padding: 0 .06em; background: linear-gradient(180deg, #ffffff 0%, #fff3a0 30%, #ffd23f 62%, #ff9ad5 100%);
+               -webkit-background-clip: text; background-clip: text; color: transparent;
+               filter: drop-shadow(.03em .03em 0 #c2185b) drop-shadow(.03em .03em 0 #8e1048) drop-shadow(0 .04em .05em #000a) drop-shadow(0 0 .22em #ff6ad5aa); }
+  @keyframes spIn { from { opacity: 0; transform: translate(-50%, -50%) rotate(-3deg) scale(.3); } to { opacity: 1; transform: translate(-50%, -50%) rotate(-3deg) scale(1); } }
+  @keyframes spOut { to { opacity: 0; transform: translate(-50%, -50%) rotate(-3deg) translateY(-.4em) scale(.9); } }
+  @keyframes spSpin { from { transform: rotate(-220deg) scale(.2); } to { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .starPop, .starPop .spIco { animation-duration: .01s; } .starPop { animation: spOut .3s ease-in 1.2s forwards; } }
   #hudAvatar { width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 2px 6px #0008; }
   #avatarRow { display: flex; align-items: center; gap: 14px; margin-top: 8px; text-align: left; }
   #menuAvatar { width: 52px; height: 52px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
@@ -5050,7 +5064,7 @@ function flushBonus() { // læg resten til med det samme (fx hvis man dør midt 
 }
 function levelMagic() {
   // Ejerens ønske: målstregen skal være ENKEL – ét stort "COMPLETED!" og pointene under (ingen banner-tekst og stjerne-tegn oven i hinanden)
-  document.querySelectorAll('.lvDone, .magicRing').forEach(e => e.remove());
+  document.querySelectorAll('.lvDone, .magicRing, .starPop').forEach(e => e.remove());
   const done = document.createElement('div'); done.className = 'lvDone';
   const title = document.createElement('div'); title.className = 'ldTitle';
   [...'Completed!'].forEach((c, i) => { const sp = document.createElement('span'); sp.textContent = c; sp.style.setProperty('--i', i); title.appendChild(sp); });
@@ -6075,6 +6089,7 @@ function useStar() {
   starCharges--; starT = STAR_TIME;
   sfxStarOn();
   startCrazy();
+  document.querySelectorAll('.starPop').forEach(e => e.remove()); // "STAR!" viger for INVINCIBLE!-banneret
   showBanner('⭐ INVINCIBLE!', 'Smash everything in your way!');
   updateStarUI();
 }
@@ -6101,6 +6116,15 @@ function updateStarUI() {
   }
 }
 // Pickup: guld-blitz over skærmen og stjerner, der eksploderer ud fra bolden
+function starPop() {
+  if (document.querySelector('.lvDone')) return;            // aldrig oven i "COMPLETED!"
+  document.querySelectorAll('.starPop').forEach(e => e.remove());
+  const d = document.createElement('div'); d.className = 'starPop';
+  const ico = document.createElement('span'); ico.className = 'spIco'; ico.textContent = '⭐';
+  const txt = document.createElement('b'); txt.textContent = 'Star!';
+  d.append(ico, txt); document.body.appendChild(d);
+  setTimeout(() => d.remove(), 1700);
+}
 function starCelebration() {
   const fl = $('starFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
   const p = ballRoot.position.clone().project(camera);
@@ -6332,9 +6356,11 @@ function levelComplete(g) {
   clearTimeout(bannerTimer); $('banner').classList.remove('show'); // intet banner oven i "COMPLETED!" (fx et STAR!-banner, der stadig står)
   updateLevelUI();
 }
-let bannerTimer;
+let bannerTimer, bannerWait;
 function showBanner(title, sub) {
   if (!playing) return; // efter død vises kun dødsbeskeden
+  clearTimeout(bannerWait);
+  if (document.querySelector('.starPop, .lvDone')) { bannerWait = setTimeout(() => showBanner(title, sub), 400); return; } // aldrig oven i "STAR!"/"COMPLETED!" – vent, til de er væk
   $('bannerTitle').textContent = title;
   $('bannerSub').innerHTML = sub;
   const b = $('banner');
@@ -6401,7 +6427,7 @@ function gameOver(reason, kind) {
   $('overlay').scrollTop = 0;
   if (audioCtx) { kind === 'lava' || kind === 'acid' ? sfxLava() : kind === 'water' ? sfxSplash() : kind === 'sand' ? sfxSand() : kind === 'deep' ? sfxDeep() : sfxCrash(); sfxLose(); }
   flushBonus(); // point fra målstregen, der stadig er på vej op til scoren, tæller med
-  document.querySelectorAll('.lvDone, .magicRing').forEach(e => e.remove()); // "COMPLETED!" må ikke ligge oven i dødsskærmen
+  document.querySelectorAll('.lvDone, .magicRing, .starPop').forEach(e => e.remove()); // "COMPLETED!"/"STAR!" må ikke ligge oven i dødsskærmen
   // Et banner (fx STAR!) må ikke ligge oven i dødsbeskeden – fjern det med det samme
   clearTimeout(bannerTimer);
   $('banner').classList.add('instant'); $('banner').classList.remove('show');
@@ -7137,43 +7163,75 @@ function sfxCrash() {
 }
 // Plask og syden når man falder i lava
 // "Juhuu!" – en tegnefilms-agtig stemme lavet af en savtakket tone gennem to vokal-filtre
-function sfxVoice(t, pts, peak) {
-  const o = audioCtx.createOscillator(); o.type = 'sawtooth';
-  o.frequency.setValueAtTime(pts[0][1], t);
-  for (const [dt, f] of pts.slice(1)) o.frequency.exponentialRampToValueAtTime(f, t + dt);
-  const vib = audioCtx.createOscillator(), vg = audioCtx.createGain(); vib.frequency.value = 7; vg.gain.value = 12;
-  vib.connect(vg).connect(o.frequency);
-  const g = audioCtx.createGain(), end = pts[pts.length - 1][0];
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.04);
-  g.gain.setValueAtTime(peak, t + end - 0.12); g.gain.exponentialRampToValueAtTime(0.001, t + end);
-  for (const [ff, q, lvl] of [[420, 5, 1], [950, 7, 0.5], [2400, 9, 0.15]]) { // vokalen "u"
-    const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = q;
-    const lg = audioCtx.createGain(); lg.gain.value = lvl * 3;
-    o.connect(bp).connect(lg).connect(g);
-  }
-  g.connect(sfxOut());
-  o.start(t); vib.start(t); o.stop(t + end + 0.05); vib.stop(t + end + 0.05);
+// Syntetisk stemme, der siger "ju-BIII!" (ejerens ønske for stjernen): en savtand gennem tre formant-filtre, der glider
+// /j/ → /u/ → læberne lukker ("b") → /ii/, med en barnlig, glad tonehøjde, der springer op på "BII"
+function sfxJubii(t, peak, out) {
+  const ac = audioCtx, src = ac.createOscillator(); src.type = 'sawtooth';
+  const f = src.frequency;
+  f.setValueAtTime(300, t); f.linearRampToValueAtTime(345, t + 0.17);                                   // "ju"
+  f.setValueAtTime(345, t + 0.205); f.exponentialRampToValueAtTime(540, t + 0.25);                      // "b" → "BII" springer op
+  f.exponentialRampToValueAtTime(720, t + 0.43); f.exponentialRampToValueAtTime(600, t + 0.82);       // ... og jubler
+  const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value = 6.5;
+  vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(16, t + 0.55); vib.connect(vg).connect(f);
+  const tilt = ac.createBiquadFilter(); tilt.type = 'lowpass'; tilt.frequency.value = 4200; tilt.Q.value = 0.5; // blødere klang (som en stemme)
+  src.connect(tilt);
+  const amp = ac.createGain(), a = amp.gain;
+  a.setValueAtTime(0.0001, t); a.linearRampToValueAtTime(peak * 0.55, t + 0.045); a.setValueAtTime(peak * 0.55, t + 0.15);  // "ju" lidt svagere end "BII"
+  a.linearRampToValueAtTime(peak * 0.05, t + 0.19);                                                    // "b": læberne lukker ...
+  a.setValueAtTime(peak * 0.05, t + 0.21); a.linearRampToValueAtTime(peak, t + 0.235);                // ... og åbner
+  a.setValueAtTime(peak, t + 0.55); a.exponentialRampToValueAtTime(0.0001, t + 0.86);
+  // formanter [tid, F1, F2, F3] (barnestemme): j(=i) → u → læbe-lukke → ii
+  const F = [[0, 330, 2700, 3400], [0.07, 390, 950, 2600], [0.17, 390, 950, 2600], [0.205, 330, 780, 2400], [0.27, 330, 2900, 3600], [0.86, 330, 2900, 3600]];
+  [[0, 2.4, 3], [1, 3.2, 7], [2, 2.2, 8]].forEach(([k, lvl, q]) => {
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+    F.forEach(([dt, ...fs], i) => i ? bp.frequency.linearRampToValueAtTime(fs[k], t + dt) : bp.frequency.setValueAtTime(fs[k], t));
+    const g = ac.createGain(); g.gain.value = lvl; tilt.connect(bp).connect(g).connect(amp);
+  });
+  const nz = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();             // "b"-slip: et lille, blødt pust
+  nz.buffer = noiseBuf; nf.type = 'lowpass'; nf.frequency.value = 1400; env(ng, t + 0.21, peak * 0.25, 0.03);
+  nz.connect(nf).connect(ng).connect(out); nz.start(t + 0.21); nz.stop(t + 0.26);
+  amp.connect(out);
+  src.start(t); vib.start(t); src.stop(t + 0.9); vib.stop(t + 0.9);
 }
-// Stjerne samlet op: trommehvirvel, blæser-fanfare, "JUHUU!" og glitter
+let starIR = null;                                                                                       // rumklangen genbruges
+// Stjerne samlet op (ejerens ønske): en stemme, der siger "ju-BIII!", i en magisk rum-effekt – et "UFO"-sus op, rum-ekko og glitter
 function sfxStarPick() {
   if (!audioCtx) return;
-  const t = audioCtx.currentTime;
-  for (let i = 0; i < 5; i++) sfxNoise(t + i * 0.05, 'bandpass', 1800, 1, 0.15 + i * 0.06, 0.06);           // hvirvel
-  const brass = (when, notes, dur) => notes.forEach(fq => {
-    const o = audioCtx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fq;
-    const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(600, when); lp.frequency.linearRampToValueAtTime(3200, when + 0.06);
-    const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(0.09, when + 0.03);
-    g.gain.setValueAtTime(0.09, when + dur - 0.06); g.gain.exponentialRampToValueAtTime(0.001, when + dur);
-    o.connect(lp).connect(g).connect(sfxOut()); o.start(when); o.stop(when + dur + 0.05);
-  });
-  const b = t + 0.3;                                                                                           // ta-ta-ta-TAAA!
-  brass(b, [392, 494, 587], 0.11); brass(b + 0.13, [392, 494, 587], 0.11); brass(b + 0.26, [392, 494, 587], 0.11);
-  brass(b + 0.4, [523, 784, 1047], 0.75);
-  sfxTone(b + 0.4, 'sine', 65, 45, 0.7, 0.5);                                                                  // stort bump
-  sfxNoise(b + 0.4, 'highpass', 5000, 1, 0.35, 0.9);                                                           // bækken
-  sfxVoice(b + 0.75, [[0, 330], [0.12, 520], [0.32, 760], [0.75, 560]], 0.45);                                // "ju-HUUU!"
-  for (let i = 0; i < 5; i++) sfxTone(b + 0.5 + i * 0.09, 'sine', rand(2200, 4800), rand(2200, 4800), 0.08, 0.15); // glitter
-}// Udødelig: kraftig opladning + akkord
+  const ac = audioCtx, t = ac.currentTime + 0.02, out = sfxOut();
+  const bus = ac.createGain(), dl = ac.createDelay(1), fb = ac.createGain(), tone = ac.createBiquadFilter(), echo = ac.createGain();
+  dl.delayTime.value = 0.15; fb.gain.value = 0.36; tone.type = 'bandpass'; tone.frequency.value = 1900; tone.Q.value = 0.6; echo.gain.value = 0.55;
+  if (!starIR) { const len = Math.floor(ac.sampleRate * 1.8); starIR = ac.createBuffer(2, len, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = starIR.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5); } }
+  const rev = ac.createConvolver(), wet = ac.createGain(); rev.buffer = starIR; wet.gain.value = 0.35;
+  bus.connect(out); bus.connect(dl); dl.connect(tone).connect(fb).connect(dl); tone.connect(echo).connect(out);
+  bus.connect(rev).connect(wet).connect(out);
+  setTimeout(() => { try { fb.disconnect(); bus.disconnect(); } catch {} }, 4000);                     // ekko-løkken ryddes op
+  const wob = (t0, f0, f1, dur, peak, type = 'sine') => {                                               // tone med "UFO"-vibrato
+    const o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    l.frequency.value = 11; lg.gain.value = f1 * 0.03; l.connect(lg).connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.12);
+    o.connect(g).connect(bus); o.start(t0); l.start(t0); o.stop(t0 + dur + 0.15); l.stop(t0 + dur + 0.15);
+  };
+  wob(t, 260, 1500, 0.32, 0.05); wob(t, 390, 2250, 0.32, 0.025, 'triangle');                          // magisk "warp" op
+  { const nz = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();             // sus, der fejer op
+    nz.buffer = noiseBuf; bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(500, t); bp.frequency.exponentialRampToValueAtTime(6000, t + 0.34);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.26); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    nz.connect(bp).connect(g).connect(bus); nz.start(t); nz.stop(t + 0.45); }
+  sfxJubii(t + 0.2, 0.5, bus);                                                                          // "ju-BIII!"
+  const GL = [1175, 1480, 1760, 2349, 2960, 3520, 4699];                                                 // glitter (D-dur-pentaton, højt)
+  for (let i = 0; i < 14; i++) {
+    const tt = t + 0.42 + i * 0.055 + Math.random() * 0.02, o = ac.createOscillator(), g = ac.createGain(), sp = ac.createStereoPanner();
+    o.type = 'sine'; o.frequency.value = GL[(i * 3) % GL.length] * (1 + (Math.random() - 0.5) * 0.02); sp.pan.value = i % 2 ? 0.6 : -0.6;
+    g.gain.setValueAtTime(0.0001, tt); g.gain.linearRampToValueAtTime(0.035 * (1 - i / 18), tt + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.35);
+    o.connect(g).connect(sp).connect(bus); o.start(tt); o.stop(tt + 0.4);
+  }
+  [1175, 1480, 1760].forEach(fq => { const o = ac.createOscillator(), g = ac.createGain();               // blød, svævende rum-akkord under "BII"
+    o.type = 'sine'; o.frequency.value = fq; o.detune.value = (Math.random() - 0.5) * 14;
+    g.gain.setValueAtTime(0.0001, t + 0.42); g.gain.linearRampToValueAtTime(0.018, t + 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    o.connect(g).connect(bus); o.start(t + 0.42); o.stop(t + 1.65); });
+}
+// Udødelig: kraftig opladning + akkord
 function sfxStarOn() {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
@@ -8139,7 +8197,7 @@ function update(dt) {
       starCharges = Math.min(STAR_MAX, starCharges + 1);
       sfxStarPick(); pickupPoints('star');
       starCelebration();
-      showBanner('⭐ STAR!', matchMedia('(pointer: coarse)').matches ? 'Tap the ⭐ button to become invincible' : 'Press SPACE to become invincible');
+      clearTimeout(bannerTimer); $('banner').classList.remove('show'); starPop(); // kun ⭐ + "STAR!" – ingen forklarende tekst (ejerens ønske)
       updateStarUI();
     }
   }
