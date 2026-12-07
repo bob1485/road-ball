@@ -106,7 +106,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Ændringer af temaerne kan tjekkes tal for tal med testscriptet `themeprobe.mjs` (sammenlign før/efter).
 - **Bane 1 City** (dag) slutter med en målportal; derefter ruller man direkte ind i bane 2 Jungle (IKKE mørk nat – lys bane under en stjernehimmel
   med måne, UFO'er (`ufos`/`updateUfos`: 4 InstancedMesh = 4 tegnekald, følger kameraet, lys i ÉN lys farve – ikke flere farver (ejerens ønske) – løber rundt, lysstråle en gang imellem),
-  jordsti, rumvæsner og kæmpebananer). Jungle kan kun vælges i menuen, når City er gennemført.
+  vejen er LYST, frisk græs (ejerens ønske – kun vejen; jorden i siderne er mørkegrøn), rumvæsner, kæmpebananer og
+  junglebuske med store, svagt lysende hibiscus-blomster (`makeFlowerBush`, forhindring i stedet for ca. halvdelen af bananerne)). Jungle kan kun vælges i menuen, når City er gennemført.
 - **Bane 3 Isverdenen:** starter ved `JUNGLE_END`. Glat isbane (styringen reagerer langsommere), iskoldt vand i siderne
   (`waterMat`), sneklædte bjerge, graner, isflager; forhindringer er snemænd og iskrystaller. Banerne styres af `GOALS`
   (målstreg, oplåsning, fremskridtsbjælke) og `LEVEL_START`/`LEVEL_INFO` – en ny bane tilføjes ved at udvide dem og `levelAt()`.

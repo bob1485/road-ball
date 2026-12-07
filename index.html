@@ -1115,21 +1115,22 @@ const levelEnd = id => LEVEL_BEGIN[id] - LEVEL_LEN;                             
 const levelAt = z => LEVEL_ORDER[THREE.MathUtils.clamp(Math.ceil(-z / LEVEL_LEN) - 1, 0, LEVEL_ORDER.length - 1)];
 const LEVEL1_LEN = LEVEL_LEN; // City-målstregen ligger ved -LEVEL1_LEN
 
-// Junglestien: græs med jordpletter, småsten og lysere græstotter (tegnet på et lærred, der gentages sømløst)
+// Junglestien: LYST, frisk græs (ejerens ønske) med få, små jordpletter, småsten og lysere græstotter (tegnet på et lærred, der gentages sømløst).
+// Kun selve vejen – jorden i siderne (`jungleGroundMat`) er mørkegrøn som før.
 const grassCanvas = document.createElement('canvas');
 grassCanvas.width = grassCanvas.height = 256;
 {
   const g = grassCanvas.getContext('2d'), S = 256;
   const wrap = (fn) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) fn(dx, dy); };
-  g.fillStyle = '#4c8a2c'; g.fillRect(0, 0, S, S);
+  g.fillStyle = '#76c64a'; g.fillRect(0, 0, S, S);
   for (let i = 0; i < 90; i++) { // bløde, lidt forskellige grønne områder
     const x = Math.random() * S, y = Math.random() * S, r = rand(14, 40);
-    const c = pick(['#5a9a33', '#437d27', '#62a83a', '#3f7424']);
+    const c = pick(['#86d457', '#68b93f', '#93de63', '#5fae3a']);
     wrap((dx, dy) => { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); gr.addColorStop(0, c); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); });
   }
-  for (let i = 0; i < 7; i++) { // jordpletter
+  for (let i = 0; i < 3; i++) { // få, små jordpletter
     const x = Math.random() * S, y = Math.random() * S;
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < 3; k++) {
       const px = x + rand(-22, 22), py = y + rand(-14, 14), r = rand(8, 20), c = pick(['#7a5a32', '#6b4a26', '#86653a']);
       wrap((dx, dy) => { const gr = g.createRadialGradient(px + dx, py + dy, 0, px + dx, py + dy, r); gr.addColorStop(0, c); gr.addColorStop(0.7, c + 'cc'); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.beginPath(); g.arc(px + dx, py + dy, r, 0, 7); g.fill(); });
     }
@@ -1140,7 +1141,7 @@ grassCanvas.width = grassCanvas.height = 256;
   }
   for (let i = 0; i < 900; i++) { // græsstrå
     const x = Math.random() * S, y = Math.random() * S, l = rand(3, 7);
-    g.strokeStyle = pick(['#7cc44a', '#6bb33e', '#3a6e20', '#8fd25a', '#2f5e1a']); g.lineWidth = rand(0.8, 1.6);
+    g.strokeStyle = pick(['#a2e56e', '#8ad65b', '#58a034', '#b4ee80', '#4e9530']); g.lineWidth = rand(0.8, 1.6);
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(-2, 2), y - l); g.stroke();
   }
 }
@@ -1265,6 +1266,38 @@ function makeBanana() {
   g.add(m);
   for (const s of [-1, 1]) { const t = new THREE.Mesh(bananaTipGeo, bananaTipMat); t.position.set(s * 0.93, 0.3, 0.32); g.add(t); }
   if (Math.random() < 0.5) g.rotation.y = Math.PI;
+  return g;
+}
+// Junglebusk med store tropiske blomster (hibiscus) – forhindring i stedet for ca. halvdelen af bananerne (ejerens ønske).
+// Lange, spidse tropiske blade og 6 blomster med 5 kronblade og en gul støvdrager. Blomsterne lyser svagt i deres egen farve, så de ses
+// om natten. Én farve per busk (færre tegnekald: blade + kronblade + støvdragere = 3). Aldrig røde kugler (må ikke ligne æblet).
+const fbLeafGeo = new THREE.ConeGeometry(0.3, 1.5, 5); fbLeafGeo.scale(1, 1, 0.3); fbLeafGeo.translate(0, 0.75, 0);
+const fbPetalGeo = new THREE.SphereGeometry(1, 8, 5); fbPetalGeo.scale(0.16, 0.3, 0.04); fbPetalGeo.translate(0, 0.27, 0);
+const fbStamenGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.36, 5); fbStamenGeo.rotateX(Math.PI / 2); fbStamenGeo.translate(0, 0, 0.18);
+const fbTipGeo = new THREE.SphereGeometry(0.065, 6, 4); fbTipGeo.translate(0, 0, 0.37);
+const fbPetalMats = [0xff3f8e, 0xff6a3d, 0xff9a1f, 0xffd23f, 0xd94cff, 0xff7ab8].map(c => std(c, { emissive: c, emissiveIntensity: 0.45, roughness: 0.5 }));
+const fbLeafMat = std(0x2f8a3a, { flatShading: true });  // samme slags materiale som busk-bladene, så de smeltes sammen
+const fbStamenMat = std(0xffe36a, { emissive: 0xffe36a, emissiveIntensity: 0.6 });
+function makeFlowerBush() {
+  const g = new THREE.Group(), petal = pick(fbPetalMats);
+  for (let i = 0; i < 4; i++) {                                               // bladmassen
+    const l = new THREE.Mesh(jLeafGeo, pick(jLeafMats));
+    l.position.set(rand(-0.7, 0.7), rand(0.35, 0.65), rand(-0.3, 0.3)); l.scale.set(rand(0.55, 0.8), rand(0.5, 0.7), rand(0.5, 0.7)); g.add(l);
+  }
+  for (let i = 0; i < 8; i++) {                                               // lange, spidse tropiske blade, der stikker ud
+    const pv = new THREE.Group(), l = new THREE.Mesh(fbLeafGeo, fbLeafMat);
+    l.rotation.z = -rand(0.7, 1.15); l.scale.setScalar(rand(0.8, 1.15)); pv.add(l);
+    pv.rotation.y = i / 8 * Math.PI * 2 + rand(-0.25, 0.25); pv.position.y = 0.15; g.add(pv);
+  }
+  for (let i = 0; i < 6; i++) {                                               // blomsterne, spredt ud over busken og vendt udad
+    const a = i / 6 * Math.PI * 2 + rand(-0.3, 0.3), up = rand(0.25, 0.85), dir = new THREE.Vector3(Math.cos(a) * (1 - up * 0.6), up, Math.sin(a) * (1 - up * 0.6)).normalize();
+    const fl = new THREE.Group(); fl.position.set(dir.x * 0.9, 0.5 + dir.y * 0.6, dir.z * 0.6);
+    fl.lookAt(fl.position.x + dir.x, fl.position.y + dir.y, fl.position.z + dir.z);
+    for (let k = 0; k < 5; k++) { const pv = new THREE.Group(), pe = new THREE.Mesh(fbPetalGeo, petal); pe.rotation.x = 0.4; pv.add(pe); pv.rotation.z = k / 5 * Math.PI * 2; fl.add(pv); }
+    fl.add(new THREE.Mesh(fbStamenGeo, fbStamenMat), new THREE.Mesh(fbTipGeo, fbStamenMat));
+    fl.scale.setScalar(rand(0.95, 1.25)); g.add(fl);
+  }
+  g.rotation.y = rand(0, 6.3); g.scale.setScalar(1.15);
   return g;
 }
 
@@ -5154,7 +5187,8 @@ function spawnSeg() {
     }
     else if (jungle) {
       if (r < 0.55) { obj = makeAlien(); hx = hz = 0.5; oh = 1.8; name = 'an alien'; }
-      else { obj = makeBanana(); hx = 1.25; hz = 0.5; oh = 0.65; name = 'a giant banana'; }
+      else if (r < 0.77) { obj = makeBanana(); hx = 1.25; hz = 0.5; oh = 0.65; name = 'a giant banana'; }
+      else { obj = makeFlowerBush(); hx = 1.2; hz = 0.85; oh = 1.6; name = 'a flower bush'; }      // i stedet for ca. halvdelen af bananerne
     }
     else if (r < 0.45) { obj = makeCar(); hx = 0.8; hz = 1.6; oh = 1.3; name = 'a car'; }
     else if (r < 0.75) { obj = makeTree(); hx = hz = 0.45; oh = 99; name = 'a tree'; }
@@ -5410,7 +5444,7 @@ function starCelebration() {
   }
 }
 const SMASH_COLORS = { 'a wrapped candy': 0xff2d55, 'a rolling donut': 0xd9975a, 'a snowman': 0xffffff, 'an ice crystal': 0x9fe8ff,
-  'a giant banana': 0xffd23f, 'a fruit mountain': 0xff9a1a, 'an alien': 0x8a3ffc, 'a tree': 0x3c9a3f, 'a gliding lobster': 0xe8392b, 'a pharaoh': 0xf2c230,
+  'a giant banana': 0xffd23f, 'a flower bush': 0xff4f9a, 'a fruit mountain': 0xff9a1a, 'an alien': 0x8a3ffc, 'a tree': 0x3c9a3f, 'a gliding lobster': 0xe8392b, 'a pharaoh': 0xf2c230,
   'a cactus': 0x3f9a4a, 'a jellyfish': 0x2ef7ff, 'a rock': 0x6d7f86, 'a boulder': 0x8a5634, 'a crab': 0xe8392a, 'a clownfish': 0xff6a10, 'a seahorse': 0xffb627, 'a spiky aloe vera': 0x6fae6a,
   'a castle wall': 0x7f978c, 'a bridge pillar': 0x7f978c, 'a fallen pillar': 0xe0ddd0,
   'a zombie': 0x86b06f, 'a skeleton': 0xefe9da, 'a ghost': 0xf2f2ff, 'a tombstone': 0x8a8794, 'a grave': 0x8a8794, 'a fallen tree': 0x6b5240, 'a pumpkin': 0xff8a1f,
