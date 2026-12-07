@@ -733,8 +733,6 @@
   .pHead .pBig { font-size: 34px; font-weight: 900; letter-spacing: 3px; margin-right: -3px; text-transform: uppercase;
                  background: linear-gradient(180deg, var(--pa) 10%, var(--pb) 50%, var(--pc)); -webkit-background-clip: text; background-clip: text; color: transparent;
                  filter: drop-shadow(0 2px 0 #2a1040) drop-shadow(0 0 14px color-mix(in srgb, var(--glow) 70%, transparent)); }
-  .pHead .pTag { margin-top: 2px; padding: 4px 12px; border-radius: 999px; background: #0b0f18b3; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pb) 40%, transparent);
-                 font-size: 11px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: #fff3e6; }
   .panel hr.pDiv { width: 100%; max-width: 520px; margin: 14px auto; }
   /* Knapper: piller; den valgte er guld (som Buy-knapperne) */
   #avTabs button, #patterns button, #sizes button { border-radius: 999px; padding: 9px 16px; border: 0; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff26;
@@ -755,6 +753,45 @@
   #style .glowRow label { padding: 10px 18px; border-radius: 999px; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff26; font-weight: 800; }
   #style .glowRow input { width: 18px; height: 18px; accent-color: #ffd23f; }
   @media (max-width: 380px) { .pHead .pBig { font-size: 29px; } }
+  /* Ball style på telefonen (ejerens ønske: man skal kunne se bolden, mens man vælger): panelet fylder skærmen under Back/pungen,
+     bolden står fast øverst, og kun valgene nedenunder scroller. Mønstre, størrelser og farveprikker er rækker, der ruller sidelæns. */
+  @media (max-width: 700px), (max-height: 500px) {
+    body.subOpen #style { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0;   /* højst skærmens højde (minus Back-rækken og bundmargen) */
+      max-height: calc(100vh - max(8px, env(safe-area-inset-top)) - 64px - max(24px, env(safe-area-inset-bottom)));
+      max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - 64px - max(24px, env(safe-area-inset-bottom))); }
+    #style .stHead { flex: none; margin: 0 0 2px; gap: 2px; }
+    #style .stHead .pStage { width: 138px; height: 138px; }
+    #style .stHead .previewWrap { width: 122px; height: 122px; }
+    body.subOpen #style .stHead .pTitle { margin-top: 8px; }
+    #style .stHead .pSmall { font-size: 11px; letter-spacing: 5px; margin-right: -5px; }
+    #style .stHead .pBig { font-size: 26px; }
+    #style .stBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; margin: 0 -12px; padding: 4px 12px 18px;
+      -webkit-mask-image: linear-gradient(180deg, transparent, #000 22px); mask-image: linear-gradient(180deg, transparent, #000 22px); }
+    #style .stBody hr.pDiv { margin: 8px auto; }
+    #style .stBody hr.stFirst { display: none; }
+    #style .stBody .secHead { margin: 6px 0 2px; gap: 10px; }
+    #style .stBody .secHead span { font-size: 15px !important; letter-spacing: 2.5px !important; margin-right: -2.5px !important; }
+    #style #patterns, #style #sizes, #style .cDots { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+      touch-action: pan-x pan-y; overscroll-behavior-x: contain;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 22px), transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 22px), transparent); }
+    #style #patterns, #style #sizes { margin: 2px -12px; padding: 4px 12px 8px; }
+    #style #patterns::-webkit-scrollbar, #style #sizes::-webkit-scrollbar, #style .cDots::-webkit-scrollbar { display: none; }
+    #style #patterns button, #style #sizes button { flex: none; white-space: nowrap; }
+    #style #patterns > :first-child, #style #sizes > :first-child { margin-left: auto; }   /* i midten, når der er plads – ellers ruller rækken */
+    #style #patterns > :last-child, #style #sizes > :last-child { margin-right: auto; }
+    #style .colorsBox { margin: 6px auto 4px; padding: 10px 12px; gap: 8px; }
+    #style .cBig { width: 52px; height: 52px; }
+    #style .cDots { margin: 0 -12px 0 -4px; padding: 4px 12px 4px 5px; gap: 8px; }
+    #style .cDots button { flex: none; }
+    #style .glowRow { margin: 8px 0 4px; }
+  }
+  /* Telefon på langs: bolden i venstre side, valgene til højre */
+  @media (max-height: 500px) and (min-width: 560px) {
+    body.subOpen #style { display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0 14px; width: min(860px, 100%); }
+    #style .stHead { align-self: center; }
+    #style .stBody { margin: 0; padding: 4px 6px 18px; }
+  }
   @media (prefers-reduced-motion: reduce) { .pOrbit { animation: none; } }
   .colorsBox { display: flex; flex-direction: column; gap: 10px; max-width: 420px; margin: 12px auto 6px; padding: 12px 14px; border-radius: 16px;
                background: #ffffff10; box-shadow: inset 0 0 0 1px #ffffff1f; text-align: left; }
@@ -1324,15 +1361,16 @@
   </div>
   <div id="style" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
-    <!-- Pimpet som Shop/World Scores (ejerens ønske): bolden på en glødende sokkel med en satellit, STYLE YOUR + stor BALL,
-         "drag to spin"-pille, og guld-overskrifter med skillelinjer mellem afsnittene -->
+    <!-- Pimpet som Shop/World Scores (ejerens ønske): bolden på en glødende sokkel med en satellit, STYLE YOUR + stor BALL og
+         guld-overskrifter med skillelinjer. Ingen "drag to spin"-tekst (ejeren valgte den fra). På telefonen står bolden fast øverst,
+         og kun valgene (.stBody) scroller – rækkerne med mønstre, størrelser og farveprikker ruller sidelæns som avatarens faner. -->
     <div class="pHead stHead">
       <span class="pStage"><span class="pOrbit" aria-hidden="true"><i></i></span>
         <span class="previewWrap" title="Drag to spin the ball"><canvas id="preview" width="320" height="320"></canvas><span class="mlShade"></span></span></span>
       <h2 class="pTitle"><span class="pSmall">Style your</span> <span class="pBig">Ball</span></h2>
-      <span class="pTag">👆 Drag to spin</span>
     </div>
-    <hr class="mDiv pDiv">
+    <div class="stBody">
+    <hr class="mDiv pDiv stFirst">
     <div class="secHead"><span>Patterns</span></div>
     <div class="row" id="patterns"></div>
     <hr class="mDiv pDiv">
@@ -1354,6 +1392,7 @@
       <label><input type="checkbox" id="glow"> ✨ Glow <span id="glowPrice"></span></label>
     </div>
     <div class="row"><button id="toShop" class="goldBtn">🛍️ Get more styles in the Shop</button></div>
+    </div>
   </div>
   <div id="shopPanel" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
@@ -7632,7 +7671,14 @@ function loadStartLevel() { // den valgte bane lægges klar bag forsiden/menuen
 for (const lvl of Object.keys(LEVEL_INFO)) $(LEVEL_INFO[lvl].tile).addEventListener('click', () => pickLevel(lvl));
 updateLevelUI();
 $('btnPlay').addEventListener('click', () => start());
-$('btnStyle').addEventListener('click', () => openPanel('style'));
+$('btnStyle').addEventListener('click', () => {
+  openPanel('style');
+  // sidelæns rækker (telefon): det valgte mønster, størrelse og farver står midt i rækken
+  requestAnimationFrame(() => document.querySelectorAll('#patterns, #sizes, #style .cDots').forEach(row => {
+    const on = row.querySelector('.on');
+    if (on && row.scrollWidth > row.clientWidth) { const r = row.getBoundingClientRect(), o = on.getBoundingClientRect(); row.scrollLeft += (o.left + o.width / 2) - (r.left + r.width / 2); }
+  }));
+});
 $('btnMusic').addEventListener('click', () => openPanel('music'));
 $('btnScores').addEventListener('click', () => openPanel('scores'));
 // Danger zone: nulstil spillet på denne enhed. Første tryk "spænder" knappen, andet tryk (inden 4 sek.) sletter alt.

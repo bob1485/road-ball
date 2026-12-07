@@ -377,11 +377,15 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Sjældne styles står i `RARE` og får et gyldent kort med "💎 RARE"-mærke i shoppen. Priser vises med tusindtalsskilletegn (`fmtN`).
 - **Undermenuernes fælles udseende** (ejerens ønske – Avatar og Ball style er "pimpet" med det samme som Shop og World Scores):
   overskrift med en glødende "scene" øverst og en satellit i kredsløb (`.pHead`, `.pStage`, `.pOrbit`; Avatar = avataren i en neon-pink
-  ring, Ball style = bolden på en varm glødende sokkel), lille tekst + stor gradient-titel ("YOUR / AVATAR", "STYLE YOUR / BALL"), evt.
-  en pille (`.pTag`); guld-afsnitsoverskrifter med guldstreger i siderne (`.secHead` = samme look som shoppens `.shopLabel`) og
+  ring, Ball style = bolden på en varm glødende sokkel), lille tekst + stor gradient-titel ("YOUR / AVATAR", "STYLE YOUR / BALL"). INGEN
+  "Drag to spin"-pille i Ball style (ejeren valgte den fra – `.pTag` er fjernet); guld-afsnitsoverskrifter med guldstreger i siderne (`.secHead` = samme look som shoppens `.shopLabel`) og
   skillelinjer (`hr.mDiv.pDiv`) mellem afsnittene; piller som knapper, hvor den valgte er guld (som Buy-knapperne); neon-knap
   (`.fancyBtn`, fx Randomize) og guld-knap (`.goldBtn`, fx "Get more styles in the Shop"). Avatarens guld-overskrift over mulighederne
   viser den valgte kategori (`#avSecName`), og den valgte fane scrolles til midten. Nye undermenuer skal have samme stil.
+- **Ball style på telefonen** (ejerens ønske: man skal kunne SE bolden, mens man vælger): panelet er højst skærmens højde, bolden + titlen
+  står fast øverst (`.stHead`), og kun valgene (`.stBody`) scroller under den. Mønstre, mønsterstørrelser og farveprikker er ÉN række hver,
+  der ruller sidelæns som avatarens faner (det valgte scrolles til midten, når panelet åbnes). På langs: bolden til venstre, valgene til højre.
+  Desktop er uændret (alt synligt, siden scroller).
 - **Avatar** (`avatar.js`): én kode-karakter per kategori i `FIELDS`. Tilføj kun nye kategorier/muligheder
   til **sidst**, ellers ændres gamle avatarer. Spillere kan ikke skrive tekst – kun vælge.
   Avatarer har **ingen navne** – online-listen viser kun placering, avatar, score og "YOU".
