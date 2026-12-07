@@ -416,7 +416,7 @@
   .mRow .sub { font-size: 12.5px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mRow .rEnd { display: flex; align-items: center; gap: 8px; font-size: 26px; font-weight: 900; color: #ffd23f; text-shadow: 0 0 10px #ff9a0088; }
   /* Shoppen: stor, lysende guldknap lige under banerne (ejerens ønske – den skal skille sig ud), med en blød glans, der glider hen over */
-  .mRow.shopRow { position: relative; overflow: hidden; min-height: 76px; margin-top: 10px; color: #3a2400; border: 2px solid #fff4b8;
+  .mRow.shopRow { position: relative; overflow: hidden; min-height: 76px; margin: 10px 0 8px; color: #3a2400; border: 2px solid #fff4b8;
                   background: linear-gradient(180deg, #ffe88f, #ffc72e 55%, #f2a100);
                   box-shadow: 0 5px 0 #a86500, 0 0 28px #ffb80070, inset 0 2px 0 #fffbe0; }
   .mRow.shopRow:hover { border-color: #fff; background: linear-gradient(180deg, #fff0ad, #ffd040 55%, #f7ab00); }
@@ -625,6 +625,21 @@
   #onlineList li.top .s { font-size: 30px; }
   #onlineList li.r1 .s, #onlineList li.me .s { color: #ffd23f; }
   #onlineStatus { font-size: 14px; opacity: .8; }
+  /* World Scores-indlæsning: skimrende pladsholdere (samme højde som rækkerne) og rækker, der glider ind én ad gangen */
+  #onlineList li.skel { position: relative; overflow: hidden; }
+  #onlineList li.skel .rank { opacity: .3; }
+  #onlineList li.skel .noav { background: #ffffff1c; box-shadow: none; }
+  #onlineList li.skel .sbar { margin-left: auto; width: 86px; height: 24px; border-radius: 8px; background: #ffffff1c; }
+  #onlineList li.skel::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+                               background: linear-gradient(100deg, transparent 25%, #ffffff26 50%, transparent 75%); animation: skelShine 1.4s ease-in-out var(--d) infinite; }
+  @keyframes skelShine { 60%, 100% { transform: translateX(100%); } }
+  #onlineList li.in { animation: rowIn .42s cubic-bezier(.2, .9, .3, 1.25) both; }
+  #onlineList li.top.in { animation-name: topIn; animation-duration: .55s; }
+  @keyframes rowIn { from { opacity: 0; transform: translateX(-22px) scale(.96); } }
+  @keyframes topIn { 0% { opacity: 0; transform: scale(.85); } 60% { opacity: 1; transform: scale(1.04); } }
+  #onlineList li.r1.in .pic canvas, #onlineList li.r1.in .pic .noav { animation: goldFlash 1s ease-out .2s both; }
+  @keyframes goldFlash { 0% { box-shadow: 0 0 0 3px #ffd23f, 0 0 0 #ffd23f00; } 40% { box-shadow: 0 0 0 3px #fff6c8, 0 0 34px #ffd23f; } }
+  @media (prefers-reduced-motion: reduce) { #onlineList li.skel::after { animation: none; } }
   /* Opdatér-knappen: gylden pille med et pil-ikon, der snurrer, mens listen hentes */
   #refreshScores { display: inline-flex; align-items: center; gap: 10px; margin-top: 6px; padding: 12px 26px 12px 18px !important; border: 0; border-radius: 999px;
                    font: 900 18px/1 system-ui, sans-serif !important; letter-spacing: .5px; color: #2a1200; cursor: pointer;
@@ -746,13 +761,19 @@
   #board #top5.bStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   #board #top5 .r { flex-direction: column; justify-content: center; align-items: center; gap: 4px; height: 58px; margin: 0; padding: 4px; font-size: 13px; }
   #board #top5 .r b { font-size: 22px; }
+  /* "Your top 3": en flot overskrift (ejerens ønske – i stedet for "Scoreboard"), køligt hvid-blå, så den adskiller sig fra hall of fames guld */
+  #board .topHead { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 12px; opacity: 1;
+                    font-size: 21px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
+  #board .topHead .topTxt { background: linear-gradient(180deg, #ffffff, #bfe6ff 55%, #7cc4ff); -webkit-background-clip: text; background-clip: text; color: transparent;
+                            filter: drop-shadow(0 2px 0 #1d3a7a) drop-shadow(0 0 10px #7cc4ff99); }
+  #board .topHead .tIco { font-size: 19px; letter-spacing: 0; filter: drop-shadow(0 0 6px #ffffff88); }
   /* Hall of fame-overskriften skal skille sig ud (ejerens ønske): stor guldtekst med glød og kroner */
   #board .fameHead { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; opacity: 1;
                      font-size: 24px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
   #board .fameHead .fameTxt { background: linear-gradient(180deg, #fff7c8, #ffd23f 48%, #ff9a1f); -webkit-background-clip: text; background-clip: text; color: transparent;
                               filter: drop-shadow(0 2px 0 #7a4300) drop-shadow(0 0 12px #ffb800aa); }
   #board .fameHead .fIco { font-size: 22px; letter-spacing: 0; filter: drop-shadow(0 0 8px #ffd23faa); }
-  /* Online leaderboard: en sej neon-knap (blå-lilla med en pulserende LIVE-prik) under hall of fame */
+  /* World Scores (online-listen – ejerens navn): en sej neon-knap (blå-lilla med en pulserende LIVE-prik) under hall of fame */
   #board .onlineBtn { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; margin-top: 16px; padding: 8px 14px 8px 10px;
                       box-sizing: border-box; border-radius: 16px; border: 2px solid #ffffff66; cursor: pointer; color: #fff; font-family: inherit; text-align: left;
                       background: linear-gradient(120deg, #7a4dff, #3f7dff 50%, #19c6e6);
@@ -836,6 +857,8 @@
     #fameList .r1 b { font-size: 20px; }
     #fameList .you { top: 4px; }
     #board .fameHead { font-size: 20px; letter-spacing: 2px; gap: 8px; }
+    #board .topHead { font-size: 18px; letter-spacing: 2px; gap: 8px; margin-bottom: 10px; }
+    #board .topHead .tIco { font-size: 16px; }
     #board .fameHead .fIco { font-size: 18px; }
     #board .onlineBtn { min-height: 60px; gap: 10px; padding: 7px 10px 7px 8px; }
     #board .onlineBtn .oIco { width: 40px; height: 40px; font-size: 26px; }
@@ -917,13 +940,12 @@
   <!-- Menuen (over en stjernehimmel) -->
   <div id="menuHead"><button id="menuClose" class="closeX" aria-label="Close menu"><span class="ico">✕</span><span class="lbl">Close</span></button></div>
   <div id="board">
-    <h3>🏆 Scoreboard</h3>
     <!-- "Your scores" (last score, coins, best) er fjernet fra kortet (ejerens ønske). Tallene opdateres stadig af koden, så de ligger skjult her. -->
     <div hidden><b id="bScore">0</b><b id="bCoins">0</b><b id="best">0</b><span id="bWallet">0</span></div>
-    <div class="bTop"><h4>Your top 3</h4><ol id="top5" class="bStats"></ol></div>
+    <div class="bTop"><h4 class="topHead"><span class="tIco">🏅</span><span class="topTxt">Your top 3</span><span class="tIco">🏅</span></h4><ol id="top5" class="bStats"></ol></div>
     <div class="bFame" id="bFame" hidden><h4 class="fameHead"><span class="fIco">👑</span><span class="fameTxt">Hall of fame</span><span class="fIco">👑</span></h4><ol id="fameList"></ol></div>
     <!-- Online-listen: en flot knap under hall of fame (før en række under Your stuff) – står der altid, også før hall of fame er hentet -->
-    <button type="button" id="btnScores" class="onlineBtn"><span class="oIco">🌍</span><span class="oTxt"><span class="oLbl">Online leaderboard</span><span class="oSub">The best players in the world</span></span><span class="oLive"><i></i>LIVE</span><span class="oEnd">›</span></button>
+    <button type="button" id="btnScores" class="onlineBtn"><span class="oIco">🌍</span><span class="oTxt"><span class="oLbl">World Scores</span><span class="oSub">The best players online</span></span><span class="oLive"><i></i>LIVE</span><span class="oEnd">›</span></button>
   </div>
   <div id="grid">
     <button id="lvlCity" class="tile lvl city"><span class="ico">🏙️</span><span class="lbl">City</span><span class="sub">Level 1</span></button>
@@ -940,7 +962,6 @@
   <div id="menuList">
     <!-- Shoppen står lige under banerne og skiller sig ud: stor guldknap med glans (ejerens ønske) -->
     <button id="btnShop" class="mRow shopRow"><span class="rIco">🛒</span><span class="rTxt"><span class="lbl">Shop</span><span class="sub">New levels and ball styles</span></span><span class="rEnd"><span id="shopTileCoins"></span>›</span></button>
-    <div class="listLabel">⭐ Your stuff</div>
     <button id="btnAvatar" class="mRow"><span class="rIco"><canvas id="menuAvatar" width="160" height="160"></canvas></span><span class="rTxt"><span class="lbl">Avatar</span><span class="sub">Make your own look</span></span><span class="rEnd">›</span></button>
     <button id="btnStyle" class="mRow"><span class="rIco"><canvas id="menuBall" width="96" height="96"></canvas></span><span class="rTxt"><span class="lbl">Ball style</span><span class="sub">Patterns, colors and glow</span></span><span class="rEnd">›</span></button>
     <button id="btnMusic" class="mRow"><span class="rIco">🎵</span><span class="rTxt"><span class="lbl">Music</span><span class="sub" id="musicSub"></span></span><span class="rEnd">›</span></button>
@@ -961,7 +982,7 @@
   </div>
   <div id="scoresPanel" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
-    <h2>🏆 Online leaderboard</h2>
+    <h2>🌍 Online World Scores</h2>
     <ol id="onlineList"></ol>
     <div class="row" id="onlineStatus"></div>
     <div class="row"><button id="refreshScores"><span class="ri"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20.5 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Refresh</span></button></div>
@@ -977,7 +998,7 @@
         <li>🏆 Your best score and your top 5</li>
         <li>🙂 Your avatar, your ball style and your settings</li>
       </ul>
-      <p class="dz-note">Scores already on the online leaderboard stay there. This cannot be undone.</p>
+      <p class="dz-note">Scores already in the online World Scores stay there. This cannot be undone.</p>
       <button id="btnReset" class="resetBtn">🗑️ Reset game</button>
     </div>
   </div>
@@ -3008,6 +3029,35 @@ const flagGeo = (() => {
   return mergeGeometries([f, b]);
 })();
 const thinPoleGeo = new THREE.CylinderGeometry(0.05, 0.05, 1, 6); thinPoleGeo.translate(0, 0.5, 0);
+// Bjerge langs vejen i Frugt-cirkus (ejerens ønske): FÅ og STORE, så de er diskrete. Græsset toner blødt op ad bjergsiden
+// (græsgrøn forneden → lavendel/blåviolet klippe → snetop), så de vokser op af landskabet. Hvert bjerg er ÉN færdigfarvet form
+// (vertex colors, 8 varianter genbruges) med `keep`, så det koster ét tegnekald. Står langt ude bag cirkusteltene.
+const cMountMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 });
+const cMountGeos = [];
+function circusMountainGeo() {
+  if (cMountGeos.length >= 8) return pick(cMountGeos);
+  const S = THREE.MathUtils.smoothstep, parts = [], rock = new THREE.Color(pick([0x8e86d8, 0x7f9bdc, 0x9d8bd6])), grass = new THREE.Color(0x7cc94f);
+  const snow = new THREE.Color(0xffffff), c = new THREE.Color();
+  const cone = (fill, segs, sx, sy, x, y, z) => {
+    const g = new THREE.ConeGeometry(1, 1, 8, segs).toNonIndexed(); g.translate(0, 0.5, 0);
+    const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+    for (let k = 0; k < pos.count; k++) { fill(pos.getY(k)); c.toArray(col, k * 3); }      // farve efter højden på bjerget (0-1)
+    g.scale(sx, sy, sx); g.translate(x, y, z); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); parts.push(g);
+  };
+  const peak = (h, r, x, z) => {
+    cone(t => c.copy(grass).lerp(rock, S(t, 0.08, 0.5)), 6, r, h, x, -2, z);                  // græs → klippe
+    cone(() => c.copy(snow), 1, r * 0.37, h * 0.36, x, h * 0.64 - 2, z);                       // snetop (lidt uden på klippen, ellers flimrer den)
+  };
+  const H = rand(60, 95), R = H * rand(0.8, 1);
+  peak(H, R, 0, 0);
+  if (Math.random() < 0.5) { const a = rand(0, 6.3), h2 = H * rand(0.5, 0.7); peak(h2, h2 * 0.95, Math.cos(a) * R * 0.8, Math.sin(a) * R * 0.8); }
+  const g = mergeGeometries(parts); g.userData.rad = R; cMountGeos.push(g); return g;
+}
+function makeCircusMountain() {
+  const m = new THREE.Mesh(circusMountainGeo(), cMountMat);
+  m.rotation.y = rand(0, 6.3); m.userData.rad = m.geometry.userData.rad; m.userData.keep = true;
+  return m;
+}
 function makeTent() {
   const g = new THREE.Group(), r = rand(4, 7), hw = rand(3, 4.5), m = pick(tentMats);
   const wall = new THREE.Mesh(tentWallGeo, m); wall.scale.set(r, hw, r); g.add(wall);
@@ -3806,6 +3856,37 @@ const circusClouds = new THREE.Group();
   [0xffffff, 0xd8e9ff].forEach((c, i) => circusClouds.add(new THREE.Mesh(mergeGeometries(parts[i]), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.5, fog: false, transparent: true, opacity: 0 }))));
   circusClouds.visible = false; scene.add(circusClouds);
 }
+// Bjergkæde i horisonten over Frugt-cirkus (ejerens ønske): to rækker lavpolygon-tinder med snetoppe, blåviolette og diset af afstand
+// (den bagerste mest), og forneden toner de ud i himlens dis, så de "står" i horisonten. Følger kameraet som skyerne; foden følger
+// vejens fald fremad (vejen falder SLOPE per meter, så horisonten ligger lavere lige frem end ude i siderne). ÉN form = 1 tegnekald.
+const circusRange = new THREE.Group();
+{
+  const S = THREE.MathUtils.smoothstep, parts = [], haze = new THREE.Color(0x62c2ff), white = new THREE.Color(0xf6f9ff), c = new THREE.Color();
+  const L = new THREE.Vector3(0.4, 0.8, 0.45).normalize(), n = new THREE.Vector3(), p0 = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  const grassHaze = new THREE.Color(0x7cc94f);
+  for (const [d, count, pMin, pMax, rockHex, mist] of [[190, 15, 10, 24, 0x8090d4, 0.6], [170, 11, 2, 13, 0x7884cc, 0.42]]) {
+    const rockC = new THREE.Color(rockHex);
+    for (let i = 0; i < count; i++) {
+      const a = -Math.PI / 2 + (i / (count - 1) - 0.5) * 3.4 + rand(-0.05, 0.05), dd = d + rand(-8, 8);
+      // tindens top sættes i forhold til kameraet (lavt over horisonten i alle retninger) – ellers blev de kæmpestore ude i siderne,
+      // hvor vejen ikke falder, og foden derfor ligger højere
+      const cx = Math.cos(a) * dd, cz = Math.sin(a) * dd, baseY = -3.5 - SLOPE * Math.max(0, -cz) - 10;
+      const H = rand(pMin, pMax) - baseY, R = rand(50, 80), snowAt = rand(0.74, 0.84);
+      const g = new THREE.ConeGeometry(1, 1, 6, 4).toNonIndexed(); g.translate(0, 0.5, 0); g.scale(R, H, R * 0.7); g.rotateY(rand(0, 6.3)); g.translate(cx, baseY, cz);
+      const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+      for (let j = 0; j < pos.count; j += 3) {
+        p0.fromBufferAttribute(pos, j); e1.fromBufferAttribute(pos, j + 1).sub(p0); e2.fromBufferAttribute(pos, j + 2).sub(p0); n.crossVectors(e1, e2).normalize();
+        const t = ((p0.y + e1.y / 3 + e2.y / 3) - baseY) / H;                                       // fladens højde på tinden (0 = fod, 1 = top)
+        c.copy(t > snowAt ? white : rockC).multiplyScalar(0.72 + 0.34 * Math.max(0, n.dot(L)));   // lavpolygon-flader i lys og skygge
+        c.lerp(grassHaze, 1 - S(t, 0.12, 0.45)).lerp(haze, mist);                                 // græsset toner op ad foden, og afstanden giver dis
+        for (let k = 0; k < 3; k++) c.toArray(col, (j + k) * 3);
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3)); parts.push(g);
+    }
+  }
+  circusRange.add(new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0 })));
+  circusRange.visible = false; scene.add(circusRange);
+}
 
 // ---------- Udødeligheds-stjerne (sjælden) ----------
 // Samles op og gemmes. Bruges med mellemrum (desktop) eller ⭐-knappen (mobil):
@@ -4336,7 +4417,8 @@ const THEMES = {
     fx: k => { batMat.opacity = k; bats.visible = k > 0.01; } }),
   // Frugt-cirkus: klar blå himmel med skyer og store balloner, der stiger op (mere kontrast til de varme frugter og klovne end den første fersken-himmel)
   circus: theme(0x62c2ff, 0xf2f9ff, 0x7f9455, 0xfff2dc, 50, 175, 1.3, 1.85, {
-    fx: k => { riseMat.opacity = k; riseBalloons.visible = k > 0.01; for (const m of circusClouds.children) m.material.opacity = k; circusClouds.visible = k > 0.01; } }),
+    fx: k => { riseMat.opacity = k; riseBalloons.visible = k > 0.01; for (const m of circusClouds.children) m.material.opacity = k; circusClouds.visible = k > 0.01;
+      circusRange.children[0].material.opacity = k; circusRange.visible = k > 0.01; } }),
   // Psykedelisk: farverne glider langsomt hele farvehjulet rundt (sættes i loop – ingen blink) + glødende ringe
   psych: theme(0x9b4dff, 0xfff0ff, 0xff5fd0, 0xffffff, 34, 150, 1.35, 1.25, {
     fx: k => { psySpiralMat.uniforms.uOpacity.value = k; psySky.visible = k > 0.01; } }),
@@ -5009,7 +5091,7 @@ function place(group, obj, x, y, z, tilted = true) {
   return obj;
 }
 
-let lastCastleSeg = -99, lastAppleSeg = -99, lastWhaleSeg = -99, lastChessSeg = -99, lastTreasureSeg = -99, lastDnaSeg = -99, lastDragonSeg = -99, lastBannerSeg = -99, lastBananaSeg = -99, lastCarouselSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
+let lastCastleSeg = -99, lastAppleSeg = -99, lastWhaleSeg = -99, lastChessSeg = -99, lastTreasureSeg = -99, lastDnaSeg = -99, lastDragonSeg = -99, lastBannerSeg = -99, lastBananaSeg = -99, lastCarouselSeg = -99, lastMountSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
 function spawnSeg() {
   // Sværhedsgraden starter forfra på hver bane: ls = antal vejstykker inde i den bane, man er på
   // (eller fra turens start, hvis man startede midt i en bane fra menuen).
@@ -5111,9 +5193,15 @@ function spawnSeg() {
     // (frugterne har ansigter og vender ind mod vejen)
     for (const s of [-1, 1]) {
       const face = () => s * -rand(0.5, 1.3);
+      let tent = false;
       if (Math.random() < 0.13) {
-        const tz = zc + rand(-2, 2), t = makeTent();
+        const tz = zc + rand(-2, 2), t = makeTent(); tent = true;
         t.position.set(x + s * (side + 14 + t.userData.rad + rand(0, 22)), h(tz) - 1 - t.userData.rad * SLOPE, tz); t.rotation.y = rand(0, 6.3); group.add(t);
+      }
+      if (!tent && segCount - lastMountSeg > 9 && Math.random() < 0.12) {                          // få, store bjerge langt ude (ejerens ønske)
+        lastMountSeg = segCount;
+        const mz = zc + rand(-3, 3), m = makeCircusMountain();
+        m.position.set(x + s * (side + 60 + m.userData.rad + rand(0, 40)), h(mz) - m.userData.rad * SLOPE, mz); group.add(m);
       }
       let busy = false;
       if (ls > 1 && segCount - lastCarouselSeg > 5 && Math.random() < 0.08) { // karrusel (står på en høj sokkel, fordi vejen skråner)
@@ -5818,7 +5906,7 @@ function reset() {
   segs = [];
   startZ = LEVEL_START[startLevel];
   goalIdx = GOALS.findIndex(g => g.z < startZ); if (goalIdx < 0) goalIdx = GOALS.length;
-  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = lastWhaleSeg = lastChessSeg = lastTreasureSeg = lastDnaSeg = lastDragonSeg = lastBannerSeg = lastBananaSeg = lastCarouselSeg = -99; owlDone = false; owlAt = Math.floor(rand(30, 75));
+  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = lastWhaleSeg = lastChessSeg = lastTreasureSeg = lastDnaSeg = lastDragonSeg = lastBannerSeg = lastBananaSeg = lastCarouselSeg = lastMountSeg = -99; owlDone = false; owlAt = Math.floor(rand(30, 75));
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; runCoinTotal = 0; bonus = 0; pendingBonus = 0;
   jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; snapMusic(); slowDown = false; stopCrazy(); slimeT = 0; slimeBack = 0; clearSlimeTrail(); document.body.classList.remove('slimed'); starCharges = 0; starT = 0; updateStarUI();
@@ -7266,7 +7354,7 @@ $('walletPill').addEventListener('click', () => {
   openMenu();
   openShopFor();
 });
-$('refreshScores').addEventListener('click', () => loadOnlineScores());
+$('refreshScores').addEventListener('click', () => loadOnlineScores(true)); // Refresh spiller altid kaskaden igen
 
 // ---------- Online highscores (Supabase) ----------
 // Udfyld disse to fra Supabase: Project Settings -> API (Project URL og den offentlige "anon"/"publishable" nøgle)
@@ -7349,39 +7437,76 @@ function avatarChanged() {
 }
 saveAvatar();
 
-async function loadOnlineScores() {
-  const list = $('onlineList'), status = $('onlineStatus');
-  list.innerHTML = '';
-  if (!online) { status.textContent = 'The online leaderboard is not set up yet.'; return; }
-  status.textContent = 'Loading…';
-  const btn = $('refreshScores'); btn.classList.add('loading');
+// World Scores-listen (ejerens ønske: indlæsningen skal være sej, ikke "clunky"). Før blev listen tømt ("Loading…"), panelet klappede
+// sammen, og alle 10 avatarer blev tegnet på én gang (hak), hvorefter det hele hoppede ind. Nu:
+//  - første gang: 10 skimrende pladsholder-rækker i SAMME højde som de rigtige, så panelet ikke hopper
+//  - rækkerne glider ind én ad gangen oppefra (top 3 med et lille "pop"), hver avatar tegnes først når dens række kommer, og
+//    scoren tæller op
+//  - næste gang vises den sidst hentede liste med det samme; den bygges kun om, hvis noget har ændret sig (Refresh-knappen
+//    spiller altid kaskaden igen, så man kan se, at der blev opdateret)
+// Tekst fra databasen sættes altid med textContent.
+let scoresKey = '', scoresToken = 0;
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function scoreSkeleton(i) {
+  const li = document.createElement('li'); li.className = 'skel' + (i < 3 ? ' top' : ''); li.style.setProperty('--d', i * 70 + 'ms');
+  const rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1);
+  const pic = document.createElement('div'); pic.className = 'pic'; const face = document.createElement('span'); face.className = 'noav'; pic.appendChild(face);
+  const bar = document.createElement('span'); bar.className = 'sbar';
+  li.append(rank, pic, bar); return li;
+}
+function scoreRow(r, i) {
+  const li = document.createElement('li');
+  if (i < 3) li.classList.add('top', 'r' + (i + 1));
+  const rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1);
+  const av = r.username === playerId ? avatar : AV.decode(r.avatar || ''); // ens egen: altid den nyeste avatar
+  let face;
+  if (av) { face = document.createElement('canvas'); face.width = face.height = 192; AV.draw(face, av); } // stor og skarp
+  else { face = document.createElement('span'); face.className = 'noav'; face.textContent = '?'; }
+  const pic = document.createElement('div'); pic.className = 'pic'; pic.appendChild(face);
+  if (r.username === playerId) {
+    li.classList.add('me');
+    const you = document.createElement('span'); you.className = 'you'; you.textContent = 'YOU'; pic.appendChild(you);
+  }
+  const s = document.createElement('span'); s.className = 's'; s.textContent = String(Number(r.score) || 0);
+  li.append(rank, pic, s); return li;
+}
+function countUp(el, to, ms) {                                     // tallet tæller op fra 0 (blødt til sidst)
+  const t0 = performance.now();
+  const step = now => { const k = Math.min(1, (now - t0) / ms); el.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+  el.textContent = '0'; requestAnimationFrame(step);
+}
+async function revealScores(list, rows, token) {
+  const still = reduceMotion(), old = [...list.children];
+  for (let i = 0; i < rows.length; i++) {
+    if (token !== scoresToken) return;                            // en nyere indlæsning er gået i gang
+    const li = scoreRow(rows[i], i);
+    if (!still) { li.classList.add('in'); countUp(li.querySelector('.s'), Number(rows[i].score) || 0, 700); }
+    if (old[i]) old[i].replaceWith(li); else list.appendChild(li);
+    if (!still) await new Promise(r => setTimeout(r, 55));       // én række ad gangen: kaskade + avatarerne tegnes spredt (intet hak)
+  }
+  for (let i = rows.length; i < old.length; i++) old[i].remove();
+}
+async function loadOnlineScores(force = false) {
+  const list = $('onlineList'), status = $('onlineStatus'), btn = $('refreshScores');
+  if (!online) { list.replaceChildren(); status.textContent = 'The online World Scores are not set up yet.'; return; }
+  const token = ++scoresToken;
+  status.textContent = '';
+  if (!list.children.length || list.querySelector('.skel')) list.replaceChildren(...Array.from({ length: 10 }, (_, i) => scoreSkeleton(i)));
+  btn.classList.add('loading');
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/highscores?select=username,score,avatar&order=score.desc&limit=10`, { headers: sbHeaders });
     if (!res.ok) throw new Error(res.status);
     const rows = await res.json();
-    // Ingen navne – kun placering, STOR avatar og score. Tekst fra databasen sættes altid med textContent.
-    rows.forEach((r, i) => {
-      const li = document.createElement('li');
-      if (i < 3) li.classList.add('top', 'r' + (i + 1));
-      const rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1);
-      const av = r.username === playerId ? avatar : AV.decode(r.avatar || ''); // ens egen: altid den nyeste avatar
-      let face;
-      if (av) { face = document.createElement('canvas'); face.width = face.height = 192; AV.draw(face, av); } // stor og skarp
-      else { face = document.createElement('span'); face.className = 'noav'; face.textContent = '?'; }
-      const pic = document.createElement('div'); pic.className = 'pic'; pic.appendChild(face);
-      if (r.username === playerId) {
-        li.classList.add('me');
-        const you = document.createElement('span'); you.className = 'you'; you.textContent = 'YOU'; pic.appendChild(you);
-      }
-      const s = document.createElement('span'); s.className = 's'; s.textContent = String(Number(r.score) || 0);
-      li.append(rank, pic, s);
-      list.appendChild(li);
-    });
-    status.textContent = rows.length ? '' : 'No scores yet – be the first!';
+    if (token !== scoresToken) return;
+    const key = JSON.stringify(rows) + '|' + AV.encode(avatar);
+    if (force || key !== scoresKey || list.querySelector('.skel')) { scoresKey = key; await revealScores(list, rows, token); }
+    if (token === scoresToken) status.textContent = rows.length ? '' : 'No scores yet – be the first!';
   } catch (err) {
-    status.textContent = 'Could not load the list (' + err.message + ')';
+    if (token !== scoresToken) return;
+    if (list.querySelector('.skel')) list.replaceChildren();
+    status.textContent = 'Could not load World Scores (' + err.message + ') – tap Refresh to try again.';
   } finally {
-    setTimeout(() => btn.classList.remove('loading'), 350); // lad pilen snurre en kort omgang, så man kan se, at der blev opdateret
+    if (token === scoresToken) setTimeout(() => btn.classList.remove('loading'), 350); // lad pilen snurre en kort omgang, så man kan se, at der blev opdateret
   }
 }
 
@@ -7860,6 +7985,7 @@ function loop() {
   }
   if (riseBalloons.visible) { updateRise(dt, time); circusBulbTex.offset.y = Math.floor(time * 3) % 2 * 0.5; } // ballonerne stiger, pærerne i vejkanten løber
   if (circusClouds.visible) circusClouds.position.set(camera.position.x, camera.position.y, camera.position.z);
+  if (circusRange.visible) circusRange.position.copy(camera.position);                          // bjergkæden i horisonten
   if (ufos.visible) updateUfos(time); // UFO'erne over junglen
   if (psySky.visible) { psySky.position.copy(camera.position); psySpiralMat.uniforms.uTime.value = time; } // spiralen drejer
   stars.position.copy(camera.position);
