@@ -334,6 +334,27 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   og lander sikkert, efterfulgt af kort beskyttelse (`GRACE_TIME`). Forhindringer må aldrig ligne et æble.
   Tager man et nyt æble oppe i luften, starter det nye hop fra den højde, bolden har (`startJump()`: `jumpPhase`/`jumpPeak`) – bolden
   får et nyt skub opad (højst 2 over et almindeligt hop) og falder blødt ned. Hoppet må aldrig starte forfra fra jorden.
+- **Episk æble (ejerens ønske):** ét per bane – og hver 1000 m i den endeløse Psychedelic (`epicPlanFor()`, nøgle = banens start).
+  Et stort, gyldent æble med baskende vinger, gyldne ringe, glorie og lysstråle svæver højt over vejen (`EPIC_H`), et sted midt i banen
+  (430–600 m inde, aldrig i den rolige start). Det kan KUN nås med et æble-hop: der ligger altid et almindeligt "guide-æble" lige før
+  (`apple.guide`), og gyldne prikker viser buen derop (`makeEpicArc`). Tager man guide-æblet, glider det episke æble blødt hen, hvor
+  hoppet topper (`aimEpic()`), og følger med til siden, hvis man styrer lidt i hoppet – så det altid kan lade sig gøre. Vejen omkring er
+  rolig (`epicCalm`): lige, bred og uden forhindringer, mønter eller andre pickups, fra lidt før guide-æblet til et godt stykke efter
+  (`zoneEnd` – dér lander man også, når man kommer ned fra himlen). Det episke æble giver +250 (`PICK_PTS.epic`).
+- **Himmel-bonus (ejerens ønske, stil "Starry night"):** det episke æble skyder bolden op gennem skyerne (`enterIsle()`, fase `'rise'`;
+  kameraet vipper op efter bolden, `camTilt`), et skytæppe (`#skyVeil`, kun transform/opacity) dækker skiftet, og bolden kommer op i sin
+  egen scene (`isleScene`): stjernenat med nordlys, måne, skyhav og svævende krystaløer. Banen nedenunder kan ikke ses og står stille.
+  Man ruller fra ø til ø (`buildIsles()`: 8 øer med et æble for enden, der kaster bolden over til næste ø – samme `JUMP_TIME`/`JUMP_H`
+  og blød styring ind over øen), og samler mønter på øerne og i luften langs hoppene. Ingen forhindringer, man kan ikke dø heroppe,
+  og stjernen kan ikke bruges (stjerne-tilstand slutter, når man flyver op). Senere baner: smallere øer og større spring til siden.
+  Den sidste ø har en skattekiste = præmien (`ISLE_TREASURE_PTS` 1000 point + `ISLE_TREASURE_COINS` 25 mønter, stort "+1000" og
+  mønter, der springer ud). Bagefter ender øen. Misser man et æble eller ruller ud over kanten, falder man ned gennem skyerne
+  (`backToLevel()`) – i BEGGE tilfælde "droppes" man ned på vejen i banen lige efter, hvor man tog det episke æble (fase `'drop'`),
+  med kort beskyttelse (`ISLE_GRACE`), og kører videre. Himlens mønter GEMMES med det samme (ejerens valg): når bonussen slutter,
+  flyver de over i pungen (`lockInCoins(n)`) – også selv om man dør senere. Fremskridtsbjælken viser "🌌 SKY BONUS" og hvor langt man er.
+  Eget nummer: `LEVEL_MUSIC.sky` (`playSky`, svævende rum-synth: Cmaj7–Am7–Fmaj7–G6, stjerne-klokker med ekko, stjerneskud);
+  banens musik toner ud på vej op (`musicAway()`), og nummeret skifter i `scheduler()`. Egne lyde: `sfxEpicApple`, `sfxSkyArrive`,
+  `sfxSkyFall`, `sfxChest`. Alt i himlen er smeltet sammen (ca. 55 tegnekald); øerne bygges bag skytæppet (ca. 10–20 ms).
 - **Ingen almindeligt hop og ingen huller** – ejeren har prøvet det og valgt det fra. Kun æblet får bolden til at hoppe.
   (Undtagelse efter ejerens eget ønske: syrehullerne i Psykedelisk – farer, man styrer udenom.)
 - **Point for æble, slim og stjerne** (ejerens ønske): `pickupPoints()` – æble +50, slim +30, stjerne +100 (`PICK_PTS`); tallet stiger op over
@@ -366,7 +387,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Pung-ikonet `WALLET_ICON` (SVG) bruges i interfacet – men aldrig i `showBanner()`s titel (gradient-tekst; brug ren tekst).
 - **Rolig start på hver bane:** sværhedsgraden (`ls`/`diff` i `spawnSeg`) starter forfra på hver bane; de første ~80 m er
   bred, lige vej, og der er ingen forhindringer de første ~100 m. Farten nulstilles også (`slowDown`).
-- **Bannertekst på skærmen:** vises aldrig efter død (`showBanner()` gør intet, når man ikke spiller, og `gameOver()` fjerner det med det samme). Kun for INVINCIBLE! (når stjernen bruges – KUN overskriften, ingen forklarende tekst under, ejerens ønske) og tips første gang – IKKE når stjernen samles op (der står kun ⭐ "STAR!") – IKKE ved målstregen (der står kun "COMPLETED!") – IKKE for æble eller slim.
+- **Bannertekst på skærmen:** vises aldrig efter død (`showBanner()` gør intet, når man ikke spiller, og `gameOver()` fjerner det med det samme). Kun for INVINCIBLE! (når stjernen bruges – KUN overskriften, ingen forklarende tekst under, ejerens ønske) ankomsten til himmel-bonussen (✨ SKY BONUS!, kun overskriften) og tips første gang – IKKE når stjernen samles op (der står kun ⭐ "STAR!") – IKKE ved målstregen (der står kun "COMPLETED!") – IKKE for æble eller slim.
 - **Lyssøjler:** æble, slim og stjerne kan tages i HELE deres lyssøjle (op til `BEAM_TOP` over vejen), også midt i et hop.
   Søjlerne (`appleBeamGeo`, delt) har en stor, blød "candyfloss"-udtoning foroven (ejerens ønske – ingen hård kant): 9 m høj, lidt
   bredere foroven, lang hale og snoede bløde striber. Tonen sidder i formen som farve (materialerne har `vertexColors`, AdditiveBlending).

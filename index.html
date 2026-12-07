@@ -95,6 +95,17 @@
   /* To tal over hinanden: hvide point ("+20") øverst, gyldne mønter (mønt + antal = mønt-tælleren) nederst */
   .coinPop.cpPts { color: #fff; -webkit-text-stroke-color: #1d2233; }
   .coinPop.cpApple { color: #ff6b5a; } .coinPop.cpSlime { color: #8dff5a; } .coinPop.cpStar { color: #ff9bf0; } /* point for æble/slim/stjerne */
+  .coinPop.cpEpic { color: #ffd23f; font-size: 30px; } /* det episke æble: "+250" */
+  .coinPop.cpTreasure { color: #ffd23f; font-size: 46px; -webkit-text-stroke: 7px #6a3a00; } /* skattekisten i himmel-bonussen: "+1000" */
+  @media (min-width: 701px) and (min-height: 501px) { .coinPop.cpTreasure { font-size: 60px; } }
+  /* Himmel-bonus: skyer, der glider hen over skærmen, når bolden flyver op gennem dem (og ned igen). Dækker hele 3D-billedet
+     (top-rammen og tallene ligger ovenpå), så skiftet mellem banen og himlen ikke kan ses. Kun transform/opacity. */
+  #skyVeil { position: fixed; left: -10%; right: -10%; top: -25%; bottom: -25%; z-index: 3; pointer-events: none; display: none; opacity: 0;
+             will-change: transform, opacity;
+             background: radial-gradient(30% 22% at 18% 22%, #ffffff 0 35%, #fff0 72%), radial-gradient(34% 24% at 72% 16%, #f4f6ff 0 40%, #f4f6ff00 74%),
+               radial-gradient(38% 26% at 44% 48%, #ffffff 0 38%, #fff0 74%), radial-gradient(32% 24% at 86% 60%, #eef2ff 0 40%, #eef2ff00 74%),
+               radial-gradient(36% 26% at 12% 72%, #f7f8ff 0 40%, #f7f8ff00 74%), radial-gradient(34% 24% at 60% 86%, #ffffff 0 38%, #fff0 74%),
+               linear-gradient(180deg, #cfd9f7, #eef2ff 30%, #dfe6fb 55%, #c3cdef 80%, #aab6e2); }
   .coinPop.cpSmash { color: #ffb02e; font-size: 30px; -webkit-text-stroke-width: 6px; } /* point for det, man smadrer i stjerne-tilstand (større, ligger øverst) */
   @media (min-width: 701px) and (min-height: 501px) { .coinPop.cpSmash { font-size: 38px; } } /* desktop: stor skærm – større tal */
   .coinPop.cpCoins .coin { width: .78em; height: .78em; margin-right: 4px; vertical-align: -0.04em; }
@@ -1293,7 +1304,7 @@
 <div id="walletPill" title="Your wallet – tap to open the Shop" role="button" aria-label="Wallet – open the Shop"><span id="walletIcon"></span><span id="walletNum">0</span></div>
 <div id="hud"><div><div id="scoreLine"><canvas id="hudAvatar" width="88" height="88"></canvas><span id="score">0</span></div><div id="runCoins"><span class="coin"></span> 0</div><div id="bestChip"><span>Best</span><b id="hudBest">0</b></div><div id="starPill"></div></div></div>
 <div id="progress"><div class="pl">🏙️ CITY → 🌴 JUNGLE</div><div class="bar"><div id="progressFill"></div></div></div>
-<div id="starFlash"></div><div id="slimeFx"></div><div id="crazyFx"></div><div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
+<div id="starFlash"></div><div id="slimeFx"></div><div id="crazyFx"></div><div id="skyVeil" aria-hidden="true"></div><div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
 <div id="starDock" aria-hidden="true"><span class="sdStars" id="sdStars">⭐</span><span class="sdN" id="sdN">×1</span><span class="sdKey">SPACE</span><span class="sdHint" id="sdHint">use star</span><span class="sdBar" id="sdBar"></span></div>
 <div id="touchPad"><div id="tpLeft">◀</div><div id="tpStar"><b>⭐</b><small id="tpStarN">×0</small></div><div id="tpRight">▶</div></div>
 <div id="overlay"><div id="overlayInner">
@@ -4434,6 +4445,59 @@ function makeApple() {
   g.userData.spin = spin;
   return g;
 }
+// ---------- Episk æble (ejerens ønske): én gang per bane – og hver 1000 m i den endeløse Psychedelic ----------
+// Et stort, gyldent æble med vinger svæver HØJT over vejen (EPIC_H), så det kun kan nås med et æble-hop. Der ligger altid et
+// almindeligt æble ("guide-æblet") lige før, og gyldne prikker viser buen op til det episke æble. Tager man guide-æblet, glider det
+// episke æble blødt hen, hvor hoppets top bliver (efter boldens fart og plads), så det altid kan lade sig gøre. Det episke æble sender
+// bolden op over skyerne til himmel-bonussen (se "Himmel-bonus"). Vejen omkring er rolig: lige, bred og uden forhindringer eller andre
+// pickups – fra lidt før guide-æblet til et godt stykke efter det episke æble (dér lander man også, når man kommer ned fra himlen).
+const EPIC_H = 4.6;                      // æblets midte over vejen (et æble-hop topper ca. 5 m oppe)
+const epicGoldMat = std(0xffc21a, { roughness: 0.25, metalness: 0.55, emissive: 0xc47400, emissiveIntensity: 0.85 });
+const epicWingMat = new THREE.MeshStandardMaterial({ color: 0xfff7dc, emissive: 0xffe9a8, emissiveIntensity: 0.55, roughness: 0.5, side: THREE.DoubleSide });
+const epicWingGeo = (() => { // en blød fjervinge (flad form), roden i (0,0)
+  const w = new THREE.Shape();
+  w.moveTo(0, 0); w.bezierCurveTo(0.35, 0.55, 1.1, 0.95, 1.75, 0.85);
+  w.bezierCurveTo(1.55, 0.6, 1.62, 0.5, 1.5, 0.38); w.bezierCurveTo(1.3, 0.3, 1.42, 0.12, 1.2, 0.06);
+  w.bezierCurveTo(1.0, 0.0, 1.05, -0.16, 0.8, -0.18); w.bezierCurveTo(0.5, -0.22, 0.2, -0.2, 0, 0);
+  return new THREE.ShapeGeometry(w, 10);
+})();
+const epicBeamMat = new THREE.MeshBasicMaterial({ color: 0xffd34a, vertexColors: true, transparent: true, opacity: 0.32,
+  blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const epicRingMat = new THREE.MeshBasicMaterial({ color: 0xfff1a0 });
+let epicGlowMat = null, epicDotMat = null; // laves første gang (bruger månens glorie-tekstur)
+function makeEpicApple() {
+  const g = new THREE.Group(), spin = new THREE.Group();
+  const a = new THREE.Mesh(appleGeo, epicGoldMat); a.scale.set(1.55, 1.42, 1.55); spin.add(a);
+  const st = new THREE.Mesh(appleStemGeo, palmTrunkMat); st.scale.setScalar(1.5); st.position.y = 0.68; st.rotation.z = 0.2; spin.add(st);
+  const lf = new THREE.Mesh(appleLeafGeo, appleLeafMat); lf.scale.set(1.5, 0.45, 0.82); lf.position.set(0.24, 0.72, 0); lf.rotation.z = -0.5; spin.add(lf);
+  for (const [rx, rz] of [[Math.PI / 2 - 0.3, 0.2], [Math.PI / 2 + 0.5, -0.6]]) { // to gyldne ringe på skrå
+    const r = new THREE.Mesh(appleRingGeo, epicRingMat); r.scale.setScalar(1.45); r.rotation.set(rx, 0, rz); spin.add(r);
+  }
+  g.add(spin);
+  const wings = [];
+  for (const sd of [-1, 1]) {                                   // vingerne baskere (se animEpic)
+    const piv = new THREE.Group(); piv.position.set(sd * 0.5, 0.2, 0.05);
+    const w = new THREE.Mesh(epicWingGeo, epicWingMat); w.scale.set(sd * 1.05, 1.05, 1); piv.add(w); g.add(piv); wings.push(piv);
+  }
+  epicGlowMat ??= new THREE.SpriteMaterial({ map: moonGlowTex, color: 0xffd76a, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending });
+  const glow = new THREE.Sprite(epicGlowMat); glow.scale.setScalar(6.5); g.add(glow);
+  const beam = new THREE.Mesh(appleBeamGeo, epicBeamMat); beam.scale.set(1.5, 1.35, 1.5); beam.position.y = -EPIC_H + 4.7; g.add(beam); // fra vejen og op
+  g.userData.spin = spin; g.userData.wings = wings; g.userData.glow = glow;
+  return g;
+}
+// Gyldne prikker langs hoppets bue fra guide-æblet op til det episke æble (viser, at man skal hoppe derop)
+function makeEpicArc(x0, z0, x1, z1) {
+  epicDotMat ??= new THREE.PointsMaterial({ map: moonGlowTex, color: 0xffe07a, size: 0.55, transparent: true, opacity: 0.95, depthWrite: false,
+    blending: THREE.AdditiveBlending });
+  const pts = [], n = 14;
+  for (let i = 1; i < n; i++) {
+    const q = i / n, z = z0 + (z1 - z0) * q;
+    pts.push(x0 + (x1 - x0) * q, h(z) + 1 + (EPIC_H - 1) * Math.sin(q * Math.PI / 2), z);
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  const arc = new THREE.Points(geo, epicDotMat); arc.userData.ownGeo = true;
+  return arc;
+}
 // ---------- Pung (samles op på vejen og låser mønterne inde) ----------
 // Grøn glorie og grøn lysstråle, så den ikke forveksles med æblet (gylden) eller en forhindring.
 const walletBodyMat = std(0x8b5a2b, { roughness: 0.6 });
@@ -5123,11 +5187,10 @@ function levelMagic() {
   setTimeout(() => { flushBonus(); updateHud(); done.remove(); ring.remove(); }, 3600);
 }
 
-function lockInCoins() {
-  const n = runCoins;
-  if (n === 0) return 0;
+function lockInCoins(n = runCoins) { // n: kun så mange (himmel-bonussens mønter) – ellers alle turens mønter
+  if (n <= 0) return 0;
   const before = wallet;
-  wallet += n; runCoins = 0; lockedRun += n;
+  wallet += n; runCoins -= n; lockedRun += n;
   localStorage.setItem('roadball-coins', wallet); // gemt med det samme, selv hvis man dør under animationen
   setTimeout(sfxLockIn, 500);
   const from = el('runCoins').getBoundingClientRect(), to = el('walletPill').getBoundingClientRect();
@@ -5495,6 +5558,38 @@ function place(group, obj, x, y, z, tilted = true) {
   return obj;
 }
 
+// Episk æble: én plan per bane (og per 1000 m af den endeløse Psychedelic). gz = guide-æblet, ez = det episke æble (sættes, når
+// guide-æblet bygges, efter den fart bolden får), zoneEnd = hvor den rolige vej slutter. epicLive = det episke æble, der står på vejen nu.
+let epicPlans = new Map(), epicLive = null;
+function epicPlanFor(z) {
+  const from = z > CIRCUS_END ? LEVEL_BEGIN[levelAt(z)] : CIRCUS_END - Math.floor((CIRCUS_END - z) / LEVEL_LEN) * LEVEL_LEN;
+  let p = epicPlans.get(from);
+  if (p === undefined) {
+    const gz = from - rand(430, 600);                               // et sted midt i banen (aldrig i den rolige start eller ved målstregen)
+    p = gz < startZ - 160 ? { from, gz, ez: null, gx: 0, zoneEnd: gz - 160 } : null; // kun hvis det ligger et godt stykke foran turens start
+    epicPlans.set(from, p);
+  }
+  return p;
+}
+// Guide-æblet er taget: det episke æble glider hen, hvor hoppets top bliver (og over til boldens side af vejen)
+function aimEpic() {
+  const e = epicLive; if (!e || e.taken) return;
+  e.aimed = true;
+  e.zT = bz - speed * JUMP_TIME / 2;
+  const sg = segs.find(sg => e.zT <= sg.z0 && e.zT > sg.z0 - SEG_LEN);
+  e.xT = sg ? THREE.MathUtils.clamp(bx, sg.x - sg.w / 2 + 1, sg.x + sg.w / 2 - 1) : bx;
+}
+function animEpic(e, time, dt) {
+  if (e.taken) return;
+  const k = 1 - Math.exp(-8 * dt);
+  if (e.aimed && jumpT > 0) e.xT += (bx - e.xT) * (1 - Math.exp(-3 * dt)); // (styrer man lidt i hoppet, følger æblet med)
+  e.x += (e.xT - e.x) * k; e.z += (e.zT - e.z) * k;
+  e.mesh.position.set(e.x, h(e.z) + EPIC_H + Math.sin(time * 2.4) * 0.18, e.z);
+  const ud = e.mesh.userData;
+  ud.spin.rotation.y = time * 1.6;
+  ud.wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (0.15 + Math.sin(time * 9) * 0.5); });
+  ud.glow.material.opacity = 0.65 + 0.2 * Math.sin(time * 4);
+}
 let lastCastleSeg = -99, lastAppleSeg = -99, lastWhaleSeg = -99, lastChessSeg = -99, lastTreasureSeg = -99, lastDnaSeg = -99, lastDragonSeg = -99, lastBannerSeg = -99, lastBananaSeg = -99, lastCarouselSeg = -99, lastMountSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
 function spawnSeg() {
   // Sværhedsgraden starter forfra på hver bane: ls = antal vejstykker inde i den bane, man er på
@@ -5504,11 +5599,13 @@ function spawnSeg() {
   const ls = Math.min(segCount, Math.floor((levelBegin - zc0) / SEG_LEN));
   const hard = lvl0 === 'candy'; // Candy Land er den svære bane: smallere, mere sving, flere forhindringer (gjort ~30 % lettere i dec. 2026)
   const diff = Math.min(ls / (hard ? 125 : 150), 1); // 0 = let, 1 = svær
+  const ep = epicPlanFor(zc0);                                       // episk æble i denne bane (se EPIC_H)
+  const epicCalm = !!ep && zc0 <= ep.gz + 14 && zc0 >= ep.zoneEnd;   // rolig, lige og bred vej omkring det
   // Undervandsverdenen: en gang imellem en borgruin på tværs af vejen (port, bro eller væltet søjle)
-  const seaCastle = lvl0 === 'sea' && ls > 14 && segCount - lastCastleSeg >= 5 && segCount - lastAppleSeg > 10 && segCount - lastChessSeg > 1
+  const seaCastle = lvl0 === 'sea' && !epicCalm && ls > 14 && segCount - lastCastleSeg >= 5 && segCount - lastAppleSeg > 10 && segCount - lastChessSeg > 1
     && !GOALS.some(g => Math.abs(g.z - zc0) < 30) && Math.random() < THREE.MathUtils.lerp(0.14, 0.24, diff);
   // Halloween: en gang imellem et væltet dødt træ på tværs af vejen (bruger samme opsætning som borgruinerne: lige, bred vej, ingen andre forhindringer)
-  const deadLog = lvl0 === 'spooky' && ls > 14 && segCount - lastCastleSeg >= 7 && segCount - lastAppleSeg > 10
+  const deadLog = lvl0 === 'spooky' && !epicCalm && ls > 14 && segCount - lastCastleSeg >= 7 && segCount - lastAppleSeg > 10
     && !GOALS.some(g => Math.abs(g.z - zc0) < 30) && Math.random() < THREE.MathUtils.lerp(0.07, 0.12, diff);
   const castle = seaCastle || deadLog;
   let w, x;
@@ -5521,6 +5618,7 @@ function spawnSeg() {
     x = lastX + THREE.MathUtils.clamp(shift, -maxShift, maxShift);
   }
   if (castle) { w = Math.max(w, 8.5); x = lastX; } // lige og bred vej gennem borgruinen
+  if (epicCalm) { w = Math.max(w, 8.5); x = lastX; } // lige og bred vej omkring det episke æble
   const z0 = nextZ, zc = z0 - SEG_LEN / 2;
   // Gennemført bane = en stjerne i starten af den næste (ejerens ønske): GOAL_STAR_AT m efter målportalen, på den rolige, brede
   // vej (ingen forhindringer dér), lidt ude i siden, så man skal styre for at få den. Kun målstreger, der ligger foran turens start –
@@ -5835,7 +5933,7 @@ function spawnSeg() {
       castleCoinX = (xCut + sd * 0.4 + x + sd * w / 2) / 2;
     }
   }
-  if (!castle && ls > (hard ? 10 : 12) && Math.random() < THREE.MathUtils.lerp(hard ? 0.4 : 0.3, hard ? 0.7 : 0.8, diff)) { // ingen forhindringer de første ~100 m af en bane (~80 m i Candy Land)
+  if (!castle && !epicCalm && ls > (hard ? 10 : 12) && Math.random() < THREE.MathUtils.lerp(hard ? 0.4 : 0.3, hard ? 0.7 : 0.8, diff)) { // ingen forhindringer de første ~100 m af en bane (~80 m i Candy Land)
     const r = Math.random();
     let obj, hx, hz, name, oh, sc = 1; // oh = højde: hopper man højere end den, kommer man over. sc = forstør hele forhindringen
     let move = null;
@@ -5943,7 +6041,7 @@ function spawnSeg() {
 
   // Mønter i en lille række (uden om forhindringen)
   const coins = [];
-  if (!goalStar && (castleCoinX !== null ? Math.random() < 0.85 : segCount > 3 && Math.random() < 0.45)) {
+  if (!goalStar && !epicCalm && (castleCoinX !== null ? Math.random() < 0.85 : segCount > 3 && Math.random() < 0.45)) {
     let cx = castleCoinX ?? x + (Math.random() - 0.5) * (w - 1.6);
     const o = obstacles[0];
     if (castleCoinX === null && o && Math.abs(cx - o.x) < o.hx + 1) {
@@ -5962,7 +6060,7 @@ function spawnSeg() {
 
   // En gang imellem: et æble (aldrig samme sted som mønter, og uden om forhindringen)
   let apple = null;
-  if (!castle && !goalStar && segCount > 10 && !coins.length && Math.random() < 0.07) {
+  if (!castle && !goalStar && !epicCalm && segCount > 10 && !coins.length && Math.random() < 0.07) {
     lastAppleSeg = segCount;
     let ax = x + (Math.random() - 0.5) * (w - 1.6);
     const o = obstacles[0];
@@ -5978,7 +6076,7 @@ function spawnSeg() {
 
   // En gang imellem: slim, der virker som en bremse
   let slime = null;
-  if (!castle && !apple && !goalStar && segCount > 6 && !coins.length && Math.random() < 0.07) {
+  if (!castle && !apple && !goalStar && !epicCalm && segCount > 6 && !coins.length && Math.random() < 0.07) {
     let wx = x + (Math.random() - 0.5) * (w - 1.8);
     const o = obstacles[0];
     if (o && Math.abs(wx - o.x) < o.hx + 1.1) {
@@ -5992,7 +6090,7 @@ function spawnSeg() {
   }
   // Meget sjældent: en udødeligheds-stjerne – og ALTID én i starten af en ny bane, når man har gennemført den før (goalStar)
   let starItem = null;
-  if (goalStar || (!castle && !apple && !slime && segCount > 12 && !coins.length && Math.random() < 0.025)) {
+  if (goalStar || (!castle && !epicCalm && !apple && !slime && segCount > 12 && !coins.length && Math.random() < 0.025)) {
     let sx = goalStar ? x + THREE.MathUtils.clamp((Math.random() < 0.5 ? -1 : 1) * rand(1.4, 2.6), -(w / 2 - 0.9), w / 2 - 0.9) // altid på vejen
       : x + (Math.random() - 0.5) * (w - 1.8);
     const o = obstacles[0];
@@ -6006,22 +6104,42 @@ function spawnSeg() {
     starItem = { mesh: m, x: sx, z: zc, baseY: h(zc) + 1, taken: false };
   }
 
+  // Episk æble (se EPIC_H): guide-æblet midt på vejen – og det episke æble højt oppe, dér hvor hoppet derfra topper
+  let epicItem = null, epicArc = null;
+  if (ep && !apple && ep.gz <= z0 && ep.gz > z0 - SEG_LEN) {
+    const gx = x + rand(-1.2, 1.2), m = makeApple();
+    m.position.set(gx, h(ep.gz) + 1, ep.gz); group.add(m);
+    apple = { mesh: m, x: gx, z: ep.gz, baseY: h(ep.gz) + 1, taken: false, guide: true }; lastAppleSeg = segCount;
+    // farten, bolden har, når den når herop (den stiger hele tiden) → hvor hoppets top bliver, og hvor langt den rolige vej skal gå
+    const t = Math.max(0, bz - ep.gz) / Math.max(speed, 1), acc = levelAt(ep.gz) === 'candy' ? 0.75 : 0.6;
+    ep.v = Math.min(MAX_SPEED, speed + acc * t); ep.gx = gx;
+    ep.ez = ep.gz - ep.v * JUMP_TIME / 2; ep.zoneEnd = ep.ez - 3.1 * ep.v - 15;
+  }
+  if (ep && ep.ez !== null && ep.ez <= z0 && ep.ez > z0 - SEG_LEN) {
+    const m = makeEpicApple(); m.position.set(ep.gx, h(ep.ez) + EPIC_H, ep.ez); group.add(m);
+    epicItem = epicLive = { mesh: m, x: ep.gx, z: ep.ez, xT: ep.gx, zT: ep.ez, taken: false };
+    epicArc = makeEpicArc(ep.gx, ep.gz, ep.gx, ep.ez); group.add(epicArc);
+  }
+
   // Smelt alt fast sammen (se bakeStatic)
   const keep = new Set();
   for (const o of obstacles) keep.add(o.mesh);
   for (const c of coins) keep.add(c.mesh);
-  for (const it of [apple, slime, starItem]) if (it) keep.add(it.mesh);
+  for (const it of [apple, slime, starItem, epicItem]) if (it) keep.add(it.mesh);
+  if (epicArc) keep.add(epicArc);
   for (const c of group.children) if (c.userData.keep) keep.add(c);
   bakeStatic(group, keep);
 
   scene.add(group);
   // beacon: lyssøjler og målportaler kan ses gennem tågen, så det vejstykke skjules aldrig (se fog-afskæringen i loop)
-  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem, over, spinners, owl, glows, dnas, dragons, acids, anims, beacon: hasGate || !!(apple || slime || starItem) });
+  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem, epic: epicItem, over, spinners, owl, glows, dnas, dragons, acids, anims,
+    beacon: hasGate || !!(apple || slime || starItem || epicItem) });
   nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
 }
 
 function removeSeg(s) {
   scene.remove(s.group);
+  if (s.epic && s.epic === epicLive) epicLive = null;
   // Frigiv de sammensmeltede geometrier (og ildfluernes), så hukommelsen ikke vokser
   s.group.traverse(o => { if (o.userData.ownGeo) o.geometry.dispose(); });
 }
@@ -6096,6 +6214,7 @@ function bakeStatic(group, keep) {
 
 // ---------- Spiltilstand ----------
 let bx, by, bz, vx, vy, speed, fallen, playing = false, score = 0, screechCooldown = 0;
+let isle = null; // den aktive himmel-bonus (se "Himmel-bonus")
 let jumpT = 0, graceT = 0; // æble-hop: tid tilbage i luften / tid med beskyttelse efter landing
 // Hoppets bue: air = sin(fase) · top, hvor fasen går fra jumpPhase til π. Fra jorden er jumpPhase 0 (den almindelige bue).
 // Tager man et nyt æble oppe i luften, starter det nye hop fra den højde, bolden har (ikke fra jorden): bolden får et nyt skub
@@ -6115,7 +6234,7 @@ let slimeT = 0, slimeBack = 0; // tid tilbage som slimet / farten, der skal tilb
 let lockedRun = 0; // mønter låst inde i pungen på denne tur
 let starCharges = 0, starT = 0; // gemte stjerner / tid tilbage som udødelig
 function useStar() {
-  if (!playing || fallen || starT > 0 || starCharges <= 0) return;
+  if (!playing || fallen || starT > 0 || starCharges <= 0 || isle) return; // (ikke oppe i himmel-bonussen – stjernen gemmes til bagefter)
   starCharges--; starT = STAR_TIME;
   sfxStarOn();
   startCrazy();
@@ -6212,11 +6331,11 @@ const makePop = cls => { // bygges én gang: <div.coinPop><span.cpIn>[mønt] tek
 };
 const pops = Array.from({ length: 4 }, () => ({ pts: makePop('cpPts'), coins: makePop('cpCoins') }));
 // Æble, slim og stjerne giver også point (ejerens ønske): "+50" stiger op over bolden i tingens farve (ét element per slags, bygget én gang)
-const PICK_PTS = { apple: 50, slime: 30, star: 100 };
-const pickPops = { apple: makePop('cpPts cpApple'), slime: makePop('cpPts cpSlime'), star: makePop('cpPts cpStar') };
+const PICK_PTS = { apple: 50, slime: 30, star: 100, epic: 250 }; // epic = det episke æble
+const pickPops = { apple: makePop('cpPts cpApple'), slime: makePop('cpPts cpSlime'), star: makePop('cpPts cpStar'), epic: makePop('cpPts cpEpic') };
 function pickupPoints(kind) {
   const pts = PICK_PTS[kind], pop = pickPops[kind]; bonus += pts;
-  camera.updateMatrixWorld(); popV.set(bx, by, bz).project(camera);
+  camera.updateMatrixWorld(); popV.copy(ballRoot.position).project(camera);
   pop.txt.data = '+' + pts; rise(pop, (popV.x + 1) / 2 * innerWidth, (1 - popV.y) / 2 * innerHeight - 96); bumpEl('score');
 }
 let popI = 0, popCur = null, popAt = -1e9, popStart = -1e9, popSum = 0, popMult = 0;
@@ -6231,7 +6350,7 @@ function smashPoints() {
   bonus += SMASH_PTS;
   const now = performance.now();
   smashSum = now - smashAt < SMASH_COMBO ? smashSum + SMASH_PTS : SMASH_PTS; smashAt = now;
-  camera.updateMatrixWorld(); popV.set(bx, by, bz).project(camera);
+  camera.updateMatrixWorld(); popV.copy(ballRoot.position).project(camera);
   smashPop.txt.data = '+' + smashSum; rise(smashPop, (popV.x + 1) / 2 * innerWidth, (1 - popV.y) / 2 * innerHeight - 124); bumpEl('score');
 }
 const POP_FADE = [{ opacity: 1 }, { offset: .5, opacity: 1 }, { opacity: 0 }];
@@ -6248,7 +6367,7 @@ function coinPop(pts, mult, up, coins) {
   const now = performance.now();
   if (popCur && now - popAt < POP_JOIN && now - popStart < POP_KEEP) { popSum += pts; if (up) popMult = mult; } // samme række: tæl bare op
   else {
-    camera.updateMatrixWorld(); popV.set(bx, by, bz).project(camera); // boldens plads på skærmen
+    camera.updateMatrixWorld(); popV.copy(ballRoot.position).project(camera); // boldens plads på skærmen
     const x = (popV.x + 1) / 2 * innerWidth, y = (1 - popV.y) / 2 * innerHeight;
     popCur = pops[popI++ % pops.length]; popStart = now; popSum = pts; popMult = up ? mult : 0;
     rise(popCur.pts, x, y - 74); rise(popCur.coins, x, y - 48);
@@ -6281,12 +6400,13 @@ const hudCache = {};
 function updateHud() {
   // Fremskridt mod næste målstreg
   // Ydelse: kun røre siden, når et tal faktisk har ændret sig (det her kører hver frame)
-  const g = GOALS[goalIdx];
-  const showP = playing && !!g;
+  const g = GOALS[goalIdx], inSky = isle?.phase === 'sky';
+  const showP = playing && (!!g || inSky);
   if (showP !== hudCache.showP) { hudCache.showP = showP; $('progress').classList.toggle('show', showP); }
   if (showP) {
-    if (hudCache.label !== g.label) { hudCache.label = g.label; $('progress').querySelector('.pl').textContent = g.label; }
-    const w = (goalPct(g) * 100).toFixed(1) + '%';
+    const label = inSky ? '🌌 SKY BONUS' : g.label; // oppe i himmel-bonussen: hvor langt man er nået hen over øerne
+    if (hudCache.label !== label) { hudCache.label = label; $('progress').querySelector('.pl').textContent = label; }
+    const w = ((inSky ? isleProgress() : goalPct(g)) * 100).toFixed(1) + '%';
     if (w !== hudCache.width) { hudCache.width = w; $('progressFill').style.width = w; }
   }
   if (score !== hudCache.score) { hudCache.score = score; $('score').textContent = score; $('bScore').textContent = score; }
@@ -6334,6 +6454,8 @@ let startZ = 0, goalIdx = 0;
 function goalPct(g) { return THREE.MathUtils.clamp((g.from - bz) / (g.from - g.z), 0, 1); }
 
 function reset() {
+  if (isle) endIsle(true);                    // (sikkerhedsnet – man kan ikke dø i himlen)
+  epicPlans.clear(); epicLive = null; camTilt = 0;
   segs.forEach(removeSeg);
   segs = [];
   startZ = LEVEL_START[startLevel];
@@ -7160,7 +7282,44 @@ function playPsych(i, t) {
   }
   if (s === 14 && Math.random() < 0.5) pluck(t, pick(PSY_SCALE), 'sawtooth', 0.03, 0.9, 3200);  // "sitar"
 }
+// Himmel-bonus (ejerens valg: "Starry night"): svævende rum-synth over skyerne. En blød rum-flade, dyb rund bas, en rolig puls,
+// glitrende stjerne-klokker med et langt ekko, der vandrer fra side til side, en gang imellem et stjerneskud og et blødt "uuuh".
+// C-lydisk og drømmende: Cmaj7 – Am7 – Fmaj7 – G6.
+const SKY_CHORDS = [{ root: 36, notes: [60, 64, 67, 71] }, { root: 33, notes: [57, 60, 64, 67] }, { root: 29, notes: [53, 57, 60, 64] }, { root: 31, notes: [55, 59, 62, 64] }];
+const SKY_ARP = [0, 2, 1, 3, 2, 1, 3, 2];
+let skyEcho = null, skyEchoOut = null;
+function skyTwinkle(t, f, peak, pan) { // stjerne-klokke: blødt glas-anslag, der klinger ud – og et langt ekko
+  if (skyEchoOut !== master) { // (nyt ekko, når musikbussen er skiftet – det gamle kobles fra)
+    if (skyEcho) try { skyEcho.disconnect(); } catch (e) {}
+    const d = audioCtx.createDelay(1), fb = audioCtx.createGain(), lp = audioCtx.createBiquadFilter(), wet = audioCtx.createGain();
+    d.delayTime.value = 3 * 60 / 80 / 4; fb.gain.value = 0.38; lp.type = 'lowpass'; lp.frequency.value = 2600; wet.gain.value = 0.42;
+    d.connect(lp).connect(fb).connect(d); lp.connect(wet).connect(master); skyEcho = d; skyEchoOut = master;
+  }
+  const out = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : audioCtx.createGain();
+  if (out.pan) out.pan.value = pan;
+  out.connect(master); out.connect(skyEcho);
+  for (const [m, lvl, dec] of [[1, 1, 1.5], [2.01, 0.22, 0.7], [4.02, 0.07, 0.35]]) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sine'; o.frequency.value = f * m;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak * lvl, t + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + dec);
+    o.connect(g).connect(out); o.start(t); o.stop(t + dec + 0.05);
+  }
+}
+function playSky(i, t) {
+  const s = i % 16, bar = Math.floor(i / 16), ch = SKY_CHORDS[bar % 4], st = 60 / 80 / 4;
+  if (s === 0) { spacePad(t, ch.notes, st * 16); tone(t, mtof(ch.root), 'sine', 0.24, st * 14, 240); }   // flade + dyb bas
+  if (s === 8) tone(t, mtof(ch.root + 7), 'sine', 0.1, st * 7, 240);
+  if (s === 0 || s === 10) softKick(t);                                                                      // rolig puls
+  if (s === 4 || s === 12) brush(t, 2600, 1.2, 0.05, 0.3);
+  if (s % 4 === 2) brush(t, 9500, 0.7, 0.02, 0.03);
+  if (s % 2 === 0) {                                                                                         // stjerne-klokker
+    const n = ch.notes[SKY_ARP[(s / 2) % 8]] + 12 + (bar % 4 === 3 && s >= 8 ? 12 : 0);
+    skyTwinkle(t, mtof(n), 0.03, Math.sin(i * 0.39) * 0.6);
+  }
+  if (s === 14 && bar % 2 === 1 && Math.random() < 0.7) zap(t, spaceOut(rand(-0.7, 0.7)), rand(2600, 3400), rand(420, 700), 1.0, 0.026, 'sine'); // stjerneskud
+  if (s === 0 && bar % 4 === 0) theremin(t + st * 2, mtof(ch.notes[3] + 12), mtof(ch.notes[2] + 12), 0.028, st * 12); // et blødt "uuuh"
+}
 const LEVEL_MUSIC = {
+  sky:    { name: 'Sky Bonus – Starry night', bpm: 80, play: playSky },
   city:   { name: 'City Shine – Chill lo-fi', bpm: BPM, play: playStep },
   jungle: { name: 'Jungle – Space calypso', bpm: 108, play: playJungle },
   ice:    { name: 'Ice World – Frozen bells', bpm: 84, play: playIce },
@@ -7462,6 +7621,43 @@ function sfxApple() {
   sfxTone(t, 'sine', 260, 980, 0.35, 0.45);
   [784, 988, 1175, 1568].forEach((f, i) => sfxTone(t + 0.05 + i * 0.06, 'triangle', f, f, 0.12, 0.3));
 }
+// Det episke æble: stort gyldent "boing", glimt op ad skalaen – og et sus og en tone, der stiger op gennem skyerne
+function sfxEpicApple() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime, out = sfxOut();
+  sfxTone(t, 'sine', 220, 880, 0.3, 0.5);
+  [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => sfxTone(t + 0.06 + i * 0.07, 'triangle', f, f, 0.09, 0.5));
+  const n = audioCtx.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
+  const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4;
+  f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(3200, t + ISLE_RISE);
+  const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.45, t + ISLE_RISE * 0.8);
+  g.gain.exponentialRampToValueAtTime(0.001, t + ISLE_RISE + 0.4);
+  n.connect(f).connect(g).connect(out); n.start(t); n.stop(t + ISLE_RISE + 0.5);
+  const o = audioCtx.createOscillator(), og = audioCtx.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(330, t + 0.2); o.frequency.exponentialRampToValueAtTime(1760, t + ISLE_RISE);
+  og.gain.setValueAtTime(0.0001, t + 0.2); og.gain.linearRampToValueAtTime(0.07, t + 0.6); og.gain.exponentialRampToValueAtTime(0.001, t + ISLE_RISE + 0.2);
+  o.connect(og).connect(out); o.start(t + 0.2); o.stop(t + ISLE_RISE + 0.3);
+}
+function sfxSkyArrive() { // ude af skyerne: en glitrende akkord og stjernestøv
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  [1047, 1319, 1568, 1976, 2637].forEach((f, i) => sfxTone(t + i * 0.05, 'sine', f, f, 0.06, 1.6));
+  sfxNoise(t, 'highpass', 5000, 0.7, 0.1, 0.6);
+}
+function sfxSkyFall() { // bolden falder ned gennem skyerne: et sus og en tone, der falder
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const f = sfxNoise(t, 'bandpass', 2400, 1.2, 0.4, 1.0); f.frequency.exponentialRampToValueAtTime(260, t + 1.0);
+  sfxTone(t, 'sine', 880, 180, 0.1, 0.9);
+}
+function sfxChest() { // skattekisten: låget knirker op, en lille fanfare og mønter, der klirrer
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  for (let k = 0; k < 3; k++) sfxNoise(t + k * 0.05, 'bandpass', 600 + k * 150, 6, 0.22, 0.08);
+  [523, 659, 784, 1047].forEach((f, i) => sfxTone(t + 0.12 + i * 0.09, 'square', f, f, 0.05, 0.3));
+  for (const f of [1047, 1319, 1568]) sfxTone(t + 0.5, 'triangle', f, f, 0.08, 1.0);
+  for (let i = 0; i < 10; i++) sfxTone(t + 0.3 + i * 0.06, 'square', rand(1700, 2200), 2400, 0.025, 0.06);
+}
 // Blød landing (soft = efter et almindeligt hop)
 function sfxLand(soft) {
   if (!audioCtx) return;
@@ -7577,7 +7773,7 @@ function scheduler() {
     if (nextNoteTime < musicHoldUntil) { nextNoteTime = musicHoldUntil; step = 0; break; }
     // Skift til den nye banes musik ved starten af en takt, så skiftet ikke hakker
     if (step % 16 === 0) {
-      const want = levelAt(bz);
+      const want = isle?.phase === 'sky' ? 'sky' : levelAt(bz); // himmel-bonussen har sit eget nummer
       if (want !== musicLevel && LEVEL_MUSIC[want]) { musicLevel = want; step = 0; updateMusicUI(); }
     }
     const m = LEVEL_MUSIC[musicLevel];
@@ -8227,6 +8423,7 @@ document.addEventListener('touchend', e => {
 
 // ---------- Opdatering ----------
 function update(dt) {
+  if (isle) return updateIsle(dt); // himmel-bonus: op, på øerne og ned igen (se "Himmel-bonus")
   if (slowDown) {
     // Ny bane: bremser blødt ned til startfarten (ca. 1 sekund), og derefter stiger farten igen forfra
     speed = Math.max(START_SPEED, speed - Math.max(8, (speed - START_SPEED) * 2.5) * dt);
@@ -8334,7 +8531,14 @@ function update(dt) {
       a.taken = true; a.mesh.visible = false;
       startJump(); pickupPoints('apple'); // fra den højde, bolden har nu (også midt i et hop)
       sfxApple();
+      if (a.guide) aimEpic();              // guide-æblet: det episke æble lægger sig, hvor hoppet topper
     }
+  }
+  // Det episke æble – kan kun tages højt oppe i et hop: bolden flyver op over skyerne til himmel-bonussen
+  const ep = epicLive;
+  if (ep && !ep.taken && !fallen && Math.abs(R + air - EPIC_H) < 2.1 && Math.abs(bz - ep.z) < 1.8 && Math.abs(bx - ep.x) < 1.5) {
+    ep.taken = true; ep.mesh.visible = false;
+    return enterIsle();
   }
 
   // Ramte vi noget? (ikke under æble-hop, lige efter landing, eller hvis man hopper højt nok over)
@@ -8401,11 +8605,462 @@ function updateCamera(dt) {
   }
   const k = 1 - Math.exp(-6 * dt);
   camX += (bx - camX) * k;
-  // Under et æble-hop følger kameraet kun halvt med op, så man kan se, hvor man lander
-  const targetY = air > 0 ? h(bz) + R + air * 0.4 : by;
+  // Under et æble-hop følger kameraet kun halvt med op, så man kan se, hvor man lander.
+  // Op mod himmel-bonussen og ned igen (lift): kameraet følger mere med og vipper op, så man ser bolden flyve.
+  const lift = !!isle && isle.phase !== 'sky';
+  const targetY = air > 0 ? h(bz) + R + air * (lift ? 0.6 : 0.4) : by;
   if (!fallen) camY += (targetY - camY) * k;
+  camTilt += ((lift ? 0.85 : 0) - camTilt) * (1 - Math.exp(-4 * dt));
   camera.position.set(camX, camY + camUp, cz);
-  camera.lookAt(camX, camY, bz - camAhead);
+  camera.lookAt(camX, camY + (by - camY) * camTilt, bz - camAhead);
+}
+
+// ---------- Himmel-bonus (ejerens ønske): over skyerne – en stjernenat med nordlys og svævende krystaløer ----------
+// Det episke æble sender bolden op gennem skyerne (banen nedenunder kan ikke ses). Heroppe ruller man fra ø til ø: hver ø ender med
+// et æble, der kaster bolden over til den næste, og der er mønter på øerne og i luften langs hoppene. Misser man æblet (eller ruller ud
+// over kanten), falder man ned og bliver "droppet" ned i banen igen lige efter, hvor man tog det episke æble – og kører videre. Den
+// sidste ø har en skattekiste (præmien: ISLE_TREASURE_COINS mønter og ISLE_TREASURE_PTS point); bagefter ender øen, og man falder ned
+// til samme sted. Man kan ikke dø heroppe, og stjernen kan ikke bruges (den gemmes til bagefter).
+// Mønterne heroppe GEMMES med det samme, når bonussen slutter (ejerens valg): de flyver over i pungen – også selv om man dør senere.
+// Himlen er sin egen scene (isleScene) med eget lys, egen tåge og eget nummer (LEVEL_MUSIC.sky); banen (bz, vejstykker) står stille
+// imens. Faser: 'rise' (i banen: bolden skyder op), 'sky' (på øerne), 'drop' (i banen: bolden falder ned på vejen og får kort beskyttelse).
+// Skiftet sker bag et tæppe af skyer (#skyVeil), og øerne bygges først dér, så et evt. hak ikke kan ses.
+const ISLE_RISE = 1.2, ISLE_RISE_H = 48, ISLE_DROP = 0.9, ISLE_DROP_H = 24, ISLE_GRACE = 1.5;
+const ISLE_TREASURE_COINS = 25, ISLE_TREASURE_PTS = 1000;
+let isleTrack = null;
+const isleTime = { value: 0 };
+const isleScene = new THREE.Scene();
+isleScene.background = new THREE.Color(0x0a0f2a);
+isleScene.fog = new THREE.Fog(0x221c52, 70, 270);
+isleScene.add(new THREE.HemisphereLight(0xb4c4ff, 0x40286e, 1.35));
+{ const ml = new THREE.DirectionalLight(0xe2e8ff, 1.4); ml.position.set(-6, 10, 5); isleScene.add(ml); } // månelys
+// Himmel, stjerner, nordlys og måne følger kameraet (de er "uendeligt" langt væk)
+const isleSkyFx = new THREE.Group(); isleScene.add(isleSkyFx);
+let isleTwinkle = null;
+{
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(250, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 vP;
+      void main() { // næsten sort foroven, dyb lilla ved horisonten, mørkeblå under skyerne
+        float y = normalize(vP).y;
+        vec3 top = vec3(0.02, 0.03, 0.10), mid = vec3(0.17, 0.11, 0.36), low = vec3(0.08, 0.12, 0.30);
+        vec3 c = y > 0.0 ? mix(mid, top, smoothstep(0.0, 0.6, y)) : mix(mid, low, smoothstep(0.0, -0.25, y));
+        gl_FragColor = vec4(pow(c, vec3(2.2)), 1.0);
+        #include <colorspace_fragment>
+      }` }));
+  dome.renderOrder = -2; isleSkyFx.add(dome);
+  const starLayer = (n, size, op) => {
+    const pts = [];
+    for (let i = 0; i < n; i++) { const t = Math.random() * Math.PI * 2, y = rand(-0.04, 1), r = Math.sqrt(1 - y * y); pts.push(Math.cos(t) * r * 230, y * 230, Math.sin(t) * r * 230); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size, sizeAttenuation: false, fog: false, transparent: true, opacity: op, depthWrite: false }));
+    isleSkyFx.add(p); return p;
+  };
+  starLayer(1800, 1.4, 0.85); isleTwinkle = starLayer(260, 2.8, 1);
+  // Nordlys: bløde, bølgende gardiner (grøn → turkis → lilla), der lægges oven i himlen
+  const auroraMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: isleTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    vertexShader: `uniform float uTime; varying vec2 vUv;
+      void main() { vUv = uv; vec3 p = position;
+        p.z += sin(p.x * 0.018 + uTime * 0.25) * 18.0 + sin(p.x * 0.041 - uTime * 0.17) * 7.0;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: `uniform float uTime; varying vec2 vUv;
+      void main() {
+        float x = vUv.x, y = vUv.y;
+        float cur = 0.55 + 0.45 * sin(x * 70.0 + sin(x * 9.0 + uTime * 0.4) * 3.0 + uTime * 0.6);
+        cur *= 0.6 + 0.4 * sin(x * 23.0 - uTime * 0.3);
+        float a = cur * smoothstep(0.0, 0.18, y) * (1.0 - smoothstep(0.35, 1.0, y)) * smoothstep(0.0, 0.15, x) * (1.0 - smoothstep(0.85, 1.0, x)) * 0.6;
+        vec3 c = mix(vec3(0.15, 1.0, 0.55), vec3(0.1, 0.75, 1.0), smoothstep(0.15, 0.55, y));
+        c = mix(c, vec3(0.85, 0.3, 1.0), smoothstep(0.55, 0.95, y));
+        gl_FragColor = vec4(pow(c, vec3(2.2)), a);
+        #include <colorspace_fragment>
+      }` });
+  for (const [ax, ay, az, aw, ah, ry] of [[-40, 30, -200, 360, 70, 0.12], [95, 26, -165, 260, 52, -0.4], [-160, 22, -110, 230, 46, 0.95]]) {
+    const g = new THREE.PlaneGeometry(aw, ah, 90, 1); g.translate(0, ah / 2, 0);
+    const m = new THREE.Mesh(g, auroraMat); m.position.set(ax, ay, az); m.rotation.y = ry; m.renderOrder = -1; isleSkyFx.add(m);
+  }
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(8, 24, 16), new THREE.MeshBasicMaterial({ map: moonTex, color: 0xe4ecff, fog: false }));
+  moon.position.set(-70, 62, -175); moon.rotation.y = -Math.PI / 2; isleSkyFx.add(moon);
+  const mg = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonGlowTex, color: 0x9fb8ff, transparent: true, opacity: 0.75, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+  mg.scale.setScalar(64); mg.position.copy(moon.position).multiplyScalar(1.02); isleSkyFx.add(mg);
+}
+// Øerne: toppen er en sti af blå stenfliser med stjernestøv, der lyser svagt; turkise, lysende kanter viser, hvor øen slutter;
+// under den hænger en ujævn klippe med lysende krystaller. Alle øer, krystaller og skyer er smeltet sammen (få tegnekald).
+const isleTopTex = canvasTex(128, (g, S, wrap) => {
+  g.fillStyle = '#121a3e'; g.fillRect(0, 0, S, S);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+    g.fillStyle = `hsl(${rand(222, 252).toFixed(0)}, ${rand(34, 48).toFixed(0)}%, ${rand(27, 35).toFixed(0)}%)`; g.fillRect(x * 32 + 1.5, y * 32 + 1.5, 29, 29);
+  }
+  for (let i = 0; i < 70; i++) {
+    const px = Math.random() * S, py = Math.random() * S, r = rand(0.5, 1.6);
+    g.fillStyle = `rgba(205,232,255,${rand(0.5, 1).toFixed(2)})`; wrap((dx, dy) => { g.beginPath(); g.arc(px + dx, py + dy, r, 0, 7); g.fill(); });
+  }
+});
+const isleTopMat = new THREE.MeshStandardMaterial({ map: isleTopTex, emissiveMap: isleTopTex, emissive: 0x8fa0ff, emissiveIntensity: 0.3, roughness: 0.8 });
+const isleRockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
+const isleEdgeMat = new THREE.MeshBasicMaterial({ color: 0x8ff7ff });
+const isleGemMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+const islePuffMat = new THREE.MeshStandardMaterial({ color: 0x6b78c0, roughness: 1, emissive: 0x232a66, emissiveIntensity: 0.7 });
+const isleSeaTex = [true, false].map(solid => canvasTex(256, (g, S, wrap) => { // skyhavet under øerne (to lag: tæt forneden, luftigt foroven)
+  if (solid) { g.fillStyle = '#5a67a8'; g.fillRect(0, 0, S, S); } else g.clearRect(0, 0, S, S);
+  for (let i = 0; i < 46; i++) {
+    const px = Math.random() * S, py = Math.random() * S, r = rand(18, 46), a = rand(0.35, 0.8);
+    wrap((dx, dy) => {
+      const gr = g.createRadialGradient(px + dx, py + dy, 0, px + dx, py + dy, r);
+      gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.6, `rgba(255,255,255,${(a * 0.45).toFixed(2)})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(px + dx - r, py + dy - r, 2 * r, 2 * r);
+    });
+  }
+}));
+const GEM_COLS = [0x6ff3ff, 0xff7af0, 0xa98bff, 0x7dffc8, 0x8fb8ff];
+const _ic = new THREE.Color(), _ic2 = new THREE.Color();
+function tintGeo(geo, top, bottom, yTop, yBot, vary = 0.08) { // farve per punkt: fra top-farve til bund-farve (+ lidt variation)
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
+  _ic.set(top); _ic2.set(bottom);
+  for (let i = 0; i < pos.count; i++) {
+    const k = THREE.MathUtils.clamp((yTop - pos.getY(i)) / (yTop - yBot), 0, 1), j = 1 + (Math.random() - 0.5) * vary * 2;
+    col[i * 3] = (_ic.r + (_ic2.r - _ic.r) * k) * j; col[i * 3 + 1] = (_ic.g + (_ic2.g - _ic.g) * k) * j; col[i * 3 + 2] = (_ic.b + (_ic2.b - _ic.b) * k) * j;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return geo;
+}
+function isleRock(parts, x, y, zc, w, len, track) { // pladen under toppen + den hængende klippe
+  const slab = new THREE.BoxGeometry(w + 0.4, 1.5, len + 0.4, 1, 1, Math.max(1, Math.round(len / 6))).toNonIndexed();
+  slab.translate(x, y - 0.78, zc);
+  parts.rock.push(tintGeo(slab, track ? 0x5b4c9e : 0x7464c0, 0x3a2d70, y, y - 1.6));
+  const depth = rand(6, 11) * Math.min(1.3, 0.6 + len / 40);
+  const cone = new THREE.ConeGeometry(1, 1, 10, 4);
+  cone.rotateX(Math.PI); cone.translate(0, -0.5, 0);               // flad top i y = 0, spidsen i y = -1
+  const pp = cone.attributes.position, seen = new Map();
+  for (let i = 0; i < pp.count; i++) {                             // ujævn klippe (punkter, der falder sammen, flyttes ens)
+    const vy = pp.getY(i); if (vy > -0.05) continue;
+    const key = pp.getX(i).toFixed(3) + ',' + vy.toFixed(3) + ',' + pp.getZ(i).toFixed(3);
+    let off = seen.get(key); if (!off) { off = [rand(-0.18, 0.18), rand(-0.08, 0.08), rand(-0.18, 0.18)]; seen.set(key, off); }
+    pp.setXYZ(i, pp.getX(i) + off[0], vy + off[1], pp.getZ(i) + off[2]);
+  }
+  cone.scale(w / 2 * 1.5 + 0.4, depth, len / 2 * 1.45 + 0.4);
+  cone.translate(x, y - 1.4, zc);
+  parts.rock.push(tintGeo(cone.toNonIndexed(), 0x4a3c8a, 0x150f2c, y - 1.4, y - 1.4 - depth));
+}
+function isleGem(parts, x, y, z, sc, tiltX, tiltZ, col) { // en lysende krystal (spidsen lyser mest)
+  const g = new THREE.OctahedronGeometry(0.5, 0);
+  g.scale(0.5 * sc, 1.6 * sc, 0.5 * sc); g.rotateY(rand(0, 3)); g.rotateX(tiltX); g.rotateZ(tiltZ); g.translate(x, y, z);
+  _ic.set(col ?? pick(GEM_COLS));
+  const pos = g.attributes.position, arr = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) { const k = 0.55 + 0.55 * THREE.MathUtils.clamp((pos.getY(i) - y) / (0.8 * sc) * 0.5 + 0.5, 0, 1); arr[i * 3] = _ic.r * k; arr[i * 3 + 1] = _ic.g * k; arr[i * 3 + 2] = _ic.b * k; }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  parts.gems.push(g);
+}
+function islePuff(parts, x, y, z, sc) { // en sky af bløde kugler
+  for (let k = 0; k < 5; k++) {
+    const g = new THREE.SphereGeometry(1, 10, 7), r = sc * rand(0.6, 1);
+    g.scale(r * 1.4, r * 0.75, r); g.translate(x + (k - 2) * sc * 0.9 + rand(-0.3, 0.3) * sc, y + rand(-0.2, 0.25) * sc, z + rand(-0.6, 0.6) * sc);
+    parts.puff.push(g);
+  }
+}
+// Skattekisten (præmien på den sidste ø): træ med guldbånd, et gyldent lys indeni og en lyssøjle
+let skyChestGeos = null;
+const skyChestWoodMat = std(0x8a4a1c, { roughness: 0.8 });
+const skyChestGoldMat = std(0xffc934, { roughness: 0.3, metalness: 0.6, emissive: 0x9a5c00, emissiveIntensity: 0.7 });
+const skyChestInsideMat = new THREE.MeshBasicMaterial({ color: 0xffe27a });
+function makeSkyChest() {
+  const half = (r, l) => { const g = new THREE.CylinderGeometry(r, r, l, 16, 1, false, 0, Math.PI); g.rotateZ(Math.PI / 2); return g; };
+  skyChestGeos ??= { body: new THREE.BoxGeometry(2.4, 1.2, 1.5), band: new THREE.BoxGeometry(0.2, 1.24, 1.56), lid: half(0.75, 2.4), lidBand: half(0.78, 0.2),
+    lock: new THREE.BoxGeometry(0.34, 0.42, 0.12), inside: new THREE.PlaneGeometry(2.2, 1.3) };
+  const G = skyChestGeos, g = new THREE.Group();
+  const body = new THREE.Mesh(G.body, skyChestWoodMat); body.position.y = 0.6; g.add(body);
+  for (const x of [-0.85, 0.85]) { const b = new THREE.Mesh(G.band, skyChestGoldMat); b.position.set(x, 0.6, 0); g.add(b); }
+  const inside = new THREE.Mesh(G.inside, skyChestInsideMat); inside.rotation.x = -Math.PI / 2; inside.position.y = 1.18; g.add(inside);
+  const lid = new THREE.Group(); lid.position.set(0, 1.2, -0.75); g.add(lid);             // hængslet sidder bagerst
+  const l = new THREE.Mesh(G.lid, skyChestWoodMat); l.position.z = 0.75; lid.add(l);
+  for (const x of [-0.85, 0.85]) { const b = new THREE.Mesh(G.lidBand, skyChestGoldMat); b.position.set(x, 0, 0.75); lid.add(b); }
+  const lock = new THREE.Mesh(G.lock, skyChestGoldMat); lock.position.set(0, -0.05, 1.5); lid.add(lock);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonGlowTex, color: 0xffd76a, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glow.scale.setScalar(7); glow.position.y = 1; glow.userData.ownMat = true; g.add(glow);
+  const beam = new THREE.Mesh(appleBeamGeo, epicBeamMat); beam.scale.set(2.4, 1.4, 2.4); beam.position.y = 4.9; g.add(beam);
+  g.scale.setScalar(1.25);
+  g.userData.lid = lid; g.userData.glow = glow;
+  return g;
+}
+// Byg øerne til en ny tur derop. Senere baner (d): smallere øer, æblet længere ude i siden og større spring til siden.
+// Farten heroppe er fast (v), så springene altid passer: et æble kaster bolden v · JUMP_TIME frem, og den lander ca. 7 m inde på næste ø.
+function buildIsles(lvl) {
+  if (isleTrack) dropIsles();
+  const d = Math.min(1, Math.max(0, LEVEL_ORDER.indexOf(lvl)) / 8);
+  const v = 19 + 4 * d, JD = v * JUMP_TIME, N = 8; // N øer med æble – og til sidst øen med skattekisten
+  const group = new THREE.Group(), parts = { rock: [], tops: [], edges: [], gems: [], puff: [] };
+  const plan = [];
+  let z0 = 0, x = 0;
+  for (let i = 0; i <= N; i++) {
+    const last = i === N, len = i === 0 ? 36 : last ? 46 : rand(26, 34) - 5 * d;
+    const w = i === 0 || last ? 8 : THREE.MathUtils.lerp(7, 5.2, d) + rand(-0.3, 0.3);
+    const isl = { x, z0, z1: z0 - len, w, last };
+    plan.push(isl);
+    if (!last) {
+      isl.ax = x + rand(-1, 1) * Math.max(0, w / 2 - 1.3) * (0.45 + 0.55 * d); isl.az = isl.z1 + 3.5;
+      z0 = isl.az - JD + 7;
+      x += (Math.random() < 0.5 ? -1 : 1) * rand(1.5, THREE.MathUtils.lerp(4, 7.5, d));
+    }
+  }
+  const apples = [], coins = [];
+  // Hvor bolden er på tværs undervejs i et hop: den styres blødt ind over næste ø (samme regel som i skyStep)
+  const jumpX = (x0, tx, lim, t) => { let xx = x0; for (let tt = 0; tt < t; tt += 1 / 120) xx += (THREE.MathUtils.clamp(xx, tx - lim, tx + lim) - xx) * (1 - Math.exp(-6 / 120)); return xx; };
+  plan.forEach((isl, i) => {
+    const { x, z0, w } = isl, len = isl.z0 - isl.z1, zc = z0 - len / 2;
+    const top = new THREE.PlaneGeometry(w, len); top.rotateX(-Math.PI / 2);
+    const uv = top.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * w / 3, uv.getY(k) * len / 3);
+    top.translate(x, 0, zc); parts.tops.push(top);
+    for (const sd of [-1, 1]) { const e = new THREE.BoxGeometry(0.16, 0.12, len); e.translate(x + sd * (w / 2 - 0.02), 0.04, zc); parts.edges.push(e); }
+    for (const ez of [z0, isl.z1]) { const e = new THREE.BoxGeometry(w, 0.12, 0.16); e.translate(x, 0.04, ez); parts.edges.push(e); }
+    isleRock(parts, x, 0, zc, w, len, true);
+    for (let zz = z0 - rand(1, 4); zz > isl.z1 + 1; zz -= rand(3, 6)) {          // krystaller langs kanterne (uden for stien)
+      const sd = Math.random() < 0.5 ? -1 : 1;
+      for (let k = 0; k < 1 + Math.floor(Math.random() * 3); k++)
+        isleGem(parts, x + sd * (w / 2 + rand(0.3, 1.1)), rand(-1.4, 0.1), zz + rand(-1, 1), rand(0.7, 1.5), rand(-0.2, 0.2), -sd * rand(0.3, 0.9));
+    }
+    for (let k = 0; k < 4; k++) isleGem(parts, x + rand(-w / 3, w / 3), -rand(4, 8), zc + rand(-len / 3, len / 3), rand(0.8, 1.6), Math.PI + rand(-0.3, 0.3), rand(-0.3, 0.3));
+    if (i > 0 && !isl.last) {                                                    // en række mønter et stykke inde på øen
+      const cx = x + rand(-1, 1) * Math.max(0, w / 2 - 1.3);
+      for (let k = 0; k < 5; k++) coins.push({ x: cx, y: 0.6, z: z0 - 9 - k * 1.6, taken: false });
+    }
+    if (!isl.last) {
+      const m = makeApple(); m.position.set(isl.ax, 1, isl.az); group.add(m);
+      apples.push({ mesh: m, x: isl.ax, z: isl.az, baseY: 1, taken: false, next: plan[i + 1] });
+      const nx = plan[i + 1], lim = Math.max(0, nx.w / 2 - 0.9);
+      for (let k = 1; k <= 7; k++) {                                             // mønter i luften langs hoppet
+        const q = k / 8, t = q * JUMP_TIME;
+        coins.push({ x: jumpX(isl.ax, nx.x, lim, t), y: R + JUMP_H * Math.sin(Math.PI * q), z: isl.az - v * t, taken: false });
+      }
+    }
+  });
+  const lastIsl = plan[N], chest = { mesh: makeSkyChest(), x: lastIsl.x, z: lastIsl.z0 - 26, open: false };
+  chest.mesh.position.set(chest.x, 0, chest.z); group.add(chest.mesh);
+  const start = plan[0].z0, end = lastIsl.z1, trackX = z => { let b = plan[0]; for (const p of plan) if (Math.abs((p.z0 + p.z1) / 2 - z) < Math.abs((b.z0 + b.z1) / 2 - z)) b = p; return b.x; };
+  for (let k = 0; k < 14; k++) {                                                 // øer langt ude i siderne
+    const z = rand(end - 40, start + 30), sd = Math.random() < 0.5 ? -1 : 1, w = rand(5, 16), len = rand(5, 16);
+    const x = trackX(z) + sd * (w / 2 + rand(16, 80)), y = rand(-12, 14);
+    isleRock(parts, x, y, z, w, len, false);
+    for (let g = 0; g < 3 + Math.floor(Math.random() * 4); g++) isleGem(parts, x + rand(-w / 3, w / 3), y + rand(0.3, 0.9), z + rand(-len / 3, len / 3), rand(1.4, 3), rand(-0.25, 0.25), rand(-0.25, 0.25));
+  }
+  for (let k = 0; k < 46; k++) {                                                 // skyer under og ved siden af øerne
+    const z = rand(end - 60, start + 40), x = rand(-95, 95), near = Math.abs(x - trackX(z)) < 12;
+    islePuff(parts, x, near ? rand(-15, -9) : rand(-15, 4), z, rand(2.5, 6));
+  }
+  const add = (arr, mat) => { if (!arr.length) return; const m = new THREE.Mesh(mergeGeometries(arr), mat); for (const g of arr) g.dispose(); m.userData.ownGeo = true; group.add(m); };
+  add(parts.tops, isleTopMat); add(parts.edges, isleEdgeMat); add(parts.rock, isleRockMat); add(parts.gems, isleGemMat); add(parts.puff, islePuffMat);
+  const seaW = 900, seaL = start - end + 700, seaTex = [];
+  [[-24, 1, 0x34407e, 14, 0], [-17.5, 0.55, 0x8c9ae0, 10, 1]].forEach(([y, op, col, rp, k]) => { // skyhavet
+    const tex = isleSeaTex[k].clone(); tex.needsUpdate = true; tex.repeat.set(rp, rp * seaL / seaW); seaTex.push(tex);
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(seaW, seaL), new THREE.MeshBasicMaterial({ map: tex, color: col, transparent: k === 1, opacity: op, depthWrite: k === 0 }));
+    pl.rotation.x = -Math.PI / 2; pl.position.set(0, y, (start + end) / 2); pl.userData.ownGeo = pl.userData.ownMat = pl.userData.ownTex = true; group.add(pl);
+  });
+  const coinIM = new THREE.InstancedMesh(coinGeo, coinMat, coins.length);
+  coinIM.frustumCulled = false; group.add(coinIM);
+  isleScene.add(group);
+  isleTrack = { lvl, v, group, islands: plan, apples, coins, coinIM, chest, start, end, seaTex, used: false };
+}
+function dropIsles() {
+  isleScene.remove(isleTrack.group);
+  isleTrack.group.traverse(o => {
+    if (o.userData.ownGeo) o.geometry.dispose();
+    if (o.userData.ownTex) o.material.map.dispose();
+    if (o.userData.ownMat) o.material.dispose();
+  });
+  isleTrack.coinIM.dispose();
+  isleTrack = null;
+}
+const isleProgress = () => isle?.track ? THREE.MathUtils.clamp((isle.track.start - isle.z) / (isle.track.start - isle.track.end), 0, 1) : 0;
+// Skytæppet: glider ind over skærmen (dir 1 = skyerne kommer oppefra, bolden flyver op; -1 = nedefra, bolden falder) og væk igen
+function skyVeil(show, ms, dir) {
+  const v = $('skyVeil');
+  v.getAnimations().forEach(a => a.cancel());
+  v.style.display = 'block';
+  const off = `translateY(${(show ? -dir : dir) * 30}%)`;
+  v.animate(show ? [{ opacity: 0, transform: off }, { opacity: 1, transform: 'none' }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: off }],
+    { duration: ms, easing: show ? 'ease-in' : 'ease-out', fill: 'forwards' })
+    .onfinish = () => { if (!show) v.style.display = 'none'; };
+}
+// Musikken toner ud og holder pause, til man er fremme – så starter det nye nummer forfra (se scheduler)
+function musicAway(sec) {
+  if (!audioCtx || !musicFade) return;
+  const now = audioCtx.currentTime, g = musicFade.gain;
+  g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + 0.4);
+  musicHoldUntil = now + sec;
+  g.setValueAtTime(0, musicHoldUntil); g.linearRampToValueAtTime(1, musicHoldUntil + 1.2);
+}
+const treasurePop = makePop('cpPts cpTreasure');
+function bigPop(pop, x, y, ms) { // et stort tal, der springer frem, stiger og toner ud
+  for (const a of pop.anims) a.cancel();
+  const T = (v, sc) => `translate(${x.toFixed(1)}px, ${v.toFixed(1)}px) scale(${sc})`;
+  pop.anims = [pop.e.animate([{ transform: T(y, 0.4) }, { transform: T(y - 40, 1.15), offset: 0.25 }, { transform: T(y - 90, 1) }], { duration: ms, easing: 'ease-out' }),
+               pop.e.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: ms })];
+}
+function coinBurstAt(x, y) { const e = document.createElement('div'); e.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:1px;height:1px`; document.body.appendChild(e); coinBurst(e); e.remove(); }
+
+// Det episke æble er taget: bolden skyder op mod himlen (stjerne og slim slutter; banens musik toner ud)
+function enterIsle() {
+  if (starT > 0) { starT = 0; stopCrazy(); updateStarUI(); }
+  if (slimeBack > speed) speed = slimeBack; // (var bolden slimet, får den sin fart igen)
+  slimeT = 0; slimeBack = 0; clearSlimeTrail(); document.body.classList.remove('slimed');
+  jumpT = 0; fallen = false;
+  isle = { phase: 'rise', t: 0, air0: air, lvl: levelAt(bz), coins: 0, veil: false };
+  sfxEpicApple(); pickupPoints('epic');
+  musicAway(ISLE_RISE + 0.2);
+}
+// Skyerne dækker skærmen: byg øerne og skift til himlen. Bolden kommer op gennem skyerne og lander på den første ø.
+function toIsles() {
+  const I = isle;
+  if (!isleTrack || isleTrack.used || isleTrack.lvl !== I.lvl) buildIsles(I.lvl);
+  const T = I.track = isleTrack; T.used = true;
+  I.phase = 'sky'; I.t = 0; I.v = T.v; I.falling = false;
+  isleScene.add(ballRoot, shield);
+  const s0 = T.islands[0];
+  I.x = s0.x; I.z = s0.z0 + 12; I.y = -14; vx = 0;
+  I.jump = { t: 0, dur: 22 / I.v, y0: -14, peak: 9, tx: s0.x, lim: s0.w / 2 - 0.9 };
+  camX = I.x; camY = R;
+  if (audioCtx) cutMusic();
+  skyVeil(false, 650, 1);
+  sfxSkyArrive();
+  setTimeout(() => { if (isle?.phase === 'sky') showBanner('✨ SKY BONUS!', ''); }, 350);
+}
+// Bolden er faldet ned gennem skyerne: tilbage i banen, lige efter det episke æble – den falder ned på vejen
+function backToLevel() {
+  const I = isle;
+  I.phase = 'drop'; I.t = 0; I.jump = null;
+  scene.add(ballRoot, shield);
+  const sg = segs.find(sg => bz <= sg.z0 && bz > sg.z0 - SEG_LEN);
+  if (sg) bx = sg.x; vx = 0;
+  air = ISLE_DROP_H; airV = 0; by = h(bz) + R + air;
+  camX = bx; camY = h(bz) + R + air * 0.6; camTilt = 0.85;
+  if (audioCtx) cutMusic();
+  skyVeil(false, 550, -1);
+}
+// Slut: mønterne fra himlen flyver over i pungen (gemt med det samme). abort = turen nulstilles (ingen animation)
+function endIsle(abort) {
+  const I = isle; isle = null;
+  scene.add(ballRoot, shield);
+  if (abort) { $('skyVeil').getAnimations().forEach(a => a.cancel()); $('skyVeil').style.display = 'none'; return; }
+  if (I.coins > 0) lockInCoins(Math.min(I.coins, runCoins));
+  updateHud();
+}
+function updateIsle(dt) {
+  const I = isle;
+  I.t += dt;
+  const steer = THREE.MathUtils.clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + touchSteer, -1, 1);
+  if (I.phase === 'rise') {                                    // bolden skyder op (fremad bremses den, så den lander tæt på)
+    const k = Math.min(1, I.t / ISLE_RISE);
+    vx *= Math.exp(-4 * dt);
+    bz -= speed * (1 - 0.7 * k) * dt; bx += vx * dt;
+    air = I.air0 + ISLE_RISE_H * Math.pow(k, 2.2); by = h(bz) + R + air;
+    if (!I.veil && I.t > ISLE_RISE - 0.45) { I.veil = true; skyVeil(true, 420, 1); }
+    while (segs.length && segs[0].z0 - SEG_LEN > bz + 20) removeSeg(segs.shift());
+    while (nextZ > bz - 160) spawnSeg();
+    if (k >= 1) toIsles();
+    ballPivot.rotation.x -= speed * dt / R;
+  } else if (I.phase === 'sky') {
+    skyStep(dt, steer);
+  } else {                                                     // ned på vejen igen (styres blødt ind over vejen, som et æble-hop)
+    const p = Math.min(1, I.t / ISLE_DROP);
+    vx += (steer * (9 + speed * 0.15) - vx) * (1 - Math.exp(-10 * dt));
+    bz -= speed * (0.5 + 0.5 * p) * dt; bx += vx * dt;
+    const sg = segs.find(sg => bz <= sg.z0 && bz > sg.z0 - SEG_LEN);
+    if (sg) { const lim = Math.max(0, sg.w / 2 - 0.7); bx += (THREE.MathUtils.clamp(bx, sg.x - lim, sg.x + lim) - bx) * (1 - Math.exp(-8 * dt)); }
+    air = ISLE_DROP_H * (1 - p * p); by = h(bz) + R + air;
+    while (segs.length && segs[0].z0 - SEG_LEN > bz + 20) removeSeg(segs.shift());
+    while (nextZ > bz - 160) spawnSeg();
+    ballPivot.rotation.x -= speed * dt / R;
+    if (p >= 1) {
+      if (sg) bx = THREE.MathUtils.clamp(bx, sg.x - sg.w / 2 + 0.6, sg.x + sg.w / 2 - 0.6);
+      air = 0; airV = 0; fallen = false; graceT = ISLE_GRACE; by = h(bz) + R;
+      sfxLand(); endIsle();
+    }
+  }
+  score = Math.floor(startZ - bz) + bonus;
+  updateHud();
+  ballPivot.rotation.z = THREE.MathUtils.lerp(ballPivot.rotation.z, -vx * 0.03, 0.2);
+}
+// På øerne: rul, styr, tag æbler (hop til næste ø), mønter og skattekisten – eller fald ned
+function skyStep(dt, steer) {
+  const I = isle, T = I.track;
+  vx += (steer * (9 + I.v * 0.15) - vx) * (1 - Math.exp(-10 * dt));
+  I.z -= I.v * dt; I.x += vx * dt;
+  ballPivot.rotation.x -= I.v * dt / R;
+  const on = T.islands.find(s => I.z <= s.z0 && I.z >= s.z1);
+  if (I.jump) {
+    const j = I.jump; j.t += dt;
+    const p = Math.min(1, j.t / j.dur);
+    I.x += (THREE.MathUtils.clamp(I.x, j.tx - j.lim, j.tx + j.lim) - I.x) * (1 - Math.exp(-6 * dt)); // landes sikkert på næste ø
+    I.y = j.y0 * (1 - p) + Math.sin(Math.PI * p) * j.peak;
+    if (p >= 1) {
+      I.jump = null; I.y = 0;
+      if (on) { I.x = THREE.MathUtils.clamp(I.x, on.x - on.w / 2 + 0.6, on.x + on.w / 2 - 0.6); sfxLand(); }
+    }
+  } else if (!I.falling && on && Math.abs(I.x - on.x) <= on.w / 2 + 0.1) {
+    I.y = 0;                                                   // ruller på øen
+  } else {                                                     // ud over kanten: ned gennem skyerne
+    if (!I.falling) { I.falling = true; I.fallT = 0; I.vy = 0; I.veil = false; sfxSkyFall(); }
+    I.vy -= GRAVITY * dt; I.y += I.vy * dt; I.fallT += dt;
+    if (!I.veil && I.fallT > 0.3) { I.veil = true; skyVeil(true, 400, -1); musicAway(ISLE_DROP + 0.75); }
+    if (I.fallT >= 0.75) return backToLevel();
+  }
+  if (I.falling) return;
+  for (const a of T.apples) {                                  // æble: hop over til næste ø
+    if (!a.taken && Math.abs(I.x - a.x) < 1 && Math.abs(I.z - a.z) < 1.2 && I.y < BEAM_TOP) {
+      a.taken = true; a.mesh.visible = false;
+      I.jump = { t: 0, dur: JUMP_TIME, y0: I.y, peak: JUMP_H, tx: a.next.x, lim: Math.max(0, a.next.w / 2 - 0.9) };
+      sfxApple(); pickupPoints('apple');
+    }
+  }
+  for (const c of T.coins) {                                   // mønter (også i luften) – gemmes, når bonussen slutter
+    if (!c.taken && Math.abs(I.x - c.x) < 1.05 && Math.abs(I.z - c.z) < 0.9 && Math.abs(I.y + R - c.y) < 1.05) {
+      c.taken = true;
+      const mult = coinMult(runCoinTotal), pts = COIN_POINTS * mult;
+      const up = runCoinTotal > 0 && runCoinTotal % COIN_STEP === 0 && runCoinTotal / COIN_STEP < COIN_MAX_MULT;
+      runCoinTotal++; runCoins++; I.coins++; bonus += pts;
+      coinPop(pts, mult, up, runCoins); sfxCoin();
+    }
+  }
+  const ch = T.chest;                                          // skattekisten åbner sig, lige før man når den (præmien)
+  if (!ch.open && I.z <= ch.z + I.v * 0.75) {
+    ch.open = true; ch.openAt = clock.elapsedTime;
+    bonus += ISLE_TREASURE_PTS; runCoins += ISLE_TREASURE_COINS; I.coins += ISLE_TREASURE_COINS;
+    camera.updateMatrixWorld(); popV.set(ch.x, 2.2, ch.z).project(camera);
+    const sx = (popV.x + 1) / 2 * innerWidth, sy = (1 - popV.y) / 2 * innerHeight;
+    treasurePop.txt.data = '+' + ISLE_TREASURE_PTS; bigPop(treasurePop, sx, sy - 40, 1500);
+    coinBurstAt(sx, sy); bumpEl('score'); bumpEl('runCoins');
+    sfxChest();
+  }
+}
+function updateIsleCamera(dt) {
+  const I = isle, k = 1 - Math.exp(-6 * dt);
+  camX += (I.x - camX) * k;
+  if (!I.falling) camY += (R + Math.max(0, I.y) * 0.4 - camY) * k;  // følger halvt med op i hoppene – og bliver oppe, når bolden falder
+  camera.position.set(camX, camY + camUp, I.z + camBack);
+  camera.lookAt(camX, camY, I.z - camAhead);
+}
+const _im = new THREE.Object3D();
+function animIsleSky(time, dt) {
+  const T = isle.track;
+  isleTime.value = time;
+  isleSkyFx.position.copy(camera.position);
+  isleTwinkle.material.opacity = 0.75 + 0.25 * Math.sin(time * 3.1);
+  T.seaTex[0].offset.x = time * 0.004; T.seaTex[1].offset.x = -time * 0.007;
+  for (const a of T.apples) bobPickup(a, time);
+  T.coins.forEach((c, i) => {                                  // mønterne snurrer (én tegning for dem alle)
+    _im.position.set(c.x, c.y, c.z); _im.rotation.set(0, time * 3 + c.z * 0.3, 0); _im.scale.setScalar(c.taken ? 0 : 1);
+    _im.updateMatrix(); T.coinIM.setMatrixAt(i, _im.matrix);
+  });
+  T.coinIM.instanceMatrix.needsUpdate = true;
+  const c = T.chest, ud = c.mesh.userData;
+  if (!c.open) { ud.glow.material.opacity = 0.65 + 0.2 * Math.sin(time * 3); c.mesh.rotation.y = Math.sin(time * 1.2) * 0.08; }
+  else if (c.mesh.visible) {                                   // låget springer op, lyset blusser op, og kisten forsvinder i et glimt
+    const p = time - c.openAt;
+    ud.lid.rotation.x = -1.9 * Math.pow(Math.min(1, p / 0.3), 0.6);
+    ud.glow.scale.setScalar(7 + Math.min(1, p / 0.4) * 9);
+    const gone = THREE.MathUtils.clamp((p - 0.4) / 0.25, 0, 1);
+    c.mesh.scale.setScalar(1.25 * (1 - gone)); if (gone >= 1) c.mesh.visible = false;
+  }
 }
 
 // ---------- Løkke ----------
@@ -8447,8 +9102,10 @@ function loop() {
   voidTex.offset.set(time * 0.02, -time * 0.06); // regnbue-tomrummet hvirvler
   psyRoadTex.offset.y = -time * 0.12; // regnbuevejen flyder
   wormU.value = time; // regnormene i junglen vrider sig
+  const inSky = isle?.phase === 'sky'; // oppe i himmel-bonussen: banen står stille og tegnes ikke
+  if (epicLive && !inSky) animEpic(epicLive, time, dt);
   // Mønterne snurrer, rumvæsnerne hopper
-  for (const s of segs) {
+  if (!inSky) for (const s of segs) {
     for (const c of s.coins) if (!c.taken) c.mesh.rotation.y = time * 3 + c.z * 0.3;
     bobPickup(s.apple, time); bobPickup(s.slime, time); bobPickup(s.star, time);
     for (const o of s.obstacles) {
@@ -8519,7 +9176,9 @@ function loop() {
     for (const a of s.anims) a.userData.anim(time); // karruseller, flyvende bananer og bannere med fugle (Frugt-cirkus)
   }
   if (themeLast[PSYCH_I] > 0.001) { dragonT.value = time; updateAcid(time); } else if (acidBubbles.visible) acidBubbles.visible = false;
-  if (playing && hopT < HOP_IN) {
+  if (inSky) {
+    ballRoot.position.set(isle.x, isle.y + R, isle.z); ballRoot.scale.set(1, 1, 1);
+  } else if (playing && hopT < HOP_IN) {
     const [hy, hz, k] = hopInPose(hopT);
     ballRoot.position.set(bx, by + hy - R * k, bz + hz);
     ballRoot.scale.set(1 + k * 0.5, 1 - k, 1 + k * 0.5); // klemmes lidt, når den lander
@@ -8528,8 +9187,8 @@ function loop() {
     ballRoot.scale.set(1, 1, 1);
   }
   // Gylden glød om bolden under hop (blinker i beskyttelsestiden efter landing)
-  shield.visible = playing && (jumpT > 0 || (graceT > 0 && Math.floor(time * 12) % 2 === 0));
-  shield.position.set(bx, by, bz);
+  shield.visible = playing && (jumpT > 0 || (!!isle && (isle.phase !== 'sky' || !!isle.jump)) || (graceT > 0 && Math.floor(time * 12) % 2 === 0));
+  shield.position.copy(ballRoot.position);
   // Slim på bolden: vugger, og blinker det sidste halve sekund
   slimeCoat.visible = playing && slimeT > 0 && (slimeT > 0.5 || Math.floor(time * 12) % 2 === 0);
   updateSlimeTrail(dt);
@@ -8548,6 +9207,11 @@ function loop() {
     d.life -= dt; d.v.y -= 22 * dt;
     d.m.position.addScaledVector(d.v, dt); d.m.rotation.x += dt * 8; d.m.rotation.z += dt * 6;
     if (d.life <= 0) d.m.visible = false;
+  }
+  if (inSky) {
+    updateIsleCamera(dt); animIsleSky(time, dt);
+    if (playing || !document.body.classList.contains('menuOpen')) renderer.render(isleScene, camera);
+    requestAnimationFrame(loop); return;
   }
   updateCamera(dt);
   // Dag → nat → is: skifter blødt omkring målstregerne
@@ -8594,7 +9258,7 @@ function loop() {
 // Høj skærm (mobil i portræt): kameraet zoomer ind, kommer tættere på og ser lidt mere ned på vejen,
 // så bolden og forhindringerne bliver store, og bolden ligger lige over touch-knapperne.
 // p = 0 på bred skærm (desktop – uændret), 1 på en typisk telefon i portræt.
-let camUp = 3.5, camBack = 7, camAhead = 6, cloudDrop = 0;
+let camUp = 3.5, camBack = 7, camAhead = 6, cloudDrop = 0, camTilt = 0; // camTilt: kameraet ser op efter bolden (himmel-bonus)
 function fitScreen() {
   const aspect = innerWidth / innerHeight;
   camera.aspect = aspect;
