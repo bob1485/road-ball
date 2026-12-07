@@ -262,7 +262,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   ca. 1,5 s) = direkte til forsiden. Rækkerne kommer fra `loadHallOfFame()` (`fameRows`, `fameBoot`). Kun tal og avatarer fra databasen (textContent).
   **Lyd:** Hall of fame har sin EGEN lyd, ikke logo-introens slag/stinger (ejerens ønske): en filmisk orkester-fanfare inspireret af
   de store filmselskabers logo-fanfarer som Universal – men en egen melodi (`fameFanfare()`: strygere, pauker, messing, bækken og
-  rumklang på sin egen bus, `fadeFameFanfare()` toner den ud ved klik). Banemusikken starter først, når forsiden kommer.
+  rumklang på sin egen bus, `fadeFameFanfare()` toner den ud ved klik). Ejeren kan lide fanfaren frem til de tre podier; derefter KUN en
+  kort outro (blød G→D-kadence, harpe-glimt, akkord der klinger ud) – ingen lang melodi. Titlens ord fejer ind med SUS (`swoosh`), ikke slag. Banemusikken starter først, når forsiden kommer.
 - **Hemmelig funktion (ejerens ønske):** 13 tryk i træk (højst 1,5 s imellem, intet andet tryk ind imellem) på den HØJRE krone
   (`#fameCrownR`) i Hall of fame-overskriften i menuen åbner et fuldskærms-felt til en hemmelig nøgle (`#secret`, rum-tema). Den rigtige
   nøgle låser ALLE baner og alle ball styles op (også Glow) – men ALDRIG de sjældne (`RARE`, fx 💎 Pure) – med en rum-animation
