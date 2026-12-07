@@ -32,7 +32,11 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   pungen har højre hjørne, så intet ligger under den. I en undermenu sidder "← Back" (`.backBtn`) samme sted. Back og Close har ingen kant.
 - **Musik per bane:** "Level music" (standard, `roadball-music` = 'beat') spiller et eget Web Audio-nummer per bane (`LEVEL_MUSIC`):
   City = chill lo-fi (`playStep`), Jungle = tromme-groove (`playJungle`), Ice = klokker (`playIce`), Candy = slik-pop (`playCandy`),
-  Desert = darbuka-groove med oud-melodi (`playDesert`), Underwater = drømmende klokker med ekko og bobler (`playSea`).
+  Desert = darbuka-groove med oud-melodi (`playDesert`), Underwater = langsom undervands-dub (`playSea`, "Whale song dub").
+  **Underwater må ikke ligne Isverdenen** (ejeren): Ice = klokke-spilledåse over bløde flader; Underwater = en glidende "hvalsang" (`seaLead`,
+  filteret bølger, så den lyder dæmpet som under vand), dub-akkordstød med ekko på 2 og 4 (`seaStab`), dyb glidende bas (`seaBass`),
+  "one drop"-beat, havstrøm (`wind`) og vandboblerne (`blip`) – boblerne er ejerens favorit, rør dem ikke. Egen melodi i E-dorisk, 8 takter
+  (`SEA_TUNE`, egen takttæller `seaBar`, hver 3. runde uden melodi). Ingen flader eller klokke-arpeggio i Underwater.
   `scheduler()` skifter efter `levelAt(bz)` ved starten af en takt. Ny bane = nyt nummer i `LEVEL_MUSIC`.
   Ved målstregen må den gamle banes musik ALDRIG fortsætte ind i den nye (ejeren): `musicLevelChange()` toner musikken ud på
   `MUSIC_OUT` s via `musicFade` (GainNode mellem `master` og højttaleren; `applyVolume` styrer stadig `master`), `musicHoldUntil`
@@ -163,7 +167,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Død i sumpen: GLOOP! (`kind 'swamp'`). Musik (ejerens ønske: HYL og forskellige uhyggelige lyde – IKKE en kørende melodi med tangenter/spilledåse):
   `playSpooky` er et lydbillede – dyb drone og hylende vind (`wind` med høj Q) og hvert 2.–4. sek. en ny lyd fra en blandet "pose" (`SPOOKY_FX`):
   ulvehyl (oftest, `wolfHowl`, også en flok), spøgelser, der jamrer, knirkende dør, krager, heksegrin, torden, kæder, hvisken, kirkeklokke,
-  hjerteslag og spøgelseskor – fra forskellige sider (`spookyOut`, stereo). Lydstyrke som de andre baner (RMS ~0,023).
+  hjerteslag og spøgelseskor – fra forskellige sider (`spookyOut`, stereo). Lydstyrke som de andre baner (RMS ~0,025).
+  Under det ligger et DISKRET detektiv-tema (ejerens ønske, `playNoir`): film noir i D-mol – listende pizzicato-kontrabas (`pizzBass`),
+  kost-trommer og bækken med swing, et svagt vibrafon-anslag hver 4. takt og hver anden runde en dæmpet saxofon-frase med ekko (`noirSax`,
+  egen melodi, `NOIR_SAX`). Det skal forblive SUBTILT: ca. 7 dB under hylene/effekterne (alene RMS ~0,011) – effekterne er hovedsagen.
 - **Bane 8 Frugt-cirkus** (`circus`, starter ved `SPOOKY_END`): klar blå himmel med balloner (`skyBalloons`), kongeblå/creme stribet cirkusvej
   (ejeren ville have mere kontrast – de varme frugter og klovne springer frem mod blåt), frugtpunch i siderne
   (`punchMat`). Pynt: cirkustelte, kæmpeananas/-jordbær, frugtbunker, balloner, vimpelsnore.
