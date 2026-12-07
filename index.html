@@ -1472,7 +1472,7 @@
 <input id="musicFile" type="file" accept="audio/*" class="hidden">
 <audio id="customAudio" loop></audio>
 
-<script src="avatar.js?v=5"></script><!-- ?v= tælles op, når avatar.js ændres, så browseren ikke bruger en gammel kopi -->
+<script src="avatar.js?v=6"></script><!-- ?v= tælles op, når avatar.js ændres, så browseren ikke bruger en gammel kopi -->
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -7225,29 +7225,30 @@ function sfxStarPick() {
   const GL = [96, 100, 103, 108, 112, 105, 98];                                                                    // glitter bagefter
   for (let i = 0; i < 12; i++) note(t + 0.45 + i * 0.07, GL[(i * 3) % GL.length], 'sine', 0.02 * (1 - i / 16), 0.3, i % 2 ? 0.6 : -0.6);
 }
-// Avatarernes munde (ejerens ønske): en SVAG lyd for hver mund-type, når en levende avatar åbner munden (avatar.js → AV.onTalk).
-// Hver stavelse ligger, så den er stærkest, når munden er mest åben. Højst én mund-lyd per 1,4 s, så mange avatarer ikke larmer.
-// 0 Smil "mm-hm", 1 Grin "hee", 2 Latter "ha-ha-ha", 3 Tunge "pbbt", 4 Flad "hm", 5 Oh "ooh?", 6 Smirk "heh", 7 Sur "aww", 8 Hugtænder "grr"
+// Avatarernes munde (ejerens ønske): en lyd for hver mund-type, HVER gang en levende avatar åbner munden (avatar.js → AV.onTalk).
+// Er der flere avatarer på skærmen, taler de på skift (avatar.js), så hver åbning får sin lyd, uden at det bliver til larm.
+// Hver stavelse ligger, så den er stærkest, når munden er mest åben. Hver avatar har sin egen stemmehøjde (voice).
+// Ejeren kunne ikke høre de første, dybe og svage lyde (dybe toner kan små telefonhøjttalere ikke spille): stemmerne er nu lyse
+// tegnefilmsstemmer (grundtone ca. 150-540 Hz med overtoner/vokaler i 0,4-2,5 kHz), og "peak" er afstemt, så alle 9 er lige
+// høje og omtrent som mønt-lyden – også gennem en telefonhøjttaler (målt offline; mål igen, hvis en stemme ændres).
 const MOUTH_VOICE = [
-  { wave: 'triangle', lp: 900, f: k => k ? [[0, 300], [0.3, 370]] : [[0, 290], [0.3, 280]], len: 0.38, peak: 0.064 },
-  { wave: 'sawtooth', form: [[320, 6, 1], [2300, 10, 0.5]], f: () => [[0, 470], [0.3, 520]], len: 0.3, peak: 0.2 },
-  { wave: 'sawtooth', form: [[760, 5, 1], [1250, 7, 0.6]], f: k => [[0, 420 - k * 35], [0.25, 380 - k * 35]], len: 0.28, peak: 0.067, breath: 0.35 },
-  { wave: 'sawtooth', lp: 500, f: () => [[0, 95], [0.3, 85]], am: 32, len: 0.32, peak: 0.12, breath: 0.6, once: true },
-  { wave: 'triangle', lp: 700, f: () => [[0, 210], [0.3, 205]], len: 0.32, peak: 0.064 },
-  { wave: 'triangle', form: [[330, 5, 1], [800, 6, 0.4]], f: () => [[0, 300], [0.2, 380], [0.45, 330]], len: 0.5, peak: 0.024, once: true },
-  { wave: 'sawtooth', form: [[560, 6, 1], [1800, 8, 0.4]], f: () => [[0, 270], [0.15, 250]], len: 0.18, peak: 0.09, breath: 0.4 },
-  { wave: 'sawtooth', form: [[650, 5, 1], [1000, 6, 0.5]], f: () => [[0, 330], [0.5, 240]], len: 0.55, peak: 0.068, once: true },
-  { wave: 'sawtooth', form: [[600, 4, 1], [1000, 5, 0.5]], f: () => [[0, 120], [0.4, 110]], am: 26, len: 0.45, peak: 0.15, once: true },
+  { wave: 'sawtooth', lp: 1400, f: k => k ? [[0, 330], [0.3, 440]] : [[0, 350], [0.3, 320]], len: 0.36, peak: 0.126 },                                // 0 Smil "mm-hm" (lukket mund, nynner)
+  { wave: 'sawtooth', form: [[420, 3, 1], [2300, 5, 0.8]], f: () => [[0, 480], [0.3, 540]], len: 0.3, peak: 0.072 },                                  // 1 Grin "hee"
+  { wave: 'sawtooth', form: [[800, 3.5, 1], [1300, 4.5, 0.7]], f: k => [[0, 440 - k * 35], [0.25, 400 - k * 35]], len: 0.26, peak: 0.091, breath: 0.35 }, // 2 Latter "ha-ha-ha"
+  { wave: 'sawtooth', form: [[520, 2, 1], [1400, 3, 0.7]], f: () => [[0, 190], [0.3, 160]], am: 30, len: 0.36, peak: 0.137, breath: 0.8, nz: 1100 }, // 3 Tunge "pbbt" (prut med læberne)
+  { wave: 'sawtooth', lp: 1100, f: () => [[0, 280], [0.3, 270]], len: 0.3, peak: 0.164 },                                                             // 4 Flad "hm"
+  { wave: 'sawtooth', form: [[420, 3, 1], [900, 4, 0.5]], f: () => [[0, 330], [0.2, 450], [0.45, 390]], len: 0.5, peak: 0.045 },          // 5 Oh "ooh?"
+  { wave: 'sawtooth', form: [[600, 3.5, 1], [1900, 5, 0.5]], f: () => [[0, 330], [0.15, 300]], len: 0.2, peak: 0.106, breath: 0.4 },                  // 6 Smirk "heh"
+  { wave: 'sawtooth', form: [[700, 3.5, 1], [1100, 4, 0.6]], f: () => [[0, 380], [0.5, 270]], len: 0.55, peak: 0.08 },                    // 7 Sur "aww"
+  { wave: 'sawtooth', form: [[650, 3, 1], [1100, 4, 0.6], [2500, 5, 0.3]], f: () => [[0, 170], [0.4, 150]], am: 26, len: 0.45, peak: 0.163 }, // 8 Hugtænder "grr"
 ];
-let lastMouthSfx = -1e9;
 function sfxMouthSyllable(ac, out, v, t0, k, pitch, pan) {
-  const o = ac.createOscillator(), env = ac.createGain(), sp = ac.createStereoPanner(); sp.pan.value = pan;
-  o.type = v.wave;
+  const o = ac.createOscillator(), env = ac.createGain(); o.type = v.wave;
   const pts = v.f(k); o.frequency.setValueAtTime(pts[0][1] * pitch, t0);
   for (const [dt, f] of pts.slice(1)) o.frequency.exponentialRampToValueAtTime(f * pitch, t0 + dt);
-  let src = o;
+  let src = o, am = null, lfo = null;
   if (v.am) {                                                      // brum/prut: lyden skælver hurtigt (grr, pbbt)
-    const am = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain(); am.gain.value = 0.55; lfo.frequency.value = v.am; lg.gain.value = 0.45;
+    am = ac.createGain(); lfo = ac.createOscillator(); const lg = ac.createGain(); am.gain.value = 0.55; lfo.frequency.value = v.am; lg.gain.value = 0.45;
     lfo.connect(lg).connect(am.gain); o.connect(am); src = am; lfo.start(t0); lfo.stop(t0 + v.len + 0.1);
   }
   if (v.form) for (const [ff, q, lvl] of v.form) {                // vokalen (formanter)
@@ -7257,26 +7258,28 @@ function sfxMouthSyllable(ac, out, v, t0, k, pitch, pan) {
   const a = Math.min(0.06, v.len * 0.25);
   env.gain.setValueAtTime(0.0001, t0); env.gain.linearRampToValueAtTime(v.peak, t0 + a);
   env.gain.setValueAtTime(v.peak, t0 + v.len * 0.55); env.gain.exponentialRampToValueAtTime(0.0001, t0 + v.len);
-  env.connect(sp).connect(out);
+  const end = ac.createStereoPanner(); end.pan.value = pan; env.connect(end).connect(out);
   o.start(t0); o.stop(t0 + v.len + 0.05);
   if (v.breath) {                                                  // lidt luft ("h" i ha/heh, prutten i pbbt)
     const nz = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
-    nz.buffer = noiseBuf; bp.type = 'bandpass'; bp.frequency.value = v.am ? 450 : 1600; bp.Q.value = 1.2;
+    nz.buffer = noiseBuf; bp.type = 'bandpass'; bp.frequency.value = v.nz || 1600; bp.Q.value = 1.2;
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v.peak * v.breath, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + v.len * 0.7);
-    nz.connect(bp).connect(g).connect(sp); nz.start(t0); nz.stop(t0 + v.len);
+    nz.connect(bp).connect(g);
+    if (am) { const ng = ac.createGain(); ng.gain.value = 0.55; const lg = ac.createGain(); lg.gain.value = 0.45; lfo.connect(lg).connect(ng.gain); g.connect(ng).connect(end); }
+    else g.connect(end);
+    nz.start(t0); nz.stop(t0 + v.len);
   }
 }
-function sfxMouth({ mouth, mode, dur, n, yay, canvas }) {
+// Ingen begrænsning her: avatar.js lader kun én avatar tale ad gangen (med en lille pause imellem), så hver mund-åbning får sin lyd.
+function sfxMouth({ mouth, mode, dur, n, yay, voice, canvas }) {
   if (!audioCtx || muted || document.hidden) return;
   const v = MOUTH_VOICE[mouth]; if (!v) return;
-  const now = performance.now(); if (now - lastMouthSfx < 1400) return;
-  lastMouthSfx = now;
   const ac = audioCtx, out = sfxOut(), t = ac.currentTime + 0.02, seg = dur / n;
-  const pitch = yay || mode === 'happy' ? 1.12 : mode === 'dizzy' ? 0.92 : 1;
+  const pitch = (voice || 1) * (yay || mode === 'happy' ? 1.12 : mode === 'dizzy' ? 0.92 : 1);
   let pan = 0;
   if (canvas) { const r = canvas.getBoundingClientRect(); pan = Math.max(-0.5, Math.min(0.5, ((r.left + r.width / 2) / innerWidth * 2 - 1) * 0.5)); }
-  const count = v.once ? 1 : n;
-  for (let k = 0; k < count; k++) sfxMouthSyllable(ac, out, v, t + k * seg + seg / 2 - v.len * 0.45, k, pitch, pan); // stærkest, når munden er mest åben
+  // én stavelse for HVER åbning af munden (lidt dybere for hver, så de ikke lyder kopierede)
+  for (let k = 0; k < n; k++) sfxMouthSyllable(ac, out, v, t + k * seg + seg / 2 - v.len * 0.45, k, pitch * (1 - 0.04 * k), pan);
 }
 // Udødelig: kraftig opladning + akkord
 function sfxStarOn() {

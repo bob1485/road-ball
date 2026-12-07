@@ -448,8 +448,14 @@
   const live = new Map(), seen = new Set(), FPS = 30;
   const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   let io = null, raf = 0, lastT = 0;
+  // Én taler ad gangen (ejerens ønske: der skal lyd til HVER gang en mund åbner sig). Vil en avatar åbne munden, mens en anden
+  // synlig avatar taler, venter den på tur med lukket mund. floor = hvornår den, der taler nu, er færdig + en lille pause (sekunder).
+  let floor = 0;
+  const PAUSE = 0.9;
+  function turn(cv, now, dur) { if (!cv || now < floor) return false; floor = now + dur + PAUSE; return true; }
   function pose(e, t, cv) {                                       // cv = lærredet, når det tegnes synligt (så må det sige lyd)
     const p = { x: 0, y: 0, rot: 0, body: 0, hop: 0, blink: 0, pulse: 1, look: 0, open: 0, mrot: 0, msx: 1, tongue: 0, mpulse: 1 };
+    const now = t;                                                 // fælles ur for alle avatarer (til turen)
     t += e.ph;                                                     // hver avatar har sin egen takt, så de ikke bevæger sig i kor
     if (e.blinkAt === null) e.blinkAt = t + 0.4 + Math.random() * 2.5;
     const b = (t - e.blinkAt) / 0.17;                              // et blink varer 0,17 s
@@ -462,12 +468,17 @@
     if (l > 1) { e.lookAt = t + 2.5 + Math.random() * 4; e.lookDir = Math.random() < 0.5 ? -1 : 1; }
     else if (l >= 0) p.look = e.lookDir * 2.4 * Math.min(1, l / 0.15, (1 - l) / 0.15);
     if (e.talkAt === null) e.talkAt = t + 0.8 + Math.random() * 3;
-    // Munden bevæger sig LANGSOMT (ejerens ønske): snak = 2 bløde åbninger over 3 s, latter = "ha... ha... ha" over 3 s
-    const laugh = e.a.mouth === 2, tl = 3, m = (t - e.talkAt) / tl;
-    if (m > 1) { e.talkAt = t + 2.5 + Math.random() * 3; e.talkOn = false; }
-    else if (m >= 0) {
-      p.open = Math.pow(Math.sin(m * Math.PI * (laugh ? 3 : 2)), 2);   // sin² = blødt ind og ud, ingen hak
-      if (!e.talkOn) { e.talkOn = true; talk(cv, e, tl, laugh ? 3 : 2, false); }
+    // Munden bevæger sig LANGSOMT (ejerens ønske): snak = 2 bløde åbninger over 3 s, latter = "ha... ha... ha" over 3 s.
+    // Munden åbner sig kun, når det er avatarens tur (turn) – så følger lyden altid med. Ellers venter den lidt og prøver igen.
+    const laugh = e.a.mouth === 2, tl = 3;
+    if (!e.talkOn && t >= e.talkAt) {
+      if (turn(cv, now, tl)) { e.talkOn = true; e.talkAt = t; talk(cv, e, tl, laugh ? 3 : 2, false); }
+      else e.talkAt = t + (cv ? Math.max(0, floor - now) : 0) + 0.3 + Math.random() * 1.5;
+    }
+    if (e.talkOn) {
+      const m = (t - e.talkAt) / tl;
+      if (m > 1) { e.talkOn = false; e.talkAt = t + 2.5 + Math.random() * 3; }
+      else p.open = Math.pow(Math.sin(m * Math.PI * (laugh ? 3 : 2)), 2); // sin² = blødt ind og ud, ingen hak
     }
     p.tongue = Math.sin(t * 2.2) * 0.25;                           // tungen vipper roligt (ca. hvert 3. sekund)
     p.mpulse = 1 + 0.09 * Math.sin(t * 1.8);                       // "Oh!"-munden pulserer roligt
@@ -476,10 +487,14 @@
     if (e.mode === 'happy') {                                      // to små hop, så en pause
       const c = (t % 3) / 3, j = c < 0.14 ? Math.sin(c / 0.14 * Math.PI) : c < 0.28 ? 0.65 * Math.sin((c - 0.14) / 0.14 * Math.PI) : 0;
       p.hop = -j * 7; p.rot = sw * 0.08; p.y += j * 1.2;           // hovedet halter en anelse efter i hoppet
-      const yay = c < 0.6 ? Math.pow(Math.sin(c / 0.6 * Math.PI), 2) : 0; // ét langsomt "YAAAY": åbner sig i hoppene, lukker blødt bagefter
-      p.open = Math.max(p.open, yay);
+      // Ét langsomt "YAAAY": åbner sig i hoppene og lukker blødt bagefter – men kun, når det er avatarens tur (så lyden følger med).
+      // Er en anden i gang, hopper den denne gang med lukket mund.
       const cyc = Math.floor(t / 3);
-      if (c < 0.6 && e.yayCycle !== cyc) { e.yayCycle = cyc; talk(cv, e, 1.8, 1, true); }
+      if (cv && c < 0.6 && e.yayTry !== cyc) {
+        e.yayTry = cyc;
+        if (c < 0.06 && turn(cv, now, (0.6 - c) * 3)) { e.yayCyc = cyc; talk(cv, e, (0.6 - 2 * c) * 3, 1, true); }
+      }
+      if (c < 0.6 && e.yayCyc === cyc) p.open = Math.max(p.open, Math.pow(Math.sin(c / 0.6 * Math.PI), 2));
     } else if (e.mode === 'dizzy') {                               // hovedet slingrer rundt i små cirkler
       const w = t * Math.PI * 2 / 1.8;
       p.x = Math.cos(w) * 1.8; p.y = Math.sin(w) * 0.9 + br * 0.4; p.rot = Math.sin(w) * 0.1; p.body = 0;
@@ -487,8 +502,10 @@
     }
     return p;
   }
-  // Fortæl spillet, at en synlig avatar åbner munden (spillet spiller en svag lyd for mund-typen: api.onTalk)
-  function talk(cv, e, dur, n, yay) { if (cv && api.onTalk) api.onTalk({ mouth: e.a.mouth, mode: e.mode, dur, n, yay, canvas: cv }); }
+  // Fortæl spillet, at en synlig avatar åbner munden (spillet spiller lyden for mund-typen: api.onTalk). voice = avatarens egen
+  // stemmehøjde (0,9-1,12), altid den samme for den samme avatar, så de ikke lyder ens, når de taler på skift.
+  function talk(cv, e, dur, n, yay) { if (cv && api.onTalk) api.onTalk({ mouth: e.a.mouth, mode: e.mode, dur, n, yay, voice: voiceOf(e.a), canvas: cv }); }
+  function voiceOf(a) { let h = 7; for (const ch of encode(a)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 0.9 + (h % 23) / 100; }
   function tidy(now) {                                             // glem lærreder, der ikke længere er på siden
     for (const [cv, e] of live) {
       if (cv.isConnected) e.was = true;

@@ -416,10 +416,15 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   LANGSOMT og blødt (ejerens ønske): snak ca. 1,5 s per åbn/luk, latter ca. 1 s per "ha", tungen ca. hvert 3. s.
   En åben mund er ÉN SOLID SORT form (ejerens ønske – ingen mørkerød overlay-halvmåne): smil/sur/hugtænder folder stregen ud til en sort
   mund (hugtænderne hænger fra overlæben), flad/smirk bliver en tykkere sort streg, grinets tænder vokser ikke. Latter beholder sine farver.
-  Mund-lyde (ejerens ønske): `AV.onTalk` → `sfxMouth()` i index.html spiller en SVAG lyd per mund-type (`MOUTH_VOICE`: smil "mm-hm",
-  grin "hee", latter "ha-ha-ha", tunge "pbbt", flad "hm", oh "ooh?", smirk "heh", sur "aww", hugtænder "grr"), stærkest når munden
-  er mest åben. Alle ni er lige høje (ca. 0,012 kort styrke ved spillets lydstyrke – langt under stjerne-lyden). Højst én mund-lyd
-  per 1,4 s, kun fra synlige avatarer, følger mute/lydstyrke. Modes: `'idle'` (World Scores,
+  Mund-lyde (ejerens ønske): `AV.onTalk` → `sfxMouth()` i index.html spiller en lyd per mund-type (`MOUTH_VOICE`: smil "mm-hm",
+  grin "hee", latter "ha-ha-ha", tunge "pbbt", flad "hm", oh "ooh?", smirk "heh", sur "aww", hugtænder "grr") – HVER gang munden
+  åbner sig (ejerens ønske: én stavelse per åbning, stærkest når munden er mest åben). Derfor taler avatarerne PÅ SKIFT: `turn()` i
+  avatar.js giver ordet til én synlig avatar ad gangen (+ 0,9 s pause); de andre venter med lukket mund (i Hall of fame hopper de så
+  med lukket mund). Munden må aldrig åbne sig uden om `turn()`, ellers kommer der en åbning uden lyd. Hver avatar har sin egen
+  stemmehøjde (`voiceOf`, 0,9–1,12). Ejeren kunne IKKE høre de første lyde (dybe toner 95–300 Hz, som telefonhøjttalere ikke kan
+  spille, og max én lyd per 1,4 s): stemmerne er nu lyse tegnefilmsstemmer, og `peak` er afstemt, så alle ni er lige høje og
+  omtrent som mønt-lyden – også målt gennem et "telefon-filter" (highpass 400 Hz). Mål igen, hvis en stemme ændres. Kun fra synlige
+  avatarer, følger mute/lydstyrke; lyd kræver, at man har trykket én gang (browserens regel). Modes: `'idle'` (World Scores,
   den store avatar i avatar-menuen `#bigAvatar`), `'happy'` (små glade hop: Hall of fame i introen og i menuen), `'dizzy'` (hovedet
   slingrer: dødsskærmen `#dAvatar`). IKKE på valg-knapperne i avatar-menuen (`#avOptions` – de skal stå stille, ejerens ønske) og ikke
   de små i menu-knappen/top-rammen. Ydelse: kun synlige lærreder tegnes (IntersectionObserver), max 30 fps, løkken hviler, når intet
