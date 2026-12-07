@@ -288,10 +288,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Lyssøjler:** æble, slim og stjerne kan tages i HELE deres lyssøjle (op til `BEAM_TOP` over vejen), også midt i et hop.
 - **Slim (bremse):** grøn slim i en grøn lyssøjle (`makeSlime`). Kører man ind i den, bliver bolden slimet i `SLIME_TIME`
   sekunder: farten falder til under det halve, og bagefter kommer den hurtigt tilbage til den gamle fart (`slimeBack`).
-  Lyden (`sfxSlime`): et vådt "SQUELCH" som slaget (ejerens ønske, dec. 2026) – RUNDT, BLØDT og DYBT (ejeren bad om det efter en skarpere
-  udgave): dyb støj gennem et resonant lavpasfilter, der klasker ned og suger op, blød start, blødt vådt "squish" + et rundt, dybt "bwomp",
-  og derefter den ORIGINALE slimlyd som hale (dybt, sejt "blobb" + små boblende "blub" – dem kan ejeren lide; uændrede, 70 ms senere).
-  Ejeren har før prøvet våd/klistret, boblende og langsom "shlooop" og valgt dem fra. Skift den ikke uden at ejeren beder om det.
+  Lyden (`sfxSlime`): et rundt "BLUP" som slaget (ejerens ønske, dec. 2026: en stor boble – blød sinustone, der hurtigt glider OP,
+  med en dybere tone under), og derefter den ORIGINALE slimlyd som hale (dybt, sejt "blobb" + små boblende "blub" – dem kan ejeren lide).
+  Ejeren har prøvet (og valgt fra): våd/klistret, boblende og langsom "shlooop", og et vådt støj-"squelch" (både skarpt og rundt).
+  Skift den ikke uden at ejeren beder om det.
   Sporet er et SNEGLESPOR (ejerens ønske): ét blankt, halvgennemsigtigt bånd, lige så bredt som bolden ved bolden og spidst i enden,
   ca. `TRAIL_LEN` m (1,9 m – ejeren bad om halvdelen af 3,8). Det SNOR sig og er KLATTET (bredden svulmer som perler) med en lys spiral-stribe hen over en hævet, blank ryg;
   mønstret hænger fast på vejen (`trailDist`). Trækker sig ind, når slimen er væk (`slimeTrail`, én Mesh, `TRAIL_ROWS`×5 punkter
