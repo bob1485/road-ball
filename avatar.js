@@ -160,7 +160,7 @@
   const INK = '#222';
   const EY = 54, EL = 40, ER = 60;
   function eyes(c, a, p) {
-    const k = p ? p.pulse : 1;                                     // stjerne- og hjerteøjne pulserer i stedet for at blinke
+    const k = (p && p.pulse) || 1;                                 // stjerne- og hjerteøjne pulserer i stedet for at blinke
     const sy = p && p.blink > 0 && ![2, 4, 6, 7, 9].includes(a.eyes) ? Math.max(0.1, 1 - p.blink) : 1; // glade/søvnige/X-øjne er lukkede i forvejen
     const lk = p ? p.look : 0, tf = sy < 1 || lk !== 0;           // lk = øjnene kigger lidt til siden
     if (tf) { c.save(); c.translate(lk, EY); c.scale(1, sy); c.translate(0, -EY); }
@@ -201,31 +201,39 @@
         break;
     }
   }
-  // p (fra animate) får munden til at leve: o = hvor åben den er (snak, grin, "YAY!" i hoppet), tungen vipper, og munden kan slingre.
-  // Streg-munde (smil, flad, smirk, sur) åbner sig som en lille mørk mund og lukker igen; grin og latter bliver højere.
+  // p (fra animate) får munden til at leve: o = hvor åben den er (snak, grin, "YAY!"), tungen vipper, og munden kan slingre.
+  // Når en mund åbner sig, er den ÉN solid sort form (ejerens ønske): smil/sur/hugtænder folder stregen ud til en sort mund
+  // (hugtænderne hænger fra overlæben), flad og smirk bliver en tykkere sort streg, grinet bliver højere (tænderne bliver som de er).
+  const SM = { cx: 50, cy: 67, r: 8 };                                         // smilets bue (også tunge og hugtænder)
+  const SM_Y = SM.cy + SM.r * Math.sin(Math.PI * 0.15), SM_X = SM.r * Math.cos(Math.PI * 0.15);
+  function smilePath(c, o) {                                                   // åbent smil: bunden = buen (lidt dybere), toppen = en kurve,
+    const yc = 79.37 + (69.5 - 79.37) * o;                                     // der ved o = 0 ligger oven i buen og ved o = 1 er næsten lige
+    c.beginPath();
+    c.save(); c.translate(0, SM_Y); c.scale(1, 1 + 0.4 * o); c.translate(0, -SM_Y);
+    c.arc(SM.cx, SM.cy, SM.r, Math.PI * 0.15, Math.PI * 0.85);
+    c.restore();
+    c.quadraticCurveTo(50, yc, 50 + SM_X, SM_Y); c.closePath();
+    return x => { const s = (x - (50 - SM_X)) / (2 * SM_X); return (1 - s) * (1 - s) * SM_Y + 2 * s * (1 - s) * yc + s * s * SM_Y; }; // overlæbens højde ved x
+  }
+  function solid(c) { c.fillStyle = INK; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.lineJoin = 'round'; c.stroke(); }
   function mouth(c, a, p) {
-    const y = 71, o = p ? p.open : 0, k = p ? p.mpulse : 1, DARK = '#5a1020';
+    const y = 71, o = (p && p.open) || 0, k = (p && p.mpulse) || 1, OPEN = o > 0.03;
     const tf = p && (p.mrot || p.msx !== 1);
     if (tf) { c.save(); c.translate(50, y); c.rotate(p.mrot); c.scale(p.msx, 1); c.translate(-50, -y); }
-    const openD = (cy, arcY, a0, a1) => {                          // halvmåne-mund, der åbner sig fra stregen (højde = o)
-      if (o < 0.04) return;
-      c.save(); c.translate(0, cy); c.scale(1, o); c.translate(0, -cy);
-      c.beginPath(); c.arc(50, arcY, 8, a0, a1); c.closePath(); c.fillStyle = DARK; c.fill(); c.restore();
-    };
-    const smileOpen = () => openD(y - 4 + 8 * Math.sin(Math.PI * 0.15), y - 4, Math.PI * 0.15, Math.PI * 0.85);
-    const taller = (cy, f) => { c.save(); c.translate(0, cy); c.scale(1, 1 + f * o); c.translate(0, -cy); };
     c.lineCap = 'round';
     switch (a.mouth) {
-      case 0: smileOpen(); c.beginPath(); c.arc(50, y - 4, 8, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); break;
-      case 1:
-        taller(y - 2, 0.45);
-        c.beginPath(); c.arc(50, y - 2, 9, 0, Math.PI); c.closePath(); c.fillStyle = INK; c.fill();
+      case 0:
+        if (OPEN) { smilePath(c, o); solid(c); break; }
+        c.beginPath(); c.arc(50, y - 4, 8, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); break;
+      case 1: {                                                                // grin: den sorte mund bliver højere, tænderne er de samme
+        c.save(); c.translate(0, y - 2); c.scale(1, 1 + 0.45 * o); c.translate(0, -(y - 2));
+        c.beginPath(); c.arc(50, y - 2, 9, 0, Math.PI); c.closePath(); c.restore(); c.fillStyle = INK; c.fill();
         c.fillStyle = '#fff'; c.fillRect(42, y - 2, 16, 3.5);
-        c.restore();
         break;
+      }
       case 2:
-        taller(y - 3, 0.55);
-        c.beginPath(); c.arc(50, y - 3, 10, 0, Math.PI); c.closePath(); c.fillStyle = DARK; c.fill();
+        c.save(); c.translate(0, y - 3); c.scale(1, 1 + 0.55 * o); c.translate(0, -(y - 3));
+        c.beginPath(); c.arc(50, y - 3, 10, 0, Math.PI); c.closePath(); c.fillStyle = '#5a1020'; c.fill();
         c.beginPath(); c.arc(50, y + 4, 5, Math.PI, 0); c.fillStyle = '#ff6b81'; c.fill();
         c.restore();
         break;
@@ -235,22 +243,27 @@
         rr(c, 51, y + 1, 7, 8, 3.5); c.fillStyle = '#ff6b81'; c.fill();
         c.restore();
         break;
-      case 4:
-        if (o > 0.04) { c.beginPath(); c.ellipse(50, y, 6, 3.4 * o, 0, 0, TAU); c.fillStyle = DARK; c.fill(); }
-        line(c, 43, y, 57, y, INK, 2.5); break;
+      case 4: line(c, 43, y, 57, y, INK, 2.5 + 5 * o); break;                  // flad: en tykkere sort streg, når den "snakker"
       case 5: { const m = (1 + 0.3 * o) * (1 + (k - 1) * 0.8); c.beginPath(); c.ellipse(50, y, 4 * m, 5 * m, 0, 0, TAU); c.fillStyle = INK; c.fill(); break; }
-      case 6:
-        if (o > 0.04) { c.beginPath(); c.ellipse(51, y, 4.8, 3 * o, -0.25, 0, TAU); c.fillStyle = DARK; c.fill(); }
-        c.beginPath(); c.moveTo(43, y + 1); c.quadraticCurveTo(52, y + 3, 58, y - 3); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); break;
-      case 7:
-        openD(y + 6 - 8 * Math.sin(Math.PI * 0.15), y + 6, Math.PI * 1.15, Math.PI * 1.85);
-        c.beginPath(); c.arc(50, y + 6, 8, Math.PI * 1.15, Math.PI * 1.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); break;
-      case 8:
-        smileOpen();
-        c.beginPath(); c.arc(50, y - 4, 8, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
-        c.fillStyle = '#fff';
-        for (const x of [45, 55]) { c.beginPath(); c.moveTo(x - 2, y + 2.5); c.lineTo(x + 2, y + 2.5); c.lineTo(x, y + 7); c.closePath(); c.fill(); }
+      case 6: c.beginPath(); c.moveTo(43, y + 1); c.quadraticCurveTo(52, y + 3, 58, y - 3); c.strokeStyle = INK; c.lineWidth = 2.5 + 4 * o; c.stroke(); break;
+      case 7: {                                                                // sur: toppen = buen (lidt højere), bunden folder sig ud
+        const FY = y + 6 - 8 * Math.sin(Math.PI * 0.15);
+        c.beginPath();
+        if (OPEN) {
+          c.save(); c.translate(0, FY); c.scale(1, 1 + 0.4 * o); c.translate(0, -FY);
+          c.arc(50, y + 6, 8, Math.PI * 1.15, Math.PI * 1.85); c.restore();
+          c.quadraticCurveTo(50, 64.63 + (74.5 - 64.63) * o, 50 - SM_X, FY); c.closePath(); solid(c); break;
+        }
+        c.arc(50, y + 6, 8, Math.PI * 1.15, Math.PI * 1.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); break;
+      }
+      case 8: {
+        let top = null;
+        if (OPEN) { top = smilePath(c, o); solid(c); }
+        else { c.beginPath(); c.arc(50, y - 4, 8, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); }
+        c.fillStyle = '#fff';                                                  // hugtænderne hænger fra overlæben
+        for (const x of [45, 55]) { const ty = top ? top(x) + 0.3 : y + 2.5; c.beginPath(); c.moveTo(x - 2, ty); c.lineTo(x + 2, ty); c.lineTo(x, ty + 4.5); c.closePath(); c.fill(); }
         break;
+      }
     }
     if (tf) c.restore();
   }
@@ -435,7 +448,7 @@
   const live = new Map(), seen = new Set(), FPS = 30;
   const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   let io = null, raf = 0, lastT = 0;
-  function pose(e, t) {
+  function pose(e, t, cv) {                                       // cv = lærredet, når det tegnes synligt (så må det sige lyd)
     const p = { x: 0, y: 0, rot: 0, body: 0, hop: 0, blink: 0, pulse: 1, look: 0, open: 0, mrot: 0, msx: 1, tongue: 0, mpulse: 1 };
     t += e.ph;                                                     // hver avatar har sin egen takt, så de ikke bevæger sig i kor
     if (e.blinkAt === null) e.blinkAt = t + 0.4 + Math.random() * 2.5;
@@ -451,8 +464,11 @@
     if (e.talkAt === null) e.talkAt = t + 0.8 + Math.random() * 3;
     // Munden bevæger sig LANGSOMT (ejerens ønske): snak = 2 bløde åbninger over 3 s, latter = "ha... ha... ha" over 3 s
     const laugh = e.a.mouth === 2, tl = 3, m = (t - e.talkAt) / tl;
-    if (m > 1) e.talkAt = t + 2.5 + Math.random() * 3;
-    else if (m >= 0) p.open = Math.pow(Math.sin(m * Math.PI * (laugh ? 3 : 2)), 2);   // sin² = blødt ind og ud, ingen hak
+    if (m > 1) { e.talkAt = t + 2.5 + Math.random() * 3; e.talkOn = false; }
+    else if (m >= 0) {
+      p.open = Math.pow(Math.sin(m * Math.PI * (laugh ? 3 : 2)), 2);   // sin² = blødt ind og ud, ingen hak
+      if (!e.talkOn) { e.talkOn = true; talk(cv, e, tl, laugh ? 3 : 2, false); }
+    }
     p.tongue = Math.sin(t * 2.2) * 0.25;                           // tungen vipper roligt (ca. hvert 3. sekund)
     p.mpulse = 1 + 0.09 * Math.sin(t * 1.8);                       // "Oh!"-munden pulserer roligt
     const br = Math.sin(t * Math.PI * 2 / 2.8), sw = Math.sin(t * Math.PI * 2 / 5.6);
@@ -462,6 +478,8 @@
       p.hop = -j * 7; p.rot = sw * 0.08; p.y += j * 1.2;           // hovedet halter en anelse efter i hoppet
       const yay = c < 0.6 ? Math.pow(Math.sin(c / 0.6 * Math.PI), 2) : 0; // ét langsomt "YAAAY": åbner sig i hoppene, lukker blødt bagefter
       p.open = Math.max(p.open, yay);
+      const cyc = Math.floor(t / 3);
+      if (c < 0.6 && e.yayCycle !== cyc) { e.yayCycle = cyc; talk(cv, e, 1.8, 1, true); }
     } else if (e.mode === 'dizzy') {                               // hovedet slingrer rundt i små cirkler
       const w = t * Math.PI * 2 / 1.8;
       p.x = Math.cos(w) * 1.8; p.y = Math.sin(w) * 0.9 + br * 0.4; p.rot = Math.sin(w) * 0.1; p.body = 0;
@@ -469,6 +487,8 @@
     }
     return p;
   }
+  // Fortæl spillet, at en synlig avatar åbner munden (spillet spiller en svag lyd for mund-typen: api.onTalk)
+  function talk(cv, e, dur, n, yay) { if (cv && api.onTalk) api.onTalk({ mouth: e.a.mouth, mode: e.mode, dur, n, yay, canvas: cv }); }
   function tidy(now) {                                             // glem lærreder, der ikke længere er på siden
     for (const [cv, e] of live) {
       if (cv.isConnected) e.was = true;
@@ -481,7 +501,7 @@
     if (!seen.size) return;                                        // intet synligt: løkken hviler, til noget bliver synligt
     if (now - lastT >= 1000 / FPS - 2) {
       lastT = now;
-      for (const cv of seen) { const e = live.get(cv); if (e) draw(cv, e.a, pose(e, now / 1000)); }
+      for (const cv of seen) { const e = live.get(cv); if (e) draw(cv, e.a, pose(e, now / 1000, cv)); }
     }
     raf = requestAnimationFrame(tick);
   }
@@ -504,6 +524,8 @@
   }
   function stopAnimate(canvas) { live.delete(canvas); seen.delete(canvas); if (io) io.unobserve(canvas); }
 
-  window.RoadAvatar = { FIELDS, COLORS, NAMES, ADJ, NOUN, count, encode, decode, random, nickname, draw, animate, stopAnimate,
-    liveOnScreen: () => seen.size };                              // til test: hvor mange levende avatarer der tegnes lige nu
+  const api = { FIELDS, COLORS, NAMES, ADJ, NOUN, count, encode, decode, random, nickname, draw, animate, stopAnimate,
+    liveOnScreen: () => seen.size,                                 // til test: hvor mange levende avatarer der tegnes lige nu
+    onTalk: null };                                                // sættes af spillet: lyd, når en mund åbner sig
+  window.RoadAvatar = api;
 })();

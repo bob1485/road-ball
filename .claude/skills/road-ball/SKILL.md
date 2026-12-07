@@ -410,7 +410,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   vejret, hovedet vipper, øjnene blinker og kigger af og til til siden (stjerne-/hjerteøjne pulserer), og MUNDEN lever (ejerens ønske):
   den snakker af og til (streg-munde åbner sig som en lille mørk mund), latter-munden griner "ha... ha... ha", "Oh!" pulserer, tungen
   vipper, i Hall of fame åbner munden sig i ét langsomt "YAAAY" i hoppene, og på dødsskærmen slingrer munden. Munden skal bevæge sig
-  LANGSOMT og blødt (ejerens ønske): snak ca. 1,5 s per åbn/luk, latter ca. 1 s per "ha", tungen ca. hvert 3. s. Modes: `'idle'` (World Scores,
+  LANGSOMT og blødt (ejerens ønske): snak ca. 1,5 s per åbn/luk, latter ca. 1 s per "ha", tungen ca. hvert 3. s.
+  En åben mund er ÉN SOLID SORT form (ejerens ønske – ingen mørkerød overlay-halvmåne): smil/sur/hugtænder folder stregen ud til en sort
+  mund (hugtænderne hænger fra overlæben), flad/smirk bliver en tykkere sort streg, grinets tænder vokser ikke. Latter beholder sine farver.
+  Mund-lyde (ejerens ønske): `AV.onTalk` → `sfxMouth()` i index.html spiller en SVAG lyd per mund-type (`MOUTH_VOICE`: smil "mm-hm",
+  grin "hee", latter "ha-ha-ha", tunge "pbbt", flad "hm", oh "ooh?", smirk "heh", sur "aww", hugtænder "grr"), stærkest når munden
+  er mest åben. Alle ni er lige høje (ca. 0,012 kort styrke ved spillets lydstyrke – langt under stjerne-lyden). Højst én mund-lyd
+  per 1,4 s, kun fra synlige avatarer, følger mute/lydstyrke. Modes: `'idle'` (World Scores,
   den store avatar i avatar-menuen `#bigAvatar`), `'happy'` (små glade hop: Hall of fame i introen og i menuen), `'dizzy'` (hovedet
   slingrer: dødsskærmen `#dAvatar`). IKKE på valg-knapperne i avatar-menuen (`#avOptions` – de skal stå stille, ejerens ønske) og ikke
   de små i menu-knappen/top-rammen. Ydelse: kun synlige lærreder tegnes (IntersectionObserver), max 30 fps, løkken hviler, når intet
