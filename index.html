@@ -7185,71 +7185,37 @@ function sfxCrash() {
 }
 // Plask og syden når man falder i lava
 // "Juhuu!" – en tegnefilms-agtig stemme lavet af en savtakket tone gennem to vokal-filtre
-// Syntetisk tegnefilms-barnestemme, der råber "wu-HUUUU!" (ejerens ønske for stjernen): en savtand gennem tre formant-filtre
-// ("u"-vokalen), et pustet "h" (støj gennem de samme formanter) og en tonehøjde, der springer op på "HUU" og glider jublende ned
-function sfxWuhuu(t, peak, out) {
-  const ac = audioCtx, src = ac.createOscillator(); src.type = 'sawtooth';
-  const f = src.frequency;
-  f.setValueAtTime(350, t); f.linearRampToValueAtTime(410, t + 0.2);                                    // "wu"
-  f.setValueAtTime(410, t + 0.24); f.exponentialRampToValueAtTime(620, t + 0.29);                      // "h" → "HUU" springer op
-  f.exponentialRampToValueAtTime(720, t + 0.48); f.exponentialRampToValueAtTime(640, t + 0.75); f.exponentialRampToValueAtTime(460, t + 1.08); // ... og glider ned
-  const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value = 6.5;
-  vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(4, t + 0.3); vg.gain.linearRampToValueAtTime(22, t + 0.95); vib.connect(vg).connect(f);
-  const tilt = ac.createBiquadFilter(); tilt.type = 'lowpass'; tilt.frequency.value = 2000; tilt.Q.value = 0.5;   // mørk klang – "u" er en mørk vokal
-  src.connect(tilt);
-  const amp = ac.createGain(), a = amp.gain;
-  a.setValueAtTime(0.0001, t); a.linearRampToValueAtTime(peak * 0.4, t + 0.06); a.setValueAtTime(peak * 0.4, t + 0.19);   // "wu" svagere end "HUU"
-  a.linearRampToValueAtTime(peak * 0.06, t + 0.225);                                                   // "h": stemmen slipper ...
-  a.setValueAtTime(peak * 0.06, t + 0.25); a.linearRampToValueAtTime(peak, t + 0.3);                  // ... og kommer jublende tilbage
-  a.setValueAtTime(peak, t + 0.72); a.exponentialRampToValueAtTime(0.0001, t + 1.12);
-  // formanter [tid, F1, F2, F3] (barnestemme): w → u … h … uuu (lidt mørkere til sidst)
-  const F = [[0, 300, 650, 2400], [0.1, 400, 960, 2600], [0.2, 400, 960, 2600], [0.3, 520, 1020, 2700], [0.8, 500, 980, 2650], [1.12, 430, 880, 2500]];
-  const bank = (input, dest, gains, qs) => [0, 1, 2].forEach(k => {      // tre formant-filtre fra input til dest
-    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = qs[k];
-    F.forEach(([dt, ...fs], i) => i ? bp.frequency.linearRampToValueAtTime(fs[k], t + dt) : bp.frequency.setValueAtTime(fs[k], t));
-    const g = ac.createGain(); g.gain.value = gains[k]; input.connect(bp).connect(g).connect(dest);
-  });
-  bank(tilt, amp, [2.8, 2.2, 0.5], [1.6, 5, 8]);
-  // "h": et pust af støj gennem de samme formanter
-  const nz = ac.createBufferSource(), ng = ac.createGain(); nz.buffer = noiseBuf;
-  ng.gain.setValueAtTime(0.0001, t + 0.19); ng.gain.linearRampToValueAtTime(peak * 0.9, t + 0.235); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.31);
-  nz.connect(ng); bank(ng, out, [0.9, 1.2, 0.8], [2, 3, 4]); nz.start(t + 0.19); nz.stop(t + 0.33);
-  amp.connect(out);
-  src.start(t); vib.start(t); src.stop(t + 1.15); vib.stop(t + 1.15);
+// Børn, der råber "YEAH!" (ejerens valg, mulighed D): en rigtig optagelse – "Kids yelling yeah!" af craigsmith på Freesound,
+// CC0 (fri at bruge, ingen kreditering krævet). Klippet ligger i sfx/ og hentes, når lyden låses op.
+let yeahBuf = null, yeahLoading = false;
+function loadYeah() {
+  if (yeahBuf || yeahLoading || !audioCtx) return;
+  yeahLoading = true;
+  fetch('sfx/kids-yeah.wav').then(r => r.arrayBuffer()).then(b => audioCtx.decodeAudioData(b)).then(buf => { yeahBuf = buf; })
+    .catch(() => { yeahLoading = false; });                       // prøv igen næste gang
 }
-let starIR = null;                                                                                       // rumklangen genbruges
-// Stjerne samlet op (ejerens ønske): en magisk, sej spil-pickup – hurtig glitrende arpeggio op og et klart "ding" – og en
-// tegnefilms-barnestemme, der råber "wu-HUUUU!", med lidt ekko, rumklang og glitter bagefter
+// Stjerne samlet op (ejerens valg): en hurtig, magisk spil-pickup – glitrende arpeggio op og et klart "ding" – og så råber
+// en flok børn "YEAH!" (spillet lidt højere og hurtigere, så det minder om et glad tegnefilms-"yay"), med glitter bagefter
 function sfxStarPick() {
   if (!audioCtx) return;
   const ac = audioCtx, t = ac.currentTime + 0.02, out = sfxOut();
-  const bus = ac.createGain(), dl = ac.createDelay(1), fb = ac.createGain(), tone = ac.createBiquadFilter(), echo = ac.createGain();
-  dl.delayTime.value = 0.13; fb.gain.value = 0.28; tone.type = 'bandpass'; tone.frequency.value = 1800; tone.Q.value = 0.6; echo.gain.value = 0.4;
-  if (!starIR) { const len = Math.floor(ac.sampleRate * 1.6); starIR = ac.createBuffer(2, len, ac.sampleRate);
-    for (let ch = 0; ch < 2; ch++) { const d = starIR.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5); } }
-  const rev = ac.createConvolver(), wet = ac.createGain(); rev.buffer = starIR; wet.gain.value = 0.28;
-  bus.connect(out); bus.connect(dl); dl.connect(tone).connect(fb).connect(dl); tone.connect(echo).connect(out);
-  bus.connect(rev).connect(wet).connect(out);
-  setTimeout(() => { try { fb.disconnect(); bus.disconnect(); } catch {} }, 4000);                     // ekko-løkken ryddes op
   const N = n => 440 * Math.pow(2, (n - 69) / 12);
   const note = (t0, n, type, peak, dec, pan = 0) => { const o = ac.createOscillator(), g = ac.createGain(), sp = ac.createStereoPanner(), lp = ac.createBiquadFilter();
     o.type = type; o.frequency.value = N(n); lp.type = 'lowpass'; lp.frequency.value = 5000; sp.pan.value = pan;
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dec);
-    o.connect(lp).connect(g).connect(sp).connect(bus); o.start(t0); o.stop(t0 + dec + 0.05); };
-  // pickup: hurtig arpeggio op (C-dur), firkant + trekant en oktav over, og et klart "ding" i toppen
-  [72, 76, 79, 84, 88, 91].forEach((n, i) => { const tt = t + i * 0.035, pan = -0.5 + i * 0.2; note(tt, n, 'square', 0.12, 0.12, pan); note(tt, n + 12, 'triangle', 0.08, 0.16, pan); });
-  [96, 100, 103].forEach((n, i) => note(t + 0.21 + i * 0.012, n, 'sine', 0.12 - i * 0.03, 0.9));
-  { const nz = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();             // glitrende sus op under arpeggioen
+    o.connect(lp).connect(g).connect(sp).connect(out); o.start(t0); o.stop(t0 + dec + 0.05); };
+  [72, 76, 79, 84, 88, 91].forEach((n, i) => { const tt = t + i * 0.026, pan = -0.5 + i * 0.2; note(tt, n, 'square', 0.12, 0.12, pan); note(tt, n + 12, 'triangle', 0.08, 0.16, pan); });
+  [96, 100, 103].forEach((n, i) => note(t + 0.16 + i * 0.012, n, 'sine', 0.12 - i * 0.03, 0.9));              // "ding"
+  { const nz = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();                        // glitrende sus op
     nz.buffer = noiseBuf; bp.type = 'bandpass'; bp.Q.value = 1.5; bp.frequency.setValueAtTime(2500, t); bp.frequency.exponentialRampToValueAtTime(9000, t + 0.24);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + 0.18); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
-    nz.connect(bp).connect(g).connect(bus); nz.start(t); nz.stop(t + 0.36); }
-  sfxWuhuu(t + 0.26, 0.36, bus);                                                                          // "wu-HUUUU!"
-  const GL = [96, 100, 103, 108, 112, 105, 98];                                                          // glitter (højt C-dur)
-  for (let i = 0; i < 12; i++) note(t + 0.4 + i * 0.07 + Math.random() * 0.02, GL[(i * 3) % GL.length], 'sine', 0.02 * (1 - i / 16), 0.3, i % 2 ? 0.6 : -0.6);
-  [84, 88, 91].forEach(n => { const o = ac.createOscillator(), g = ac.createGain();                      // blød, svævende akkord under "HUUU"
-    o.type = 'sine'; o.frequency.value = N(n); o.detune.value = (Math.random() - 0.5) * 14;
-    g.gain.setValueAtTime(0.0001, t + 0.3); g.gain.linearRampToValueAtTime(0.014, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
-    o.connect(g).connect(bus); o.start(t + 0.3); o.stop(t + 1.65); });
+    nz.connect(bp).connect(g).connect(out); nz.start(t); nz.stop(t + 0.36); }
+  if (yeahBuf) {                                                                                                   // "YEAH!" – 3 halvtoner op
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = yeahBuf; s.playbackRate.value = Math.pow(2, 3 / 12); g.gain.value = 0.55;
+    s.connect(g).connect(out); s.start(t + 0.18);
+  } else loadYeah();
+  const GL = [96, 100, 103, 108, 112, 105, 98];                                                                    // glitter bagefter
+  for (let i = 0; i < 12; i++) note(t + 0.45 + i * 0.07, GL[(i * 3) % GL.length], 'sine', 0.02 * (1 - i / 16), 0.3, i % 2 ? 0.6 : -0.6);
 }
 // Udødelig: kraftig opladning + akkord
 function sfxStarOn() {
@@ -7496,6 +7462,7 @@ function ensureAudio() {
     nextNoteTime = audioCtx.currentTime + 0.1;
     setInterval(scheduler, 25);
     musicStarted = false;
+    loadYeah();                                                    // børnenes "YEAH!" til stjernen hentes i baggrunden
   }
   audioCtx.resume();
 }

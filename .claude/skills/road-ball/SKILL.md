@@ -304,10 +304,12 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   så mønstret går sømløst rundt). Gemmes som `size` i `rullebane-bold`; `'big'` er standard (gamle bolde ser ud som før). Gratis for alle.
 - **Bolden i spillet er mat** (`roughness: 0.72`) – ejeren ville ikke have den blank.
 - **Udødeligheds-stjerne:** sjælden pickup (`makeStarPickup`, lyserød ring). Når den samles op (ejerens ønske – ENKELT): kun ⭐ + et stort "STAR!"
-  (`starPop()`, `.starPop`, samme sted/stil-familie som "COMPLETED!") – INGEN forklarende tekst under. Lyden (`sfxStarPick`, ejerens seneste ønske):
-  en magisk, sej spil-pickup (hurtig glitrende C-dur-arpeggio op + klart "ding") og en tegnefilms-barnestemme, der råber "wu-HUUUU!"
-  (`sfxWuhuu`, formant-filtre, mørk "u"-vokal, pustet "h", tonen springer op på HUU og glider ned), med lidt ekko/rumklang og glitter.
-  Ingen blæser-fanfare, ikke "ju-BIII" og ikke UFO/rum-sus (prøvet og valgt fra). Bannere venter altid, til "STAR!"/"COMPLETED!" er væk (`bannerWait`), så tekst aldrig ligger oven i hinanden. Gemmes (max `STAR_MAX`, kun på denne tur) og
+  (`starPop()`, `.starPop`, samme sted/stil-familie som "COMPLETED!") – INGEN forklarende tekst under. Lyden (`sfxStarPick`, ejeren valgte
+  "mulighed D" ud fra lyd-prøver): en hurtig magisk spil-pickup (glitrende C-dur-arpeggio op + klart "ding" + glitter) og en RIGTIG
+  optagelse af børn, der råber "YEAH!" (`sfx/kids-yeah.wav`, spillet 3 halvtoner op = lidt højere/hurtigere, som et glad "Roblox-yay").
+  Klippet er "Kids yelling yeah!" af craigsmith (Freesound, CC0) – brug KUN CC0-lyde (fri brug, intet krav om kreditering) og skriv kilden
+  her. Syntetiske stemmer ("ju-BIII", "wu-HUUU", "weee") er prøvet og lød ikke som rigtige stemmer – brug optagelser til stemmer.
+  Prøve-sider til ejeren: lav en HTML-side med <audio>-afspillere (lyden gengivet offline) og send den – ejeren vælger ud fra at lytte. Bannere venter altid, til "STAR!"/"COMPLETED!" er væk (`bannerWait`), så tekst aldrig ligger oven i hinanden. Gemmes (max `STAR_MAX`, kun på denne tur) og
   bruges med MELLEMRUM på desktop / ⭐-knappen (`#tpStar`) midt i touch-knapperne. `STAR_TIME` sekunder med pigge
   (`spikes`) og regnbue-aura: forhindringer smadres (`smash()`, stumper + lyd), og kanterne virker som vægge.
   I hele stjerne-tiden er bolden OG piggene en vild, glødende regnbue (`starBallMat`, teksturen hvirvler) – uanset spillerens style. Ingen blink på bolden.
