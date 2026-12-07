@@ -7185,73 +7185,71 @@ function sfxCrash() {
 }
 // Plask og syden når man falder i lava
 // "Juhuu!" – en tegnefilms-agtig stemme lavet af en savtakket tone gennem to vokal-filtre
-// Syntetisk stemme, der siger "ju-BIII!" (ejerens ønske for stjernen): en savtand gennem tre formant-filtre, der glider
-// /j/ → /u/ → læberne lukker ("b") → /ii/, med en barnlig, glad tonehøjde, der springer op på "BII"
-function sfxJubii(t, peak, out) {
+// Syntetisk tegnefilms-barnestemme, der råber "wu-HUUUU!" (ejerens ønske for stjernen): en savtand gennem tre formant-filtre
+// ("u"-vokalen), et pustet "h" (støj gennem de samme formanter) og en tonehøjde, der springer op på "HUU" og glider jublende ned
+function sfxWuhuu(t, peak, out) {
   const ac = audioCtx, src = ac.createOscillator(); src.type = 'sawtooth';
   const f = src.frequency;
-  f.setValueAtTime(300, t); f.linearRampToValueAtTime(345, t + 0.17);                                   // "ju"
-  f.setValueAtTime(345, t + 0.205); f.exponentialRampToValueAtTime(540, t + 0.25);                      // "b" → "BII" springer op
-  f.exponentialRampToValueAtTime(720, t + 0.43); f.exponentialRampToValueAtTime(600, t + 0.82);       // ... og jubler
+  f.setValueAtTime(350, t); f.linearRampToValueAtTime(410, t + 0.2);                                    // "wu"
+  f.setValueAtTime(410, t + 0.24); f.exponentialRampToValueAtTime(620, t + 0.29);                      // "h" → "HUU" springer op
+  f.exponentialRampToValueAtTime(720, t + 0.48); f.exponentialRampToValueAtTime(640, t + 0.75); f.exponentialRampToValueAtTime(460, t + 1.08); // ... og glider ned
   const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value = 6.5;
-  vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(16, t + 0.55); vib.connect(vg).connect(f);
-  const tilt = ac.createBiquadFilter(); tilt.type = 'lowpass'; tilt.frequency.value = 4200; tilt.Q.value = 0.5; // blødere klang (som en stemme)
+  vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(4, t + 0.3); vg.gain.linearRampToValueAtTime(22, t + 0.95); vib.connect(vg).connect(f);
+  const tilt = ac.createBiquadFilter(); tilt.type = 'lowpass'; tilt.frequency.value = 2000; tilt.Q.value = 0.5;   // mørk klang – "u" er en mørk vokal
   src.connect(tilt);
   const amp = ac.createGain(), a = amp.gain;
-  a.setValueAtTime(0.0001, t); a.linearRampToValueAtTime(peak * 0.55, t + 0.045); a.setValueAtTime(peak * 0.55, t + 0.15);  // "ju" lidt svagere end "BII"
-  a.linearRampToValueAtTime(peak * 0.05, t + 0.19);                                                    // "b": læberne lukker ...
-  a.setValueAtTime(peak * 0.05, t + 0.21); a.linearRampToValueAtTime(peak, t + 0.235);                // ... og åbner
-  a.setValueAtTime(peak, t + 0.55); a.exponentialRampToValueAtTime(0.0001, t + 0.86);
-  // formanter [tid, F1, F2, F3] (barnestemme): j(=i) → u → læbe-lukke → ii
-  const F = [[0, 330, 2700, 3400], [0.07, 390, 950, 2600], [0.17, 390, 950, 2600], [0.205, 330, 780, 2400], [0.27, 330, 2900, 3600], [0.86, 330, 2900, 3600]];
-  [[0, 2.4, 3], [1, 3.2, 7], [2, 2.2, 8]].forEach(([k, lvl, q]) => {
-    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+  a.setValueAtTime(0.0001, t); a.linearRampToValueAtTime(peak * 0.4, t + 0.06); a.setValueAtTime(peak * 0.4, t + 0.19);   // "wu" svagere end "HUU"
+  a.linearRampToValueAtTime(peak * 0.06, t + 0.225);                                                   // "h": stemmen slipper ...
+  a.setValueAtTime(peak * 0.06, t + 0.25); a.linearRampToValueAtTime(peak, t + 0.3);                  // ... og kommer jublende tilbage
+  a.setValueAtTime(peak, t + 0.72); a.exponentialRampToValueAtTime(0.0001, t + 1.12);
+  // formanter [tid, F1, F2, F3] (barnestemme): w → u … h … uuu (lidt mørkere til sidst)
+  const F = [[0, 300, 650, 2400], [0.1, 400, 960, 2600], [0.2, 400, 960, 2600], [0.3, 520, 1020, 2700], [0.8, 500, 980, 2650], [1.12, 430, 880, 2500]];
+  const bank = (input, dest, gains, qs) => [0, 1, 2].forEach(k => {      // tre formant-filtre fra input til dest
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = qs[k];
     F.forEach(([dt, ...fs], i) => i ? bp.frequency.linearRampToValueAtTime(fs[k], t + dt) : bp.frequency.setValueAtTime(fs[k], t));
-    const g = ac.createGain(); g.gain.value = lvl; tilt.connect(bp).connect(g).connect(amp);
+    const g = ac.createGain(); g.gain.value = gains[k]; input.connect(bp).connect(g).connect(dest);
   });
-  const nz = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();             // "b"-slip: et lille, blødt pust
-  nz.buffer = noiseBuf; nf.type = 'lowpass'; nf.frequency.value = 1400; env(ng, t + 0.21, peak * 0.25, 0.03);
-  nz.connect(nf).connect(ng).connect(out); nz.start(t + 0.21); nz.stop(t + 0.26);
+  bank(tilt, amp, [2.8, 2.2, 0.5], [1.6, 5, 8]);
+  // "h": et pust af støj gennem de samme formanter
+  const nz = ac.createBufferSource(), ng = ac.createGain(); nz.buffer = noiseBuf;
+  ng.gain.setValueAtTime(0.0001, t + 0.19); ng.gain.linearRampToValueAtTime(peak * 0.9, t + 0.235); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.31);
+  nz.connect(ng); bank(ng, out, [0.9, 1.2, 0.8], [2, 3, 4]); nz.start(t + 0.19); nz.stop(t + 0.33);
   amp.connect(out);
-  src.start(t); vib.start(t); src.stop(t + 0.9); vib.stop(t + 0.9);
+  src.start(t); vib.start(t); src.stop(t + 1.15); vib.stop(t + 1.15);
 }
 let starIR = null;                                                                                       // rumklangen genbruges
-// Stjerne samlet op (ejerens ønske): en stemme, der siger "ju-BIII!", i en magisk rum-effekt – et "UFO"-sus op, rum-ekko og glitter
+// Stjerne samlet op (ejerens ønske): en magisk, sej spil-pickup – hurtig glitrende arpeggio op og et klart "ding" – og en
+// tegnefilms-barnestemme, der råber "wu-HUUUU!", med lidt ekko, rumklang og glitter bagefter
 function sfxStarPick() {
   if (!audioCtx) return;
   const ac = audioCtx, t = ac.currentTime + 0.02, out = sfxOut();
   const bus = ac.createGain(), dl = ac.createDelay(1), fb = ac.createGain(), tone = ac.createBiquadFilter(), echo = ac.createGain();
-  dl.delayTime.value = 0.15; fb.gain.value = 0.36; tone.type = 'bandpass'; tone.frequency.value = 1900; tone.Q.value = 0.6; echo.gain.value = 0.55;
-  if (!starIR) { const len = Math.floor(ac.sampleRate * 1.8); starIR = ac.createBuffer(2, len, ac.sampleRate);
+  dl.delayTime.value = 0.13; fb.gain.value = 0.28; tone.type = 'bandpass'; tone.frequency.value = 1800; tone.Q.value = 0.6; echo.gain.value = 0.4;
+  if (!starIR) { const len = Math.floor(ac.sampleRate * 1.6); starIR = ac.createBuffer(2, len, ac.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = starIR.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5); } }
-  const rev = ac.createConvolver(), wet = ac.createGain(); rev.buffer = starIR; wet.gain.value = 0.35;
+  const rev = ac.createConvolver(), wet = ac.createGain(); rev.buffer = starIR; wet.gain.value = 0.28;
   bus.connect(out); bus.connect(dl); dl.connect(tone).connect(fb).connect(dl); tone.connect(echo).connect(out);
   bus.connect(rev).connect(wet).connect(out);
   setTimeout(() => { try { fb.disconnect(); bus.disconnect(); } catch {} }, 4000);                     // ekko-løkken ryddes op
-  const wob = (t0, f0, f1, dur, peak, type = 'sine') => {                                               // tone med "UFO"-vibrato
-    const o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
-    o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
-    l.frequency.value = 11; lg.gain.value = f1 * 0.03; l.connect(lg).connect(o.frequency);
-    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.12);
-    o.connect(g).connect(bus); o.start(t0); l.start(t0); o.stop(t0 + dur + 0.15); l.stop(t0 + dur + 0.15);
-  };
-  wob(t, 260, 1500, 0.32, 0.05); wob(t, 390, 2250, 0.32, 0.025, 'triangle');                          // magisk "warp" op
-  { const nz = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();             // sus, der fejer op
-    nz.buffer = noiseBuf; bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(500, t); bp.frequency.exponentialRampToValueAtTime(6000, t + 0.34);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.26); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
-    nz.connect(bp).connect(g).connect(bus); nz.start(t); nz.stop(t + 0.45); }
-  sfxJubii(t + 0.2, 0.5, bus);                                                                          // "ju-BIII!"
-  const GL = [1175, 1480, 1760, 2349, 2960, 3520, 4699];                                                 // glitter (D-dur-pentaton, højt)
-  for (let i = 0; i < 14; i++) {
-    const tt = t + 0.42 + i * 0.055 + Math.random() * 0.02, o = ac.createOscillator(), g = ac.createGain(), sp = ac.createStereoPanner();
-    o.type = 'sine'; o.frequency.value = GL[(i * 3) % GL.length] * (1 + (Math.random() - 0.5) * 0.02); sp.pan.value = i % 2 ? 0.6 : -0.6;
-    g.gain.setValueAtTime(0.0001, tt); g.gain.linearRampToValueAtTime(0.035 * (1 - i / 18), tt + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.35);
-    o.connect(g).connect(sp).connect(bus); o.start(tt); o.stop(tt + 0.4);
-  }
-  [1175, 1480, 1760].forEach(fq => { const o = ac.createOscillator(), g = ac.createGain();               // blød, svævende rum-akkord under "BII"
-    o.type = 'sine'; o.frequency.value = fq; o.detune.value = (Math.random() - 0.5) * 14;
-    g.gain.setValueAtTime(0.0001, t + 0.42); g.gain.linearRampToValueAtTime(0.018, t + 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
-    o.connect(g).connect(bus); o.start(t + 0.42); o.stop(t + 1.65); });
+  const N = n => 440 * Math.pow(2, (n - 69) / 12);
+  const note = (t0, n, type, peak, dec, pan = 0) => { const o = ac.createOscillator(), g = ac.createGain(), sp = ac.createStereoPanner(), lp = ac.createBiquadFilter();
+    o.type = type; o.frequency.value = N(n); lp.type = 'lowpass'; lp.frequency.value = 5000; sp.pan.value = pan;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dec);
+    o.connect(lp).connect(g).connect(sp).connect(bus); o.start(t0); o.stop(t0 + dec + 0.05); };
+  // pickup: hurtig arpeggio op (C-dur), firkant + trekant en oktav over, og et klart "ding" i toppen
+  [72, 76, 79, 84, 88, 91].forEach((n, i) => { const tt = t + i * 0.035, pan = -0.5 + i * 0.2; note(tt, n, 'square', 0.12, 0.12, pan); note(tt, n + 12, 'triangle', 0.08, 0.16, pan); });
+  [96, 100, 103].forEach((n, i) => note(t + 0.21 + i * 0.012, n, 'sine', 0.12 - i * 0.03, 0.9));
+  { const nz = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();             // glitrende sus op under arpeggioen
+    nz.buffer = noiseBuf; bp.type = 'bandpass'; bp.Q.value = 1.5; bp.frequency.setValueAtTime(2500, t); bp.frequency.exponentialRampToValueAtTime(9000, t + 0.24);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + 0.18); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+    nz.connect(bp).connect(g).connect(bus); nz.start(t); nz.stop(t + 0.36); }
+  sfxWuhuu(t + 0.26, 0.36, bus);                                                                          // "wu-HUUUU!"
+  const GL = [96, 100, 103, 108, 112, 105, 98];                                                          // glitter (højt C-dur)
+  for (let i = 0; i < 12; i++) note(t + 0.4 + i * 0.07 + Math.random() * 0.02, GL[(i * 3) % GL.length], 'sine', 0.02 * (1 - i / 16), 0.3, i % 2 ? 0.6 : -0.6);
+  [84, 88, 91].forEach(n => { const o = ac.createOscillator(), g = ac.createGain();                      // blød, svævende akkord under "HUUU"
+    o.type = 'sine'; o.frequency.value = N(n); o.detune.value = (Math.random() - 0.5) * 14;
+    g.gain.setValueAtTime(0.0001, t + 0.3); g.gain.linearRampToValueAtTime(0.014, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    o.connect(g).connect(bus); o.start(t + 0.3); o.stop(t + 1.65); });
 }
 // Udødelig: kraftig opladning + akkord
 function sfxStarOn() {
