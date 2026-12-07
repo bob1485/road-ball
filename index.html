@@ -9698,14 +9698,36 @@ function fadeFameFanfare(sec) {
 const SECRET_TAPS = 13, SECRET_HASH = '1kwzgcj';
 const secretHash = str => { let x = 5381; for (const c of str) x = ((x * 33) ^ c.codePointAt(0)) >>> 0; return x.toString(36); };
 let crownTaps = 0, crownLast = 0, secretOpen = false, secretTimers = [];
-$('fameCrownR').addEventListener('click', e => {
+// Ejerens fejl: 13 hurtige tryk på kronen blev til dobbelttryk-zoom på iPhone, så siden (og nøgle-skærmen) stod zoomet og forskudt.
+// Derfor tælles et touch-tryk i touchend, og standardhandlingen stoppes (Safari zoomer ikke og laver intet ekstra klik bagefter);
+// mus/tastatur tælles på klik. Et træk, der starter på kronen (scroll af menuen), tæller ikke og må gerne scrolle.
+function crownTap(c) {
   const now = performance.now();
   crownTaps = now - crownLast > 1500 ? 1 : crownTaps + 1;
   crownLast = now;
-  const c = e.currentTarget; c.classList.remove('tap'); void c.offsetWidth; c.classList.add('tap');
-  if (crownTaps >= SECRET_TAPS) { crownTaps = 0; openSecret(); }
-});
+  c.classList.remove('tap'); void c.offsetWidth; c.classList.add('tap');
+  if (crownTaps >= SECRET_TAPS) { crownTaps = 0; openSecret(); } // inde i touchend/klik, så telefonens tastatur kommer frem
+}
+let crownStart = null;
+$('fameCrownR').addEventListener('touchstart', e => { const t = e.changedTouches[0]; crownStart = { x: t.clientX, y: t.clientY }; }, { passive: true });
+$('fameCrownR').addEventListener('touchend', e => {
+  const t = e.changedTouches[0], s = crownStart; crownStart = null;
+  if (!s || Math.hypot(t.clientX - s.x, t.clientY - s.y) > 12) return;
+  e.preventDefault(); crownTap(e.currentTarget);
+}, { passive: false });
+$('fameCrownR').addEventListener('click', e => crownTap(e.currentTarget));
 addEventListener('pointerdown', e => { if (!e.target.closest?.('#fameCrownR')) crownTaps = 0; }, true); // et tryk et andet sted = forfra
+// Sikkerhedsnet (ingen zoom på iPhone, ejerens ønske): er siden alligevel zoomet ind (visualViewport.scale > 1), lægges den tilbage
+// i 1:1 ved at skifte viewport-tagget et øjeblik, så Safari regner skalaen ud igen. Kun når der faktisk er zoomet (sjældent).
+const VIEWPORT = document.querySelector('meta[name="viewport"]'), VIEWPORT_C = VIEWPORT.content;
+let unzoomT = 0;
+function unzoom() {
+  const vv = window.visualViewport;
+  if (!vv || vv.scale <= 1.01) return;
+  VIEWPORT.content = VIEWPORT_C + ',minimum-scale=1';
+  setTimeout(() => { VIEWPORT.content = VIEWPORT_C; }, 80);
+}
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { clearTimeout(unzoomT); unzoomT = setTimeout(unzoom, 250); });
 
 function openSecret() {
   const box = $('secret'), inp = $('secretInput');
@@ -9717,6 +9739,7 @@ function openSecret() {
   if (AV.quiet) AV.quiet(true);                             // avatarerne (fx i Hall of fame bagved) tier, mens skærmen er fremme
   skyStart(0.35);
   sfxSecretOpen();
+  unzoom();                                                 // var siden zoomet ind, står skærmen i 1:1
   inp.focus({ preventScroll: true });                       // i samme klik, så telefonens tastatur kommer frem
 }
 function closeSecret() {
@@ -9724,12 +9747,21 @@ function closeSecret() {
   secretOpen = false;
   secretTimers.forEach(clearTimeout); secretTimers = [];
   const box = $('secret'); box.classList.remove('in'); $('secretInput').blur();
-  setTimeout(() => { if (!secretOpen) { box.classList.add('hidden'); skyStop(); if (AV.quiet) AV.quiet(false); } }, 380);
+  setTimeout(() => { if (!secretOpen) { box.classList.add('hidden'); skyStop(); if (AV.quiet) AV.quiet(false); unzoom(); } }, 380);
 }
 // Nøgle-skærmen kan ikke scrolles eller trækkes (ejerens ønske): ingen træk med fingeren, intet musehjul – og skubber telefonens
 // tastatur siden op, rulles den tilbage på plads
 $('secret').addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 $('secret').addEventListener('wheel', e => e.preventDefault(), { passive: false });
+// …og zoomer aldrig: et tryk på baggrunden gør ingenting (heller ikke dobbelttryk-zoom, fx når man bliver ved med at trykke efter
+// kronen), et hurtigt tryk nr. 2 på den SAMME knap tæller ikke (dobbelttryk), og feltet virker som normalt (markør, tastatur).
+let skLast = { btn: null, t: 0 };
+$('secret').addEventListener('touchend', e => {
+  if (e.target.closest('input')) return;
+  const btn = e.target.closest('button'), now = performance.now();
+  if (!btn || (btn === skLast.btn && now - skLast.t < 350)) e.preventDefault();
+  if (btn) skLast = { btn, t: now };
+}, { passive: false });
 addEventListener('scroll', () => { if (secretOpen && (scrollX || scrollY)) scrollTo(0, 0); });
 $('secretBack').addEventListener('click', closeSecret);
 $('ulOk').addEventListener('click', closeSecret);

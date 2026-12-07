@@ -69,6 +69,9 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
 - **Ingen zoom på iPhone:** Safari ignorerer `user-scalable=no`. Derfor `touch-action: manipulation` på alt (intet dobbelttryk-zoom),
   `touch-action: none` på alt under spillet (`body.playing`), og i JS stoppes `gesturestart/change/end`, `touchmove` med to fingre
   og hurtige dobbelttryk under spillet. Styringen bruger pointer-hændelser og mærker intet til det. Kan kun prøves rigtigt på en iPhone.
+  CSS `touch-action` er IKKE nok i Safari (ejeren fik siden zoomet og forskudt ved 13 hurtige tryk på kronen): hurtige tryk-steder
+  (kronen, nøgle-skærmens baggrund) stopper selv `touchend` (`preventDefault`) og tæller trykket dér. Sikkerhedsnet: er siden alligevel
+  zoomet (`visualViewport.scale > 1`), lægger `unzoom()` den tilbage i 1:1 ved at skifte viewport-tagget et øjeblik.
 - **Touch (`pointer: coarse`):** tre lige store knapper i hele bredden nederst: ◀, ⭐ (stjerne), ▶. KUN ◀ ▶ styrer (`padSide()`) –
   ikke tryk eller træk på selve skærmen (ejeren har valgt det fra). En finger, der glider fra ◀ til ▶, skifter retning; glider den væk, stopper den.
   Hver finger spores i `fingers`, nyeste vinder, man kan glide fra side til side.
@@ -300,6 +303,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `speak()` siger intet, før `closeSecret()` kalder `AV.quiet(false)` (avatarerne i Hall of fame bagved tæller ellers som "synlige").
   Skærmen kan IKKE scrolles eller trækkes: `#secret` har `touch-action: none` + `overscroll-behavior: none`, `touchmove`/`wheel`
   stoppes (`preventDefault`), og skubber telefonens tastatur siden, rulles den tilbage (`scrollTo(0, 0)`). Feltet fokuseres med `preventScroll`.
+  Skærmen ZOOMER aldrig: kronens tryk tælles i `touchend` (stoppet, intet ekstra klik; mus = klik; et træk fra kronen tæller ikke),
+  tryk på nøgle-skærmens baggrund stoppes, et hurtigt tryk nr. 2 på samme knap tæller ikke, og feltet virker som normalt.
+  `openSecret()`/`closeSecret()` kalder `unzoom()`.
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
   og farten skifter tilfældigt; animationerne står stille, når forsiden ikke kan ses), Start og Menu (`#quick`). Efter død: Restart og Menu.
   Styringen vises i et lille mørkt kort (`#msg .ctlHint`) med kopier af de rigtige knapper: mobil "[◀][▶] Hold to steer  [⭐] Star power",
