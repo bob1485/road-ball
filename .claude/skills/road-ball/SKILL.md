@@ -114,7 +114,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Tema per bane:** tabellen `THEMES` (himmel, lys, tåge, `night` = stjerner/måne, `fx(k)` = banens egne himmel-effekter, k = 0–1).
   `applyTheme(ws)` blander dem i rækkefølge, og loop'et udregner `themeW` med `themeAt()` ved hver banes start. Psykedelisk ændrer `THEMES.psych`'s farver over tid.
   Ændringer af temaerne kan tjekkes tal for tal med testscriptet `themeprobe.mjs` (sammenlign før/efter).
-- **Bane 1 City** (dag) slutter med en målportal; derefter ruller man direkte ind i bane 2 Jungle (IKKE mørk nat – lys bane under en stjernehimmel
+- **Bane 1 City Shine** (hedder "City Shine" alle steder, spilleren ser det – fliser, fremskridt, banner, musik, hints; den interne nøgle
+  er stadig `city`, og CSS-klassen `.tile.city` er uændret) (dag) slutter med en målportal; derefter ruller man direkte ind i bane 2 Jungle (IKKE mørk nat – lys bane under en stjernehimmel
   med måne, UFO'er (`ufos`/`updateUfos`: 4 InstancedMesh = 4 tegnekald, følger kameraet, lys i ÉN lys farve – ikke flere farver (ejerens ønske) – løber rundt, lysstråle en gang imellem),
   vejen er LYST, frisk græs (ejerens ønske – kun vejen; jorden i siderne er mørkegrøn), forhindringer: rumvæsner, kæmperegnorme
   i klar regnorme-pink (`makeWorm`, ejerens ønske i stedet for bananerne: vrider sig på grafikkortet – `wormMat`/`wormU`, `userData.wiggle`;
@@ -335,13 +336,16 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`. "Style your ball" viser kun det, man ejer.
   Øverst i shoppen står et STORT gyldent mønt-kort ("YOUR COINS", `#walletLine`), så man altid kan se, hvor mange mønter man har.
   Det ligger fast under overskriften – IKKE sticky (ejerens ønske). Det hopper, når tallet ændrer sig.
+  Shoppens ikon er 🛍️ (ikke 🛒 – Buy-knapperne beholder 🛒), og panelet har en sej guld-overskrift
+  (`.shopHead`: guld-mærke med poser og funklende ✦, stor guld "SHOP", pille "New levels · Ball styles").
 - **Shop-knappen i menuen** (`#btnShop`, `.shopRow`) står lige under banerne, øverst i `#menuList` (før Your stuff), og skal skille sig ud
   (ejerens ønske): stor, lysende guldknap med hvid kant, glød og en blød glans, der glider hen over (`shopShine`, slået fra ved reduced motion);
   mønterne står i en mørk pille (`#shopTileCoins`), og undertitlen må gå på to linjer på mobil.
-- **Banefliserne** (`#grid`, `.tile.lvl`): 3 per række på desktop, 2 på mobil. Hver flise har en FOD (`.tile.lvl .sub`, ejerens ønske –
-  Buy-knappen må ikke være klemt ned under navnet): ikon + navn står midt i den øverste del, foden er en stribe i hele bredden: "LEVEL 1"
-  (guld på den valgte bane), "FINISH CITY" (låst) eller en guld Buy-bjælke (kan købes). Tynde skillelinjer (`.mDiv`) står under
-  scoreboard-kortet (`.boardDiv`, følger kortet) og over/under Shop. Nye menupunkter er rækker i `#menuList` under det rigtige afsnit
+- **Banefliserne** (`#grid`, `.tile.lvl`): 3 per række på desktop, 2 på mobil. Ejerens valg: "klassisk, luftig" – på fliserne står KUN banens navn,
+  Buy-knappen og låsen (ALDRIG "Level N" eller "Finish …"; hvad der skal til, står i `title`/hints). Åbne baner har et STORT ikon, der
+  fylder flisen; låste et mindre ikon; Buy-knappen (`.tileBuy` i `.sub`) står forneden med god luft (ejeren kunne ikke lide, at den var
+  klemt). Ejeren fik vist 4 mock-ups (klassisk, liste-rækker, plakat, medaljon) og valgte klassisk. Tynde skillelinjer (`.mDiv`) står
+  under scoreboard-kortet (`.boardDiv`, følger kortet) og over/under Shop. Nye menupunkter er rækker i `#menuList` under det rigtige afsnit
   (INGEN overskrifter i listen længere – "Your stuff" og "Music & sound" er fjernet efter ejerens ønske; rækkerne: Shop (med en tynd
   skillelinje `.mDiv` over og under), Avatar, Ball style, Music, Own music, Sound, Danger zone), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage, og et klik/tryk
   på baggrunden uden for en åben undermenu er det samme som Back (både store og små skærme; tryk-ned OG slip skal ske på baggrunden).
