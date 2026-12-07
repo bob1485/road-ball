@@ -20,12 +20,12 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   avatar/score/mønter/best (`#bestChip`) til venstre, fremskridt i midten (med en fane under, kun under spil), pung til højre.
   På mobil har rammen to rækker (best står til højre i række 2) og vises kun under spil.
 - **Scoreboard (`#board`)** er et glas-kort øverst i menuen, OVER banerne – på både desktop og mobil (aldrig i spillet). Tre grupper med luft og
-  tynde streger imellem (INGEN "Scoreboard"-overskrift – ejerens ønske): "Your top 3" (flot hvid-blå overskrift `.topHead` med 🏅; 🥇🥈🥉 som tre chips på en række – `roadball-top5` gemmer stadig 5, kun 3 vises) og
+  tynde streger imellem (INGEN "Scoreboard"-overskrift – ejerens ønske): "Your top 3" (flot hvid-blå overskrift `.topHead`, UDEN medaljer omkring; 🥇🥈🥉 som tre chips på en række – `roadball-top5` gemmer stadig 5, kun 3 vises) og
   "Hall of fame" (de 3 bedste online, `loadHallOfFame()`, hentes når menuen åbnes, højst én gang i minuttet). "Your scores" (last score,
   coins, best) er FJERNET fra kortet (ejerens ønske) – `#bScore`/`#bCoins`/`#best`/`#bWallet` ligger skjult, fordi koden stadig opdaterer dem.
   Hall of fame-overskriften skal skille sig ud (`.fameHead`: stor guldtekst med glød og 👑 på hver side). Under hall of fame står en sej
   neon-knap til online-listen (`#btnScores.onlineBtn`: blå-lilla med 🌍 og en pulserende LIVE-prik). Online-listen HEDDER "World Scores"
-  (ejerens navn – knappen siger "World Scores", panelet "🌍 Online World Scores"; skriv aldrig "leaderboard" i spillet). Indlæsningen skal
+  (ejerens navn – knappen under hall of fame siger "Online World Scores" (på én linje, også på 360 px), panelet "🌍 Online World Scores"; skriv aldrig "leaderboard" i spillet). Indlæsningen skal
   være sej, ikke "clunky": skimrende pladsholder-rækker i samme højde (panelet hopper ikke), rækkerne glider ind én ad gangen med
   optællende score, sidste liste vises med det samme næste gang (`scoresKey`), Refresh spiller kaskaden igen – den står der altid, også før
   hall of fame er hentet. Leaderboard er IKKE længere en række under Your stuff.
@@ -339,8 +339,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (ejerens ønske): stor, lysende guldknap med hvid kant, glød og en blød glans, der glider hen over (`shopShine`, slået fra ved reduced motion);
   mønterne står i en mørk pille (`#shopTileCoins`), og undertitlen må gå på to linjer på mobil.
 - **Banefliserne** (`#grid`, `.tile.lvl`): 3 per række på desktop, 2 på mobil. Nye menupunkter er rækker i `#menuList` under det rigtige afsnit
-  (INGEN overskrifter i listen længere – "Your stuff" og "Music & sound" er fjernet efter ejerens ønske; rækkerne: Shop, Avatar, Ball style,
-  Music, Own music, Sound, Danger zone), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage, og et klik/tryk
+  (INGEN overskrifter i listen længere – "Your stuff" og "Music & sound" er fjernet efter ejerens ønske; rækkerne: Shop (med en tynd
+  skillelinje `.mDiv` over og under), Avatar, Ball style, Music, Own music, Sound, Danger zone), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage, og et klik/tryk
   på baggrunden uden for en åben undermenu er det samme som Back (både store og små skærme; tryk-ned OG slip skal ske på baggrunden).
 - **Skins** har danske interne navne (`Striber`, `Prikker` …) og engelske visningsnavne i `LABELS`.
   **Sjælden style (ejerens ønske):** `Helfarvet` = "💎 Pure" til 10.000 mønter – en HELT ensfarvet bold (kun farve 1, intet bånd).

@@ -416,7 +416,9 @@
   .mRow .sub { font-size: 12.5px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mRow .rEnd { display: flex; align-items: center; gap: 8px; font-size: 26px; font-weight: 900; color: #ffd23f; text-shadow: 0 0 10px #ff9a0088; }
   /* Shoppen: stor, lysende guldknap lige under banerne (ejerens ønske – den skal skille sig ud), med en blød glans, der glider hen over */
-  .mRow.shopRow { position: relative; overflow: hidden; min-height: 76px; margin: 10px 0 8px; color: #3a2400; border: 2px solid #fff4b8;
+  /* Skillelinjer over og under Shop-knappen (ejerens ønske) – tynde, med bløde ender */
+  #menuList .mDiv { width: 100%; height: 1px; margin: 8px 0; border: 0; background: linear-gradient(90deg, transparent, #ffffff40 12%, #ffffff40 88%, transparent); }
+  .mRow.shopRow { position: relative; overflow: hidden; min-height: 76px; margin: 4px 0 8px; color: #3a2400; border: 2px solid #fff4b8;
                   background: linear-gradient(180deg, #ffe88f, #ffc72e 55%, #f2a100);
                   box-shadow: 0 5px 0 #a86500, 0 0 28px #ffb80070, inset 0 2px 0 #fffbe0; }
   .mRow.shopRow:hover { border-color: #fff; background: linear-gradient(180deg, #fff0ad, #ffd040 55%, #f7ab00); }
@@ -766,7 +768,6 @@
                     font-size: 21px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
   #board .topHead .topTxt { background: linear-gradient(180deg, #ffffff, #bfe6ff 55%, #7cc4ff); -webkit-background-clip: text; background-clip: text; color: transparent;
                             filter: drop-shadow(0 2px 0 #1d3a7a) drop-shadow(0 0 10px #7cc4ff99); }
-  #board .topHead .tIco { font-size: 19px; letter-spacing: 0; filter: drop-shadow(0 0 6px #ffffff88); }
   /* Hall of fame-overskriften skal skille sig ud (ejerens ønske): stor guldtekst med glød og kroner */
   #board .fameHead { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; opacity: 1;
                      font-size: 24px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
@@ -791,6 +792,12 @@
   @keyframes livePulse { 50% { opacity: .35; transform: scale(.75); } }
   #board .onlineBtn .oEnd { font-size: 28px; font-weight: 900; flex: none; text-shadow: 0 2px 4px #0006; }
   @media (prefers-reduced-motion: reduce) { #board .onlineBtn .oLive i { animation: none; } }
+  @media (max-width: 380px) {                                       /* smalle telefoner: "Online World Scores" skal stå på én linje */
+    body #board .onlineBtn { gap: 8px; padding-right: 8px; }
+    body #board .onlineBtn .oLbl { font-size: 14.5px; letter-spacing: 0; }
+    body #board .onlineBtn .oLive { padding: 3px 5px; gap: 4px; }
+    body #board .onlineBtn .oEnd { font-size: 24px; }
+  }
   #board .r { display: flex; justify-content: space-between; align-items: center; gap: 16px; height: 28px; box-sizing: border-box; padding: 0 10px; margin-bottom: 5px; border-radius: 10px; background: #0b0f1840; font-size: 15px; line-height: 1; }
   #board .r span { opacity: .8; }
   #board .r-best b { color: #ffd23f; }
@@ -858,7 +865,6 @@
     #fameList .you { top: 4px; }
     #board .fameHead { font-size: 20px; letter-spacing: 2px; gap: 8px; }
     #board .topHead { font-size: 18px; letter-spacing: 2px; gap: 8px; margin-bottom: 10px; }
-    #board .topHead .tIco { font-size: 16px; }
     #board .fameHead .fIco { font-size: 18px; }
     #board .onlineBtn { min-height: 60px; gap: 10px; padding: 7px 10px 7px 8px; }
     #board .onlineBtn .oIco { width: 40px; height: 40px; font-size: 26px; }
@@ -942,10 +948,10 @@
   <div id="board">
     <!-- "Your scores" (last score, coins, best) er fjernet fra kortet (ejerens ønske). Tallene opdateres stadig af koden, så de ligger skjult her. -->
     <div hidden><b id="bScore">0</b><b id="bCoins">0</b><b id="best">0</b><span id="bWallet">0</span></div>
-    <div class="bTop"><h4 class="topHead"><span class="tIco">🏅</span><span class="topTxt">Your top 3</span><span class="tIco">🏅</span></h4><ol id="top5" class="bStats"></ol></div>
+    <div class="bTop"><h4 class="topHead"><span class="topTxt">Your top 3</span></h4><ol id="top5" class="bStats"></ol></div>
     <div class="bFame" id="bFame" hidden><h4 class="fameHead"><span class="fIco">👑</span><span class="fameTxt">Hall of fame</span><span class="fIco">👑</span></h4><ol id="fameList"></ol></div>
     <!-- Online-listen: en flot knap under hall of fame (før en række under Your stuff) – står der altid, også før hall of fame er hentet -->
-    <button type="button" id="btnScores" class="onlineBtn"><span class="oIco">🌍</span><span class="oTxt"><span class="oLbl">World Scores</span><span class="oSub">The best players online</span></span><span class="oLive"><i></i>LIVE</span><span class="oEnd">›</span></button>
+    <button type="button" id="btnScores" class="onlineBtn"><span class="oIco">🌍</span><span class="oTxt"><span class="oLbl">Online World Scores</span><span class="oSub">Top 10 players worldwide</span></span><span class="oLive"><i></i>LIVE</span><span class="oEnd">›</span></button>
   </div>
   <div id="grid">
     <button id="lvlCity" class="tile lvl city"><span class="ico">🏙️</span><span class="lbl">City</span><span class="sub">Level 1</span></button>
@@ -961,7 +967,9 @@
   <!-- Resten af menuen er en liste i interface-stilen. Hver række åbner sin egen skærm med en Back-knap. -->
   <div id="menuList">
     <!-- Shoppen står lige under banerne og skiller sig ud: stor guldknap med glans (ejerens ønske) -->
+    <hr class="mDiv">
     <button id="btnShop" class="mRow shopRow"><span class="rIco">🛒</span><span class="rTxt"><span class="lbl">Shop</span><span class="sub">New levels and ball styles</span></span><span class="rEnd"><span id="shopTileCoins"></span>›</span></button>
+    <hr class="mDiv">
     <button id="btnAvatar" class="mRow"><span class="rIco"><canvas id="menuAvatar" width="160" height="160"></canvas></span><span class="rTxt"><span class="lbl">Avatar</span><span class="sub">Make your own look</span></span><span class="rEnd">›</span></button>
     <button id="btnStyle" class="mRow"><span class="rIco"><canvas id="menuBall" width="96" height="96"></canvas></span><span class="rTxt"><span class="lbl">Ball style</span><span class="sub">Patterns, colors and glow</span></span><span class="rEnd">›</span></button>
     <button id="btnMusic" class="mRow"><span class="rIco">🎵</span><span class="rTxt"><span class="lbl">Music</span><span class="sub" id="musicSub"></span></span><span class="rEnd">›</span></button>
