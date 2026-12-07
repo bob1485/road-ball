@@ -421,9 +421,14 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Avatarer har **ingen navne** – online-listen viser kun placering, avatar, score og "YOU".
 - **Levende avatarer (ejerens ønske):** `AV.animate(canvas, avatar, mode)` i `avatar.js` tegner avataren igen og igen: kroppen trækker
   vejret, hovedet vipper, øjnene blinker og kigger af og til til siden (stjerne-/hjerteøjne pulserer), og MUNDEN lever (ejerens ønske):
-  den snakker af og til (streg-munde åbner sig som en lille mørk mund), latter-munden griner "ha... ha... ha", "Oh!" pulserer, tungen
-  vipper, i Hall of fame åbner munden sig i ét langsomt "YAAAY" i hoppene, og på dødsskærmen slingrer munden. Munden skal bevæge sig
-  LANGSOMT og blødt (ejerens ønske): snak ca. 1,5 s per åbn/luk, latter ca. 1 s per "ha", tungen ca. hvert 3. s.
+  den siger af og til noget (2 lyde, latter-munden "ha-ha-ha" = 3), "Oh!" pulserer, tungen vipper, i Hall of fame siger den noget glad
+  i hoppene, og på dødsskærmen slingrer munden. **MUNDEN FØLGER LYDEN (ejerens ønske):** den åbner sig præcis så meget, som der lyder
+  lige nu, og står lukket i pauserne. `sfxMouth()` vælger klippene, spiller dem og giver et SPOR tilbage til avatar.js
+  (`{ fps, end, parts: [{ at, len, rate, env, open }] }`); `trackOpen()` læser klippets lydstyrke-kurve (`MOUTH_ENV`, 40 billeder/s,
+  regnet ud fra `sfx/mouth-voices.wav` – regn den ud igen, hvis et klip skiftes) i klippets egen tid (hurtigere ved højere tone), og
+  `e.mo` glatter den blødt (åbner hurtigt, lukker lidt langsommere), så munden ikke flimrer. `MOUTH_OPEN` = hvor meget munden højst
+  åbner sig per klip (nynnen "hm" = næsten lukket, "ooh"/"aww"/"hah" = helt åben). Munden venter på højttalerens forsinkelse
+  (`outputLatency`). Uden spillets lyd (fx en gammel index.html) falder avatar.js tilbage til rolige sin²-åbninger (`sineTrack`). Tungen ca. hvert 3. s.
   En åben mund er ÉN SOLID SORT form (ejerens ønske – ingen mørkerød overlay-halvmåne): smil/sur/hugtænder folder stregen ud til en sort
   mund (hugtænderne hænger fra overlæben), flad/smirk bliver en tykkere sort streg, grinets tænder vokser ikke. Latter beholder sine farver.
   Mund-lyde (ejerens ønske): RIGTIGE korte menneskestemmer – mumlen, "hm", "uuh", "ooh", "heh", "aww", "grrr" – som ejeren selv har
@@ -432,10 +437,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   stærkeste sted), hentes sammen med stjernens "yeah" (`STAR_VOICES.mouth`). Klippene er fordelt på mund-typerne i `MOUTH_POOL`
   (flad = hmm/uuh/huh, smirk = heh, oh = ooh, sur = aww, hugtænder = grr, smil = hm …); samme mund siger aldrig samme klip to gange
   i træk, og tonehøjden varierer lidt hver gang (avatarens stemme `voiceOf` 0,9–1,12 × mund-type × glad/svimmel × lille tilfældig
-  forskel, holdt inden for 0,85–1,3 – aldrig "Mickey Mouse"). `AV.onTalk` → `sfxMouth()` spiller ét klip HVER gang munden åbner
-  sig (stærkest, når munden er mest åben; et klip må ikke løbe ind i næste åbning). Derfor taler avatarerne PÅ SKIFT: `turn()` i
-  avatar.js giver ordet til én synlig avatar ad gangen (+ 0,9 s pause); de andre venter med lukket mund (i Hall of fame hopper de så
-  med lukket mund). Munden må aldrig åbne sig uden om `turn()`, ellers kommer der en åbning uden lyd. Lyden STOPPER med det samme,
+  forskel, holdt inden for 0,85–1,3 – aldrig "Mickey Mouse"; lange klip klippes blødt af ved `MOUTH_MAX` 1,3 s). Avatarerne taler
+  PÅ SKIFT: `speak()` i avatar.js giver ordet til én synlig avatar ad gangen (sporets slutning + 0,9 s pause); de andre venter med
+  lukket mund (i Hall of fame hopper de så med lukket mund). Munden må aldrig åbne sig uden om `speak()`/sporet, ellers kommer der
+  en åbning uden lyd. Lyden STOPPER med det samme,
   når avataren ikke vises længere (panel lukket, scrollet væk, spillet starter): avatar.js `hush()` → `AV.onHush` → `hushMouth()`.
   Hall of fame-introen: avatarerne på podiet tier i SAMME øjeblik, som den begynder at tone ud i sort (ejerens ønske) –
   `finishIntro()` kalder `AV.silence(canvas)`: stemmen stopper, munden åbner sig ikke mere, men de bevæger sig ellers videre.

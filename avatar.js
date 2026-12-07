@@ -448,16 +448,36 @@
   const live = new Map(), seen = new Set(), FPS = 30;
   const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   let io = null, raf = 0, lastT = 0;
-  // Én taler ad gangen (ejerens ønske: der skal lyd til HVER gang en mund åbner sig). Vil en avatar åbne munden, mens en anden
-  // synlig avatar taler, venter den på tur med lukket mund. floor = hvornår den, der taler nu, er færdig + en lille pause (sekunder).
+  // Én taler ad gangen (ejerens ønske: der skal lyd til HVER gang en mund åbner sig). Vil en avatar tale, mens en anden synlig
+  // avatar taler, venter den på tur med lukket mund. floor = hvornår den, der taler nu, er færdig + en lille pause (sekunder).
   let floor = 0, floorOwner = null;
   const PAUSE = 0.9;
-  function turn(cv, now, dur) { if (!cv || now < floor) return false; floor = now + dur + PAUSE; floorOwner = cv; return true; }
+  // MUNDEN FØLGER LYDEN (ejerens ønske): er det avatarens tur, vælger spillet klippene (api.onTalk) og giver et "spor" tilbage:
+  // hvornår hvert klip spiller, hurtigheden og klippets lydstyrke-kurve. Munden åbner sig præcis så meget, som der lyder lige nu
+  // (trackOpen), og står lukket i pauserne. Uden spillets lyd: de gamle, rolige åbninger (sineTrack).
+  function speak(cv, e, now, n, yay) {
+    if (!cv || now < floor || e.silent) return false;
+    const tr = api.onTalk && api.onTalk({ mouth: e.a.mouth, mode: e.mode, n, yay, voice: voiceOf(e.a), canvas: cv });
+    e.track = tr && tr.parts && tr.parts.length ? tr : sineTrack(now, n);
+    floor = e.track.end + PAUSE; floorOwner = cv;
+    return true;
+  }
+  function sineTrack(now, n) { return { sine: now, n, parts: [], end: now + 1.5 * n }; }
+  const envAt = (str, i) => i >= 0 && i < str.length ? parseInt(str[i], 36) / 35 : 0;
+  function trackOpen(tr, now) {
+    if (tr.sine !== undefined) { const m = (now - tr.sine) / (tr.end - tr.sine); return m >= 0 && m <= 1 ? Math.pow(Math.sin(m * Math.PI * tr.n), 2) : 0; }
+    for (const q of tr.parts) {
+      if (now < q.at || now > q.at + q.len) continue;
+      const f = (now - q.at) * q.rate * tr.fps, i = Math.floor(f), a = envAt(q.env, i);   // klippets egen tid (hurtigere ved højere tone)
+      return (a + (envAt(q.env, i + 1) - a) * (f - i)) * q.open;
+    }
+    return 0;
+  }
   // Avataren vises ikke længere (scrollet væk, panel lukket, fjernet): spillet stopper dens stemme (api.onHush), den giver ordet
-  // videre, og munden starter forfra næste gang den ses – så der aldrig er en åben mund uden lyd.
+  // videre, og munden lukker – og den starter forfra næste gang den ses, så der aldrig er en åben mund uden lyd.
   function hush(cv) {
     const e = live.get(cv);
-    if (e) { e.talkOn = false; e.talkAt = null; e.yayCyc = null; }
+    if (e) { e.track = null; e.talkAt = null; }
     if (floorOwner === cv) { floor = 0; floorOwner = null; }
     if (api.onHush) api.onHush(cv);
   }
@@ -479,18 +499,9 @@
     if (l > 1) { e.lookAt = t + 2.5 + Math.random() * 4; e.lookDir = Math.random() < 0.5 ? -1 : 1; }
     else if (l >= 0) p.look = e.lookDir * 2.4 * Math.min(1, l / 0.15, (1 - l) / 0.15);
     if (e.talkAt === null) e.talkAt = t + 0.8 + Math.random() * 3;
-    // Munden bevæger sig LANGSOMT (ejerens ønske): snak = 2 bløde åbninger over 3 s, latter = "ha... ha... ha" over 3 s.
-    // Munden åbner sig kun, når det er avatarens tur (turn) – så følger lyden altid med. Ellers venter den lidt og prøver igen.
-    const laugh = e.a.mouth === 2, tl = 3;
-    if (!e.talkOn && t >= e.talkAt) {
-      if (!e.silent && turn(cv, now, tl)) { e.talkOn = true; e.talkAt = t; talk(cv, e, tl, laugh ? 3 : 2, false); }
-      else e.talkAt = t + (cv ? Math.max(0, floor - now) : 0) + 0.3 + Math.random() * 1.5;
-    }
-    if (e.talkOn) {
-      const m = (t - e.talkAt) / tl;
-      if (m > 1) { e.talkOn = false; e.talkAt = t + 2.5 + Math.random() * 3; }
-      else p.open = Math.pow(Math.sin(m * Math.PI * (laugh ? 3 : 2)), 2); // sin² = blødt ind og ud, ingen hak
-    }
+    // En gang imellem siger avataren noget (2 lyde, latter-munden 3 "ha") – kun på sin tur, ellers venter den lidt og prøver igen
+    if (!e.track && t >= e.talkAt && !speak(cv, e, now, e.a.mouth === 2 ? 3 : 2, false))
+      e.talkAt = t + (cv ? Math.max(0, floor - now) : 0) + 0.3 + Math.random() * 1.5;
     p.tongue = Math.sin(t * 2.2) * 0.25;                           // tungen vipper roligt (ca. hvert 3. sekund)
     p.mpulse = 1 + 0.09 * Math.sin(t * 1.8);                       // "Oh!"-munden pulserer roligt
     const br = Math.sin(t * Math.PI * 2 / 2.8), sw = Math.sin(t * Math.PI * 2 / 5.6);
@@ -498,24 +509,26 @@
     if (e.mode === 'happy') {                                      // to små hop, så en pause
       const c = (t % 3) / 3, j = c < 0.14 ? Math.sin(c / 0.14 * Math.PI) : c < 0.28 ? 0.65 * Math.sin((c - 0.14) / 0.14 * Math.PI) : 0;
       p.hop = -j * 7; p.rot = sw * 0.08; p.y += j * 1.2;           // hovedet halter en anelse efter i hoppet
-      // Ét langsomt "YAAAY": åbner sig i hoppene og lukker blødt bagefter – men kun, når det er avatarens tur (så lyden følger med).
-      // Er en anden i gang, hopper den denne gang med lukket mund.
+      // Glad lyd i hoppet (lidt lysere) – kun på avatarens tur; er en anden i gang, hopper den denne gang med lukket mund
       const cyc = Math.floor(t / 3);
-      if (cv && c < 0.6 && e.yayTry !== cyc) {
-        e.yayTry = cyc;
-        if (c < 0.06 && !e.silent && turn(cv, now, (0.6 - c) * 3)) { e.yayCyc = cyc; talk(cv, e, (0.6 - 2 * c) * 3, 1, true); }
-      }
-      if (c < 0.6 && e.yayCyc === cyc) p.open = Math.max(p.open, Math.pow(Math.sin(c / 0.6 * Math.PI), 2));
+      if (cv && c < 0.6 && e.yayTry !== cyc) { e.yayTry = cyc; if (c < 0.06 && !e.track) speak(cv, e, now, 1, true); }
     } else if (e.mode === 'dizzy') {                               // hovedet slingrer rundt i små cirkler
       const w = t * Math.PI * 2 / 1.8;
       p.x = Math.cos(w) * 1.8; p.y = Math.sin(w) * 0.9 + br * 0.4; p.rot = Math.sin(w) * 0.1; p.body = 0;
       p.mrot = Math.sin(t * Math.PI * 2 / 3.6) * 0.14; p.msx = 1 + Math.sin(t * Math.PI * 2 / 2.9) * 0.08; // munden slingrer langsomt med
     }
+    // Munden følger lyden: så åben, som sporet siger lige nu – blødt, så den ikke flimrer (åbner hurtigt, lukker lidt langsommere)
+    let want = 0;
+    if (e.track) {
+      if (now > e.track.end + 0.25) { e.track = null; e.talkAt = t + 2.5 + Math.random() * 3; }
+      else want = trackOpen(e.track, now);
+    }
+    const dt = Math.min(0.1, Math.max(0, now - (e.lastNow ?? now))); e.lastNow = now;
+    e.mo = (e.mo || 0) + (want - (e.mo || 0)) * (1 - Math.exp(-(want > (e.mo || 0) ? 30 : 16) * dt));
+    p.open = e.mo < 0.03 ? 0 : e.mo;
     return p;
   }
-  // Fortæl spillet, at en synlig avatar åbner munden (spillet spiller lyden for mund-typen: api.onTalk). voice = avatarens egen
-  // stemmehøjde (0,9-1,12), altid den samme for den samme avatar, så de ikke lyder ens, når de taler på skift.
-  function talk(cv, e, dur, n, yay) { if (cv && api.onTalk) api.onTalk({ mouth: e.a.mouth, mode: e.mode, dur, n, yay, voice: voiceOf(e.a), canvas: cv }); }
+  // voice = avatarens egen stemmehøjde (0,9-1,12), altid den samme for den samme avatar, så de ikke lyder ens, når de taler på skift.
   function voiceOf(a) { let h = 7; for (const ch of encode(a)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 0.9 + (h % 23) / 100; }
   function tidy(now) {                                             // glem lærreder, der ikke længere er på siden
     for (const [cv, e] of live) {
@@ -554,7 +567,7 @@
 
   const api = { FIELDS, COLORS, NAMES, ADJ, NOUN, count, encode, decode, random, nickname, draw, animate, stopAnimate, silence,
     liveOnScreen: () => seen.size,                                 // til test: hvor mange levende avatarer der tegnes lige nu
-    onTalk: null,                                                  // sættes af spillet: lyd, når en mund åbner sig
+    onTalk: null,                                                  // sættes af spillet: spiller lyden og giver sporet, munden følger
     onHush: null };                                                // sættes af spillet: stop lyden, når avataren ikke vises længere
   window.RoadAvatar = api;
 })();
