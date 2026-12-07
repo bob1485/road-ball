@@ -276,6 +276,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   tekst nederst, ejeren valgte den fra) og skøre rumlyde (`sfxUnlockShow()`).
   Nøglen står IKKE i klar tekst i koden eller i commits (repoet er offentligt) – kun som hash (`SECRET_HASH`, `secretHash()`); ejeren
   kender den. Skriv den aldrig i filer i repoet. Mønter røres ikke. Mens feltet er åbent, styrer tasterne ikke spillet/menuen.
+  Skift af nøgle (ejeren har gjort det én gang): beregn den nye hash lokalt med samme `secretHash()` (node, små bogstaver – input
+  trimmes og laves til små bogstaver), erstat `SECRET_HASH`, og tjek at den gamle nøgle afvises. Nøglen må hverken stå i filer,
+  commit-beskeder eller test-scripts (giv den til testen via en miljøvariabel, fx `KEY=… node secret.mjs`).
   Kronen findes kun, når Hall of fame vises (online med scores).
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
   og farten skifter tilfældigt; animationerne står stille, når forsiden ikke kan ses), Start og Menu (`#quick`). Efter død: Restart og Menu.
