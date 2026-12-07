@@ -440,7 +440,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   forskel, holdt inden for 0,85–1,3 – aldrig "Mickey Mouse"; lange klip klippes blødt af ved `MOUTH_MAX` 1,3 s). Avatarerne taler
   PÅ SKIFT: `speak()` i avatar.js giver ordet til én synlig avatar ad gangen (sporets slutning + 0,9 s pause); de andre venter med
   lukket mund (i Hall of fame hopper de så med lukket mund). Munden må aldrig åbne sig uden om `speak()`/sporet, ellers kommer der
-  en åbning uden lyd. Lyden STOPPER med det samme,
+  en åbning uden lyd. En avatar taler KUN, når den rent faktisk ses (ejerens ønske – Hall of fame-introens avatarer sagde noget,
+  før de var faldet ned på podiet): `shown()` kræver, at den samlede gennemsigtighed op gennem siden er mindst 0,9 (IntersectionObserver
+  ser ikke opacity). Avatarer, der toner/falder ind, siger derfor først noget, når de er fremme. Lyden STOPPER med det samme,
   når avataren ikke vises længere (panel lukket, scrollet væk, spillet starter): avatar.js `hush()` → `AV.onHush` → `hushMouth()`.
   Hall of fame-introen: avatarerne på podiet tier i SAMME øjeblik, som den begynder at tone ud i sort (ejerens ønske) –
   `finishIntro()` kalder `AV.silence(canvas)`: stemmen stopper, munden åbner sig ikke mere, men de bevæger sig ellers videre.

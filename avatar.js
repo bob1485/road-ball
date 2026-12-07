@@ -456,11 +456,23 @@
   // hvornår hvert klip spiller, hurtigheden og klippets lydstyrke-kurve. Munden åbner sig præcis så meget, som der lyder lige nu
   // (trackOpen), og står lukket i pauserne. Uden spillets lyd: de gamle, rolige åbninger (sineTrack).
   function speak(cv, e, now, n, yay) {
-    if (!cv || now < floor || e.silent) return false;
+    if (!cv || now < floor || e.silent || !shown(cv)) return false;
     const tr = api.onTalk && api.onTalk({ mouth: e.a.mouth, mode: e.mode, n, yay, voice: voiceOf(e.a), canvas: cv });
     e.track = tr && tr.parts && tr.parts.length ? tr : sineTrack(now, n);
     floor = e.track.end + PAUSE; floorOwner = cv;
     return true;
+  }
+  // Avataren taler kun, når den rent faktisk SES (ejerens ønske): IntersectionObserver ser ikke gennemsigtighed, så fx Hall of
+  // fame-podiets avatarer, der endnu ikke er faldet ned på podiet (opacity 0), må ikke sige noget. Hele vejen op gennem siden skal
+  // den samlede gennemsigtighed være mindst 0,9 (= næsten helt fremme). Tjekkes kun, når den vil tale (ikke hvert billede).
+  function shown(cv) {
+    let o = 1;
+    for (let el = cv; el && o >= 0.9; el = el.parentElement) {
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none') return false;
+      o *= +cs.opacity;
+    }
+    return o >= 0.9;
   }
   function sineTrack(now, n) { return { sine: now, n, parts: [], end: now + 1.5 * n }; }
   const envAt = (str, i) => i >= 0 && i < str.length ? parseInt(str[i], 36) / 35 : 0;
