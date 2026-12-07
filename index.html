@@ -7220,7 +7220,7 @@ function sfxStarPick() {
     s.buffer = buf; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g);
     if (pan === null) g.connect(out); else { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(out); }
     s.start(t0); };
-  if (starVoice.yeah) voice(starVoice.yeah, t + 0.18, UP, 0.55);                                                  // børnene råber "YEAH!"
+  if (starVoice.yeah) voice(starVoice.yeah, t + 0.18, UP, 0.32);                                                  // børnene råber "YEAH!" (skruet ned fra 0,55, ejerens ønske)
   else loadStarVoices();
   const GL = [96, 100, 103, 108, 112, 105, 98];                                                                    // glitter bagefter
   for (let i = 0; i < 12; i++) note(t + 0.45 + i * 0.07, GL[(i * 3) % GL.length], 'sine', 0.02 * (1 - i / 16), 0.3, i % 2 ? 0.6 : -0.6);
@@ -7388,11 +7388,11 @@ function sfxDeep() {
   for (let i = 0; i < 9; i++) sfxTone(t + 0.1 + i * 0.06, 'sine', rand(500, 900), rand(1200, 2000), 0.1, 0.09);
 }
 // Mønt samlet op: to hurtige, lyse toner
-function sfxCoin() {
+function sfxCoin() {                                               // skruet lidt ned (ejerens ønske): 0,055 i stedet for 0,08
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
-  sfxTone(t, 'square', 1046, 1046, 0.08, 0.07);
-  sfxTone(t + 0.07, 'square', 1568, 1568, 0.08, 0.18);
+  sfxTone(t, 'square', 1046, 1046, 0.055, 0.07);
+  sfxTone(t + 0.07, 'square', 1568, 1568, 0.055, 0.18);
 }
 // Æble: glad "boing" opad + glimmer
 function sfxApple() {

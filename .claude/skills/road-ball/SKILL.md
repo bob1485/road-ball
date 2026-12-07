@@ -310,6 +310,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (`starPop()`, `.starPop`, samme sted/stil-familie som "COMPLETED!") – INGEN forklarende tekst under. Lyden (`sfxStarPick`, ejeren valgte
   "D" / "4 D yeah"): en hurtig magisk spil-pickup (glitrende C-dur-arpeggio op + klart "ding" + glitter), og så råber en flok børn
   "YEAH!" (`sfx/kids-yeah.wav`, spillet ÉN gang, 3 halvtoner op = lidt højere/gladere, som et "Roblox-yay"). Hentes i `loadStarVoices()`.
+  Ejeren syntes, "yeah" var for høj: styrken er skruet ned fra 0,55 til 0,32 (ca. 5 dB); resten af stjerne-lyden er uændret.
+  Mønt-lyden (`sfxCoin`, når man samler en mønt op) er også skruet lidt ned (ejerens ønske): 0,055 i stedet for 0,08 (ca. 3 dB).
   Ejeren prøvede "Fix S1" (et lille barn jubler først + "YEAH!" lagt 3 gange som en stor flok) og ville tilbage til D – hold det enkelt.
   Brug KUN CC0-lyde (fri brug) og skriv kilden i README. ALDRIG lyde fra andre spil (fx "fnaf yay" fra myinstants – ophavsret).
   Pas på gamle lydbiblioteker: craigsmiths "G29-61 Children Cheering" starter med en mand, der læser nummeret op ("...sixty-one") –
@@ -430,7 +432,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Hall of fame-introen: avatarerne på podiet tier i SAMME øjeblik, som den begynder at tone ud i sort (ejerens ønske) –
   `finishIntro()` kalder `AV.silence(canvas)`: stemmen stopper, munden åbner sig ikke mere, men de bevæger sig ellers videre.
   IKKE for høje (ejerens ønske): klippene er udjævnet (også målt gennem et "telefon-filter", highpass 400 Hz), og `MOUTH_LEVEL`
-  lægger dem 1–4 dB under mønt-lyden. Mål igen, hvis et klip skiftes. Kun fra synlige avatarer, følger mute/lydstyrke; lyd kræver,
+  lægger dem 1–4 dB under den gamle mønt-lyd (omtrent som den nye, dæmpede mønt-lyd). Mål igen, hvis et klip skiftes. Kun fra synlige avatarer, følger mute/lydstyrke; lyd kræver,
   at man har trykket én gang (browserens regel).
   **Gemt til senere (ejerens ønske):** `sfx/funny-kids-yeah.wav` (børn råber "yeah!", phantastonia, CC0) – ejeren kunne lide den
   til Hall of fame-hoppet, men vil bruge den senere i banerne. Den bruges ikke endnu; spørg ejeren, hvor den skal ind. Modes: `'idle'` (World Scores,
