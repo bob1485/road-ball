@@ -594,6 +594,24 @@
   }
   .panel { margin-top: 14px; padding: 14px 18px; background: #0008; border-radius: 14px; cursor: default; max-width: 92vw; }
   .panel h2 { margin: 0 0 10px; font-size: 18px; }
+  /* Online World Scores-overskriften: samme neon blå-lilla som knappen under hall of fame */
+  #scoresPanel .wsHead { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 2px 0 16px; }
+  #scoresPanel .wsGlobe { position: relative; width: 66px; height: 66px; display: grid; place-items: center; border-radius: 50%;
+                          background: radial-gradient(circle at 35% 30%, #8fd8ff, #5a6cff 55%, #4a2bb8); box-shadow: 0 0 0 3px #ffffff40, 0 0 26px #4f8dff, 0 0 60px #7a4dff66; }
+  #scoresPanel .wsEarth { font-size: 40px; line-height: 1; filter: drop-shadow(0 2px 3px #0006); }
+  #scoresPanel .wsOrbit { position: absolute; inset: -9px; border-radius: 50%; border: 1.5px dashed #9fe8ff66; animation: wsOrbit 7s linear infinite; }
+  #scoresPanel .wsOrbit i { position: absolute; top: -5px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px #9fe8ff, 0 0 4px #fff; }
+  @keyframes wsOrbit { to { transform: rotate(360deg); } }
+  body.subOpen #scoresPanel .wsTitle { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 14px 0 0; line-height: 1; letter-spacing: 0; }
+  #scoresPanel .wsSmall { font-size: 13px; font-weight: 900; letter-spacing: 6px; margin-right: -6px; text-transform: uppercase; color: #9fe8ff; text-shadow: 0 0 10px #4fc8ff; }
+  #scoresPanel .wsBig { font-size: 32px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase;
+                        background: linear-gradient(180deg, #ffffff 10%, #a9ecff 50%, #8a7bff); -webkit-background-clip: text; background-clip: text; color: transparent;
+                        filter: drop-shadow(0 2px 0 #2a1f8a) drop-shadow(0 0 14px #4f8dffaa); }
+  #scoresPanel .wsLive { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: #0b0f18b3;
+                         box-shadow: inset 0 0 0 1px #9fe8ff40; font-size: 11px; font-weight: 900; letter-spacing: 1.5px; color: #dff6ff; }
+  #scoresPanel .wsLive i { width: 8px; height: 8px; border-radius: 50%; background: #3dff8a; box-shadow: 0 0 8px #3dff8a; animation: livePulse 1.4s ease-in-out infinite; }
+  @media (max-width: 380px) { #scoresPanel .wsBig { font-size: 27px; } }
+  @media (prefers-reduced-motion: reduce) { #scoresPanel .wsOrbit, #scoresPanel .wsLive i { animation: none; } }
   .panel .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0; align-items: center; }
   .panel button { font-size: 15px; padding: 6px 12px; border: 2px solid transparent; border-radius: 8px; background: #fff2; color: #fff; cursor: pointer; }
   .panel button.on { border-color: #ffffffb0; background: #ffffff33; }
@@ -1014,7 +1032,12 @@
   </div>
   <div id="scoresPanel" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
-    <h2>🌍 Online World Scores</h2>
+    <!-- Sej overskrift (ejerens ønske): glødende globus med en satellit i kredsløb, ONLINE + stor WORLD SCORES i neon-gradient, LIVE-pille -->
+    <div class="wsHead">
+      <span class="wsGlobe" aria-hidden="true"><span class="wsOrbit"><i></i></span><span class="wsEarth">🌍</span></span>
+      <h2 class="wsTitle"><span class="wsSmall">Online</span> <span class="wsBig">World Scores</span></h2>
+      <span class="wsLive"><i></i>LIVE · TOP 10</span>
+    </div>
     <ol id="onlineList"></ol>
     <div class="row" id="onlineStatus"></div>
     <div class="row"><button id="refreshScores"><span class="ri"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20.5 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Refresh</span></button></div>

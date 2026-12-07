@@ -25,7 +25,7 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   coins, best) er FJERNET fra kortet (ejerens ønske) – `#bScore`/`#bCoins`/`#best`/`#bWallet` ligger skjult, fordi koden stadig opdaterer dem.
   Hall of fame-overskriften skal skille sig ud (`.fameHead`: stor guldtekst med glød og 👑 på hver side). Under hall of fame står en sej
   neon-knap til online-listen (`#btnScores.onlineBtn`: blå-lilla med 🌍 og en pulserende LIVE-prik). Online-listen HEDDER "World Scores"
-  (ejerens navn – knappen under hall of fame siger "Online World Scores" (på én linje, også på 360 px), panelet "🌍 Online World Scores"; skriv aldrig "leaderboard" i spillet). Indlæsningen skal
+  (ejerens navn – knappen under hall of fame siger "Online World Scores" (på én linje, også på 360 px), panelet har en sej overskrift `.wsHead`: glødende globus med satellit i kredsløb, "ONLINE" + stor "WORLD SCORES" i neon-gradient og en LIVE · TOP 10-pille; skriv aldrig "leaderboard" i spillet). Indlæsningen skal
   være sej, ikke "clunky": skimrende pladsholder-rækker i samme højde (panelet hopper ikke), rækkerne glider ind én ad gangen med
   optællende score, sidste liste vises med det samme næste gang (`scoresKey`), Refresh spiller kaskaden igen – den står der altid, også før
   hall of fame er hentet. Leaderboard er IKKE længere en række under Your stuff.
@@ -338,7 +338,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Shop-knappen i menuen** (`#btnShop`, `.shopRow`) står lige under banerne, øverst i `#menuList` (før Your stuff), og skal skille sig ud
   (ejerens ønske): stor, lysende guldknap med hvid kant, glød og en blød glans, der glider hen over (`shopShine`, slået fra ved reduced motion);
   mønterne står i en mørk pille (`#shopTileCoins`), og undertitlen må gå på to linjer på mobil.
-- **Banefliserne** (`#grid`, `.tile.lvl`): 3 per række på desktop, 2 på mobil. Nye menupunkter er rækker i `#menuList` under det rigtige afsnit
+- **Banefliserne** (`#grid`, `.tile.lvl`): 3 per række på desktop, 2 på mobil. Hver flise har en FOD (`.tile.lvl .sub`, ejerens ønske –
+  Buy-knappen må ikke være klemt ned under navnet): ikon + navn står midt i den øverste del, foden er en stribe i hele bredden: "LEVEL 1"
+  (guld på den valgte bane), "FINISH CITY" (låst) eller en guld Buy-bjælke (kan købes). Tynde skillelinjer (`.mDiv`) står under
+  scoreboard-kortet (`.boardDiv`, følger kortet) og over/under Shop. Nye menupunkter er rækker i `#menuList` under det rigtige afsnit
   (INGEN overskrifter i listen længere – "Your stuff" og "Music & sound" er fjernet efter ejerens ønske; rækkerne: Shop (med en tynd
   skillelinje `.mDiv` over og under), Avatar, Ball style, Music, Own music, Sound, Danger zone), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage, og et klik/tryk
   på baggrunden uden for en åben undermenu er det samme som Back (både store og små skærme; tryk-ned OG slip skal ske på baggrunden).
