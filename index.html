@@ -835,7 +835,6 @@
   #flash.go { animation: flash .5s ease-out; }
   @keyframes flash { 0% { opacity: .9; } 100% { opacity: 0; } }
   .spark { position: fixed; width: 6px; height: 6px; border-radius: 50%; background: #ffd23f; box-shadow: 0 0 8px #ff7a00; pointer-events: none; }
-  #skip { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); right: 22px; color: #fff8; font-size: 14px; }
   /* ---------- Intro, del 2: Hall of fame på et podie ---------- */
   #logo.away { transition: opacity .4s, transform .4s; opacity: 0; transform: scale(.88); pointer-events: none; }
   #introFame { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(14px, 3.5vh, 34px);
@@ -1094,7 +1093,6 @@
     <div class="ifTimer" aria-hidden="true"><i></i></div>
   </div>
   <div id="flash"></div>
-  <div id="skip" class="hidden">Click to skip</div>
 </div>
 <div id="topFrame"></div>
 <div id="walletPill" title="Your wallet – tap to open the Shop" role="button" aria-label="Wallet – open the Shop"><span id="walletIcon"></span><span id="walletNum">0</span></div>
@@ -8352,7 +8350,6 @@ function playIntro() {
   }
   $('gate').classList.add('hidden');
   $('logo').classList.remove('hidden');
-  $('skip').classList.remove('hidden');
 
   // Din egen bold ruller ind på vejen
   const ib = $('introBall');
@@ -8426,7 +8423,6 @@ async function toFame() {
     return { pic, sc, block, score: Number(r.score) || 0 };
   });
   $('logo').classList.add('away');
-  $('skip').textContent = matchMedia('(pointer: coarse)').matches ? 'Tap to continue' : 'Click to continue';
   box.classList.remove('hidden'); void box.offsetWidth; box.classList.add('in');
   box.style.setProperty('--t', (FAME_MS - 600) + 'ms');
   at(200, () => box.classList.add('timing'));

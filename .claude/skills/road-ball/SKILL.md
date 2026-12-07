@@ -256,7 +256,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Intro (ejerens ønske):** "CLICK TO START" → logo-animationen (ROAD BALL) → **Hall of fame** (`#introFame`: de 3 bedste online på et
   podie – 3'eren, 2'eren og til sidst vinderen med lysstråler, gnister og stinger; avatarer, medaljer, scores der tæller op, "YOU" hvis
   man selv er med, og en guldstreg der viser tiden, `FAME_MS` ≈ 6,5 s) → forsiden. INGEN krone-ikon på Hall of fame-skærmen (ejeren
-  valgte den fra). Klik/mellemrum/Enter/Escape går et trin frem (`introNext()`). Ingen data (offline/ingen scores/ikke hentet inden
+  valgte den fra). Klik/mellemrum/Enter/Escape går et trin frem (`introNext()`), men der står INGEN "Click to skip"/"Click to continue"-tekst (ejeren valgte den fra). Ingen data (offline/ingen scores/ikke hentet inden
   ca. 1,5 s) = direkte til forsiden. Rækkerne kommer fra `loadHallOfFame()` (`fameRows`, `fameBoot`); musikken starter, når Hall of
   fame vises. Kun tal og avatarer fra databasen (textContent).
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
