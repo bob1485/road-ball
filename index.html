@@ -1448,7 +1448,7 @@ const frostTex = canvasTex(256, (g, S, wrap) => {
     wrap((dx, dy) => { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); gr.addColorStop(0, c); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); });
   }
   for (let i = 0; i < 260; i++) {
-    const x = Math.random() * S, y = Math.random() * S, a = rand(0, 3.2), col = pick(['#ffffff', '#ffd23f', '#4fd1ff', '#7dff8a', '#b46bff', '#ff3d6e']);
+    const x = Math.random() * S, y = Math.random() * S, a = rand(0, 3.2), col = pick(['#ffffff', '#ff8a3d', '#4fd1ff', '#7dff8a', '#b46bff', '#ff3d6e']);
     wrap((dx, dy) => { g.save(); g.translate(x + dx, y + dy); g.rotate(a); g.fillStyle = col; g.fillRect(-4, -1.3, 8, 2.6); g.restore(); });
   }
 }, 2, 2);
@@ -1485,7 +1485,7 @@ function swirlTex(a, b) {
     g.stroke();
   });
 }
-const lolliMats = [['#ff4fa3', '#ffffff'], ['#ffd23f', '#ff6a3d'], ['#5ad1ff', '#ffffff'], ['#8a5cff', '#7dffb0']]
+const lolliMats = [['#ff4fa3', '#ffffff'], ['#ff6a3d', '#fff1f8'], ['#5ad1ff', '#ffffff'], ['#8a5cff', '#7dffb0']]
   .map(([a, b]) => std(0xffffff, { map: swirlTex(a, b), roughness: 0.25 }));
 const lolliDiscGeo = new THREE.CylinderGeometry(1, 1, 0.25, 26); lolliDiscGeo.rotateX(Math.PI / 2);
 const stickGeo = new THREE.CylinderGeometry(0.1, 0.1, 1, 8); stickGeo.translate(0, 0.5, 0);
@@ -1501,7 +1501,7 @@ function makeLollipop() {
 }
 // Cupcakes (store som huse)
 const wrapGeo = new THREE.CylinderGeometry(0.85, 0.62, 0.9, 14); wrapGeo.translate(0, 0.45, 0);
-const wrapMats = [0xff8fb8, 0x7fd8ff, 0xb9f27a, 0xffd06a].map(c => std(c, { roughness: CANDY_R }));
+const wrapMats = [0xff8fb8, 0x7fd8ff, 0xb9f27a, 0xd2a8ff].map(c => std(c, { roughness: CANDY_R }));
 const frostingGeo = new THREE.SphereGeometry(0.95, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
 const frostingMats = [0xfff4fb, 0xffb3d9, 0x9b5a3a, 0xc9a0ff].map(c => std(c, { roughness: CANDY_R }));
 const swirlConeGeo = new THREE.ConeGeometry(0.55, 0.7, 14);
@@ -1528,7 +1528,7 @@ function makeCandyCane() {
 }
 // Gumdrops (bløde slikbakker)
 const gumGeo = new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-const gumMats = [0xff3d6e, 0x37d67a, 0xffb020, 0x8a5cff, 0x2fb8ff].map(c => std(c, { roughness: CANDY_R }));
+const gumMats = [0xff3d6e, 0x37d67a, 0x00c2b0, 0x8a5cff, 0x2fb8ff].map(c => std(c, { roughness: CANDY_R }));
 function makeGumdrop() {
   const m = new THREE.Mesh(gumGeo, pick(gumMats)), s = rand(0.7, 1.6);
   m.scale.set(s, s * 1.2, s);
@@ -1553,7 +1553,8 @@ function makeCake() {
 }
 // Bolsje/karamel i papir (forhindring) – hopper op og ned. Klassisk sløjfeform:
 // en aflang slikkugle i midten og snoet papir i begge ender, der folder sig ud som en vifte.
-const bonbonMats = [0xff2d55, 0x2ed573, 0xffa502, 0xffd32a, 0x1e90ff, 0xb05cff].map(c => std(c, { roughness: 0.18, metalness: 0.15, emissive: c, emissiveIntensity: 0.18 }));
+// Ingen gule/guldfarvede bolsjer – de lignede mønterne for meget (ejerens ønske). Det gælder alt slik i Candy Land.
+const bonbonMats = [0xff2d55, 0x2ed573, 0xff4fd8, 0x19d9c8, 0x1e90ff, 0xb05cff].map(c => std(c, { roughness: 0.18, metalness: 0.15, emissive: c, emissiveIntensity: 0.18 }));
 const bonbonStripeMat = std(0xfffaf2, { roughness: 0.25 });
 // Ydelse: alle dele smeltes sammen til 2 former (papir + striber), der deles af alle bolsjer
 let bonbonGeos = null;

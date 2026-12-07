@@ -117,7 +117,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (`flossClouds`, følger kameraet, fader ind via `THEMES.candy.fx`), lagkager, cupcakes,
   slikkepinde, slikstokke og gumdrops. Forhindringer: hoppende bolsjer i papir med snoede ender (`makeWrappedCandy`, sammensmeltet geometri)
   og donuts, der ruller fra side til side (`o.move`, `o.x` opdateres i loop). Svær via `hard` i `spawnSeg`: smallere vej,
-  flere sving og forhindringer, af og til et ekstra bolsje, og farten stiger lidt hurtigere. (Gjort ca. 30 % lettere i dec. 2026 – ejeren syntes, den var for svær.) Slik-materialer deler
+  flere sving og forhindringer, af og til et ekstra bolsje, og farten stiger lidt hurtigere. (Gjort ca. 30 % lettere i dec. 2026 – ejeren syntes, den var for svær.) INTET slik må være gult/guldfarvet (ejerens ønske – det lignede mønterne for meget; gælder også pynt, slikkepinde og krymmel).
+  Slik-materialer deler
   `CANDY_R`-glans, så de kan smeltes sammen (hold tegnekald ~200-250).
 - **Bane 5 Ørkenen:** starter ved `CANDY_END`. Sandvej med klitriller (`sandRoadMat`), sandstens-kanter, mørkt kviksand i siderne
   (`quickMat`, hvirvler langsomt – skal tydeligt se farligt ud), klitter, kaktusser, klipper, vandmelon-marker og en stor sol (`desertSun`).
