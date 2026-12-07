@@ -406,6 +406,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Avatar** (`avatar.js`): én kode-karakter per kategori i `FIELDS`. Tilføj kun nye kategorier/muligheder
   til **sidst**, ellers ændres gamle avatarer. Spillere kan ikke skrive tekst – kun vælge.
   Avatarer har **ingen navne** – online-listen viser kun placering, avatar, score og "YOU".
+- **Levende avatarer (ejerens ønske):** `AV.animate(canvas, avatar, mode)` i `avatar.js` tegner avataren igen og igen: kroppen trækker
+  vejret, hovedet vipper, øjnene blinker og kigger af og til til siden (stjerne-/hjerteøjne pulserer). Modes: `'idle'` (World Scores,
+  den store avatar i avatar-menuen `#bigAvatar`), `'happy'` (små glade hop: Hall of fame i introen og i menuen), `'dizzy'` (hovedet
+  slingrer: dødsskærmen `#dAvatar`). IKKE på valg-knapperne i avatar-menuen (`#avOptions` – de skal stå stille, ejerens ønske) og ikke
+  de små i menu-knappen/top-rammen. Ydelse: kun synlige lærreder tegnes (IntersectionObserver), max 30 fps, løkken hviler, når intet
+  er synligt; under spil animeres intet (`AV.liveOnScreen()` = 0). "Reducér bevægelse" = kun blink.
+  Når `avatar.js` ændres: tæl `?v=` op i `<script src="avatar.js?v=…">`, ellers kan browseren bruge en gammel kopi.
   Ens egen avatar tegnes flere steder (`menuAvatar`, `bigAvatar`, `hudAvatar`, `dAvatar` på dødsskærmen) – alle gentegnes i `saveAvatar()`,
   så et nyt sted, der viser avataren, skal med dér (ellers står den gamle, når man kommer tilbage fra menuen).
 - **Online leaderboard:** Supabase (`SUPABASE_URL`/`SUPABASE_KEY` i `index.html`, den offentlige publishable key).

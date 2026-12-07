@@ -159,7 +159,11 @@
   // ---------- Ansigt ----------
   const INK = '#222';
   const EY = 54, EL = 40, ER = 60;
-  function eyes(c, a) {
+  function eyes(c, a, p) {
+    const k = p ? p.pulse : 1;                                     // stjerne- og hjerteøjne pulserer i stedet for at blinke
+    const sy = p && p.blink > 0 && ![2, 4, 6, 7, 9].includes(a.eyes) ? Math.max(0.1, 1 - p.blink) : 1; // glade/søvnige/X-øjne er lukkede i forvejen
+    const lk = p ? p.look : 0, tf = sy < 1 || lk !== 0;           // lk = øjnene kigger lidt til siden
+    if (tf) { c.save(); c.translate(lk, EY); c.scale(1, sy); c.translate(0, -EY); }
     switch (a.eyes) {
       case 0: circle(c, EL, EY, 3.2, INK); circle(c, ER, EY, 3.2, INK); break;
       case 1:
@@ -179,11 +183,12 @@
         circle(c, EL, EY + 1, 3.2, INK); circle(c, ER, EY + 1, 3.2, INK);
         line(c, EL - 6, EY - 6, EL + 5, EY - 2, INK, 2.5); line(c, ER + 6, EY - 6, ER - 5, EY - 2, INK, 2.5);
         break;
-      case 6: star(c, EL, EY, 6, '#ffd000'); star(c, ER, EY, 6, '#ffd000'); break;
-      case 7: heart(c, EL, EY, 5, '#e8173a'); heart(c, ER, EY, 5, '#e8173a'); break;
+      case 6: star(c, EL, EY, 6 * k, '#ffd000'); star(c, ER, EY, 6 * k, '#ffd000'); break;
+      case 7: heart(c, EL, EY, 5 * k, '#e8173a'); heart(c, ER, EY, 5 * k, '#e8173a'); break;
       case 8: for (const x of [EL, ER]) { circle(c, x, EY, 7, '#fff'); c.strokeStyle = INK; c.lineWidth = 1; c.stroke(); circle(c, x, EY, 2, INK); } break;
       case 9: for (const x of [EL, ER]) { line(c, x - 4, EY - 4, x + 4, EY + 4, INK, 2.5); line(c, x + 4, EY - 4, x - 4, EY + 4, INK, 2.5); } break;
     }
+    if (tf) c.restore();
   }
   function brows(c, a, hc) {
     const col = shade(hc, -0.1);
@@ -360,7 +365,7 @@
   }
 
   // ---------- Tegn hele avataren ----------
-  function draw(canvas, a) {
+  function draw(canvas, a, p) {
     const c = canvas.getContext('2d');
     const top = TOPS[a.face], hw = HWS[a.face];
     const skin = COLORS.skin[a.skin], hc = COLORS.hairColor[a.hairColor];
@@ -370,9 +375,14 @@
     c.scale(canvas.width / 100, canvas.height / 100);
     c.beginPath(); c.arc(50, 50, 50, 0, TAU); c.fillStyle = COLORS.bg[a.bg]; c.fill();
     c.clip();
+    if (p) c.translate(0, p.hop);                                                // hele figuren hopper (baggrunden står stille)
 
+    c.save(); if (p) c.translate(0, p.body);                                     // kroppen trækker vejret
     rr(c, 14, 86, 72, 40, 20); c.fillStyle = COLORS.shirt[a.shirt]; c.fill();   // trøje
     c.fillStyle = shade(skin, -0.12); c.fillRect(42, 76, 16, 13);                // hals
+    c.restore();
+    c.save();                                                                    // hovedet (med hår, ansigt og hat) vipper om halsen
+    if (p) { c.translate(50 + p.x, 82 + p.y); c.rotate(p.rot); c.translate(-50, -82); }
     hairBack(c, a, hc, top, hw);
     circle(c, 50 - hw - 1, 57, 6, shade(skin, -0.05));                         // ører
     circle(c, 50 + hw + 1, 57, 6, shade(skin, -0.05));
@@ -381,14 +391,84 @@
     hairFront(c, a, hc, top, hw);
     beard(c, a, hc);
     brows(c, a, hc);
-    eyes(c, a);
+    eyes(c, a, p);
     c.beginPath(); c.arc(50, 61, 3, Math.PI * 0.1, Math.PI * 0.9); c.strokeStyle = shade(skin, -0.3); c.lineWidth = 1.8; c.stroke(); // næse
     mouth(c, a);
     glasses(c, a);
     extrasOver(c, a, top, hw);
     hat(c, a, top, hw);
     c.restore();
+    c.restore();
   }
 
-  window.RoadAvatar = { FIELDS, COLORS, NAMES, ADJ, NOUN, count, encode, decode, random, nickname, draw };
+  // ---------- Levende avatarer (ejerens ønske) ----------
+  // animate(canvas, a, mode) tegner avataren igen og igen med små bevægelser: kroppen trækker vejret, hovedet vipper blødt,
+  // øjnene blinker og kigger af og til til siden (stjerne-/hjerteøjne pulserer). mode: 'idle' = rolig, 'happy' = små glade hop (hall of fame),
+  // 'dizzy' = hovedet slingrer rundt (dødsskærmen). Bruges kun dér, hvor ejeren har bedt om det – IKKE på knapperne i avatar-menuen.
+  // Ydelse: kun lærreder, der faktisk er synlige (IntersectionObserver), tegnes – højst 30 gange i sekundet – og løkken står helt
+  // stille, når ingen er synlige. Lærreder, der er fjernet fra siden, glemmes af sig selv. "Reducér bevægelse" = kun blink.
+  const live = new Map(), seen = new Set(), FPS = 30;
+  const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  let io = null, raf = 0, lastT = 0;
+  function pose(e, t) {
+    const p = { x: 0, y: 0, rot: 0, body: 0, hop: 0, blink: 0, pulse: 1, look: 0 };
+    t += e.ph;                                                     // hver avatar har sin egen takt, så de ikke bevæger sig i kor
+    if (e.blinkAt === null) e.blinkAt = t + 0.4 + Math.random() * 2.5;
+    const b = (t - e.blinkAt) / 0.17;                              // et blink varer 0,17 s
+    if (b > 1) e.blinkAt = t + (Math.random() < 0.18 ? 0.25 : 2.2 + Math.random() * 3.2); // nogle gange et dobbelt-blink
+    else if (b >= 0) p.blink = Math.sin(b * Math.PI);
+    p.pulse = 1 + 0.09 * Math.sin(t * 5.5);
+    if (calm.matches) return p;
+    if (e.lookAt === null) { e.lookAt = t + 1 + Math.random() * 3; e.lookDir = Math.random() < 0.5 ? -1 : 1; }
+    const l = (t - e.lookAt) / 1.2;                                // et blik til siden: 1,2 s, glider ud og ind igen
+    if (l > 1) { e.lookAt = t + 2.5 + Math.random() * 4; e.lookDir = Math.random() < 0.5 ? -1 : 1; }
+    else if (l >= 0) p.look = e.lookDir * 2.4 * Math.min(1, l / 0.15, (1 - l) / 0.15);
+    const br = Math.sin(t * Math.PI * 2 / 2.8), sw = Math.sin(t * Math.PI * 2 / 5.6);
+    p.body = br * 0.7; p.y = br * 1.6; p.x = sw * 1.0; p.rot = sw * 0.07;
+    if (e.mode === 'happy') {                                      // to små hop, så en pause
+      const c = (t % 3) / 3, j = c < 0.14 ? Math.sin(c / 0.14 * Math.PI) : c < 0.28 ? 0.65 * Math.sin((c - 0.14) / 0.14 * Math.PI) : 0;
+      p.hop = -j * 7; p.rot = sw * 0.08; p.y += j * 1.2;           // hovedet halter en anelse efter i hoppet
+    } else if (e.mode === 'dizzy') {                               // hovedet slingrer rundt i små cirkler
+      const w = t * Math.PI * 2 / 1.8;
+      p.x = Math.cos(w) * 1.8; p.y = Math.sin(w) * 0.9 + br * 0.4; p.rot = Math.sin(w) * 0.1; p.body = 0;
+    }
+    return p;
+  }
+  function tidy(now) {                                             // glem lærreder, der ikke længere er på siden
+    for (const [cv, e] of live) {
+      if (cv.isConnected) e.was = true;
+      else if (e.was || now - e.born > 10000) stopAnimate(cv);
+    }
+  }
+  function tick(now) {
+    raf = 0;
+    tidy(now);
+    if (!seen.size) return;                                        // intet synligt: løkken hviler, til noget bliver synligt
+    if (now - lastT >= 1000 / FPS - 2) {
+      lastT = now;
+      for (const cv of seen) { const e = live.get(cv); if (e) draw(cv, e.a, pose(e, now / 1000)); }
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  function wake() { if (!raf && seen.size) raf = requestAnimationFrame(tick); }
+  function animate(canvas, a, mode = 'idle') {
+    let e = live.get(canvas);
+    if (e) { e.a = a; e.mode = mode; }
+    else {
+      const now = performance.now();
+      tidy(now);
+      e = { a, mode, ph: Math.random() * 30, blinkAt: null, lookAt: null, lookDir: 1, born: now, was: canvas.isConnected };
+      live.set(canvas, e);
+      if (!io && window.IntersectionObserver) io = new IntersectionObserver(list => {
+        for (const x of list) { if (x.isIntersecting && live.has(x.target)) seen.add(x.target); else seen.delete(x.target); }
+        wake();
+      });
+      if (io) io.observe(canvas);
+    }
+    draw(canvas, a, pose(e, performance.now() / 1000));            // tegnes med det samme, også før den bliver synlig
+  }
+  function stopAnimate(canvas) { live.delete(canvas); seen.delete(canvas); if (io) io.unobserve(canvas); }
+
+  window.RoadAvatar = { FIELDS, COLORS, NAMES, ADJ, NOUN, count, encode, decode, random, nickname, draw, animate, stopAnimate,
+    liveOnScreen: () => seen.size };                              // til test: hvor mange levende avatarer der tegnes lige nu
 })();

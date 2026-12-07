@@ -1472,7 +1472,7 @@
 <input id="musicFile" type="file" accept="audio/*" class="hidden">
 <audio id="customAudio" loop></audio>
 
-<script src="avatar.js"></script>
+<script src="avatar.js?v=2"></script><!-- ?v= tælles op, når avatar.js ændres, så browseren ikke bruger en gammel kopi -->
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -6417,7 +6417,7 @@ function showDeathScreen(reason, kind, newBest) {
   const ico = { lava: '🔥', water: lv === 'ice' ? '🧊' : '💦', choco: '🍫', sand: '⏳', deep: '🌊', swamp: '☠️', punch: '🍹', void: '🌀', acid: '🧪', crash: '💥' }[style];
   const head = $('deathHead');
   head.className = 'k-' + style;
-  AV.draw($('dAvatar'), avatar); $('dBadge').textContent = ico; // spillerens avatar (stor) + dødsmådens ikon
+  AV.animate($('dAvatar'), avatar, 'dizzy'); $('dBadge').textContent = ico; // spillerens avatar (stor, slingrer svimmel) + dødsmådens ikon
   $('dKick').textContent = kick;
   $('dReason').textContent = reason.replace(/^Bang!\s*/, '');
   // Genstart animationerne hver gang man dør
@@ -7800,6 +7800,7 @@ const sbHeaders = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KE
 
 // ---------- Spiller-id og avatar (ingen skrivning – alt vælges) ----------
 const AV = window.RoadAvatar;
+if (!AV.animate) AV.animate = (cv, a) => AV.draw(cv, a);         // sikkerhedsnet: en gammel avatar.js i browserens cache = stille avatarer
 // Et tilfældigt, fast id for denne browser. Bruges som nøgle i online-listen.
 let playerId = localStorage.getItem('roadball-player');
 if (!/^[0-9a-z]{10}$/.test(playerId || '')) {
@@ -7818,8 +7819,10 @@ let avTab = 'hair';
 
 function saveAvatar() {
   localStorage.setItem('roadball-avatar', AV.encode(avatar));
-  // Alle steder, hvor ens egen avatar står – også dødsskærmen, så den er opdateret, når man går fra menuen tilbage til den
-  for (const id of ['menuAvatar', 'bigAvatar', 'hudAvatar', 'dAvatar']) AV.draw($(id), avatar);
+  // Alle steder, hvor ens egen avatar står – også dødsskærmen, så den er opdateret, når man går fra menuen tilbage til den.
+  // Levende (ejerens ønske): den store i avatar-menuen og dødsskærmens; de små i menuen og top-rammen står stille.
+  for (const id of ['menuAvatar', 'hudAvatar']) AV.draw($(id), avatar);
+  AV.animate($('bigAvatar'), avatar); AV.animate($('dAvatar'), avatar, 'dizzy');
   renderAvatarOptions();
 }
 function renderAvatarTabs() {
@@ -7899,7 +7902,7 @@ function scoreRow(r, i) {
   const rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1);
   const av = r.username === playerId ? avatar : AV.decode(r.avatar || ''); // ens egen: altid den nyeste avatar
   let face;
-  if (av) { face = document.createElement('canvas'); face.width = face.height = 192; AV.draw(face, av); } // stor og skarp
+  if (av) { face = document.createElement('canvas'); face.width = face.height = 192; AV.animate(face, av); } // stor og skarp, levende
   else { face = document.createElement('span'); face.className = 'noav'; face.textContent = '?'; }
   const pic = document.createElement('div'); pic.className = 'pic'; pic.appendChild(face);
   if (r.username === playerId) {
@@ -7987,7 +7990,7 @@ function showHallOfFame(rows) {
     const medal = document.createElement('span'); medal.className = 'medal'; medal.textContent = ['🥇', '🥈', '🥉'][i];
     const av = r.username === playerId ? avatar : AV.decode(r.avatar || ''); // ens egen: altid den nyeste avatar
     let face;
-    if (av) { face = document.createElement('canvas'); face.width = face.height = 256; AV.draw(face, av); } // stor og skarp
+    if (av) { face = document.createElement('canvas'); face.width = face.height = 256; AV.animate(face, av, 'happy'); } // stor og skarp, hopper glad
     else { face = document.createElement('span'); face.className = 'noav'; face.textContent = '?'; }
     const pic = document.createElement('div'); pic.className = 'pic'; pic.append(face, medal);
     const sc = document.createElement('b'); sc.textContent = String(Number(r.score) || 0);
@@ -8954,7 +8957,7 @@ async function toFame() {
     const li = document.createElement('li'); li.className = 'p' + (i + 1);
     const av = r.username === playerId ? avatar : AV.decode(r.avatar || ''); // ens egen: altid den nyeste avatar
     let face;
-    if (av) { face = document.createElement('canvas'); face.width = face.height = 256; AV.draw(face, av); }
+    if (av) { face = document.createElement('canvas'); face.width = face.height = 256; AV.animate(face, av, 'happy'); } // hopper glad på podiet
     else { face = document.createElement('span'); face.className = 'noav'; face.textContent = '?'; }
     const pic = document.createElement('div'); pic.className = 'ifPic';
     const medal = document.createElement('span'); medal.className = 'ifMedal'; medal.textContent = ['🥇', '🥈', '🥉'][i];
