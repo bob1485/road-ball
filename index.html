@@ -781,6 +781,10 @@
            background: radial-gradient(circle at 50% 55%, #2a1a12 0%, #0b0c10 60%, #000 100%); cursor: pointer; user-select: none;
            transition: opacity .6s; }
   #intro.out { opacity: 0; pointer-events: none; }
+  /* Fra Hall of fame: alt toner ud i helt sort, før forsiden toner frem */
+  #intro::before { content: ''; position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .6s; pointer-events: none; }
+  #intro.dark::before { opacity: 1; }
+  #intro.dark > * { opacity: 0 !important; transition: opacity .6s !important; }
   #gate { color: #fff; font-size: 26px; font-weight: 800; letter-spacing: 3px; animation: blink 1.2s infinite; }
   @keyframes blink { 50% { opacity: .35; } }
   #logo { position: relative; display: flex; flex-direction: column; align-items: center; }
@@ -8862,14 +8866,16 @@ async function toFame() {
   at(FAME_MS, finishIntro);
 }
 
+const DARK_MS = 850; // Hall of fame → helt mørkt (0,6 s + et kort øjeblik i mørke), før forsiden toner frem
 function finishIntro() {
   if (introState === 'done') return;
+  const fromFame = introState === 'fame';
   introState = 'done';
   introTimers.forEach(clearTimeout);
-  introEl.classList.add('out');
   fadeFameFanfare(performance.now() - fameStartAt < FAME_MS - 100 ? 0.5 : 1.6); // fanfaren tones ud (hurtigt, hvis man klikkede videre)
-  startMusic(); // soundtracket starter, når introen er færdig
-  setTimeout(() => introEl.remove(), 700);
+  const reveal = () => { introEl.classList.add('out'); startMusic(); setTimeout(() => introEl.remove(), 700); }; // soundtracket starter med forsiden
+  if (fromFame) { introEl.classList.add('dark'); setTimeout(reveal, DARK_MS); }  // ejerens ønske: helt i mørke først, så forsiden
+  else reveal();
 }
 
 introEl.addEventListener('click', introNext);
