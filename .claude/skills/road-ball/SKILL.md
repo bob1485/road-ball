@@ -21,7 +21,7 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   På mobil har rammen to rækker (best står til højre i række 2) og vises kun under spil.
 - **Scoreboard (`#board`)** er et glas-kort øverst i menuen, OVER banerne – på både desktop og mobil (aldrig i spillet). Tre grupper med luft og
   tynde streger imellem (INGEN "Scoreboard"-overskrift – ejerens ønske): "Your top 3" (flot hvid-blå overskrift `.topHead`, UDEN medaljer omkring og UDEN medaljer i chipsene – kun et enkelt tal 1, 2, 3 i et hvid-blåt bånd hen over toppen af hvert kort (`.rk`, ejeren valgte mock-up "D · Top band" frem for hjørne-fane, stort tal, billet-stub og vandmærke; guld for en ny score), ikke "1st/2nd/3rd"; tre chips på en række – `roadball-top5` gemmer stadig 5, kun 3 vises) og
-  "Hall of fame" (de 3 bedste online, `loadHallOfFame()`, hentes når menuen åbnes, højst én gang i minuttet). "Your scores" (last score,
+  "Hall of fame" (de 3 bedste online, `loadHallOfFame()`, hentes når menuen åbnes, højst én gang i minuttet, OG hvert `FAME_POLL_MS` (20 s), mens den kan ses i menuen – ikke under spil, bag et panel eller i en skjult fane; World Scores' hentning opdaterer den også via `showHallOfFame()` – ejerens ønske: andre spilleres nye avatarer skal dukke op). "Your scores" (last score,
   coins, best) er FJERNET fra kortet (ejerens ønske) – `#bScore`/`#bCoins`/`#best`/`#bWallet` ligger skjult, fordi koden stadig opdaterer dem.
   Hall of fame-overskriften skal skille sig ud (`.fameHead`: stor guldtekst med glød og 👑 på hver side). Under hall of fame står en sej
   neon-knap til online-listen (`#btnScores.onlineBtn`: blå-lilla med 🌍 og en pulserende LIVE-prik). Online-listen HEDDER "World Scores"

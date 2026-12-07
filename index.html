@@ -7889,6 +7889,7 @@ async function loadOnlineScores(force = false) {
     if (!res.ok) throw new Error(res.status);
     const rows = await res.json();
     if (token !== scoresToken) return;
+    fameAt = performance.now(); fameToken++; showHallOfFame(rows.slice(0, 3)); // samme hentning opdaterer også menuens Hall of fame (ejerens ønske)
     const key = JSON.stringify(rows) + '|' + AV.encode(avatar);
     if (force || key !== scoresKey || list.querySelector('.skel')) { scoresKey = key; await revealScores(list, rows, token); }
     if (token === scoresToken) status.textContent = rows.length ? '' : 'No scores yet – be the first!';
@@ -7901,41 +7902,55 @@ async function loadOnlineScores(force = false) {
   }
 }
 
-// Hall of fame i scoreboardet: de 3 bedste online (hentes når menuen åbnes, højst én gang i minuttet)
+// Hall of fame i scoreboardet: de 3 bedste online. Hentes når menuen åbnes (højst én gang i minuttet), hvert FAME_POLL_MS, mens den
+// står på skærmen i menuen, og når World Scores åbnes/opdateres (ejerens ønske: andre spilleres nye avatarer skal dukke op).
 // Tekst fra databasen sættes altid med textContent.
-let fameAt = -Infinity, fameKey = '', fameRows = null; // fameRows: de seneste top 3 (vises også i introen)
+let fameAt = -Infinity, fameKey = '', fameRows = null, fameToken = 0; // fameRows: de seneste top 3 (vises også i introen)
+const FAME_POLL_MS = 20000;
 async function loadHallOfFame(force = false) {
   if (!online) return;
   if (!force && performance.now() - fameAt < 60000) return;
   fameAt = performance.now();
+  const token = ++fameToken;                                      // en nyere hentning (fx fra World Scores) vinder altid
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/highscores?select=username,score,avatar&order=score.desc&limit=3`, { headers: sbHeaders });
     if (!res.ok) throw new Error(res.status);
     const rows = await res.json();
-    fameRows = rows;
-    // Ydelse: byg kun listen om, hvis noget har ændret sig (ellers giver det et hak, mens menuen glider ind)
-    const key = JSON.stringify(rows) + '|' + AV.encode(avatar);
-    if (key === fameKey) return;
-    fameKey = key;
-    const list = $('fameList'); list.replaceChildren();
-    rows.forEach((r, i) => {
-      const li = document.createElement('li'); li.className = 'r' + (i + 1); // r1 står i midten af podiet
-      const medal = document.createElement('span'); medal.className = 'medal'; medal.textContent = ['🥇', '🥈', '🥉'][i];
-      const av = r.username === playerId ? avatar : AV.decode(r.avatar || ''); // ens egen: altid den nyeste avatar
-      let face;
-      if (av) { face = document.createElement('canvas'); face.width = face.height = 256; AV.draw(face, av); } // stor og skarp
-      else { face = document.createElement('span'); face.className = 'noav'; face.textContent = '?'; }
-      const pic = document.createElement('div'); pic.className = 'pic'; pic.append(face, medal);
-      const sc = document.createElement('b'); sc.textContent = String(Number(r.score) || 0);
-      li.append(pic, sc);
-      if (r.username === playerId) {
-        li.classList.add('me');
-        const you = document.createElement('span'); you.className = 'you'; you.textContent = 'YOU'; li.appendChild(you);
-      }
-      list.appendChild(li);
-    });
-    $('bFame').hidden = !rows.length;
-  } catch { fameAt = -Infinity; } // prøv igen, næste gang menuen åbnes
+    if (token === fameToken) showHallOfFame(rows);
+  } catch { if (token === fameToken) fameAt = -Infinity; } // prøv igen, næste gang menuen åbnes
+}
+// Løbende opdatering: kun mens menuen er åben, Hall of fame faktisk kan ses (intet panel ovenpå), og fanen er synlig – ellers ingen kald
+let famePollTry = -Infinity;
+setInterval(() => {
+  if (!online || playing || document.hidden || !document.body.classList.contains('menuOpen') || !$('board').getClientRects().length) return;
+  const now = performance.now();
+  if (now - Math.max(fameAt, famePollTry) < FAME_POLL_MS) return;
+  famePollTry = now; loadHallOfFame(true);
+}, 2000);
+function showHallOfFame(rows) {
+  fameRows = rows;
+  // Ydelse: byg kun listen om, hvis noget har ændret sig (ellers giver det et hak, mens menuen glider ind)
+  const key = JSON.stringify(rows) + '|' + AV.encode(avatar);
+  if (key === fameKey) return;
+  fameKey = key;
+  const list = $('fameList'); list.replaceChildren();
+  rows.forEach((r, i) => {
+    const li = document.createElement('li'); li.className = 'r' + (i + 1); // r1 står i midten af podiet
+    const medal = document.createElement('span'); medal.className = 'medal'; medal.textContent = ['🥇', '🥈', '🥉'][i];
+    const av = r.username === playerId ? avatar : AV.decode(r.avatar || ''); // ens egen: altid den nyeste avatar
+    let face;
+    if (av) { face = document.createElement('canvas'); face.width = face.height = 256; AV.draw(face, av); } // stor og skarp
+    else { face = document.createElement('span'); face.className = 'noav'; face.textContent = '?'; }
+    const pic = document.createElement('div'); pic.className = 'pic'; pic.append(face, medal);
+    const sc = document.createElement('b'); sc.textContent = String(Number(r.score) || 0);
+    li.append(pic, sc);
+    if (r.username === playerId) {
+      li.classList.add('me');
+      const you = document.createElement('span'); you.className = 'you'; you.textContent = 'YOU'; li.appendChild(you);
+    }
+    list.appendChild(li);
+  });
+  $('bFame').hidden = !rows.length;
 }
 
 async function submitOnlineScore(points) {
