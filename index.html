@@ -4521,6 +4521,13 @@ const walletBeamMat = new THREE.MeshBasicMaterial({ color: 0x7dffb0, vertexColor
 const slimeMat = std(0x5dff3a, { roughness: 0.15, metalness: 0.05, emissive: 0x1f7a10, emissiveIntensity: 0.7, transparent: true, opacity: 0.88 });
 const slimeBlobGeo = new THREE.SphereGeometry(1, 14, 10);
 const SLIME_TIME = 2.2;
+function hitSlime(sl) {                 // bolden bliver slimet: farten falder til under det halve i SLIME_TIME sekunder
+  sl.taken = true; sl.mesh.visible = false;
+  if (slimeT <= 0 && slimeBack <= 0) slimeBack = speed; // farten, der skal tilbage bagefter
+  slimeT = SLIME_TIME;
+  sfxSlime(); pickupPoints('slime');
+  document.body.classList.add('slimed');
+}
 function makeSlime() {
   const g = new THREE.Group(), spin = new THREE.Group();
   for (const [x, y, z, s] of [[0, 0, 0, 0.42], [0.28, 0.12, 0.05, 0.28], [-0.27, 0.08, -0.05, 0.3], [0.05, 0.32, 0, 0.26], [0.15, -0.3, 0.05, 0.12], [-0.12, -0.36, 0, 0.09]]) {
@@ -5565,16 +5572,20 @@ function place(group, obj, x, y, z, tilted = true) {
 }
 
 // Episk æble: én plan per bane (og per 1000 m af den endeløse Psychedelic). gz = guide-æblet, ez = det episke æble (sættes, når
-// guide-æblet bygges, efter den fart bolden får), zoneEnd = hvor den rolige vej slutter. epicLive = det episke æble, der står på vejen nu.
+// guide-æblet bygges, efter den fart bolden får). epicLive = det episke æble, der står på vejen nu.
+// Det ligger et tilfældigt sted mellem 2/5 og 4/5 af banen (ejerens ønske) og er blandet ind i den almindelige bane – ingen rolig,
+// tom vejstrækning. Kommer man ned fra himlen, lander man i en slim (skyLandingSlime), så man starter langsomt.
 let epicPlans = new Map(), epicLive = null;
+const EPIC_FROM = 0.4, EPIC_TO = 0.76;  // hvor guide-æblet kan ligge (andel af banen)
 const EPIC_SKIP = new Set(['city', 'jungle']); // ejerens ønske: intet episk æble i de to første baner (det kommer fra Isverdenen)
 function epicPlanFor(z) {
   const from = z > CIRCUS_END ? LEVEL_BEGIN[levelAt(z)] : CIRCUS_END - Math.floor((CIRCUS_END - z) / LEVEL_LEN) * LEVEL_LEN;
   let p = epicPlans.get(from);
   if (p === undefined && z > CIRCUS_END && EPIC_SKIP.has(levelAt(z))) epicPlans.set(from, p = null);
   if (p === undefined) {
-    const gz = from - rand(430, 600);                               // et sted midt i banen (aldrig i den rolige start eller ved målstregen)
-    p = gz < startZ - 160 ? { from, gz, ez: null, gx: 0, zoneEnd: gz - 160 } : null; // kun hvis det ligger et godt stykke foran turens start
+    // guide-æblet lidt før: det episke æble (10–35 m efter guide-æblet) havner mellem 40 % og 80 % inde i banen
+    const gz = from - LEVEL_LEN * rand(EPIC_FROM, EPIC_TO);
+    p = gz < startZ - 160 ? { from, gz, ez: null, gx: 0 } : null;  // kun hvis det ligger et godt stykke foran turens start
     epicPlans.set(from, p);
   }
   return p;
@@ -5611,12 +5622,15 @@ function spawnSeg() {
   const hard = lvl0 === 'candy'; // Candy Land er den svære bane: smallere, mere sving, flere forhindringer (gjort ~30 % lettere i dec. 2026)
   const diff = Math.min(ls / (hard ? 125 : 150), 1); // 0 = let, 1 = svær
   const ep = epicPlanFor(zc0);                                       // episk æble i denne bane (se EPIC_H)
-  const epicCalm = !!ep && zc0 <= ep.gz + 14 && zc0 >= ep.zoneEnd;   // rolig, lige og bred vej omkring det
+  // omkring guide-æblet, det episke æble og stedet, hvor man lander igen: almindelig vej med forhindringer og mønter – men ingen
+  // borgruiner/væltede træer (hoppet skal ikke gennem dem) og ingen andre æbler, slim eller stjerner (landings-slimen er den eneste)
+  const epicNear = !!ep && zc0 <= ep.gz + SEG_LEN && zc0 >= ep.gz - 110;
+  const guideSeg = !!ep && ep.gz <= nextZ && ep.gz > nextZ - SEG_LEN;  // vejstykket med guide-æblet
   // Undervandsverdenen: en gang imellem en borgruin på tværs af vejen (port, bro eller væltet søjle)
-  const seaCastle = lvl0 === 'sea' && !epicCalm && ls > 14 && segCount - lastCastleSeg >= 5 && segCount - lastAppleSeg > 10 && segCount - lastChessSeg > 1
+  const seaCastle = lvl0 === 'sea' && !epicNear && ls > 14 && segCount - lastCastleSeg >= 5 && segCount - lastAppleSeg > 10 && segCount - lastChessSeg > 1
     && !GOALS.some(g => Math.abs(g.z - zc0) < 30) && Math.random() < THREE.MathUtils.lerp(0.14, 0.24, diff);
   // Halloween: en gang imellem et væltet dødt træ på tværs af vejen (bruger samme opsætning som borgruinerne: lige, bred vej, ingen andre forhindringer)
-  const deadLog = lvl0 === 'spooky' && !epicCalm && ls > 14 && segCount - lastCastleSeg >= 7 && segCount - lastAppleSeg > 10
+  const deadLog = lvl0 === 'spooky' && !epicNear && ls > 14 && segCount - lastCastleSeg >= 7 && segCount - lastAppleSeg > 10
     && !GOALS.some(g => Math.abs(g.z - zc0) < 30) && Math.random() < THREE.MathUtils.lerp(0.07, 0.12, diff);
   const castle = seaCastle || deadLog;
   let w, x;
@@ -5629,7 +5643,6 @@ function spawnSeg() {
     x = lastX + THREE.MathUtils.clamp(shift, -maxShift, maxShift);
   }
   if (castle) { w = Math.max(w, 8.5); x = lastX; } // lige og bred vej gennem borgruinen
-  if (epicCalm) { w = Math.max(w, 8.5); x = lastX; } // lige og bred vej omkring det episke æble
   const z0 = nextZ, zc = z0 - SEG_LEN / 2;
   // Gennemført bane = en stjerne i starten af den næste (ejerens ønske): lige efter målportalen (GOAL_STAR_AT m), midt på den rolige,
   // brede vej – man ser den gennem portalen og ruller lige ind i den. Kun målstreger, der ligger foran turens start – man kan kun nå
@@ -5944,7 +5957,7 @@ function spawnSeg() {
       castleCoinX = (xCut + sd * 0.4 + x + sd * w / 2) / 2;
     }
   }
-  if (!castle && !epicCalm && ls > (hard ? 10 : 12) && Math.random() < THREE.MathUtils.lerp(hard ? 0.4 : 0.3, hard ? 0.7 : 0.8, diff)) { // ingen forhindringer de første ~100 m af en bane (~80 m i Candy Land)
+  if (!castle && ls > (hard ? 10 : 12) && Math.random() < THREE.MathUtils.lerp(hard ? 0.4 : 0.3, hard ? 0.7 : 0.8, diff)) { // ingen forhindringer de første ~100 m af en bane (~80 m i Candy Land)
     const r = Math.random();
     let obj, hx, hz, name, oh, sc = 1; // oh = højde: hopper man højere end den, kommer man over. sc = forstør hele forhindringen
     let move = null;
@@ -6052,7 +6065,7 @@ function spawnSeg() {
 
   // Mønter i en lille række (uden om forhindringen)
   const coins = [];
-  if (!goalStar && !epicCalm && (castleCoinX !== null ? Math.random() < 0.85 : segCount > 3 && Math.random() < 0.45)) {
+  if (!goalStar && !guideSeg && (castleCoinX !== null ? Math.random() < 0.85 : segCount > 3 && Math.random() < 0.45)) {
     let cx = castleCoinX ?? x + (Math.random() - 0.5) * (w - 1.6);
     const o = obstacles[0];
     if (castleCoinX === null && o && Math.abs(cx - o.x) < o.hx + 1) {
@@ -6071,7 +6084,7 @@ function spawnSeg() {
 
   // En gang imellem: et æble (aldrig samme sted som mønter, og uden om forhindringen)
   let apple = null;
-  if (!castle && !goalStar && !epicCalm && segCount > 10 && !coins.length && Math.random() < 0.07) {
+  if (!castle && !goalStar && !epicNear && segCount > 10 && !coins.length && Math.random() < 0.07) {
     lastAppleSeg = segCount;
     let ax = x + (Math.random() - 0.5) * (w - 1.6);
     const o = obstacles[0];
@@ -6087,7 +6100,7 @@ function spawnSeg() {
 
   // En gang imellem: slim, der virker som en bremse
   let slime = null;
-  if (!castle && !apple && !goalStar && !epicCalm && segCount > 6 && !coins.length && Math.random() < 0.07) {
+  if (!castle && !apple && !goalStar && !epicNear && segCount > 6 && !coins.length && Math.random() < 0.07) {
     let wx = x + (Math.random() - 0.5) * (w - 1.8);
     const o = obstacles[0];
     if (o && Math.abs(wx - o.x) < o.hx + 1.1) {
@@ -6101,7 +6114,7 @@ function spawnSeg() {
   }
   // Meget sjældent: en udødeligheds-stjerne – og ALTID én i starten af en ny bane, når man har gennemført den før (goalStar)
   let starItem = null;
-  if (goalStar || (!castle && !epicCalm && !apple && !slime && segCount > 12 && !coins.length && Math.random() < 0.025)) {
+  if (goalStar || (!castle && !epicNear && !apple && !slime && segCount > 12 && !coins.length && Math.random() < 0.025)) {
     let sx = goalStar ? x : x + (Math.random() - 0.5) * (w - 1.8);           // efter målstregen: midt på vejen
     const sz = goalStar ? goalAt.z - GOAL_STAR_AT : zc;
     const o = obstacles[0];
@@ -6118,16 +6131,22 @@ function spawnSeg() {
   // Episk æble (se EPIC_H): guide-æblet midt på vejen – og det episke æble højt oppe, dér hvor hoppet derfra topper
   let epicItem = null, epicArc = null;
   if (ep && !apple && ep.gz <= z0 && ep.gz > z0 - SEG_LEN) {
-    const gx = x + rand(-1.2, 1.2), m = makeApple();
+    let gx = x + rand(-1, 1) * Math.min(1.2, Math.max(0, w / 2 - 1));
+    const o = obstacles.find(o => Math.abs(o.z - ep.gz) < o.hz + 2.5);
+    if (o && Math.abs(gx - o.x) < o.hx + 1) {                       // uden om forhindringen, i den side med mest plads
+      const leftRoom = (o.x - o.hx) - (x - w / 2), rightRoom = (x + w / 2) - (o.x + o.hx);
+      gx = leftRoom > rightRoom ? (x - w / 2 + o.x - o.hx) / 2 : (o.x + o.hx + x + w / 2) / 2;
+    }
+    const m = makeApple();
     // Guide-æblets lyssøjle er lav (ca. 3,7 m): en fuld søjle ville set fra kameraet gå lige op gennem det episke æble bagved,
     // og det episke æble skal IKKE have en lyssøjle – kun sin aura (ejerens ønske). Søjlen står stadig på vejen.
     const bm = m.userData.beam; bm.scale.y = 0.4; bm.position.y = -1 + 3.5 * 0.4;
     m.position.set(gx, h(ep.gz) + 1, ep.gz); group.add(m);
     apple = { mesh: m, x: gx, z: ep.gz, baseY: h(ep.gz) + 1, taken: false, guide: true }; lastAppleSeg = segCount;
-    // farten, bolden har, når den når herop (den stiger hele tiden) → hvor hoppets top bliver, og hvor langt den rolige vej skal gå
+    // farten, bolden har, når den når herop (den stiger hele tiden) → hvor hoppets top bliver
     const t = Math.max(0, bz - ep.gz) / Math.max(speed, 1), acc = levelAt(ep.gz) === 'candy' ? 0.75 : 0.6;
     ep.v = Math.min(MAX_SPEED, speed + acc * t); ep.gx = gx;
-    ep.ez = ep.gz - ep.v * JUMP_TIME / 2; ep.zoneEnd = ep.ez - 3.1 * ep.v - 15;
+    ep.ez = ep.gz - ep.v * JUMP_TIME / 2;
   }
   if (ep && ep.ez !== null && ep.ez <= z0 && ep.ez > z0 - SEG_LEN) {
     const m = makeEpicApple(); m.position.set(ep.gx, h(ep.ez) + EPIC_H, ep.ez); group.add(m);
@@ -8539,13 +8558,7 @@ function update(dt) {
   // Kørte vi ind i slim? Så bremser bolden i kort tid
   if (!fallen) for (const s of segs) {
     const sl = s.slime;
-    if (sl && !sl.taken && Math.abs(bx - sl.x) < 1 && Math.abs(bz - sl.z) < 1 && air < BEAM_TOP) {
-      sl.taken = true; sl.mesh.visible = false;
-      if (slimeT <= 0 && slimeBack <= 0) slimeBack = speed; // farten, der skal tilbage bagefter
-      slimeT = SLIME_TIME;
-      sfxSlime(); pickupPoints('slime');
-      document.body.classList.add('slimed');
-    }
+    if (sl && !sl.taken && Math.abs(bx - sl.x) < 1 && Math.abs(bz - sl.z) < 1 && air < BEAM_TOP) hitSlime(sl);
   }
   // Samlede vi en stjerne op?
   if (!fallen) for (const s of segs) {
@@ -9019,15 +9032,31 @@ function toIsles() {
 function backToLevel() {
   const I = isle;
   I.phase = 'drop'; I.t = 0; I.jump = null;
-  skyBack = Math.max(skyBack, speed);                                // ned i himlens rolige fart – og blødt op igen (skyBack)
+  skyBack = Math.max(skyBack, speed);                                // farten fra før himlen kommer blødt tilbage bagefter (skyBack)
   speed = Math.min(speed, Math.max(START_SPEED, I.v));
   scene.add(ballRoot, shield);
-  const sg = segs.find(sg => bz <= sg.z0 && bz > sg.z0 - SEG_LEN);
-  if (sg) bx = sg.x; vx = 0;
+  I.slime = skyLandingSlime(bz - speed * ISLE_DROP * 0.75);          // dér lander bolden (faldet bevæger den så langt frem)
+  bx = I.slime.x; vx = 0;
   air = ISLE_DROP_H; airV = 0; by = h(bz) + R + air;
   camX = bx; camY = h(bz) + R + air * 0.6; camTilt = 0.85;
   if (audioCtx) cutMusic();
   skyVeil(false, 550, -1);
+}
+// Bolden lander i en slim (ejerens ønske), så man starter langsomt – i stedet for en lang, tom vej efter det episke æble.
+// Slimen lægges midt på vejen, hvor bolden lander; forhindringer og andre ting lige dér fjernes (det sker bag skytæppet, så det ses ikke).
+function skyLandingSlime(lz) {
+  for (const s of segs) {
+    if (s.z0 < lz - 16 || s.z0 - SEG_LEN > lz + 8) continue;
+    for (const o of s.obstacles) if (!o.smashed && o.z > lz - 16 && o.z < lz + 8) {
+      o.smashed = true; o.mesh.visible = false; if (o.links) for (const l of o.links) { l.smashed = true; l.mesh.visible = false; }
+    }
+    for (const it of [s.apple, s.slime, s.star]) if (it && !it.taken && it.z > lz - 16 && it.z < lz + 8) { it.taken = true; it.mesh.visible = false; }
+  }
+  const sg = segs.find(sg => lz <= sg.z0 && lz > sg.z0 - SEG_LEN) || segs[0];
+  const m = makeSlime(), x = sg.x;
+  m.position.set(x, h(lz) + 1, lz); sg.group.add(m);
+  sg.slime = { mesh: m, x, z: lz, baseY: h(lz) + 1, taken: false }; sg.beacon = true;
+  return sg.slime;
 }
 // Slut: mønterne fra himlen flyver over i pungen (gemt med det samme). abort = turen nulstilles (ingen animation)
 function endIsle(abort) {
@@ -9053,20 +9082,20 @@ function updateIsle(dt) {
     ballPivot.rotation.x -= speed * dt / R;
   } else if (I.phase === 'sky') {
     skyStep(dt, steer);
-  } else {                                                     // ned på vejen igen (styres blødt ind over vejen, som et æble-hop)
+  } else {                                                     // ned på vejen igen – lige ned i slimen (skyLandingSlime)
     const p = Math.min(1, I.t / ISLE_DROP);
-    vx += (steer * (9 + speed * 0.15) - vx) * (1 - Math.exp(-10 * dt));
-    bz -= speed * (0.5 + 0.5 * p) * dt; bx += vx * dt;
-    const sg = segs.find(sg => bz <= sg.z0 && bz > sg.z0 - SEG_LEN);
-    if (sg) { const lim = Math.max(0, sg.w / 2 - 0.7); bx += (THREE.MathUtils.clamp(bx, sg.x - lim, sg.x + lim) - bx) * (1 - Math.exp(-8 * dt)); }
+    vx = 0; bz -= speed * (0.5 + 0.5 * p) * dt;                // lige ned i slimen
+    if (I.slime) bx += (I.slime.x - bx) * (1 - Math.exp(-10 * dt));
     air = ISLE_DROP_H * (1 - p * p); by = h(bz) + R + air;
     while (segs.length && segs[0].z0 - SEG_LEN > bz + 20) removeSeg(segs.shift());
     while (nextZ > bz - 160) spawnSeg();
     ballPivot.rotation.x -= speed * dt / R;
     if (p >= 1) {
-      if (sg) bx = THREE.MathUtils.clamp(bx, sg.x - sg.w / 2 + 0.6, sg.x + sg.w / 2 - 0.6);
+      const sl = I.slime;
+      if (sl) bx = sl.x;
       air = 0; airV = 0; fallen = false; graceT = ISLE_GRACE; by = h(bz) + R;
       sfxLand(); endIsle();
+      if (sl && !sl.taken) hitSlime(sl);                          // SPLAT – slimet: farten falder, og bagefter kommer den tilbage
     }
   }
   score = Math.floor(startZ - bz) + bonus;

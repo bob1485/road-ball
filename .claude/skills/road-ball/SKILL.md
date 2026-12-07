@@ -345,12 +345,14 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Isverdenen) – og hver 1000 m i den endeløse Psychedelic (`epicPlanFor()`, nøgle = banens start).
   Et stort, gyldent æble med baskende vinger og gyldne ringe svæver højt over vejen (`EPIC_H`). Det har INGEN lyssøjle (ejerens ønske) –
   kun en aura: en blød gylden glorie, der ånder, en varm kerne og små gnister, der kredser og glimter (`animEpic`). Guide-æblets lyssøjle
-  er lav (scale.y 0,4), så den set fra kameraet ikke går op gennem det episke æble. Det ligger et sted midt i banen
-  (430–600 m inde, aldrig i den rolige start). Det kan KUN nås med et æble-hop: der ligger altid et almindeligt "guide-æble" lige før
+  er lav (scale.y 0,4), så den set fra kameraet ikke går op gennem det episke æble. Det ligger et TILFÆLDIGT sted efter 2/5 og før
+  den sidste 1/5 af banen (ejerens ønske; guide-æblet `EPIC_FROM`–`EPIC_TO` = 40–76 % inde, så det episke æble er højst ~80 % inde).
+  Det kan KUN nås med et æble-hop: der ligger altid et almindeligt "guide-æble" lige før
   (`apple.guide`), og gyldne prikker viser buen derop (`makeEpicArc`). Tager man guide-æblet, glider det episke æble blødt hen, hvor
-  hoppet topper (`aimEpic()`), og følger med til siden, hvis man styrer lidt i hoppet – så det altid kan lade sig gøre. Vejen omkring er
-  rolig (`epicCalm`): lige, bred og uden forhindringer, mønter eller andre pickups, fra lidt før guide-æblet til et godt stykke efter
-  (`zoneEnd` – dér lander man også, når man kommer ned fra himlen). Det episke æble giver +250 (`PICK_PTS.epic`).
+  hoppet topper (`aimEpic()`), og følger med til siden, hvis man styrer lidt i hoppet – så det altid kan lade sig gøre. Det er BLANDET
+  IND i den almindelige bane (ejerens ønske – INGEN lang, tom og rolig vejstrækning): sving, bredde, forhindringer og mønter som ellers.
+  Kun omkring det (`epicNear`, guide-æblet til ~110 m efter): ingen borgruiner/væltede træer og ingen andre æbler, slim eller stjerner;
+  guide-æblets eget vejstykke har ingen mønter, og guide-æblet lægges uden om forhindringen dér. Det episke æble giver +250 (`PICK_PTS.epic`).
 - **Himmel-bonus (ejerens ønske, stil "Starry night"):** det episke æble skyder bolden op gennem skyerne (`enterIsle()`, fase `'rise'`;
   kameraet vipper op efter bolden, `camTilt`), et skytæppe (`#skyVeil`, kun transform/opacity) dækker skiftet, og bolden kommer op i sin
   egen scene (`isleScene`): stjernenat med nordlys, måne, skyhav og svævende krystaløer. Banen nedenunder kan ikke ses og står stille.
@@ -368,8 +370,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   triller man ud over enden med et lidt længere fald (`fallEnd` 1,1 s), så "+1000" kan ses (`ISLE_TREASURE_PTS` 1000 point + `ISLE_TREASURE_COINS` 25 mønter, stort "+1000", mønter der
   springer ud, `sfxDiamond`). Bagefter ender øen. Misser man et æble eller ruller ud over kanten, falder man ned gennem skyerne
   (`backToLevel()`) – i BEGGE tilfælde "droppes" man ned på vejen i banen lige efter, hvor man tog det episke æble (fase `'drop'`),
-  med kort beskyttelse (`ISLE_GRACE`), og kører videre. Bolden lander i himlens rolige fart (ca. 19–23 m/s; ejerens ønske: ikke for
-  hurtigt, når den rammer vejen), og farten kommer så blødt tilbage til det, den var, før man fløj op (`skyBack`, `SKY_BACK_RATE` 2 m/s²). Himlens mønter GEMMES med det samme (ejerens valg): når bonussen slutter,
+  LIGE NED I EN SLIM (ejerens ønske, så man starter langsomt – derfor behøves ingen tom vej): `skyLandingSlime()` lægger en slim midt
+  på vejen, hvor bolden lander, og fjerner forhindringer og andre ting lige dér (bag skytæppet, så det ses ikke). Bolden falder lige ned
+  i den og bliver slimet (`hitSlime()`): himlens fart (ca. 19–23 m/s) → ca. 9 m/s i `SLIME_TIME`, så tilbage til himlens fart, og derfra
+  blødt op til farten fra før man fløj op (`skyBack`, `SKY_BACK_RATE` 2 m/s²). Kort beskyttelse efter landingen (`ISLE_GRACE`). Himlens mønter GEMMES med det samme (ejerens valg): når bonussen slutter,
   flyver de over i pungen (`lockInCoins(n)`) – også selv om man dør senere. Fremskridtsbjælken viser "🌌 SKY BONUS" og hvor langt man er.
   Eget nummer: `LEVEL_MUSIC.sky` (`playSky`, svævende rum-synth: Cmaj7–Am7–Fmaj7–G6, stjerne-klokker med ekko, stjerneskud);
   banens musik toner ud på vej op (`musicAway()`), og nummeret skifter i `scheduler()`. Egne lyde: `sfxEpicApple`, `sfxSkyArrive`,
