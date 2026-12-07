@@ -261,6 +261,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   **Lyd:** Hall of fame har sin EGEN lyd, ikke logo-introens slag/stinger (ejerens ønske): en filmisk orkester-fanfare inspireret af
   de store filmselskabers logo-fanfarer som Universal – men en egen melodi (`fameFanfare()`: strygere, pauker, messing, bækken og
   rumklang på sin egen bus, `fadeFameFanfare()` toner den ud ved klik). Banemusikken starter først, når forsiden kommer.
+- **Hemmelig funktion (ejerens ønske):** 13 tryk i træk (højst 1,5 s imellem, intet andet tryk ind imellem) på den HØJRE krone
+  (`#fameCrownR`) i Hall of fame-overskriften i menuen åbner et fuldskærms-felt til en hemmelig nøgle (`#secret`, rum-tema). Den rigtige
+  nøgle låser ALLE baner og alle ball styles op (også Glow) – men ALDRIG de sjældne (`RARE`, fx 💎 Pure) – med en rum-animation
+  (hyperspring, hængelås der springer op, "EVERYTHING UNLOCKED!", baner og bolde popper frem) og skøre rumlyde (`sfxUnlockShow()`).
+  Nøglen står IKKE i klar tekst i koden eller i commits (repoet er offentligt) – kun som hash (`SECRET_HASH`, `secretHash()`); ejeren
+  kender den. Skriv den aldrig i filer i repoet. Mønter røres ikke. Mens feltet er åbent, styrer tasterne ikke spillet/menuen.
+  Kronen findes kun, når Hall of fame vises (online med scores).
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
   og farten skifter tilfældigt; animationerne står stille, når forsiden ikke kan ses), Start og Menu (`#quick`). Efter død: Restart og Menu.
   Styringen vises i et lille mørkt kort (`#msg .ctlHint`) med kopier af de rigtige knapper: mobil "[◀][▶] Hold to steer  [⭐] Star power",

@@ -907,6 +907,81 @@
     .ifRays { top: 40px; }
     .ifTimer { bottom: calc(14px + env(safe-area-inset-bottom)); }
   }
+  /* ---------- Hemmelig nøgle + "alt låst op"-animation i rummet ---------- */
+  #board .fameHead #fameCrownR { display: inline-block; cursor: default; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+                                 user-select: none; -webkit-user-select: none; padding: 8px; margin: -8px; }
+  #fameCrownR.tap { animation: crownTap .22s; }
+  @keyframes crownTap { 50% { transform: scale(1.15) rotate(8deg); } }
+  #secret { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
+            color: #fff; text-align: center; background: radial-gradient(ellipse at 50% 42%, #33106a 0%, #120630 45%, #03010a 100%);
+            opacity: 0; transition: opacity .35s; touch-action: manipulation; }
+  #secret.in { opacity: 1; }
+  #secret.hidden { display: none; }
+  #secretSky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #secret .backBtn { top: calc(12px + env(safe-area-inset-top)); z-index: 3; }
+  #secretForm { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(420px, 86vw); margin-top: -6vh; }
+  #secretForm.hidden { display: none; }
+  .skOrb { position: relative; width: 104px; height: 104px; display: grid; place-items: center; border-radius: 50%;
+           background: radial-gradient(circle at 40% 35%, #b98cff, #5a2bd0 55%, #22085e); box-shadow: 0 0 0 3px #d9c4ff55, 0 0 40px #a46bff, 0 0 90px #6a3dff88;
+           animation: skPulse 2.2s ease-in-out infinite; }
+  .skKey { font-size: 52px; line-height: 1; filter: drop-shadow(0 3px 4px #0008); }
+  .skRing { position: absolute; inset: -14px; border-radius: 50%; border: 2px dashed #9ff6ff88; animation: wsOrbit 7s linear infinite; }
+  .skRing::after { content: ''; position: absolute; top: -5px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #9ff6ff; box-shadow: 0 0 12px #9ff6ff; }
+  @keyframes skPulse { 50% { box-shadow: 0 0 0 3px #d9c4ff88, 0 0 60px #c79bff, 0 0 120px #6a3dffaa; transform: scale(1.04); } }
+  .skTitle { display: flex; gap: .25em; margin-top: 8px; font: italic 400 clamp(46px, 13vw, 76px)/1.05 'Luckiest Guy', system-ui, sans-serif; text-transform: uppercase; transform: rotate(-3deg); }
+  .skTitle span { display: inline-block; padding: 0 .06em; background: linear-gradient(180deg, #ffffff 0%, #9ff6ff 35%, #b98cff 68%, #ff5fd2 100%);
+                  -webkit-background-clip: text; background-clip: text; color: transparent;
+                  filter: drop-shadow(.03em .03em 0 #3b1490) drop-shadow(.03em .03em 0 #2a0c6e) drop-shadow(.03em .03em 0 #1c0750) drop-shadow(0 0 .2em #a46bffaa); }
+  .skSub { font-size: 14px; font-weight: 800; letter-spacing: .3em; margin-right: -.3em; text-transform: uppercase; color: #d9c4ff; opacity: .85; }
+  #secretInput { width: 100%; box-sizing: border-box; height: 58px; padding: 0 14px; border-radius: 16px; border: 2px solid #8a6bff; background: #0b0820d9; color: #fff;
+                 font: 900 24px/1 system-ui, sans-serif; letter-spacing: .25em; text-align: center; caret-color: #9ff6ff; outline: none;
+                 box-shadow: 0 0 0 4px #8a6bff22, 0 0 24px #8a6bff66, inset 0 2px 10px #0008; transition: border-color .2s, box-shadow .2s; }
+  #secretInput:focus { border-color: #9ff6ff; box-shadow: 0 0 0 4px #9ff6ff22, 0 0 30px #9ff6ff66, inset 0 2px 10px #0008; }
+  #secretInput.wrong { border-color: #ff4d6d; box-shadow: 0 0 0 4px #ff4d6d33, 0 0 30px #ff4d6d88; animation: skShake .45s; }
+  @keyframes skShake { 20% { transform: translateX(-12px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-7px); } 80% { transform: translateX(4px); } }
+  .skMsg { min-height: 20px; font-size: 15px; font-weight: 800; color: #ff8fa3; }
+  .skGo { padding: 13px 34px; border-radius: 999px; border: 2px solid #ffffff66; color: #fff; font: 900 18px system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase;
+          cursor: pointer; background: linear-gradient(120deg, #5af0ff, #8a6bff 50%, #ff4fd8); box-shadow: 0 4px 0 #3a1a8a, 0 0 26px #8a6bff88, inset 0 2px 0 #ffffff66;
+          text-shadow: 0 2px 3px #0006; }
+  .skGo:active { transform: translateY(3px); box-shadow: 0 1px 0 #3a1a8a, 0 0 18px #8a6bff88; }
+  /* på telefonen står feltet højt oppe, så tastaturet ikke dækker det */
+  @media (max-width: 700px) { #secret.keyMode { justify-content: flex-start; padding-top: calc(76px + env(safe-area-inset-top)); } #secretForm { margin-top: 0; } }
+  #unlockStage { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2vh, 16px); width: min(640px, 94vw); }
+  #unlockStage.hidden { display: none; }
+  .ulLock { font-size: clamp(80px, 14vh, 130px); line-height: 1; filter: drop-shadow(0 0 30px #b98cff) drop-shadow(0 6px 8px #0009); }
+  .ulLock.charge { animation: ulCharge .09s linear infinite; }
+  @keyframes ulCharge { 25% { transform: translate(-3px, 2px) rotate(-4deg); } 50% { transform: translate(3px, -2px) rotate(3deg); } 75% { transform: translate(-2px, -3px) rotate(-2deg); } }
+  .ulLock.open { animation: ulPop .7s cubic-bezier(.2,1.6,.4,1) forwards; filter: drop-shadow(0 0 40px #ffd23f) drop-shadow(0 6px 8px #0009); }
+  @keyframes ulPop { 0% { transform: scale(.6) rotate(-12deg); } 60% { transform: scale(1.25) rotate(6deg); } 100% { transform: none; } }
+  .ulTitle { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .25em; font: italic 400 clamp(40px, 11vw, 84px)/1.05 'Luckiest Guy', system-ui, sans-serif;
+             text-transform: uppercase; transform: rotate(-3deg); }
+  .ulTitle span { display: inline-block; padding: 0 .06em; opacity: 0; transform: scale(3) rotate(-10deg);
+                  background: linear-gradient(180deg, #fff6c2 0%, #ffd23f 35%, #ff7a00 65%, #c81d00 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+                  filter: drop-shadow(.028em .028em 0 #a82400) drop-shadow(.028em .028em 0 #8a1a00) drop-shadow(.028em .028em 0 #741500) drop-shadow(.028em .028em 0 #5c1000)
+                          drop-shadow(0 0 .25em #ff4fd8aa); }
+  .ulTitle span.in { animation: slam .38s cubic-bezier(.2,1.7,.4,1) forwards; }
+  .ulItems { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .ulGroup { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 620px; }
+  @media (max-width: 700px) { .ulGroup.lv { max-width: 310px; } .ulGroup.bl { max-width: 246px; } } /* 5+4 baner og 4+3 bolde */
+  #secretInput::selection { background: #9ff6ff55; color: #fff; }
+  .ulIt { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; line-height: 1; background: #ffffff14;
+          box-shadow: inset 0 0 0 2px #ffffff30, 0 0 16px #8a6bff66; opacity: 0; transform: scale(0) rotate(-90deg); }
+  .ulIt.ball { background: none; box-shadow: none; }
+  .ulIt canvas { width: 54px; height: 54px; }
+  .ulIt.in { animation: ulItIn .45s cubic-bezier(.2,1.7,.4,1) forwards; }
+  @keyframes ulItIn { to { opacity: 1; transform: none; } }
+  .ulSub { max-width: 90vw; font-size: clamp(14px, 3.8vw, 18px); font-weight: 800; color: #e9ddff; opacity: 0; transition: opacity .6s; }
+  .ulSub.in { opacity: 1; }
+  .ulOk { padding: 14px 42px; border-radius: 999px; border: 2px solid #fff4b8; color: #3a2400; font: 900 20px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase;
+          cursor: pointer; background: linear-gradient(180deg, #ffe88f, #ffc72e 55%, #f2a100); box-shadow: 0 5px 0 #a86500, 0 0 30px #ffb80088, inset 0 2px 0 #fffbe0;
+          opacity: 0; transform: translateY(14px); transition: opacity .4s, transform .4s; pointer-events: none; }
+  .ulOk.in { opacity: 1; transform: none; pointer-events: auto; }
+  .ulOk:focus { outline: none; }
+  .ulOk:focus-visible { outline: 3px solid #fff9; outline-offset: 4px; }
+  .ulOk.in:active { transform: translateY(3px); box-shadow: 0 2px 0 #a86500, 0 0 20px #ffb80088; }
+  .ulFlash { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 40%, #ffffff 0%, #d9c4ff 22%, #8a6bff66 45%, #0000 75%); }
+  .ulFlash.go { animation: flash .7s ease-out; }
+  @media (max-height: 520px) { .ulIt, .ulIt canvas { width: 40px; height: 40px; } .ulIt { font-size: 22px; } .ulLock { font-size: 60px; } .ulTitle { font-size: 34px; } }
   /* ---------- Top-ramme: mørk interface-bjælke med gylden, glødende kant ---------- */
   #topFrame { position: fixed; top: 0; left: 0; right: 0; height: calc(72px + env(safe-area-inset-top)); z-index: 4; pointer-events: none;
               background: linear-gradient(180deg, #0b0f18f2, #18203ae8); box-shadow: 0 6px 18px #0006, inset 0 -1px 0 #ffffff1a; }
@@ -1094,6 +1169,28 @@
   </div>
   <div id="flash"></div>
 </div>
+<!-- Hemmelig funktion (ejerens ønske): 13 tryk i træk på den højre krone i Hall of fame-overskriften i menuen åbner et felt til en hemmelig
+     nøgle. Den rigtige nøgle låser alle baner og alle ball styles op – undtagen den sjældne (💎 Pure) – med en vild rum-animation. -->
+<div id="secret" class="hidden" role="dialog" aria-modal="true" aria-label="Secret key">
+  <canvas id="secretSky" aria-hidden="true"></canvas>
+  <button class="backBtn" id="secretBack" type="button" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
+  <form id="secretForm" autocomplete="off" novalidate>
+    <div class="skOrb" aria-hidden="true"><span class="skRing"></span><span class="skKey">🗝️</span></div>
+    <div class="skTitle"><span>Secret</span> <span>Key</span></div>
+    <div class="skSub">Type the secret key</div>
+    <input id="secretInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24" aria-label="Secret key">
+    <div class="skMsg" id="secretMsg" aria-live="polite"></div>
+    <button class="skGo" type="submit">Unlock</button>
+  </form>
+  <div id="unlockStage" class="hidden">
+    <div class="ulLock" id="ulLock" aria-hidden="true">🔒</div>
+    <div class="ulTitle"><span>Everything</span> <span>Unlocked!</span></div>
+    <div class="ulItems" id="ulItems"></div>
+    <div class="ulSub">All levels and ball styles are yours – only 💎&nbsp;Pure stays&nbsp;rare!</div>
+    <button class="ulOk" id="ulOk" type="button">Awesome!</button>
+  </div>
+  <div class="ulFlash" id="ulFlash"></div>
+</div>
 <div id="topFrame"></div>
 <div id="walletPill" title="Your wallet – tap to open the Shop" role="button" aria-label="Wallet – open the Shop"><span id="walletIcon"></span><span id="walletNum">0</span></div>
 <div id="hud"><div><div id="scoreLine"><canvas id="hudAvatar" width="88" height="88"></canvas><span id="score">0</span></div><div id="runCoins"><span class="coin"></span> 0</div><div id="bestChip"><span>Best</span><b id="hudBest">0</b></div><div id="starPill"></div></div></div>
@@ -1131,7 +1228,7 @@
     <!-- "Your scores" (last score, coins, best) er fjernet fra kortet (ejerens ønske). Tallene opdateres stadig af koden, så de ligger skjult her. -->
     <div hidden><b id="bScore">0</b><b id="bCoins">0</b><b id="best">0</b><span id="bWallet">0</span></div>
     <div class="bTop"><h4 class="topHead"><span class="topTxt">Your top 3</span></h4><ol id="top5" class="bStats"></ol></div>
-    <div class="bFame" id="bFame" hidden><h4 class="fameHead"><span class="fIco">👑</span><span class="fameTxt">Hall of fame</span><span class="fIco">👑</span></h4><ol id="fameList"></ol></div>
+    <div class="bFame" id="bFame" hidden><h4 class="fameHead"><span class="fIco">👑</span><span class="fameTxt">Hall of fame</span><span class="fIco" id="fameCrownR">👑</span></h4><ol id="fameList"></ol></div>
     <!-- Online-listen: en flot knap under hall of fame (før en række under Your stuff) – står der altid, også før hall of fame er hentet -->
     <button type="button" id="btnScores" class="onlineBtn"><span class="oIco">🌍</span><span class="oTxt"><span class="oLbl">Online World Scores</span><span class="oSub">Top 10 players worldwide</span></span><span class="oLive"><i></i>LIVE</span><span class="oEnd">›</span></button>
   </div>
@@ -8471,6 +8568,217 @@ function fadeFameFanfare(sec) {
   const g = fameBus.gain, now = audioCtx.currentTime;
   g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0.0001, now + sec);
   fameBus = null;
+}
+// ---------- Hemmelig funktion (ejerens ønske) ----------
+// 13 tryk i træk (højst 1,5 s imellem, intet andet tryk ind imellem) på den HØJRE krone i Hall of fame-overskriften i menuen → fuldskærms-felt
+// til en hemmelig nøgle → den rigtige nøgle låser alle baner og alle ball styles op (også Glow), men ALDRIG de sjældne (RARE, fx 💎 Pure),
+// med en vild rum-animation og skøre rumlyde. Nøglen står ikke i klar tekst i koden (repoet er offentligt) – kun som en lille hash.
+// Mens feltet er åbent, styrer tasterne hverken spillet eller menuen.
+const SECRET_TAPS = 13, SECRET_HASH = 'u7n8jn';
+const secretHash = str => { let x = 5381; for (const c of str) x = ((x * 33) ^ c.codePointAt(0)) >>> 0; return x.toString(36); };
+let crownTaps = 0, crownLast = 0, secretOpen = false, secretTimers = [];
+$('fameCrownR').addEventListener('click', e => {
+  const now = performance.now();
+  crownTaps = now - crownLast > 1500 ? 1 : crownTaps + 1;
+  crownLast = now;
+  const c = e.currentTarget; c.classList.remove('tap'); void c.offsetWidth; c.classList.add('tap');
+  if (crownTaps >= SECRET_TAPS) { crownTaps = 0; openSecret(); }
+});
+addEventListener('pointerdown', e => { if (!e.target.closest?.('#fameCrownR')) crownTaps = 0; }, true); // et tryk et andet sted = forfra
+
+function openSecret() {
+  const box = $('secret'), inp = $('secretInput');
+  secretOpen = true;
+  secretTimers.forEach(clearTimeout); secretTimers = [];
+  $('secretForm').classList.remove('hidden'); $('unlockStage').classList.add('hidden');
+  inp.value = ''; inp.classList.remove('wrong'); $('secretMsg').textContent = '';
+  box.classList.add('keyMode'); box.classList.remove('hidden'); void box.offsetWidth; box.classList.add('in');
+  skyStart(0.35);
+  sfxSecretOpen();
+  inp.focus({ preventScroll: true });                       // i samme klik, så telefonens tastatur kommer frem
+}
+function closeSecret() {
+  if (!secretOpen) return;
+  secretOpen = false;
+  secretTimers.forEach(clearTimeout); secretTimers = [];
+  const box = $('secret'); box.classList.remove('in'); $('secretInput').blur();
+  setTimeout(() => { if (!secretOpen) { box.classList.add('hidden'); skyStop(); } }, 380);
+}
+$('secretBack').addEventListener('click', closeSecret);
+$('ulOk').addEventListener('click', closeSecret);
+addEventListener('keydown', e => {
+  if (!secretOpen) return;
+  e.stopPropagation();                                      // ingen styring, mute, start eller luk-menu, mens man skriver
+  if (e.code === 'Escape') { e.preventDefault(); closeSecret(); }
+}, true);
+$('secretInput').addEventListener('input', () => { $('secretInput').classList.remove('wrong'); $('secretMsg').textContent = ''; sfxSecretType(); });
+$('secretForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const inp = $('secretInput'), v = inp.value.trim().toLowerCase();
+  if (!v) return;
+  if (secretHash(v) === SECRET_HASH) { unlockEverything(); playUnlockShow(); return; }
+  inp.classList.remove('wrong'); void inp.offsetWidth; inp.classList.add('wrong');
+  $('secretMsg').textContent = 'Wrong key – try again';
+  inp.select();
+  sfxSecretWrong();
+});
+
+function unlockEverything() {
+  for (const id of LEVEL_ORDER) { unlocked[id] = true; if (id !== 'city') localStorage.setItem('roadball-' + id, '1'); }
+  for (const id of [...Object.keys(PRICES), 'Glød']) if (!RARE.has(id)) owned.add(id);
+  saveWallet();                                             // gemmer roadball-owned og opdaterer Style og Shop
+  updateLevelUI();
+}
+
+function playUnlockShow() {
+  const box = $('secret'), st = $('unlockStage'), lock = $('ulLock'), items = $('ulItems'), flash = $('ulFlash');
+  const at2 = (ms, fn) => secretTimers.push(setTimeout(fn, ms));
+  $('secretInput').blur();
+  $('secretForm').classList.add('hidden'); box.classList.remove('keyMode'); st.classList.remove('hidden');
+  lock.textContent = '🔒'; lock.className = 'ulLock charge';
+  const words = [...st.querySelectorAll('.ulTitle span')], sub = st.querySelector('.ulSub'), ok = $('ulOk');
+  words.forEach(w => w.classList.remove('in')); sub.classList.remove('in'); ok.classList.remove('in');
+  items.replaceChildren();
+  const groups = { lv: document.createElement('div'), bl: document.createElement('div') };
+  for (const [k, g] of Object.entries(groups)) { g.className = 'ulGroup ' + k; items.appendChild(g); }
+  const list = [...LEVEL_ORDER.map(id => ({ ico: LEVEL_NAMES[id].split(' ')[0], name: LEVEL_NAMES[id] })),
+                ...Object.keys(PRICES).filter(n => !RARE.has(n)).map(n => ({ ball: n, name: label(n) })),
+                { ball: ballStyle.pattern, glow: true, name: 'Glow' }];
+  const els = list.map(it => {
+    const d = document.createElement('div'); d.className = 'ulIt' + (it.ball ? ' ball' : ''); d.title = it.name;
+    if (it.ball) { const cv = document.createElement('canvas'); cv.width = cv.height = 108; drawBallIcon(cv, it.ball, !!it.glow); d.appendChild(cv); }
+    else d.textContent = it.ico;
+    (it.ball ? groups.bl : groups.lv).appendChild(d); return d;
+  });
+  skyGoal = 6;                                              // hyperspring!
+  const T = sfxUnlockShow(els.length);
+  at2(1400, () => {
+    lock.className = 'ulLock open'; lock.textContent = '🔓';
+    flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+    skyBurst(lock); skyGoal = 0.7;
+  });
+  words.forEach((w, i) => at2(1650 + i * 220, () => w.classList.add('in')));
+  els.forEach((d, i) => at2(2300 + i * 110, () => d.classList.add('in')));
+  const done = 2300 + els.length * 110 + 200;
+  at2(done, () => sub.classList.add('in'));
+  at2(done + 400, () => { ok.classList.add('in'); ok.focus({ preventScroll: true }); });
+  return T;
+}
+
+// Stjernehimmel på et lærred: stille drift, hyperspring (stjernerne bliver til streger) og et farverigt brag
+let skyRaf = 0, skyWarp = 0.35, skyGoal = 0.35;
+const skyStars = [], skyBits = [], skyRings = [];
+const newStar = z => ({ x: rand(-1.3, 1.3), y: rand(-1.3, 1.3), z, h: pick([190, 200, 270, 300, 320, 50]), l: rand(78, 98) });
+function skyStart(w) {
+  const cv = $('secretSky'), ctx = cv.getContext('2d');
+  let D = 1;
+  const fit = () => { D = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(innerWidth * D); cv.height = Math.round(innerHeight * D); };
+  fit();
+  skyWarp = skyGoal = w; skyBits.length = skyRings.length = 0;
+  if (!skyStars.length) for (let i = 0; i < 240; i++) skyStars.push(newStar(rand(0.05, 1)));
+  cancelAnimationFrame(skyRaf);
+  let last = performance.now();
+  const frame = now => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (cv.width !== Math.round(innerWidth * D) || cv.height !== Math.round(innerHeight * D)) fit();
+    skyWarp += (skyGoal - skyWarp) * Math.min(1, dt * 2.2);
+    const W = cv.width, H = cv.height, cx = W / 2, cy = H * 0.42, F = Math.max(W, H) * 0.5;
+    ctx.clearRect(0, 0, W, H); ctx.lineCap = 'round';
+    for (const st of skyStars) {
+      st.z -= dt * skyWarp * 0.32;
+      const x1 = cx + st.x / st.z * F, y1 = cy + st.y / st.z * F;
+      if (st.z <= 0.02 || x1 < -40 || x1 > W + 40 || y1 < -40 || y1 > H + 40) { Object.assign(st, newStar(1)); continue; }
+      const zt = st.z + 0.003 + skyWarp * 0.014, x0 = cx + st.x / zt * F, y0 = cy + st.y / zt * F;
+      ctx.strokeStyle = `hsla(${st.h}, 100%, ${st.l}%, ${Math.min(1, (1 - st.z) * 1.5)})`;
+      ctx.lineWidth = (1 - st.z) * 2.6 * D + 0.5;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    }
+    for (let i = skyRings.length - 1; i >= 0; i--) {
+      const r = skyRings[i]; r.life -= dt; if (r.life <= 0) { skyRings.splice(i, 1); continue; }
+      r.r += r.v * D * dt; const k = r.life / r.max;
+      ctx.strokeStyle = `hsla(${r.h}, 100%, 70%, ${k})`; ctx.lineWidth = 7 * D * k;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke();
+    }
+    for (let i = skyBits.length - 1; i >= 0; i--) {
+      const b = skyBits[i]; b.life -= dt; if (b.life <= 0) { skyBits.splice(i, 1); continue; }
+      b.vx *= 1 - dt * 1.3; b.vy = b.vy * (1 - dt * 1.3) + 240 * D * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      ctx.globalAlpha = Math.min(1, b.life / b.max * 1.6); ctx.fillStyle = `hsl(${b.h}, 100%, ${b.l}%)`;
+      ctx.fillRect(b.x - b.s / 2, b.y - b.s / 2, b.s, b.s);
+    }
+    ctx.globalAlpha = 1;
+    skyRaf = requestAnimationFrame(frame);
+  };
+  skyRaf = requestAnimationFrame(frame);
+  skyBurst.D = () => D;
+}
+function skyBurst(el) {
+  const D = skyBurst.D ? skyBurst.D() : 1, r = el.getBoundingClientRect(), x = (r.left + r.width / 2) * D, y = (r.top + r.height / 2) * D;
+  for (let i = 0; i < 220; i++) {
+    const a = Math.random() * Math.PI * 2, v = rand(160, 950) * D, life = rand(0.9, 2.2);
+    skyBits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120 * D, life, max: life, h: rand(0, 360), l: rand(55, 80), s: rand(3, 8) * D });
+  }
+  [[700, 1.1, 50], [1100, 1.4, 290], [480, 0.9, 190]].forEach(([v, life, h]) => skyRings.push({ x, y, r: 20 * D, v, life, max: life, h }));
+}
+function skyStop() { cancelAnimationFrame(skyRaf); skyRaf = 0; skyBits.length = skyRings.length = 0; }
+
+// Skøre rumlyde
+function spWob(t, f0, f1, dur, rate, depth, type, peak, swell = false) {   // tone med "UFO"-vibrato (lfo på frekvensen)
+  const ac = audioCtx, o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  l.frequency.value = rate; lg.gain.value = depth; l.connect(lg).connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, t);
+  if (swell) { g.gain.exponentialRampToValueAtTime(peak, t + dur); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.04); }
+  else { g.gain.linearRampToValueAtTime(peak, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+  o.connect(g).connect(sfxOut()); o.start(t); l.start(t); o.stop(t + dur + 0.08); l.stop(t + dur + 0.08);
+}
+function duckMusic(sec) {                                   // banemusikken trækkes ned, mens rum-fanfaren spiller
+  if (!master || !audioCtx) return;
+  const g = master.gain, now = audioCtx.currentTime, v = muted ? 0 : 0.35 * volume;
+  g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(v * 0.15, now + 0.3);
+  g.setValueAtTime(v * 0.15, now + sec); g.linearRampToValueAtTime(v, now + sec + 1.5);
+}
+function sfxSecretOpen() {
+  ensureAudio(); const t = audioCtx.currentTime;
+  spWob(t, 320, 760, 1.1, 6, 22, 'sine', 0.12);                     // theremin
+  [1568, 2093, 2637].forEach((f, i) => sfxTone(t + 0.15 + i * 0.09, 'sine', f, f * 1.01, 0.05, 0.4));
+}
+function sfxSecretType() { if (!audioCtx) return; const f = rand(900, 1700); sfxTone(audioCtx.currentTime, 'sine', f, f * 1.4, 0.05, 0.08); }
+function sfxSecretWrong() {
+  if (!audioCtx) return; const t = audioCtx.currentTime;
+  spWob(t, 260, 110, 0.55, 13, 25, 'sawtooth', 0.07);               // "wah-wah" fra et rumvæsen
+  sfxTone(t, 'square', 200, 120, 0.08, 0.3);
+}
+function sfxUnlockShow(nItems) {
+  ensureAudio(); duckMusic(6.5);
+  const ac = audioCtx, t = ac.currentTime, B = t + 1.4;              // B = braget, når hængelåsen springer op
+  // Opladning: savtak der stiger med vibrato + et sus der skruer op
+  spWob(t, 70, 1500, 1.4, 11, 40, 'sawtooth', 0.07, true);
+  spWob(t, 140, 3000, 1.4, 17, 90, 'square', 0.03, true);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.Q.value = 2.5;
+  f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(9000, B);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, B); g.gain.linearRampToValueAtTime(0.0001, B + 0.05);
+  s.connect(f).connect(g).connect(sfxOut()); s.start(t); s.stop(B + 0.1);
+  // Braget: dyb rum-bom, eksplosion og laser-skud
+  sfxTone(B, 'sine', 95, 26, 0.9, 1.3);
+  sfxNoise(B, 'lowpass', 1400, 0.8, 0.55, 1.2);
+  for (let i = 0; i < 8; i++) sfxTone(B + 0.04 + i * 0.07, i % 2 ? 'square' : 'sawtooth', 3000 - i * 170, 110, 0.05, 0.2);
+  // Rum-fanfare: chiptune-arpeggio op, så en stor svævende akkord med vibrato, theremin og en UFO
+  [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((fq, i) => sfxTone(B + 0.2 + i * 0.11, 'square', fq, fq, 0.07, 0.32));
+  [261.63, 329.63, 392, 523.25, 659.25].forEach(fq => spWob(B + 0.8, fq, fq, 2.2, 5.5, fq * 0.012, 'sawtooth', 0.035));
+  spWob(B + 0.85, 480, 1400, 1.7, 7, 30, 'sine', 0.08);
+  spWob(B + 1.3, 820, 760, 1.3, 15, 260, 'sine', 0.045);
+  // Plip for hver ting, der dukker op (pentatonisk op ad), og et "ding" til sidst
+  const PENTA = [0, 2, 4, 7, 9];
+  for (let i = 0; i < nItems; i++) {
+    const fq = 523.25 * Math.pow(2, (PENTA[i % 5] + 12 * Math.floor(i / 5)) / 12), ti = t + 2.3 + i * 0.11;
+    sfxTone(ti, 'triangle', fq, fq * 1.01, 0.08, 0.2); sfxTone(ti, 'sine', fq * 2, fq * 2, 0.03, 0.15);
+  }
+  const E = t + 2.3 + nItems * 0.11 + 0.2;
+  [392, 523.25, 659.25, 783.99].forEach(fq => spWob(E, fq, fq, 1.8, 6, fq * 0.01, 'triangle', 0.06));
+  [2093, 2637, 3136].forEach((fq, i) => sfxTone(E + 0.1 + i * 0.08, 'sine', fq, fq, 0.05, 0.6));
+  spWob(E + 0.2, 300, 1800, 0.5, 20, 60, 'sine', 0.05);               // "bwiiip" op
+  return t;
 }
 // Efter logoet: de 3 bedste online på et podie (3'eren, 2'eren og til sidst vinderen) i et par sekunder.
 // Ingen data (offline, ingen scores, eller den kom ikke i tide) = direkte til forsiden som før. Tekst fra databasen: kun tal (textContent).
