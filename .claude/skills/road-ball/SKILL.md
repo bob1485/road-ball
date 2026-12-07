@@ -31,7 +31,7 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   Menu-knappen (`#btnMenu`) sidder i øverste venstre hjørne, og når menuen er åben, sidder "✕ Close" (`#menuClose`) samme sted –
   pungen har højre hjørne, så intet ligger under den. I en undermenu sidder "← Back" (`.backBtn`) samme sted. Back og Close har ingen kant.
 - **Musik per bane:** "Level music" (standard, `roadball-music` = 'beat') spiller et eget Web Audio-nummer per bane (`LEVEL_MUSIC`):
-  City = chill lo-fi (`playStep`; ejeren elsker det – rør det ikke; ovenpå: meget svage bil-dyt langt væk hvert 14.-32. sekund, `cityHorn`: forskellige biler og nogle gange flere dyt i træk), Jungle = rum-calypso (`playJungle`, ejerens ønske: BEHOLD beatet – kick, kant, congas, shaker, calypso-bas; calypso-laget ovenpå skal være MEGET roligt: luftig steeldrum med lange toner og blødt ekko (`chillPan`), blødt guitar-tjak 2 gange per takt, ingen koklokke; + rum-flade og en blandet pose rumlyde – laser, bip, UFO-tone, teleport, sonar, robot), Ice = klokker (`playIce`), Candy = slik-pop (`playCandy`),
+  City = chill lo-fi (`playStep`; ejeren elsker det – rør det ikke; ovenpå: meget svage bil-dyt langt væk hvert 14.-32. sekund, `cityHorn`: forskellige biler og nogle gange flere dyt i træk; INGEN dybe lastbil-dyt – ejeren kunne ikke lide det lange, dybe dyt), Jungle = rum-calypso (`playJungle`, ejerens ønske: BEHOLD beatet – kick, kant, congas, shaker, calypso-bas; calypso-laget ovenpå skal være MEGET roligt: luftig steeldrum med lange toner og blødt ekko (`chillPan`), blødt guitar-tjak 2 gange per takt, ingen koklokke; + rum-flade og en blandet pose rumlyde – laser, bip, UFO-tone, teleport, sonar, robot), Ice = klokker (`playIce`), Candy = slik-pop (`playCandy`),
   Desert = darbuka-groove med oud-melodi (`playDesert`), Underwater = langsom undervands-dub (`playSea`, "Whale song dub").
   **Underwater må ikke ligne Isverdenen** (ejeren): Ice = klokke-spilledåse over bløde flader; Underwater = en glidende "hvalsang" (`seaLead`,
   filteret bølger, så den lyder dæmpet som under vand), dub-akkordstød med ekko på 2 og 4 (`seaStab`), dyb glidende bas (`seaBass`),
@@ -288,9 +288,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Lyssøjler:** æble, slim og stjerne kan tages i HELE deres lyssøjle (op til `BEAM_TOP` over vejen), også midt i et hop.
 - **Slim (bremse):** grøn slim i en grøn lyssøjle (`makeSlime`). Kører man ind i den, bliver bolden slimet i `SLIME_TIME`
   sekunder: farten falder til under det halve, og bagefter kommer den hurtigt tilbage til den gamle fart (`slimeBack`).
-  Lyden (`sfxSlime`): et rundt "BLUP" som slaget (ejerens ønske, dec. 2026: en stor boble – blød sinustone, der hurtigt glider OP,
-  med en dybere tone under), og derefter den ORIGINALE slimlyd som hale (dybt, sejt "blobb" + små boblende "blub" – dem kan ejeren lide).
-  Ejeren har prøvet (og valgt fra): våd/klistret, boblende og langsom "shlooop", og et vådt støj-"squelch" (både skarpt og rundt).
+  Lyden (`sfxSlime`): et VAND-"blub" som slaget (ejerens ønske, dec. 2026) – lavet som vanddråberne i Underwater-musikken (`blip`,
+  som ejeren elsker: sinustone, der starter med det samme og glider hurtigt op til 2,6× tonen), bare større og dybere + en lille boble efter.
+  Derefter den ORIGINALE slimlyd som hale (dybt, sejt "blobb" + små boblende "blub" – dem kan ejeren lide).
+  Ejeren har prøvet (og valgt fra): våd/klistret, boblende og langsom "shlooop", et vådt støj-"squelch" (skarpt og rundt) og et blødt "blup".
   Skift den ikke uden at ejeren beder om det.
   Sporet er et SNEGLESPOR (ejerens ønske): ét blankt, halvgennemsigtigt bånd, lige så bredt som bolden ved bolden og spidst i enden,
   ca. `TRAIL_LEN` m (1,9 m – ejeren bad om halvdelen af 3,8). Det SNOR sig og er KLATTET (bredden svulmer som perler) med en lys spiral-stribe hen over en hævet, blank ryg;

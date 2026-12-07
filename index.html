@@ -5780,10 +5780,10 @@ function epiano(t, f, peak, decay) {
 }
 // Biler, der dytter (ejerens ønske): meget svagt, langt væk, med god afstand (14-32 s), forskellige biler – og nogle gange dytter
 // den samme person flere gange i træk ("dyt-dyt", utålmodigt "dyt-dyt-dyt", laaangt + korte). Selve nummeret er uændret.
+// Ingen dybe lastbil-/bus-dyt – ejeren kunne ikke lide det lange, dybe dyt.
 const HORN_CARS = [
   { f: [415, 523], type: 'square', cut: 1700, peak: 0.02 },   // almindelig bil (to toner)
   { f: [622, 740], type: 'square', cut: 2300, peak: 0.018 },   // lille bil: tyndt "mip"
-  { f: [208, 262], type: 'sawtooth', cut: 1000, peak: 0.032 }, // lastbil/bus: dybt "hooonk"
   { f: [349, 440], type: 'sawtooth', cut: 1400, peak: 0.029 }, // stationcar
 ];
 const HORN_PATTERNS = [
@@ -6467,21 +6467,20 @@ function sfxStarOn() {
 }
 // Udødeligheden løber ud
 // Slim: et klæbrigt "splotsh" med bobler
-// Slim! Ejerens ønske: et rundt "BLUP" som slaget (en stor boble: en blød tone, der hurtigt glider OP, med en dybere tone under for fylde)
-// – og derefter den oprindelige slimlyd som hale (det dybe, seje "blobb", der glider ned, og de små boblende "blub"; uændrede).
+// Slim! Ejerens ønske: et VAND-"blub" som slaget – lavet som vanddråberne i Underwater-musikken, som ejeren elsker (`blip`: en sinustone,
+// der starter med det samme og glider hurtigt op til 2,6 gange tonen), bare større og dybere: en stor blub, en dybere under for vægt og
+// en lille boble lige efter. Derefter den oprindelige slimlyd som hale (det dybe, seje "blobb" og de små boblende "blub"; uændrede).
 function sfxSlime() {
   if (!audioCtx) return;
   const t = audioCtx.currentTime, out = sfxOut();
-  // 1) Blup
-  for (const [f0, f1, peak] of [[190, 560, 0.5], [95, 280, 0.28]]) {
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sine';
-    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 0.075);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.008); g.gain.exponentialRampToValueAtTime(peak * 0.6, t + 0.065);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
-    o.connect(g).connect(out); o.start(t); o.stop(t + 0.19);
+  // 1) Vand-blub
+  for (const [at, f, peak, dur] of [[0, 330, 0.65, 0.16], [0, 165, 0.3, 0.13], [0.05, 620, 0.22, 0.09]]) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t0 = t + at;
+    o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f * 2.6, t0 + dur * 0.8);
+    env(g, t0, peak, dur); o.connect(g).connect(out); o.start(t0); o.stop(t0 + dur + 0.03);
   }
   // 2) Halen: den oprindelige slimlyd
-  const t2 = t + 0.1;
+  const t2 = t + 0.11;
   const f = sfxNoise(t2, 'lowpass', 1400, 4, 0.4, 0.45);
   f.frequency.exponentialRampToValueAtTime(180, t2 + 0.4);
   const o = audioCtx.createOscillator(), og = audioCtx.createGain(); o.type = 'sine';
