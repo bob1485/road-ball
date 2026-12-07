@@ -108,7 +108,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `rullebane-best`, `roadball-top5`, `roadball-volume`, `roadball-jungle` ('1' = Jungle låst op),
   `roadball-ice` ('1' = Isverdenen låst op), `roadball-candy` ('1' = Candy Land låst op), `roadball-desert` ('1' = Ørkenen låst op),
   `roadball-sea` ('1' = Undervandsverdenen låst op), `roadball-spooky` ('1' = Halloween låst op), `roadball-circus` ('1' = Frugt-cirkus låst op),
-  `roadball-psych` ('1' = Psykedelisk låst op), `roadball-level` (valgt startbane: city/jungle/ice/candy/desert/sea/spooky/circus/psych), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-jump-tip`. Omdøb dem aldrig – så mister spillerne deres ting.
+  `roadball-psych` ('1' = Psykedelisk låst op), `roadball-level` (valgt startbane: city/jungle/ice/candy/desert/sea/spooky/circus/psych), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-coin-tip` (bruges ikke længere – mønt-tippet "Finish the level!" er fjernet efter ejerens ønske; vis det ALDRIG igen), `roadball-jump-tip`. Omdøb dem aldrig – så mister spillerne deres ting.
 - **Baner – ét sted:** `LEVEL_ORDER` (rækkefølgen) og `LEVEL_LEN` (1000 m) styrer alt: `LEVEL_BEGIN`, `levelEnd(id)`, `levelAt(z)`,
   `LEVEL_START` (100 m inde) og `unlocked` (fra `roadball-<bane>`) udregnes af dem. `CITY…CIRCUS_END`-konstanterne er bare `levelEnd()`.
 - **Tema per bane:** tabellen `THEMES` (himmel, lys, tåge, `night` = stjerner/måne, `fx(k)` = banens egne himmel-effekter, k = 0–1).
@@ -290,6 +290,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   og et tryk åbner shoppen med banens kort fremhævet (`.shopCard.focus`). Baner, der ikke kan købes, ryster bare (`nope`).
 - **Danger zone** (ALTID det sidste punkt i menuen, efter Sound – ejerens ønske, `#dangerPanel`): "Reset game" sletter ALT spillet har gemt i browseren (nøgler, der starter med
   `roadball-` eller `rullebane-`) og genindlæser. Knappen kræver to tryk (første tryk "spænder" den i 4 sek.). Online-scores bliver liggende.
+  Udseende (ejerens ønske): INGEN ikoner i panelet – heller ikke i knappen ("Reset game" / "Tap again to delete everything") eller listen
+  (røde prikker i stedet). Kun overskriften har et ikon: en stylet SVG-advarselstrekant (`.dzHead`/`.dzTri`, gul→orange, mørk kant, rød
+  glød der pulserer bag den og et lille ryk af og til) med "DANGER / ZONE" i rød-orange `.pTitle`.
 - **Style your ball:** stor bold i midten (`#preview`, skyggen ligger fast ovenpå), der ruller lidt ved hver ændring (`applyBallStyle(spin)` → `rollPreview()`).
 - **Boldens mønstre er STORE og enkle** (ejerens ønske): `PATTERNS` tegnes i 256×128 (= hele vejen rundt × pol til pol) med felter på ~43 px (6 rundt),
   på et 512×256-lærred (`patternCanvas()`). Forhåndsvisning, menu-ikon, intro- og logo-bold tegnes som en rigtig kugle med `drawSphere()`

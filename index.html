@@ -500,7 +500,8 @@
   .mRow.dangerRow .lbl { color: #ff8fa6; }
   .dangerBox { max-width: 460px; margin: 0 auto; text-align: left; font-size: 15px; line-height: 1.45; }
   .dangerBox ul { margin: 6px 0 10px; padding-left: 4px; list-style: none; }
-  .dangerBox li { margin: 4px 0; }
+  .dangerBox li { position: relative; margin: 5px 0; padding-left: 18px; }
+  .dangerBox li::before { content: ''; position: absolute; left: 2px; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: #ff4d6d; box-shadow: 0 0 8px #ff4d6d; } /* røde prikker i stedet for ikoner */
   .dangerBox .dz-note { opacity: .7; font-size: 13px; }
   .panel button.resetBtn { display: block; width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; border: 0; font-size: 18px; font-weight: 900;
                            background: linear-gradient(180deg, #ef476f, #c9184a); color: #fff; box-shadow: 0 4px 0 #7a0f2c; }
@@ -750,6 +751,16 @@
   /* Overskrift: glødende "scene" (avataren / bolden) med en satellit i kredsløb, lille tekst + stor gradient-titel, evt. en pille */
   .pHead { --pa: #fff; --pb: #ffb3f0; --pc: #b06bff; --glow: #ff4fd8; display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 4px 0 12px; }
   .pHead.stHead { --pb: #ffc58a; --pc: #ff5f7e; --glow: #ff7a3d; }
+  /* Danger zone: en glødende advarselstrekant, der pulserer roligt som en alarm, og rød-orange titel */
+  .pHead.dzHead { --pb: #ffc08a; --pc: #ff2d55; --glow: #ff3b3b; }
+  .dzStage { width: 132px; height: 132px; }
+  .dzStage::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, #ff3b3b66 30%, #ff3b3b22 70%, transparent);
+                     animation: dzPulse 1.6s ease-in-out infinite; }   /* kun gløden pulserer – trekanten står klar */
+  .dzTri { position: relative; }
+  .dzTri { width: 92px; height: 83px; margin-top: -6px; filter: drop-shadow(0 4px 0 #5a1200) drop-shadow(0 0 16px #ff5a1fbb); animation: dzWobble 3.2s ease-in-out infinite; }
+  @keyframes dzPulse { 50% { transform: scale(1.1); opacity: .75; } }
+  @keyframes dzWobble { 0%, 78%, 100% { transform: none; } 82% { transform: rotate(-6deg); } 86% { transform: rotate(5deg); } 90% { transform: rotate(-3deg); } 94% { transform: rotate(1deg); } }
+  @media (prefers-reduced-motion: reduce) { .dzStage::before, .dzTri { animation: none; } }
   .pStage { position: relative; display: grid; place-items: center; border-radius: 50%; }
   .pOrbit { position: absolute; inset: -14px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--pb) 45%, transparent); pointer-events: none;
             animation: wsOrbit 8s linear infinite; }
@@ -1373,17 +1384,27 @@
   </div>
   <div id="dangerPanel" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
-    <h2>⚠️ Danger zone</h2>
+    <!-- Ejerens ønske: ingen ikoner i Danger zone (heller ikke i knappen) – kun en stylet advarselstrekant i overskriften -->
+    <div class="pHead dzHead">
+      <span class="pStage dzStage" aria-hidden="true">
+        <svg class="dzTri" viewBox="0 0 120 108"><defs>
+          <linearGradient id="dzFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe46b"/><stop offset=".55" stop-color="#ffb020"/><stop offset="1" stop-color="#ff5a1f"/></linearGradient></defs>
+          <path d="M60 8 Q66 8 69.5 14 L113 90 Q116 96 113 100 Q110 104 103 104 L17 104 Q10 104 7 100 Q4 96 7 90 L50.5 14 Q54 8 60 8 Z" fill="url(#dzFill)" stroke="#5a1200" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M60 34 L60 70" stroke="#3a0d00" stroke-width="12" stroke-linecap="round"/><circle cx="60" cy="88" r="6.5" fill="#3a0d00"/>
+        </svg>
+      </span>
+      <h2 class="pTitle"><span class="pSmall">Danger</span> <span class="pBig">Zone</span></h2>
+    </div>
     <div class="dangerBox">
       <p><b>Reset game</b> starts everything over on this device, as if you had never played:</p>
       <ul>
-        <li>💰 Your coins and everything you bought in the shop</li>
-        <li>🏁 Unlocked levels</li>
-        <li>🏆 Your best score and your top 5</li>
-        <li>🙂 Your avatar, your ball style and your settings</li>
+        <li>Your coins and everything you bought in the shop</li>
+        <li>Unlocked levels</li>
+        <li>Your best score and your top 5</li>
+        <li>Your avatar, your ball style and your settings</li>
       </ul>
       <p class="dz-note">Scores already in the online World Scores stay there. This cannot be undone.</p>
-      <button id="btnReset" class="resetBtn">🗑️ Reset game</button>
+      <button id="btnReset" class="resetBtn">Reset game</button>
     </div>
   </div>
   <div id="musicPanel" class="panel hidden">
@@ -6081,7 +6102,7 @@ function startJump() {
 // air = boldens højde over vejen, airV = fart opad (bruges når man falder)
 let air = 0, airV = 0;
 const GRAVITY = 26;
-let walletTipShown = localStorage.getItem('roadball-coin-tip') === '1';
+// (mønt-tippet "Finish the level!" er fjernet – ejeren ville ikke have det vist)
 let slimeT = 0, slimeBack = 0; // tid tilbage som slimet / farten, der skal tilbage bagefter
 let lockedRun = 0; // mønter låst inde i pungen på denne tur
 let starCharges = 0, starT = 0; // gemte stjerner / tid tilbage som udødelig
@@ -7749,14 +7770,14 @@ $('btnDanger').addEventListener('click', () => openPanel('danger'));
 let resetArmed = 0;
 function disarmReset() {
   clearTimeout(resetArmed); resetArmed = 0;
-  const b = $('btnReset'); b.classList.remove('armed'); b.textContent = '🗑️ Reset game';
+  const b = $('btnReset'); b.classList.remove('armed'); b.textContent = 'Reset game';
 }
 $('btnReset').addEventListener('click', () => {
   const b = $('btnReset');
   if (!resetArmed) {
     sfxNope();
     b.classList.remove('armed'); void b.offsetWidth; b.classList.add('armed');
-    b.textContent = '⚠️ Tap again to delete everything';
+    b.textContent = 'Tap again to delete everything';
     resetArmed = setTimeout(disarmReset, 4000);
     return;
   }
@@ -8241,10 +8262,6 @@ function update(dt) {
         runCoinTotal++; runCoins++; bonus += pts;
         coinPop(pts, mult, up, runCoins); // små tal stiger op over bolden og toner ud
         sfxCoin();
-        if (!walletTipShown) {
-          walletTipShown = true; localStorage.setItem('roadball-coin-tip', '1');
-          showBanner('🔒 Finish the level!', 'Your coins are only saved when you reach the finish line');
-        }
       }
     }
   }
