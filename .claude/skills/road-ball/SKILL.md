@@ -344,7 +344,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Pung-ikonet `WALLET_ICON` (SVG) bruges i interfacet – men aldrig i `showBanner()`s titel (gradient-tekst; brug ren tekst).
 - **Rolig start på hver bane:** sværhedsgraden (`ls`/`diff` i `spawnSeg`) starter forfra på hver bane; de første ~80 m er
   bred, lige vej, og der er ingen forhindringer de første ~100 m. Farten nulstilles også (`slowDown`).
-- **Bannertekst på skærmen:** vises aldrig efter død (`showBanner()` gør intet, når man ikke spiller, og `gameOver()` fjerner det med det samme). Kun for INVINCIBLE! (når stjernen bruges) og tips første gang – IKKE når stjernen samles op (der står kun ⭐ "STAR!") – IKKE ved målstregen (der står kun "COMPLETED!") – IKKE for æble eller slim.
+- **Bannertekst på skærmen:** vises aldrig efter død (`showBanner()` gør intet, når man ikke spiller, og `gameOver()` fjerner det med det samme). Kun for INVINCIBLE! (når stjernen bruges – KUN overskriften, ingen forklarende tekst under, ejerens ønske) og tips første gang – IKKE når stjernen samles op (der står kun ⭐ "STAR!") – IKKE ved målstregen (der står kun "COMPLETED!") – IKKE for æble eller slim.
 - **Lyssøjler:** æble, slim og stjerne kan tages i HELE deres lyssøjle (op til `BEAM_TOP` over vejen), også midt i et hop.
   Søjlerne (`appleBeamGeo`, delt) har en stor, blød "candyfloss"-udtoning foroven (ejerens ønske – ingen hård kant): 9 m høj, lidt
   bredere foroven, lang hale og snoede bløde striber. Tonen sidder i formen som farve (materialerne har `vertexColors`, AdditiveBlending).
