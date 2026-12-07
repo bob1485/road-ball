@@ -20,8 +20,12 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   avatar/score/mønter/best (`#bestChip`) til venstre, fremskridt i midten (med en fane under, kun under spil), pung til højre.
   På mobil har rammen to rækker (best står til højre i række 2) og vises kun under spil.
 - **Scoreboard (`#board`)** er et glas-kort øverst i menuen, OVER banerne – på både desktop og mobil (aldrig i spillet). Tre grupper med luft og
-  tynde streger imellem: "Your scores" (last score, coins, best), "Your top 3" (🥇🥈🥉 – `roadball-top5` gemmer stadig 5, kun 3 vises) og
-  "Hall of fame" (de 3 bedste online, `loadHallOfFame()`, hentes når menuen åbnes, højst én gang i minuttet). Desktop: to kolonner, hvor rækkerne flugter; mobil: rækker af tre chips.
+  tynde streger imellem: "Your top 3" (🥇🥈🥉 som tre chips på en række – `roadball-top5` gemmer stadig 5, kun 3 vises) og
+  "Hall of fame" (de 3 bedste online, `loadHallOfFame()`, hentes når menuen åbnes, højst én gang i minuttet). "Your scores" (last score,
+  coins, best) er FJERNET fra kortet (ejerens ønske) – `#bScore`/`#bCoins`/`#best`/`#bWallet` ligger skjult, fordi koden stadig opdaterer dem.
+  Hall of fame-overskriften skal skille sig ud (`.fameHead`: stor guldtekst med glød og 👑 på hver side). Under hall of fame står en sej
+  neon-knap til online-listen (`#btnScores.onlineBtn`: blå-lilla med 🌍 og en pulserende LIVE-prik) – den står der altid, også før
+  hall of fame er hentet. Leaderboard er IKKE længere en række under Your stuff.
   Hall of fame er en podie med STORE avatarer (ejerens ønske – fokus på avatarerne): guld i midten og størst (`li.r1`), sølv til venstre, bronze til højre,
   medalje på avataren, scoren under og "YOU" øverst. Avataren tegnes i 256×256, så den er skarp.
 - **Online leaderboard-panelet** (`#onlineList`): top 10 som kort med STORE avatarer (88 px for top 3 med guld/sølv/bronze-kant, ellers 72 px),
@@ -246,13 +250,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Styringen vises i et lille mørkt kort (`#msg .ctlHint`) med kopier af de rigtige knapper: mobil "[◀][▶] Hold to steer  [⭐] Star power",
   desktop "[←][→] Steer  [Space] Star power". Ingen lange sætninger; kortet holder sig på én linje fra 360 px (ombrydes pænt på mindre skærme).
   Pungen (`#walletPill`) åbner shoppen, når man ikke spiller.
-- **Menu** (`body.menuOpen`, `openMenu()`/`closeMenu()`, Close eller Escape lukker): overskriften "☰ Menu" til venstre, scoreboard, banefliser (`#grid`),
+- **Menu** (`body.menuOpen`, `openMenu()`/`closeMenu()`, Close eller Escape lukker): ingen "Menu"-overskrift (ejerens ønske – kun Close-knappen), scoreboard, banefliser (`#grid`, ingen "Levels"-overskrift), Shop-knappen,
   og resten som en liste i interface-stil (`#menuList`, `.mRow`: mørke rækker, ingen guldkant – KUN den valgte bane har guldkant).
   Hver række åbner en **undermenu**, der får hele skærmen (`openPanel()` sætter `body.subOpen`; "← Back" går tilbage). Ball-rækken viser ens egen bold (`#menuBall`).
   Vælger man en (åben) bane, lukker menuen, og forsiden vises med den bane klar i baggrunden (`showStartScreen()`/`loadStartLevel()` – ingen gammel dødsskærm/score).
 - **Låste baner:** stor 🔒 i hjørnet af flisen (fuld farve; flisens indhold er gråt). Baner, der kan købes, viser en gylden "🛒 Buy · pris"-pille,
   og et tryk åbner shoppen med banens kort fremhævet (`.shopCard.focus`). Baner, der ikke kan købes, ryster bare (`nope`).
-- **Danger zone** (rækken under Your stuff, `#dangerPanel`): "Reset game" sletter ALT spillet har gemt i browseren (nøgler, der starter med
+- **Danger zone** (ALTID det sidste punkt i menuen, efter Sound – ejerens ønske, `#dangerPanel`): "Reset game" sletter ALT spillet har gemt i browseren (nøgler, der starter med
   `roadball-` eller `rullebane-`) og genindlæser. Knappen kræver to tryk (første tryk "spænder" den i 4 sek.). Online-scores bliver liggende.
 - **Style your ball:** stor bold i midten (`#preview`, skyggen ligger fast ovenpå), der ruller lidt ved hver ændring (`applyBallStyle(spin)` → `rollPreview()`).
 - **Boldens mønstre er STORE og enkle** (ejerens ønske): `PATTERNS` tegnes i 256×128 (= hele vejen rundt × pol til pol) med felter på ~43 px (6 rundt),
@@ -328,7 +332,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (ejerens ønske): stor, lysende guldknap med hvid kant, glød og en blød glans, der glider hen over (`shopShine`, slået fra ved reduced motion);
   mønterne står i en mørk pille (`#shopTileCoins`), og undertitlen må gå på to linjer på mobil.
 - **Banefliserne** (`#grid`, `.tile.lvl`): 3 per række på desktop, 2 på mobil. Nye menupunkter er rækker i `#menuList` under det rigtige afsnit
-  (`.listLabel`: Your stuff, Music & sound), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage.
+  (der er kun én `.listLabel`: Your stuff – "Music & sound"-overskriften er fjernet; rækkerne: Avatar, Ball style, Music, Own music, Sound,
+  Danger zone), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage, og et klik/tryk
+  på baggrunden uden for en åben undermenu er det samme som Back (både store og små skærme; tryk-ned OG slip skal ske på baggrunden).
 - **Skins** har danske interne navne (`Striber`, `Prikker` …) og engelske visningsnavne i `LABELS`.
   **Sjælden style (ejerens ønske):** `Helfarvet` = "💎 Pure" til 10.000 mønter – en HELT ensfarvet bold (kun farve 1, intet bånd).
   Sjældne styles står i `RARE` og får et gyldent kort med "💎 RARE"-mærke i shoppen. Priser vises med tusindtalsskilletegn (`fmtN`).

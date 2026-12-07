@@ -147,7 +147,7 @@
   .bigBtn.play { background: linear-gradient(180deg, #ffd23f, #ff7a00); color: #2a1200; }
   .bigBtn.menu { background: linear-gradient(160deg, #ffffff38, #ffffff14); box-shadow: 0 6px 0 #0006, inset 0 1px 0 #ffffff50;
                  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-  #menuHead { position: relative; width: min(542px, 100%); text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 8px 0 18px; }
+  #menuHead { position: relative; width: min(542px, 100%); text-align: left; display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin: 8px 0 18px; }
   #menuHead h2 { margin: 0; font-size: 32px; letter-spacing: 1px; text-shadow: 0 0 18px #9db7ff88, 0 2px 6px #000; }
   #menuHead .closeX { position: static; flex: none; width: 48px; height: 48px; font-size: 20px !important; }
   /* Forside vs. menu: kun én af dem ad gangen */
@@ -742,7 +742,34 @@
                          border: 1px solid #ffffff40; box-shadow: 0 4px 0 #0006, inset 0 1px 0 #ffffff40; }
   body.menuOpen #overlayInner:has(.panel:not(.hidden)) #board { display: none; } /* et åbent panel får pladsen */
   #board h3 { margin: 0 0 16px; font-size: 15px; letter-spacing: 3px; text-transform: uppercase; text-align: left; }
-  #board .bCols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  /* Your top 3: tre chips på en række (både desktop og mobil) */
+  #board #top5.bStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #board #top5 .r { flex-direction: column; justify-content: center; align-items: center; gap: 4px; height: 58px; margin: 0; padding: 4px; font-size: 13px; }
+  #board #top5 .r b { font-size: 22px; }
+  /* Hall of fame-overskriften skal skille sig ud (ejerens ønske): stor guldtekst med glød og kroner */
+  #board .fameHead { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; opacity: 1;
+                     font-size: 24px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
+  #board .fameHead .fameTxt { background: linear-gradient(180deg, #fff7c8, #ffd23f 48%, #ff9a1f); -webkit-background-clip: text; background-clip: text; color: transparent;
+                              filter: drop-shadow(0 2px 0 #7a4300) drop-shadow(0 0 12px #ffb800aa); }
+  #board .fameHead .fIco { font-size: 22px; letter-spacing: 0; filter: drop-shadow(0 0 8px #ffd23faa); }
+  /* Online leaderboard: en sej neon-knap (blå-lilla med en pulserende LIVE-prik) under hall of fame */
+  #board .onlineBtn { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; margin-top: 16px; padding: 8px 14px 8px 10px;
+                      box-sizing: border-box; border-radius: 16px; border: 2px solid #ffffff66; cursor: pointer; color: #fff; font-family: inherit; text-align: left;
+                      background: linear-gradient(120deg, #7a4dff, #3f7dff 50%, #19c6e6);
+                      box-shadow: 0 5px 0 #2a1f8a, 0 0 24px #4f7dff88, inset 0 2px 0 #ffffff55; transition: transform .1s, box-shadow .15s, filter .15s; }
+  #board .onlineBtn:hover { filter: brightness(1.08); border-color: #fff; }
+  #board .onlineBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #2a1f8a, 0 0 18px #4f7dff88; }
+  #board .onlineBtn .oIco { width: 46px; height: 46px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 30px;
+                            border-radius: 50%; background: #ffffff2e; box-shadow: inset 0 0 0 2px #ffffff80; }
+  #board .onlineBtn .oTxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  #board .onlineBtn .oLbl { font-size: 19px; font-weight: 900; letter-spacing: .3px; text-shadow: 0 2px 4px #0006; }
+  #board .onlineBtn .oSub { font-size: 12.5px; font-weight: 700; opacity: .9; }
+  #board .onlineBtn .oLive { display: flex; align-items: center; gap: 5px; flex: none; padding: 3px 8px; border-radius: 999px; background: #0b0f18aa;
+                             font-size: 11px; font-weight: 900; letter-spacing: 1.5px; }
+  #board .onlineBtn .oLive i { width: 8px; height: 8px; border-radius: 50%; background: #3dff8a; box-shadow: 0 0 8px #3dff8a; animation: livePulse 1.4s ease-in-out infinite; }
+  @keyframes livePulse { 50% { opacity: .35; transform: scale(.75); } }
+  #board .onlineBtn .oEnd { font-size: 28px; font-weight: 900; flex: none; text-shadow: 0 2px 4px #0006; }
+  @media (prefers-reduced-motion: reduce) { #board .onlineBtn .oLive i { animation: none; } }
   #board .r { display: flex; justify-content: space-between; align-items: center; gap: 16px; height: 28px; box-sizing: border-box; padding: 0 10px; margin-bottom: 5px; border-radius: 10px; background: #0b0f1840; font-size: 15px; line-height: 1; }
   #board .r span { opacity: .8; }
   #board .r-best b { color: #ffd23f; }
@@ -808,6 +835,13 @@
     #fameList b { font-size: 17px; }
     #fameList .r1 b { font-size: 20px; }
     #fameList .you { top: 4px; }
+    #board .fameHead { font-size: 20px; letter-spacing: 2px; gap: 8px; }
+    #board .fameHead .fIco { font-size: 18px; }
+    #board .onlineBtn { min-height: 60px; gap: 10px; padding: 7px 10px 7px 8px; }
+    #board .onlineBtn .oIco { width: 40px; height: 40px; font-size: 26px; }
+    #board .onlineBtn .oLbl { font-size: 16px; }
+    #board .onlineBtn .oSub { font-size: 11px; }
+    #board .onlineBtn .oLive { padding: 3px 6px; font-size: 10px; letter-spacing: 1px; }
     /* Menu-knappen sidder i øverste venstre hjørne, og når menuen er åben, sidder Close-knappen samme sted.
        Pungen har højre hjørne, så intet ligger oven på hinanden. */
     #btnMenu, #menuHead #menuClose { position: fixed; z-index: 41; top: max(8px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: auto;
@@ -881,22 +915,17 @@
     <button id="btnMenu" class="bigBtn menu"><span class="ico">☰</span><span class="lbl">Menu</span></button>
   </div>
   <!-- Menuen (over en stjernehimmel) -->
-  <div id="menuHead"><h2>☰ Menu</h2><button id="menuClose" class="closeX" aria-label="Close menu"><span class="ico">✕</span><span class="lbl">Close</span></button></div>
+  <div id="menuHead"><button id="menuClose" class="closeX" aria-label="Close menu"><span class="ico">✕</span><span class="lbl">Close</span></button></div>
   <div id="board">
     <h3>🏆 Scoreboard</h3>
-    <div class="bCols">
-      <div class="bCol"><h4>Your scores</h4><div class="bStats">
-        <div class="r r-score"><span>Last score</span><b id="bScore">0</b></div>
-        <div class="r r-coins"><span>Coins (run)</span><b id="bCoins">0</b></div>
-        <div class="r r-best"><span>Best</span><b id="best">0</b></div>
-        <span id="bWallet" hidden>0</span>
-      </div></div>
-      <div class="bCol"><h4>Your top 3</h4><ol id="top5" class="bStats"></ol></div>
-    </div>
-    <div class="bFame" id="bFame" hidden><h4>🏆 Hall of fame</h4><ol id="fameList"></ol><button type="button" id="fameMore" class="fameMore">See the full leaderboard ›</button></div>
+    <!-- "Your scores" (last score, coins, best) er fjernet fra kortet (ejerens ønske). Tallene opdateres stadig af koden, så de ligger skjult her. -->
+    <div hidden><b id="bScore">0</b><b id="bCoins">0</b><b id="best">0</b><span id="bWallet">0</span></div>
+    <div class="bTop"><h4>Your top 3</h4><ol id="top5" class="bStats"></ol></div>
+    <div class="bFame" id="bFame" hidden><h4 class="fameHead"><span class="fIco">👑</span><span class="fameTxt">Hall of fame</span><span class="fIco">👑</span></h4><ol id="fameList"></ol></div>
+    <!-- Online-listen: en flot knap under hall of fame (før en række under Your stuff) – står der altid, også før hall of fame er hentet -->
+    <button type="button" id="btnScores" class="onlineBtn"><span class="oIco">🌍</span><span class="oTxt"><span class="oLbl">Online leaderboard</span><span class="oSub">The best players in the world</span></span><span class="oLive"><i></i>LIVE</span><span class="oEnd">›</span></button>
   </div>
   <div id="grid">
-    <div class="gridLabel lvlLabel"><span>🏁 Levels</span></div>
     <button id="lvlCity" class="tile lvl city"><span class="ico">🏙️</span><span class="lbl">City</span><span class="sub">Level 1</span></button>
     <button id="lvlJungle" class="tile lvl jungle"><span class="ico">🌴</span><span class="lbl">Jungle</span><span class="sub" id="jungleSub">Level 2</span></button>
     <button id="lvlIce" class="tile lvl ice"><span class="ico">🧊</span><span class="lbl">Ice World</span><span class="sub" id="iceSub">Level 3</span></button>
@@ -913,15 +942,13 @@
     <button id="btnShop" class="mRow shopRow"><span class="rIco">🛒</span><span class="rTxt"><span class="lbl">Shop</span><span class="sub">New levels and ball styles</span></span><span class="rEnd"><span id="shopTileCoins"></span>›</span></button>
     <div class="listLabel">⭐ Your stuff</div>
     <button id="btnAvatar" class="mRow"><span class="rIco"><canvas id="menuAvatar" width="160" height="160"></canvas></span><span class="rTxt"><span class="lbl">Avatar</span><span class="sub">Make your own look</span></span><span class="rEnd">›</span></button>
-    <button id="btnStyle" class="mRow"><span class="rIco"><canvas id="menuBall" width="96" height="96"></canvas></span><span class="rTxt"><span class="lbl">Ball</span><span class="sub">Patterns, colors and glow</span></span><span class="rEnd">›</span></button>
-    <button id="btnScores" class="mRow"><span class="rIco">🏆</span><span class="rTxt"><span class="lbl">Leaderboard</span><span class="sub">The best players online</span></span><span class="rEnd">›</span></button>
-    <button id="btnDanger" class="mRow dangerRow"><span class="rIco">⚠️</span><span class="rTxt"><span class="lbl">Danger zone</span><span class="sub">Reset the game on this device</span></span><span class="rEnd">›</span></button>
-    <div class="listLabel">🎵 Music &amp; sound</div>
+    <button id="btnStyle" class="mRow"><span class="rIco"><canvas id="menuBall" width="96" height="96"></canvas></span><span class="rTxt"><span class="lbl">Ball style</span><span class="sub">Patterns, colors and glow</span></span><span class="rEnd">›</span></button>
     <button id="btnMusic" class="mRow"><span class="rIco">🎵</span><span class="rTxt"><span class="lbl">Music</span><span class="sub" id="musicSub"></span></span><span class="rEnd">›</span></button>
     <button id="btnOwnMusic" class="mRow"><span class="rIco">📁</span><span class="rTxt"><span class="lbl">Own music</span><span class="sub">Play a song from your device</span></span><span class="rEnd">＋</span></button>
     <button id="btnSound" class="mRow"><span class="rIco ico">🔊</span><span class="rTxt"><span class="lbl">Sound on</span><span class="sub">Tap to turn the sound off</span></span><span class="rEnd"><span class="toggle"></span></span></button>
+    <!-- Danger zone er altid det sidste punkt i menuen (ejerens ønske) -->
+    <button id="btnDanger" class="mRow dangerRow"><span class="rIco">⚠️</span><span class="rTxt"><span class="lbl">Danger zone</span><span class="sub">Reset the game on this device</span></span><span class="rEnd">›</span></button>
   </div>
-  <!-- Scoreboard: et kort i menuen (kun desktop). Under spillet står kun "Best" i top-rammen. -->
   <div id="avatarPanel" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
     <h2>Your avatar</h2>
@@ -7074,6 +7101,18 @@ function openPanel(which) {
 }
 // Back-knappen lukker undermenuen og viser menuen igen
 document.querySelectorAll('.panel .backBtn').forEach(b => b.addEventListener('click', () => openPanel(null)));
+// Et klik/tryk uden for en åben undermenu (på baggrunden) er det samme som Back – på store og små skærme (ejerens ønske).
+// Både tryk-ned og slip skal ske på baggrunden, mens undermenuen er åben (så klikket, der ÅBNEDE den, ikke lukker den igen,
+// og man ikke lukker ved at trække fra panelet og ud).
+{
+  const ov = $('overlay'), ovIn = $('overlayInner'), onBackdrop = e => e.target === ov || e.target === ovIn;
+  let backdropDown = false;
+  ov.addEventListener('pointerdown', e => { backdropDown = document.body.classList.contains('subOpen') && onBackdrop(e); });
+  ov.addEventListener('click', e => {
+    if (backdropDown && document.body.classList.contains('subOpen') && onBackdrop(e)) openPanel(null);
+    backdropDown = false;
+  });
+}
 // Menuen: åbnes med Menu-knappen, lukkes med krydset eller Escape
 function openMenu() {
   document.body.classList.add('menuOpen');
@@ -7176,7 +7215,6 @@ $('btnPlay').addEventListener('click', () => start());
 $('btnStyle').addEventListener('click', () => openPanel('style'));
 $('btnMusic').addEventListener('click', () => openPanel('music'));
 $('btnScores').addEventListener('click', () => openPanel('scores'));
-$('fameMore').addEventListener('click', () => $('btnScores').click()); // diskret link under hall of fame
 // Danger zone: nulstil spillet på denne enhed. Første tryk "spænder" knappen, andet tryk (inden 4 sek.) sletter alt.
 $('btnDanger').addEventListener('click', () => openPanel('danger'));
 let resetArmed = 0;
