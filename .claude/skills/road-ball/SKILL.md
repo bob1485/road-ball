@@ -254,11 +254,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Ved skiftet skifter `cutMusic()` musikbussen (`master`) ud: det gamle nummers toner – også dem, der klinger i flere sekunder (kor, hyl, flader) –
   toner ud på 0,06 s. Uden det fortsatte den gamle musik ind i den nye bane (ejeren: "not instant and swift").
 - **Intro (ejerens ønske):** "CLICK TO START" → logo-animationen (ROAD BALL) → **Hall of fame** (`#introFame`: de 3 bedste online på et
-  podie – 3'eren, 2'eren og til sidst vinderen med lysstråler, gnister og stinger; avatarer, medaljer, scores der tæller op, "YOU" hvis
-  man selv er med, og en guldstreg der viser tiden, `FAME_MS` ≈ 6,5 s) → forsiden. INGEN krone-ikon på Hall of fame-skærmen (ejeren
+  podie – 3'eren, 2'eren og til sidst vinderen med lysstråler og gnister; avatarer, medaljer, scores der tæller op, "YOU" hvis
+  man selv er med, og en guldstreg der viser tiden, `FAME_MS` ≈ 9,5 s – ejeren ville have den til at stå længere) → forsiden. INGEN krone-ikon på Hall of fame-skærmen (ejeren
   valgte den fra). Klik/mellemrum/Enter/Escape går et trin frem (`introNext()`), men der står INGEN "Click to skip"/"Click to continue"-tekst (ejeren valgte den fra). Ingen data (offline/ingen scores/ikke hentet inden
-  ca. 1,5 s) = direkte til forsiden. Rækkerne kommer fra `loadHallOfFame()` (`fameRows`, `fameBoot`); musikken starter, når Hall of
-  fame vises. Kun tal og avatarer fra databasen (textContent).
+  ca. 1,5 s) = direkte til forsiden. Rækkerne kommer fra `loadHallOfFame()` (`fameRows`, `fameBoot`). Kun tal og avatarer fra databasen (textContent).
+  **Lyd:** Hall of fame har sin EGEN lyd, ikke logo-introens slag/stinger (ejerens ønske): en filmisk orkester-fanfare inspireret af
+  de store filmselskabers logo-fanfarer som Universal – men en egen melodi (`fameFanfare()`: strygere, pauker, messing, bækken og
+  rumklang på sin egen bus, `fadeFameFanfare()` toner den ud ved klik). Banemusikken starter først, når forsiden kommer.
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
   og farten skifter tilfældigt; animationerne står stille, når forsiden ikke kan ses), Start og Menu (`#quick`). Efter død: Restart og Menu.
   Styringen vises i et lille mørkt kort (`#msg .ctlHint`) med kopier af de rigtige knapper: mobil "[◀][▶] Hold to steer  [⭐] Star power",
