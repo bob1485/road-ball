@@ -1472,7 +1472,7 @@
 <input id="musicFile" type="file" accept="audio/*" class="hidden">
 <audio id="customAudio" loop></audio>
 
-<script src="avatar.js?v=6"></script><!-- ?v= tælles op, når avatar.js ændres, så browseren ikke bruger en gammel kopi -->
+<script src="avatar.js?v=7"></script><!-- ?v= tælles op, når avatar.js ændres, så browseren ikke bruger en gammel kopi -->
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -7188,7 +7188,7 @@ function sfxCrash() {
 // Stemmen til stjernen (ejerens valg, "4 D yeah" – ejeren prøvede "Fix S1" med et lille barn + flok og ville tilbage til D):
 // en flok børn råber "YEAH!" – en rigtig optagelse, "Kids yelling yeah!" af craigsmith (Freesound), CC0 (fri at bruge); kilden står i README.
 // Hentes, når lyden låses op. Brug ALDRIG craigsmiths "G29-61 Children Cheering": i starten læser en mand nummeret op ("...sixty-one").
-const STAR_VOICES = { yeah: 'sfx/kids-yeah.wav' };
+const STAR_VOICES = { yeah: 'sfx/kids-yeah.wav', mouth: 'sfx/mouth-voices.wav' }; // mouth = avatarernes mund-stemmer (se sfxMouth)
 const starVoice = {}, starVoiceLoading = {};
 function loadStarVoices() {
   if (!audioCtx) return;
@@ -7225,61 +7225,71 @@ function sfxStarPick() {
   const GL = [96, 100, 103, 108, 112, 105, 98];                                                                    // glitter bagefter
   for (let i = 0; i < 12; i++) note(t + 0.45 + i * 0.07, GL[(i * 3) % GL.length], 'sine', 0.02 * (1 - i / 16), 0.3, i % 2 ? 0.6 : -0.6);
 }
-// Avatarernes munde (ejerens ønske): en lyd for hver mund-type, HVER gang en levende avatar åbner munden (avatar.js → AV.onTalk).
-// Er der flere avatarer på skærmen, taler de på skift (avatar.js), så hver åbning får sin lyd, uden at det bliver til larm.
-// Hver stavelse ligger, så den er stærkest, når munden er mest åben. Hver avatar har sin egen stemmehøjde (voice).
-// Ejeren kunne ikke høre de første, dybe og svage lyde (dybe toner kan små telefonhøjttalere ikke spille): stemmerne er nu lyse
-// tegnefilmsstemmer (grundtone ca. 150-540 Hz med overtoner/vokaler i 0,4-2,5 kHz), og "peak" er afstemt, så alle 9 er lige
-// høje og omtrent som mønt-lyden – også gennem en telefonhøjttaler (målt offline; mål igen, hvis en stemme ændres).
-const MOUTH_VOICE = [
-  { wave: 'sawtooth', lp: 1400, f: k => k ? [[0, 330], [0.3, 440]] : [[0, 350], [0.3, 320]], len: 0.36, peak: 0.126 },                                // 0 Smil "mm-hm" (lukket mund, nynner)
-  { wave: 'sawtooth', form: [[420, 3, 1], [2300, 5, 0.8]], f: () => [[0, 480], [0.3, 540]], len: 0.3, peak: 0.072 },                                  // 1 Grin "hee"
-  { wave: 'sawtooth', form: [[800, 3.5, 1], [1300, 4.5, 0.7]], f: k => [[0, 440 - k * 35], [0.25, 400 - k * 35]], len: 0.26, peak: 0.091, breath: 0.35 }, // 2 Latter "ha-ha-ha"
-  { wave: 'sawtooth', form: [[520, 2, 1], [1400, 3, 0.7]], f: () => [[0, 190], [0.3, 160]], am: 30, len: 0.36, peak: 0.137, breath: 0.8, nz: 1100 }, // 3 Tunge "pbbt" (prut med læberne)
-  { wave: 'sawtooth', lp: 1100, f: () => [[0, 280], [0.3, 270]], len: 0.3, peak: 0.164 },                                                             // 4 Flad "hm"
-  { wave: 'sawtooth', form: [[420, 3, 1], [900, 4, 0.5]], f: () => [[0, 330], [0.2, 450], [0.45, 390]], len: 0.5, peak: 0.045 },          // 5 Oh "ooh?"
-  { wave: 'sawtooth', form: [[600, 3.5, 1], [1900, 5, 0.5]], f: () => [[0, 330], [0.15, 300]], len: 0.2, peak: 0.106, breath: 0.4 },                  // 6 Smirk "heh"
-  { wave: 'sawtooth', form: [[700, 3.5, 1], [1100, 4, 0.6]], f: () => [[0, 380], [0.5, 270]], len: 0.55, peak: 0.08 },                    // 7 Sur "aww"
-  { wave: 'sawtooth', form: [[650, 3, 1], [1100, 4, 0.6], [2500, 5, 0.3]], f: () => [[0, 170], [0.4, 150]], am: 26, len: 0.45, peak: 0.163 }, // 8 Hugtænder "grr"
+// Avatarernes munde (ejerens ønske): RIGTIGE korte menneskestemmer, som ejeren selv har valgt (CC0 fra Freesound – kilder i README).
+// Ejeren syntes, at de syntetiske stemmer "ikke gav mening": det skal være korte menneskelyde – mumlen, "uh", "ooohh", "heh", "hm".
+// Alle 12 klip ligger i ÉN fil (sfx/mouth-voices.wav, hentes sammen med stjernens "yeah"). MOUTH_CLIP = [start, længde, stærkest] i s.
+// - HVER gang en levende avatar åbner munden (avatar.js → AV.onTalk), spiller ét klip – stærkest, når munden er mest åben.
+// - Klippene er fordelt på mund-typerne (MOUTH_POOL), og den samme mund siger aldrig det samme klip to gange i træk.
+// - Tonehøjden leger lidt (ejerens ønske): avatarens egen stemme (voice), mund-typen (MOUTH_RATE), glad/svimmel og en lille
+//   tilfældig forskel hver gang – så det samme klip aldrig lyder helt ens.
+// - IKKE for høje (ejerens ønske): klippene er udjævnet, så de lyder lige højt (også i en telefonhøjttaler), og MOUTH_LEVEL lægger
+//   dem omkring mønt-lyden. Et klip må ikke løbe ind i næste åbning af munden.
+// - Lyden STOPPER, så snart avataren ikke vises længere (panel lukket, scrollet væk, spillet starter): AV.onHush → hushMouth().
+const MOUTH_CLIP = {
+  hm: [0.0, 0.43, 0.132], uuh: [0.49, 1.677, 0.112], hmm: [2.227, 0.61, 0.2], huh: [2.897, 0.261, 0.106],
+  ooh: [3.218, 1.355, 0.201], heh: [4.634, 0.261, 0.11], theh: [4.955, 0.39, 0.232], aww: [5.405, 0.86, 0.116],
+  grr: [6.325, 1.26, 0.276], huuh: [7.645, 0.208, 0.109], haeh: [7.913, 0.222, 0.107], hah: [8.195, 0.235, 0.098],
+};
+const MOUTH_POOL = [
+  ['hm', 'hah', 'huuh'],            // 0 Smil: et glad "hm" og små glade mumle-lyde
+  ['theh', 'heh', 'hah'],           // 1 Grin: "heh"
+  ['hah', 'heh', 'haeh', 'theh'],   // 2 Latter: "hah-heh-hah" lidt lysere, så det lyder som ha-ha-ha
+  ['haeh', 'huuh', 'huh'],          // 3 Tunge: fjollede mumle-lyde
+  ['hmm', 'uuh', 'huh'],            // 4 Flad: "hmm", "uuh", "huh" (ejerens valg)
+  ['ooh', 'huuh'],                  // 5 Oh!: "ooh"
+  ['heh', 'theh'],                  // 6 Smirk: "heh" (ejerens valg)
+  ['aww', 'uuh'],                   // 7 Sur: "aww"
+  ['grr', 'huh'],                   // 8 Hugtænder: "grrr"
 ];
-function sfxMouthSyllable(ac, out, v, t0, k, pitch, pan) {
-  const o = ac.createOscillator(), env = ac.createGain(); o.type = v.wave;
-  const pts = v.f(k); o.frequency.setValueAtTime(pts[0][1] * pitch, t0);
-  for (const [dt, f] of pts.slice(1)) o.frequency.exponentialRampToValueAtTime(f * pitch, t0 + dt);
-  let src = o, am = null, lfo = null;
-  if (v.am) {                                                      // brum/prut: lyden skælver hurtigt (grr, pbbt)
-    am = ac.createGain(); lfo = ac.createOscillator(); const lg = ac.createGain(); am.gain.value = 0.55; lfo.frequency.value = v.am; lg.gain.value = 0.45;
-    lfo.connect(lg).connect(am.gain); o.connect(am); src = am; lfo.start(t0); lfo.stop(t0 + v.len + 0.1);
-  }
-  if (v.form) for (const [ff, q, lvl] of v.form) {                // vokalen (formanter)
-    const bp = ac.createBiquadFilter(), g = ac.createGain(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = q; g.gain.value = lvl * 3;
-    src.connect(bp).connect(g).connect(env);
-  } else { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = v.lp; src.connect(lp).connect(env); } // lukket mund: "mm"
-  const a = Math.min(0.06, v.len * 0.25);
-  env.gain.setValueAtTime(0.0001, t0); env.gain.linearRampToValueAtTime(v.peak, t0 + a);
-  env.gain.setValueAtTime(v.peak, t0 + v.len * 0.55); env.gain.exponentialRampToValueAtTime(0.0001, t0 + v.len);
-  const end = ac.createStereoPanner(); end.pan.value = pan; env.connect(end).connect(out);
-  o.start(t0); o.stop(t0 + v.len + 0.05);
-  if (v.breath) {                                                  // lidt luft ("h" i ha/heh, prutten i pbbt)
-    const nz = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
-    nz.buffer = noiseBuf; bp.type = 'bandpass'; bp.frequency.value = v.nz || 1600; bp.Q.value = 1.2;
-    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v.peak * v.breath, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + v.len * 0.7);
-    nz.connect(bp).connect(g);
-    if (am) { const ng = ac.createGain(); ng.gain.value = 0.55; const lg = ac.createGain(); lg.gain.value = 0.45; lfo.connect(lg).connect(ng.gain); g.connect(ng).connect(end); }
-    else g.connect(end);
-    nz.start(t0); nz.stop(t0 + v.len);
-  }
-}
-// Ingen begrænsning her: avatar.js lader kun én avatar tale ad gangen (med en lille pause imellem), så hver mund-åbning får sin lyd.
+const MOUTH_RATE = [1.05, 1.08, 1.12, 1.1, 1, 1, 1, 0.97, 0.95];
+const CLIP_RATE = { hm: 1.2, uuh: 1.08 };    // de dybe nynne-lyde lidt op, så små telefonhøjttalere kan spille dem
+const MOUTH_LEVEL = 0.34;
+const mouthLast = [], mouthPlaying = new Map();
 function sfxMouth({ mouth, mode, dur, n, yay, voice, canvas }) {
   if (!audioCtx || muted || document.hidden) return;
-  const v = MOUTH_VOICE[mouth]; if (!v) return;
-  const ac = audioCtx, out = sfxOut(), t = ac.currentTime + 0.02, seg = dur / n;
-  const pitch = (voice || 1) * (yay || mode === 'happy' ? 1.12 : mode === 'dizzy' ? 0.92 : 1);
+  const buf = starVoice.mouth; if (!buf) { loadStarVoices(); return; }
+  const pool = MOUTH_POOL[mouth]; if (!pool) return;
+  const ac = audioCtx, out = sfxOut(), t = ac.currentTime + 0.03, seg = dur / n;
+  const base = (voice || 1) * MOUTH_RATE[mouth] * (yay || mode === 'happy' ? 1.06 : mode === 'dizzy' ? 0.92 : 1);
   let pan = 0;
   if (canvas) { const r = canvas.getBoundingClientRect(); pan = Math.max(-0.5, Math.min(0.5, ((r.left + r.width / 2) / innerWidth * 2 - 1) * 0.5)); }
-  // én stavelse for HVER åbning af munden (lidt dybere for hver, så de ikke lyder kopierede)
-  for (let k = 0; k < n; k++) sfxMouthSyllable(ac, out, v, t + k * seg + seg / 2 - v.len * 0.45, k, pitch * (1 - 0.04 * k), pan);
+  let list = mouthPlaying.get(canvas); if (!list) mouthPlaying.set(canvas, list = []);
+  for (let k = 0; k < n; k++) {                                  // ét klip for HVER åbning af munden
+    let name = pool[Math.floor(Math.random() * pool.length)];
+    while (pool.length > 1 && name === mouthLast[mouth]) name = pool[Math.floor(Math.random() * pool.length)];
+    mouthLast[mouth] = name;
+    const [off, len, at] = MOUTH_CLIP[name];
+    const rate = Math.max(0.85, Math.min(1.3, base * (CLIP_RATE[name] || 1) * (0.94 + Math.random() * 0.12))); // lidt forskellig hver gang, aldrig "Mickey Mouse"
+    const play = Math.min(len / rate, seg * 0.92);               // (sekunder) må ikke løbe ind i næste åbning
+    const t0 = Math.max(t, t + k * seg + seg / 2 - at / rate), end = t0 + play; // stærkest, når munden er mest åben
+    const src = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner();
+    src.buffer = buf; src.playbackRate.value = rate; p.pan.value = pan;
+    g.gain.setValueAtTime(MOUTH_LEVEL, t0); g.gain.setValueAtTime(MOUTH_LEVEL, end - 0.05); g.gain.linearRampToValueAtTime(0.0001, end);
+    src.connect(g).connect(p).connect(out);
+    src.start(t0, off, len); src.stop(end + 0.02);
+    const item = { src, g }; list.push(item);
+    src.onended = () => { const i = list.indexOf(item); if (i >= 0) list.splice(i, 1); if (!list.length && mouthPlaying.get(canvas) === list) mouthPlaying.delete(canvas); };
+  }
+}
+// Avataren vises ikke længere: dens stemme stopper med det samme (blødt over 40 ms), også klip, der venter på at starte.
+function hushMouth(canvas) {
+  const list = mouthPlaying.get(canvas); if (!list || !audioCtx) return;
+  mouthPlaying.delete(canvas);
+  const now = audioCtx.currentTime;
+  for (const { src, g } of list) {
+    g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0.0001, now + 0.04);
+    try { src.stop(now + 0.05); } catch (e) {}
+  }
 }
 // Udødelig: kraftig opladning + akkord
 function sfxStarOn() {
@@ -7857,7 +7867,8 @@ const sbHeaders = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KE
 // ---------- Spiller-id og avatar (ingen skrivning – alt vælges) ----------
 const AV = window.RoadAvatar;
 if (!AV.animate) AV.animate = (cv, a) => AV.draw(cv, a);         // sikkerhedsnet: en gammel avatar.js i browserens cache = stille avatarer
-AV.onTalk = info => sfxMouth(info);                                // en svag lyd, når en levende avatar åbner munden
+AV.onTalk = info => sfxMouth(info);                                // en lyd, når en levende avatar åbner munden
+AV.onHush = cv => hushMouth(cv);                                   // ... og den stopper, når avataren ikke vises længere
 // Et tilfældigt, fast id for denne browser. Bruges som nøgle i online-listen.
 let playerId = localStorage.getItem('roadball-player');
 if (!/^[0-9a-z]{10}$/.test(playerId || '')) {

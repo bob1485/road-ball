@@ -416,15 +416,22 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   LANGSOMT og blødt (ejerens ønske): snak ca. 1,5 s per åbn/luk, latter ca. 1 s per "ha", tungen ca. hvert 3. s.
   En åben mund er ÉN SOLID SORT form (ejerens ønske – ingen mørkerød overlay-halvmåne): smil/sur/hugtænder folder stregen ud til en sort
   mund (hugtænderne hænger fra overlæben), flad/smirk bliver en tykkere sort streg, grinets tænder vokser ikke. Latter beholder sine farver.
-  Mund-lyde (ejerens ønske): `AV.onTalk` → `sfxMouth()` i index.html spiller en lyd per mund-type (`MOUTH_VOICE`: smil "mm-hm",
-  grin "hee", latter "ha-ha-ha", tunge "pbbt", flad "hm", oh "ooh?", smirk "heh", sur "aww", hugtænder "grr") – HVER gang munden
-  åbner sig (ejerens ønske: én stavelse per åbning, stærkest når munden er mest åben). Derfor taler avatarerne PÅ SKIFT: `turn()` i
+  Mund-lyde (ejerens ønske): RIGTIGE korte menneskestemmer – mumlen, "hm", "uuh", "ooh", "heh", "aww", "grrr" – som ejeren selv har
+  valgt (CC0 fra Freesound, kilder i README). Syntetiske stemmer "gav ikke mening" for ejeren – lav dem ikke igen. Myinstants-lyde må
+  IKKE bruges (ingen licens, ofte fra tv/spil). De 12 klip ligger i ÉN fil `sfx/mouth-voices.wav` (`MOUTH_CLIP` = start/længde/
+  stærkeste sted), hentes sammen med stjernens "yeah" (`STAR_VOICES.mouth`). Klippene er fordelt på mund-typerne i `MOUTH_POOL`
+  (flad = hmm/uuh/huh, smirk = heh, oh = ooh, sur = aww, hugtænder = grr, smil = hm …); samme mund siger aldrig samme klip to gange
+  i træk, og tonehøjden varierer lidt hver gang (avatarens stemme `voiceOf` 0,9–1,12 × mund-type × glad/svimmel × lille tilfældig
+  forskel, holdt inden for 0,85–1,3 – aldrig "Mickey Mouse"). `AV.onTalk` → `sfxMouth()` spiller ét klip HVER gang munden åbner
+  sig (stærkest, når munden er mest åben; et klip må ikke løbe ind i næste åbning). Derfor taler avatarerne PÅ SKIFT: `turn()` i
   avatar.js giver ordet til én synlig avatar ad gangen (+ 0,9 s pause); de andre venter med lukket mund (i Hall of fame hopper de så
-  med lukket mund). Munden må aldrig åbne sig uden om `turn()`, ellers kommer der en åbning uden lyd. Hver avatar har sin egen
-  stemmehøjde (`voiceOf`, 0,9–1,12). Ejeren kunne IKKE høre de første lyde (dybe toner 95–300 Hz, som telefonhøjttalere ikke kan
-  spille, og max én lyd per 1,4 s): stemmerne er nu lyse tegnefilmsstemmer, og `peak` er afstemt, så alle ni er lige høje og
-  omtrent som mønt-lyden – også målt gennem et "telefon-filter" (highpass 400 Hz). Mål igen, hvis en stemme ændres. Kun fra synlige
-  avatarer, følger mute/lydstyrke; lyd kræver, at man har trykket én gang (browserens regel). Modes: `'idle'` (World Scores,
+  med lukket mund). Munden må aldrig åbne sig uden om `turn()`, ellers kommer der en åbning uden lyd. Lyden STOPPER med det samme,
+  når avataren ikke vises længere (panel lukket, scrollet væk, spillet starter): avatar.js `hush()` → `AV.onHush` → `hushMouth()`.
+  IKKE for høje (ejerens ønske): klippene er udjævnet (også målt gennem et "telefon-filter", highpass 400 Hz), og `MOUTH_LEVEL`
+  lægger dem 1–4 dB under mønt-lyden. Mål igen, hvis et klip skiftes. Kun fra synlige avatarer, følger mute/lydstyrke; lyd kræver,
+  at man har trykket én gang (browserens regel).
+  **Gemt til senere (ejerens ønske):** `sfx/funny-kids-yeah.wav` (børn råber "yeah!", phantastonia, CC0) – ejeren kunne lide den
+  til Hall of fame-hoppet, men vil bruge den senere i banerne. Den bruges ikke endnu; spørg ejeren, hvor den skal ind. Modes: `'idle'` (World Scores,
   den store avatar i avatar-menuen `#bigAvatar`), `'happy'` (små glade hop: Hall of fame i introen og i menuen), `'dizzy'` (hovedet
   slingrer: dødsskærmen `#dAvatar`). IKKE på valg-knapperne i avatar-menuen (`#avOptions` – de skal stå stille, ejerens ønske) og ikke
   de små i menu-knappen/top-rammen. Ydelse: kun synlige lærreder tegnes (IntersectionObserver), max 30 fps, løkken hviler, når intet

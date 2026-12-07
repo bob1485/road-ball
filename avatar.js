@@ -450,9 +450,17 @@
   let io = null, raf = 0, lastT = 0;
   // Én taler ad gangen (ejerens ønske: der skal lyd til HVER gang en mund åbner sig). Vil en avatar åbne munden, mens en anden
   // synlig avatar taler, venter den på tur med lukket mund. floor = hvornår den, der taler nu, er færdig + en lille pause (sekunder).
-  let floor = 0;
+  let floor = 0, floorOwner = null;
   const PAUSE = 0.9;
-  function turn(cv, now, dur) { if (!cv || now < floor) return false; floor = now + dur + PAUSE; return true; }
+  function turn(cv, now, dur) { if (!cv || now < floor) return false; floor = now + dur + PAUSE; floorOwner = cv; return true; }
+  // Avataren vises ikke længere (scrollet væk, panel lukket, fjernet): spillet stopper dens stemme (api.onHush), den giver ordet
+  // videre, og munden starter forfra næste gang den ses – så der aldrig er en åben mund uden lyd.
+  function hush(cv) {
+    const e = live.get(cv);
+    if (e) { e.talkOn = false; e.talkAt = null; e.yayCyc = null; }
+    if (floorOwner === cv) { floor = 0; floorOwner = null; }
+    if (api.onHush) api.onHush(cv);
+  }
   function pose(e, t, cv) {                                       // cv = lærredet, når det tegnes synligt (så må det sige lyd)
     const p = { x: 0, y: 0, rot: 0, body: 0, hop: 0, blink: 0, pulse: 1, look: 0, open: 0, mrot: 0, msx: 1, tongue: 0, mpulse: 1 };
     const now = t;                                                 // fælles ur for alle avatarer (til turen)
@@ -532,17 +540,18 @@
       e = { a, mode, ph: Math.random() * 30, blinkAt: null, lookAt: null, lookDir: 1, talkAt: null, born: now, was: canvas.isConnected };
       live.set(canvas, e);
       if (!io && window.IntersectionObserver) io = new IntersectionObserver(list => {
-        for (const x of list) { if (x.isIntersecting && live.has(x.target)) seen.add(x.target); else seen.delete(x.target); }
+        for (const x of list) { if (x.isIntersecting && live.has(x.target)) seen.add(x.target); else if (seen.delete(x.target)) hush(x.target); }
         wake();
       });
       if (io) io.observe(canvas);
     }
     draw(canvas, a, pose(e, performance.now() / 1000));            // tegnes med det samme, også før den bliver synlig
   }
-  function stopAnimate(canvas) { live.delete(canvas); seen.delete(canvas); if (io) io.unobserve(canvas); }
+  function stopAnimate(canvas) { hush(canvas); live.delete(canvas); seen.delete(canvas); if (io) io.unobserve(canvas); }
 
   const api = { FIELDS, COLORS, NAMES, ADJ, NOUN, count, encode, decode, random, nickname, draw, animate, stopAnimate,
     liveOnScreen: () => seen.size,                                 // til test: hvor mange levende avatarer der tegnes lige nu
-    onTalk: null };                                                // sættes af spillet: lyd, når en mund åbner sig
+    onTalk: null,                                                  // sættes af spillet: lyd, når en mund åbner sig
+    onHush: null };                                                // sættes af spillet: stop lyden, når avataren ikke vises længere
   window.RoadAvatar = api;
 })();
