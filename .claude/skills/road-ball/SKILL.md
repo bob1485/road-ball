@@ -305,10 +305,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Bolden i spillet er mat** (`roughness: 0.72`) – ejeren ville ikke have den blank.
 - **Udødeligheds-stjerne:** sjælden pickup (`makeStarPickup`, lyserød ring). Når den samles op (ejerens ønske – ENKELT): kun ⭐ + et stort "STAR!"
   (`starPop()`, `.starPop`, samme sted/stil-familie som "COMPLETED!") – INGEN forklarende tekst under. Lyden (`sfxStarPick`, ejeren valgte
-  "mulighed D" ud fra lyd-prøver): en hurtig magisk spil-pickup (glitrende C-dur-arpeggio op + klart "ding" + glitter) og en RIGTIG
-  optagelse af børn, der råber "YEAH!" (`sfx/kids-yeah.wav`, spillet 3 halvtoner op = lidt højere/hurtigere, som et glad "Roblox-yay").
-  Klippet er "Kids yelling yeah!" af craigsmith (Freesound, CC0) – brug KUN CC0-lyde (fri brug, intet krav om kreditering) og skriv kilden
-  her. Syntetiske stemmer ("ju-BIII", "wu-HUUU", "weee") er prøvet og lød ikke som rigtige stemmer – brug optagelser til stemmer.
+  "Fix S1" ud fra lyd-prøver): en hurtig magisk spil-pickup (glitrende C-dur-arpeggio op + klart "ding" + glitter), så jubler et
+  lille barn (`sfx/kid-cheer.wav`), og lige efter svarer en stor flok børn "YEAH!" (`sfx/kids-yeah.wav` spillet 3 gange, lidt forskudt
+  og spredt i stereo). Alt spilles 3 halvtoner op (lidt højere/gladere, som et "Roblox-yay"). Stemmerne hentes i `loadStarVoices()`.
+  Brug KUN CC0-lyde (fri brug) og skriv kilden i README. ALDRIG lyde fra andre spil (fx "fnaf yay" fra myinstants – ophavsret).
+  Pas på gamle lydbiblioteker: craigsmiths "G29-61 Children Cheering" starter med en mand, der læser nummeret op ("...sixty-one") –
+  ejeren hørte det. Tjek nye optagelser for oplæste numre/voksenstemmer (lav, stabil tonehøjde under ~170 Hz), før de bruges.
+  Syntetiske stemmer ("ju-BIII", "wu-HUUU", "weee") er prøvet og lød ikke som rigtige stemmer – brug optagelser til stemmer.
   Prøve-sider til ejeren: lav en HTML-side med <audio>-afspillere (lyden gengivet offline) og send den – ejeren vælger ud fra at lytte. Bannere venter altid, til "STAR!"/"COMPLETED!" er væk (`bannerWait`), så tekst aldrig ligger oven i hinanden. Gemmes (max `STAR_MAX`, kun på denne tur) og
   bruges med MELLEMRUM på desktop / ⭐-knappen (`#tpStar`) midt i touch-knapperne. `STAR_TIME` sekunder med pigge
   (`spikes`) og regnbue-aura: forhindringer smadres (`smash()`, stumper + lyd), og kanterne virker som vægge.
