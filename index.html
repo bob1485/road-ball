@@ -656,6 +656,7 @@
   #scoreLine { display: flex; align-items: center; gap: 8px; }
   /* Tallene i toppen må ikke flytte de andre ting, når de vokser: faste bredder og lige brede cifre */
   #score { display: inline-block; min-width: 5ch; font-variant-numeric: tabular-nums; will-change: transform; }
+  #scorePill { display: contents; } /* desktop: usynlig indpakning; på mobil er den pillen under rammen */
   #runCoins { min-width: 104px; box-sizing: border-box; font-variant-numeric: tabular-nums; }
   #score.bump { animation: scoreBump .36s ease-out; }
   @keyframes scoreBump { 35% { transform: scale(1.35) rotate(-5deg); color: #ffd23f; text-shadow: 0 0 14px #ffd23f, 0 2px 6px #0009; }
@@ -1189,21 +1190,34 @@
   #fameList .you { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); padding: 1px 6px; border-radius: 6px; background: #ffd23f; color: #2a1200;
                    font-size: 10px; font-weight: 900; letter-spacing: 1px; z-index: 1; }
   @media (max-width: 700px), (max-height: 500px) {
-    /* Mobil: to rækker i rammen – avatar/score · fremskridt · pung, og under dem mønter · rekord */
-    #topFrame { height: calc(max(8px, env(safe-area-inset-top)) + 86px); }
+    /* Mobil: én række i rammen – avatar · mønter · fremskridt · pung. Scoren hænger midt under rammen i en mørk pille
+       (ingen rekord-chip på mobil). Rammen er helt tæt og gløder kun nedad, så pillen flyder sammen med den. */
+    #topFrame { height: calc(max(8px, env(safe-area-inset-top)) + 62px); background: linear-gradient(180deg, #0b0f18, #18203a); }
+    #topFrame::after { box-shadow: 0 5px 10px -3px #ff9a00aa; }
     #walletLine .wlNum { font-size: 38px; }
     #dIco { width: 100px; height: 100px; }
     #dBadge { font-size: 38px; }
-    #topFrame::before { width: 46vw; height: 12px; bottom: -12px; }
+    body.playing #topFrame::before { display: none; }
     body:not(.playing) #topFrame { display: none; }
     #hud { top: max(8px, env(safe-area-inset-top)); }
-    #hud > div { flex-direction: column; align-items: flex-start; gap: 6px; }
-    #runCoins { padding: 2px 10px; min-width: 0; } /* mobil: mønterne står på deres egen række */
-    #progress { top: calc(max(8px, env(safe-area-inset-top)) + 6px); }
+    #hud > div { flex-direction: row; align-items: center; gap: 7px; }
+    #runCoins { padding: 3px 10px; min-width: 0; } /* mobil: mønterne står lige ved avataren */
+    #runCoins small { display: none; }
+    #progress { top: calc(max(8px, env(safe-area-inset-top)) + 2px); width: min(300px, 36vw, calc(100vw - 270px)); } /* plads til 3-cifrede mønter og 5-cifret pung */
+    #progress .pl { font-size: 10px; white-space: nowrap; }
     #walletPill { top: max(8px, env(safe-area-inset-top)); padding: 5px 12px 5px 8px; font-size: 19px; }
     #walletPill .wicon { width: 26px; height: 26px; }
-    /* rekorden står i højre side af rammens anden række */
-    #bestChip { position: fixed; top: calc(max(8px, env(safe-area-inset-top)) + 54px); right: max(12px, env(safe-area-inset-right)); padding: 2px 10px; font-size: 16px; }
+    #bestChip { display: none; }
+    #starPill { position: fixed; left: max(14px, env(safe-area-inset-left)); top: calc(max(8px, env(safe-area-inset-top)) + 72px); }
+    /* Scoren: pillen har ingen top-kant og vokser ud af rammen. Baggrunden er rammens egen gradient, forskudt så den passer
+       præcist; guldkanten (::before) starter ved rammens kant. Pillen står stille – kun tallene (#score.bump) hopper. */
+    #scorePill { display: block; position: fixed; left: 50%; transform: translateX(-50%); top: calc(max(8px, env(safe-area-inset-top)) + 48px); z-index: 6;
+                 padding: 10px 20px 8px; text-align: center; border-radius: 0 0 26px 26px;
+                 background: #18203a linear-gradient(180deg, #0b0f18, #18203a) 0 calc(-1 * (max(8px, env(safe-area-inset-top)) + 48px)) / 100% calc(max(8px, env(safe-area-inset-top)) + 62px) no-repeat; }
+    #scorePill::before { content: ''; position: absolute; left: -2px; right: -2px; bottom: -2px; top: 13px; pointer-events: none;
+                         border: 2px solid #ffb52a; border-top: 0; border-radius: 0 0 28px 28px;
+                         box-shadow: 0 8px 12px -3px #ff9a0070, 0 12px 14px -4px #000a; }
+    #score { font-size: 25px; line-height: 1; color: #fff; text-shadow: 0 2px 4px #000a; }
     /* Mobil: et kompakt scoreboard øverst i menuen – tre tal på en række og top 5 som en linje */
     #menuHead { max-width: 360px; margin: 4px 0 14px; } /* samme bredde som resten af menuen (også på skrå skærm) */
     body.menuOpen #board { width: 100%; max-width: 360px; padding: 14px 14px 16px; margin: 0 0 14px; }
@@ -1247,6 +1261,10 @@
     /* Indholdet starter under hjørneknapperne, og paneler scrolles frem lige under dem */
     #overlayInner { padding-top: calc(max(8px, env(safe-area-inset-top)) + 64px); }
     .panel { scroll-margin-top: calc(max(8px, env(safe-area-inset-top)) + 60px); }
+  }
+  @media (max-width: 379px) { /* små telefoner: lidt mindre banenavn og mønt-chip */
+    #progress .pl { font-size: 9px; letter-spacing: .5px; }
+    #runCoins { padding: 3px 8px; }
   }
   /* Desktop: menuens indhold starter under rammen, så intet gemmer sig bag den */
   @media (min-width: 701px) and (min-height: 501px) {
@@ -1302,7 +1320,7 @@
 </div>
 <div id="topFrame"></div>
 <div id="walletPill" title="Your wallet – tap to open the Shop" role="button" aria-label="Wallet – open the Shop"><span id="walletIcon"></span><span id="walletNum">0</span></div>
-<div id="hud"><div><div id="scoreLine"><canvas id="hudAvatar" width="88" height="88"></canvas><span id="score">0</span></div><div id="runCoins"><span class="coin"></span> 0</div><div id="bestChip"><span>Best</span><b id="hudBest">0</b></div><div id="starPill"></div></div></div>
+<div id="hud"><div><div id="scoreLine"><canvas id="hudAvatar" width="88" height="88"></canvas><span id="scorePill"><span id="score">0</span></span></div><div id="runCoins"><span class="coin"></span> 0</div><div id="bestChip"><span>Best</span><b id="hudBest">0</b></div><div id="starPill"></div></div></div>
 <div id="progress"><div class="pl">🏙️ CITY → 🌴 JUNGLE</div><div class="bar"><div id="progressFill"></div></div></div>
 <div id="starFlash"></div><div id="slimeFx"></div><div id="crazyFx"></div><div id="skyVeil" aria-hidden="true"></div><div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
 <div id="starDock" aria-hidden="true"><span class="sdStars" id="sdStars">⭐</span><span class="sdN" id="sdN">×1</span><span class="sdKey">SPACE</span><span class="sdHint" id="sdHint">use star</span><span class="sdBar" id="sdBar"></span></div>

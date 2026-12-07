@@ -17,8 +17,15 @@ En ændring er først færdig, når den er tjekket i begge størrelser.
 Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bedre oplevelse:
 
 - **Top-ramme (`#topFrame`):** mørk bjælke i hele bredden med gylden, glødende kant (ejeren foretrækker den mørke frem for hvid glas; intet scoreboard hænger ned fra den);
-  avatar/score/mønter/best (`#bestChip`) til venstre, fremskridt i midten (teksten over bjælken er KUN den aktuelle banes navn, fx "🎪 FRUIT CIRCUS" – ikke "→ næste bane"; `GOALS[].label`) (med en fane under, kun under spil), pung til højre.
-  På mobil har rammen to rækker (best står til højre i række 2) og vises kun under spil.
+  fremskridt i midten (teksten over bjælken er KUN den aktuelle banes navn, fx "🎪 FRUIT CIRCUS" – ikke "→ næste bane"; `GOALS[].label`), pung til højre.
+  - **Desktop:** avatar/score/mønter/best (`#bestChip`) til venstre, en lille fane under fremskridtet (kun under spil).
+  - **Mobil (ejerens valg):** rammen har ÉN række – avatar · mønter (`#runCoins`, lige ved avataren, uden "→ pung") · fremskridt · pung – og vises kun under spil.
+    Ingen best-chip på mobil. Scoren står i midten i en mørk pille (`#scorePill` om `#score`) med hvide tal, som hænger ned under rammen:
+    pillen har INGEN top-kant og vokser ud af rammen – den gyldne kant bøjer ned rundt om den (`#scorePill::before`).
+    For at der ikke ses en samling er rammen helt tæt på mobil, dens glød går kun nedad, og pillens baggrund er rammens egen gradient,
+    forskudt så den passer præcist. Pillen står stille; kun tallene hopper (`#score.bump`). Der skal være god luft mellem bjælken og scoren.
+    På desktop er `#scorePill` `display: contents` (usynlig). Tjek altid 390 og 360 px bredde med 7-cifret score, 3-cifrede mønter og 5-cifret pung –
+    banenavnet må ikke røre mønterne eller pungen (bjælkens bredde: `min(300px, 36vw, calc(100vw - 270px))`; under 380 px er navnet 9 px).
 - **Scoreboard (`#board`)** er et glas-kort øverst i menuen, OVER banerne – på både desktop og mobil (aldrig i spillet). Tre grupper med luft og
   tynde streger imellem (INGEN "Scoreboard"-overskrift – ejerens ønske): "Your top 3" (flot hvid-blå overskrift `.topHead`, UDEN medaljer omkring og UDEN medaljer i chipsene – kun et enkelt tal 1, 2, 3 i et hvid-blåt bånd hen over toppen af hvert kort (`.rk`, ejeren valgte mock-up "D · Top band" frem for hjørne-fane, stort tal, billet-stub og vandmærke; guld for en ny score), ikke "1st/2nd/3rd"; tre chips på en række – `roadball-top5` gemmer stadig 5, kun 3 vises) og
   "Hall of fame" (de 3 bedste online, `loadHallOfFame()`, hentes når menuen åbnes, højst én gang i minuttet, OG hvert `FAME_POLL_MS` (20 s), mens den kan ses i menuen – ikke under spil, bag et panel eller i en skjult fane; World Scores' hentning opdaterer den også via `showHallOfFame()` – ejerens ønske: andre spilleres nye avatarer skal dukke op). "Your scores" (last score,
@@ -390,7 +397,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `.paper`-stykker skudt op fra de nederste hjørner, baner udregnet med tyngde/luftmodstand, WAAPI med px-værdier).
   Konfettien bygges på forhånd i `start()` (idle) og startes over 4 frames – målstregens frame er i forvejen tung.
   `showBanner()` må ikke tvinge layout (`void offsetWidth`) – det kostede ~5 ms og gav et hak ved målstregen.
-- **Tal i top-rammen** har fast bredde (`#score` min-width + tabular-nums, `#runCoins` min-width på desktop), så chips ikke hopper.
+- **Tal i top-rammen** har fast bredde (`#score` min-width + tabular-nums, `#runCoins` min-width på desktop), så chips ikke hopper. På mobil vokser score-pillen med tallet (centreret), så den aldrig skubber noget.
 - **Mønter giver point – flere, jo flere man samler:** +10 for de første 10 på turen, så +20, +30 … op til +50 (`COIN_POINTS`, `COIN_STEP`, `COIN_MAX_MULT`,
   `runCoinTotal` nulstilles kun ved en ny tur). To små tal dukker op over bolden, over hinanden: hvide point ("+20", øverst) og gyldne mønter
   (mønt + antal = samme tal som mønt-tælleren, nederst). **De skal føles LETTE:** de stiger med det samme hurtigt op og toner ud på ~½ s
