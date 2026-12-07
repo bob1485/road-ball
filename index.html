@@ -5778,8 +5778,49 @@ function epiano(t, f, peak, decay) {
   }
   g.connect(lp).connect(master);
 }
+// Biler, der dytter (ejerens ønske): meget svagt, langt væk, med god afstand (14-32 s), forskellige biler – og nogle gange dytter
+// den samme person flere gange i træk ("dyt-dyt", utålmodigt "dyt-dyt-dyt", laaangt + korte). Selve nummeret er uændret.
+const HORN_CARS = [
+  { f: [415, 523], type: 'square', cut: 1700, peak: 0.015 },   // almindelig bil (to toner)
+  { f: [622, 740], type: 'square', cut: 2300, peak: 0.011 },   // lille bil: tyndt "mip"
+  { f: [208, 262], type: 'sawtooth', cut: 1000, peak: 0.02 }, // lastbil/bus: dybt "hooonk"
+  { f: [349, 440], type: 'sawtooth', cut: 1400, peak: 0.018 }, // stationcar
+];
+const HORN_PATTERNS = [
+  [[0, 0.45]], [[0, 0.7]],                                     // ét dyt / ét langt
+  [[0, 0.13], [0.22, 0.13]],                                   // dyt-dyt
+  [[0, 0.1], [0.17, 0.1], [0.34, 0.1]],                        // utålmodigt dyt-dyt-dyt
+  [[0, 0.55], [0.78, 0.12], [0.98, 0.12]],                     // laaangt … dyt-dyt
+  [[0, 0.12], [0.2, 0.12], [0.4, 0.5]],                        // dyt-dyt-dyyyt
+];
+function cityHorn(t) {
+  const car = pick(HORN_CARS), pat = pick(HORN_PATTERNS), det = rand(0.94, 1.06);
+  // langt væk: dæmpet, ude til den ene side og med et lille ekko mellem husene
+  const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = car.cut * rand(0.85, 1.1);
+  let out = master;
+  if (audioCtx.createStereoPanner) { out = audioCtx.createStereoPanner(); out.pan.value = pick([-1, 1]) * rand(0.35, 0.85); out.connect(master); }
+  const dl = audioCtx.createDelay(0.5), fb = audioCtx.createGain(); dl.delayTime.value = rand(0.13, 0.2); fb.gain.value = 0.25;
+  lp.connect(out); lp.connect(dl); dl.connect(fb); fb.connect(dl); fb.connect(out);
+  const end = pat[pat.length - 1][0] + pat[pat.length - 1][1];
+  for (const [at, len] of pat) {
+    const g = audioCtx.createGain(), t0 = t + at;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(car.peak, t0 + 0.012);
+    g.gain.setValueAtTime(car.peak, t0 + len); g.gain.linearRampToValueAtTime(0.0001, t0 + len + 0.04);
+    g.connect(lp);
+    for (const f of car.f) {
+      const o = audioCtx.createOscillator(); o.type = car.type;
+      o.frequency.setValueAtTime(f * det * 0.97, t0); o.frequency.linearRampToValueAtTime(f * det, t0 + 0.03); // hornet "tager fat"
+      o.connect(g); o.start(t0); o.stop(t0 + len + 0.06);
+    }
+  }
+  setTimeout(() => { fb.gain.value = 0; dl.disconnect(); }, (t - audioCtx.currentTime + end + 1.5) * 1000); // ekkoet slukkes bagefter
+}
+let hornAt = -1, hornLastT = -1;
 function playStep(i, t) {
   const s = i % 16, chord = CHORDS[Math.floor(i / 16) % 4];
+  if (t - hornLastT > 1 || t < hornLastT) hornAt = t + rand(8, 18);  // nummeret er lige startet: første dyt kommer om lidt
+  hornLastT = t;
+  if (t >= hornAt) { cityHorn(t + rand(0, 0.3)); hornAt = t + rand(14, 32); }
   if (s % 2 === 1) t += SWING;                                     // swing
   if (s === 0 || s === 10) { softKick(t); tone(t, chord.bass, 'sine', 0.32, 0.7, 300); }
   if (s === 7 && Math.random() < 0.4) softKick(t);
