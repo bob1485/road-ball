@@ -262,8 +262,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   ca. 1,5 s) = direkte til forsiden. Rækkerne kommer fra `loadHallOfFame()` (`fameRows`, `fameBoot`). Kun tal og avatarer fra databasen (textContent).
   **Lyd:** Hall of fame har sin EGEN lyd, ikke logo-introens slag/stinger (ejerens ønske): en filmisk orkester-fanfare inspireret af
   de store filmselskabers logo-fanfarer som Universal – men en egen melodi (`fameFanfare()`: strygere, pauker, messing, bækken og
-  rumklang på sin egen bus, `fadeFameFanfare()` toner den ud ved klik). Ejeren kan lide fanfaren frem til de tre podier; derefter KUN en
-  kort outro (blød G→D-kadence, harpe-glimt, akkord der klinger ud) – ingen lang melodi. Titlens ord: SUS (`swoosh`) der lander på episke
+  rumklang på sin egen bus, `fadeFameFanfare()` toner den ud ved klik). Ejeren kan lide fanfaren frem til de tre podier; temaet SLUTTER
+  på vinderens lange tone (hele orkestret, der klinger ud) – ingen melodi eller outro bagefter. Titlens ord: SUS (`swoosh`) der lander på episke
   messing-toner (`braam`, D → F → stor D-dur med glimt på FAME) – ikke slag som i logo-introen. Ordene kommer med 0,3 s imellem. Overgangen
   Hall of fame → forside: alt toner HELT i sort først (`#intro.dark`, `DARK_MS`), så toner forsiden frem (ejerens ønske) – også ved klik. Banemusikken starter først, når forsiden kommer.
 - **Hemmelig funktion (ejerens ønske):** 13 tryk i træk (højst 1,5 s imellem, intet andet tryk ind imellem) på den HØJRE krone
