@@ -408,8 +408,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Avatarer har **ingen navne** – online-listen viser kun placering, avatar, score og "YOU".
 - **Levende avatarer (ejerens ønske):** `AV.animate(canvas, avatar, mode)` i `avatar.js` tegner avataren igen og igen: kroppen trækker
   vejret, hovedet vipper, øjnene blinker og kigger af og til til siden (stjerne-/hjerteøjne pulserer), og MUNDEN lever (ejerens ønske):
-  den snakker af og til (streg-munde åbner sig som en lille mørk mund), latter-munden griner "ha-ha", "Oh!" pulserer, tungen vipper,
-  i Hall of fame åbner munden sig i et "YAY!" i hvert hop, og på dødsskærmen slingrer munden. Modes: `'idle'` (World Scores,
+  den snakker af og til (streg-munde åbner sig som en lille mørk mund), latter-munden griner "ha... ha... ha", "Oh!" pulserer, tungen
+  vipper, i Hall of fame åbner munden sig i ét langsomt "YAAAY" i hoppene, og på dødsskærmen slingrer munden. Munden skal bevæge sig
+  LANGSOMT og blødt (ejerens ønske): snak ca. 1,5 s per åbn/luk, latter ca. 1 s per "ha", tungen ca. hvert 3. s. Modes: `'idle'` (World Scores,
   den store avatar i avatar-menuen `#bigAvatar`), `'happy'` (små glade hop: Hall of fame i introen og i menuen), `'dizzy'` (hovedet
   slingrer: dødsskærmen `#dAvatar`). IKKE på valg-knapperne i avatar-menuen (`#avOptions` – de skal stå stille, ejerens ønske) og ikke
   de små i menu-knappen/top-rammen. Ydelse: kun synlige lærreder tegnes (IntersectionObserver), max 30 fps, løkken hviler, når intet

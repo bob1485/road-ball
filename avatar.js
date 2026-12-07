@@ -204,7 +204,7 @@
   // p (fra animate) får munden til at leve: o = hvor åben den er (snak, grin, "YAY!" i hoppet), tungen vipper, og munden kan slingre.
   // Streg-munde (smil, flad, smirk, sur) åbner sig som en lille mørk mund og lukker igen; grin og latter bliver højere.
   function mouth(c, a, p) {
-    const y = 71, o = p ? p.open : 0, k = p ? p.pulse : 1, DARK = '#5a1020';
+    const y = 71, o = p ? p.open : 0, k = p ? p.mpulse : 1, DARK = '#5a1020';
     const tf = p && (p.mrot || p.msx !== 1);
     if (tf) { c.save(); c.translate(50, y); c.rotate(p.mrot); c.scale(p.msx, 1); c.translate(-50, -y); }
     const openD = (cy, arcY, a0, a1) => {                          // halvmåne-mund, der åbner sig fra stregen (højde = o)
@@ -436,7 +436,7 @@
   const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   let io = null, raf = 0, lastT = 0;
   function pose(e, t) {
-    const p = { x: 0, y: 0, rot: 0, body: 0, hop: 0, blink: 0, pulse: 1, look: 0, open: 0, mrot: 0, msx: 1, tongue: 0 };
+    const p = { x: 0, y: 0, rot: 0, body: 0, hop: 0, blink: 0, pulse: 1, look: 0, open: 0, mrot: 0, msx: 1, tongue: 0, mpulse: 1 };
     t += e.ph;                                                     // hver avatar har sin egen takt, så de ikke bevæger sig i kor
     if (e.blinkAt === null) e.blinkAt = t + 0.4 + Math.random() * 2.5;
     const b = (t - e.blinkAt) / 0.17;                              // et blink varer 0,17 s
@@ -449,20 +449,23 @@
     if (l > 1) { e.lookAt = t + 2.5 + Math.random() * 4; e.lookDir = Math.random() < 0.5 ? -1 : 1; }
     else if (l >= 0) p.look = e.lookDir * 2.4 * Math.min(1, l / 0.15, (1 - l) / 0.15);
     if (e.talkAt === null) e.talkAt = t + 0.8 + Math.random() * 3;
-    const laugh = e.a.mouth === 2, tl = laugh ? 1.1 : 0.85, m = (t - e.talkAt) / tl;    // munden snakker (latter: "ha-ha-ha-ha")
-    if (m > 1) e.talkAt = t + (laugh ? 1.6 : 2.2) + Math.random() * 3.5;
-    else if (m >= 0) p.open = Math.abs(Math.sin(m * Math.PI * (laugh ? 4 : 3))) * Math.min(1, m / 0.1, (1 - m) / 0.1);
-    p.tongue = Math.sin(t * 6.5) * 0.25;                           // tungen vipper hele tiden
+    // Munden bevæger sig LANGSOMT (ejerens ønske): snak = 2 bløde åbninger over 3 s, latter = "ha... ha... ha" over 3 s
+    const laugh = e.a.mouth === 2, tl = 3, m = (t - e.talkAt) / tl;
+    if (m > 1) e.talkAt = t + 2.5 + Math.random() * 3;
+    else if (m >= 0) p.open = Math.pow(Math.sin(m * Math.PI * (laugh ? 3 : 2)), 2);   // sin² = blødt ind og ud, ingen hak
+    p.tongue = Math.sin(t * 2.2) * 0.25;                           // tungen vipper roligt (ca. hvert 3. sekund)
+    p.mpulse = 1 + 0.09 * Math.sin(t * 1.8);                       // "Oh!"-munden pulserer roligt
     const br = Math.sin(t * Math.PI * 2 / 2.8), sw = Math.sin(t * Math.PI * 2 / 5.6);
     p.body = br * 0.7; p.y = br * 1.6; p.x = sw * 1.0; p.rot = sw * 0.07;
     if (e.mode === 'happy') {                                      // to små hop, så en pause
       const c = (t % 3) / 3, j = c < 0.14 ? Math.sin(c / 0.14 * Math.PI) : c < 0.28 ? 0.65 * Math.sin((c - 0.14) / 0.14 * Math.PI) : 0;
       p.hop = -j * 7; p.rot = sw * 0.08; p.y += j * 1.2;           // hovedet halter en anelse efter i hoppet
-      p.open = Math.max(p.open, j); p.tongue *= 1.4;               // munden åbner sig i et "YAY!" i hvert hop
+      const yay = c < 0.6 ? Math.pow(Math.sin(c / 0.6 * Math.PI), 2) : 0; // ét langsomt "YAAAY": åbner sig i hoppene, lukker blødt bagefter
+      p.open = Math.max(p.open, yay);
     } else if (e.mode === 'dizzy') {                               // hovedet slingrer rundt i små cirkler
       const w = t * Math.PI * 2 / 1.8;
       p.x = Math.cos(w) * 1.8; p.y = Math.sin(w) * 0.9 + br * 0.4; p.rot = Math.sin(w) * 0.1; p.body = 0;
-      p.mrot = Math.sin(w * 1.3) * 0.14; p.msx = 1 + Math.sin(w * 2) * 0.08; // munden slingrer også
+      p.mrot = Math.sin(t * Math.PI * 2 / 3.6) * 0.14; p.msx = 1 + Math.sin(t * Math.PI * 2 / 2.9) * 0.08; // munden slingrer langsomt med
     }
     return p;
   }
