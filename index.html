@@ -415,10 +415,23 @@
   .mRow .lbl { font-size: 18px; font-weight: 800; letter-spacing: .3px; }
   .mRow .sub { font-size: 12.5px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mRow .rEnd { display: flex; align-items: center; gap: 8px; font-size: 26px; font-weight: 900; color: #ffd23f; text-shadow: 0 0 10px #ff9a0088; }
-  .mRow.shopRow { background: linear-gradient(180deg, #2a1d05f2, #3a2808e8); }
-  .mRow.shopRow .rIco { background: linear-gradient(160deg, #ffe066, #d99a00); }
-  #shopTileCoins { font-size: 16px; color: #fff; text-shadow: none; display: flex; align-items: center; gap: 4px; }
+  /* Shoppen: stor, lysende guldknap lige under banerne (ejerens ønske – den skal skille sig ud), med en blød glans, der glider hen over */
+  .mRow.shopRow { position: relative; overflow: hidden; min-height: 76px; margin-top: 10px; color: #3a2400; border: 2px solid #fff4b8;
+                  background: linear-gradient(180deg, #ffe88f, #ffc72e 55%, #f2a100);
+                  box-shadow: 0 5px 0 #a86500, 0 0 28px #ffb80070, inset 0 2px 0 #fffbe0; }
+  .mRow.shopRow:hover { border-color: #fff; background: linear-gradient(180deg, #fff0ad, #ffd040 55%, #f7ab00); }
+  .mRow.shopRow:active { box-shadow: 0 2px 0 #a86500, 0 0 22px #ffb80066; }
+  .mRow.shopRow::after { content: ''; position: absolute; top: -10%; bottom: -10%; left: -60%; width: 40%; pointer-events: none;
+                         background: linear-gradient(100deg, #fff0, #ffffffb0, #fff0); transform: skewX(-20deg); animation: shopShine 3.4s ease-in-out infinite; }
+  @keyframes shopShine { 0%, 55% { transform: translateX(0) skewX(-20deg); } 100% { transform: translateX(420%) skewX(-20deg); } }
+  .mRow.shopRow .rIco { width: 54px; height: 54px; font-size: 34px; border-radius: 14px; background: #fff8dccc; box-shadow: inset 0 0 0 2px #fff, 0 2px 6px #a8650066; }
+  .mRow.shopRow .lbl { font-size: 23px; font-weight: 900; letter-spacing: .5px; text-shadow: 0 1px 0 #fff9; }
+  .mRow.shopRow .sub { opacity: .85; font-weight: 700; white-space: normal; line-height: 1.2; } /* må gå på to linjer (smal mobil) */
+  .mRow.shopRow .rEnd { color: #3a2400; text-shadow: none; position: relative; z-index: 1; }
+  #shopTileCoins { font-size: 16px; color: #ffe066; text-shadow: none; display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 6px;
+                   border-radius: 999px; background: #3a2400e6; box-shadow: inset 0 0 0 1px #ffe06655; }
   #shopTileCoins .wicon { width: 22px; height: 22px; }
+  @media (prefers-reduced-motion: reduce) { .mRow.shopRow::after { animation: none; display: none; } }
   .toggle { position: relative; width: 50px; height: 28px; border-radius: 99px; background: #06d6a0; box-shadow: inset 0 0 0 2px #ffffff40; transition: background .15s; }
   .toggle::after { content: ''; position: absolute; top: 3px; left: 25px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px #0006; transition: left .15s; }
   #btnSound.off .toggle { background: #ffffff30; }
@@ -896,10 +909,11 @@
   </div>
   <!-- Resten af menuen er en liste i interface-stilen. Hver række åbner sin egen skærm med en Back-knap. -->
   <div id="menuList">
+    <!-- Shoppen står lige under banerne og skiller sig ud: stor guldknap med glans (ejerens ønske) -->
+    <button id="btnShop" class="mRow shopRow"><span class="rIco">🛒</span><span class="rTxt"><span class="lbl">Shop</span><span class="sub">New levels and ball styles</span></span><span class="rEnd"><span id="shopTileCoins"></span>›</span></button>
     <div class="listLabel">⭐ Your stuff</div>
     <button id="btnAvatar" class="mRow"><span class="rIco"><canvas id="menuAvatar" width="160" height="160"></canvas></span><span class="rTxt"><span class="lbl">Avatar</span><span class="sub">Make your own look</span></span><span class="rEnd">›</span></button>
     <button id="btnStyle" class="mRow"><span class="rIco"><canvas id="menuBall" width="96" height="96"></canvas></span><span class="rTxt"><span class="lbl">Ball</span><span class="sub">Patterns, colors and glow</span></span><span class="rEnd">›</span></button>
-    <button id="btnShop" class="mRow shopRow"><span class="rIco">🛒</span><span class="rTxt"><span class="lbl">Shop</span><span class="sub">New levels and ball styles</span></span><span class="rEnd"><span id="shopTileCoins"></span>›</span></button>
     <button id="btnScores" class="mRow"><span class="rIco">🏆</span><span class="rTxt"><span class="lbl">Leaderboard</span><span class="sub">The best players online</span></span><span class="rEnd">›</span></button>
     <button id="btnDanger" class="mRow dangerRow"><span class="rIco">⚠️</span><span class="rTxt"><span class="lbl">Danger zone</span><span class="sub">Reset the game on this device</span></span><span class="rEnd">›</span></button>
     <div class="listLabel">🎵 Music &amp; sound</div>
@@ -1986,9 +2000,9 @@ function makePharaoh() {
 // Forhindringer: vandmænd (svæver op og ned), ankre og tønder fra skibene, der ruller fra side til side.
 const SEA_P = { flatShading: true, roughness: 0.85 };
 const seabedTex = canvasTex(256, (g, S, wrap) => {
-  g.fillStyle = '#d9d2ad'; g.fillRect(0, 0, S, S);
+  g.fillStyle = '#ebe4c2'; g.fillRect(0, 0, S, S);                                           // lysere sand (ejerens ønske)
   for (let i = 0; i < 60; i++) {
-    const x = Math.random() * S, y = Math.random() * S, r = rand(14, 38), c = pick(['#e4dcba', '#cbc39c', '#e9e3c8']);
+    const x = Math.random() * S, y = Math.random() * S, r = rand(14, 38), c = pick(['#f4eed2', '#ddd5b0', '#f8f3dc']);
     wrap((dx, dy) => { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); gr.addColorStop(0, c); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); });
   }
   for (let y = 0; y < S; y += 32) { // bløde sandriller
@@ -2009,12 +2023,12 @@ const seabedTex = canvasTex(256, (g, S, wrap) => {
   for (let i = 0; i < 40; i++) { const x = Math.random() * S, y = Math.random() * S; wrap((dx, dy) => { g.fillStyle = pick(['#8e9a8a', '#b5b29a', '#6f8580']); g.beginPath(); g.arc(x + dx, y + dy, rand(1.2, 2.6), 0, 7); g.fill(); }); }
 }, 2, 2);
 seabedTex.anisotropy = 4;
-const seabedMat = std(0xffffff, { map: seabedTex, roughness: 1 });
-const coralCurbMat = std(0x6f8c84, SEA_P);   // vejkanter af mosgroet, grågrøn sten (ejeren kunne ikke lide den lyserøde koral)
-const seaGroundMat = std(0xb9b48f, SEA_P);   // havbunden langt ude
+const seabedMat = std(0xffffff, { map: seabedTex, roughness: 1, emissive: 0xffffff, emissiveMap: seabedTex, emissiveIntensity: 0.16 }); // lyser lidt selv, så sandvejen er lys under vandet
+const coralCurbMat = std(0xcdb48a, SEA_P);   // vejkanter af varm sandsten (ejeren kunne hverken lide lyserød koral eller grumset grågrøn sten)
+const seaGroundMat = std(0xead9a6, SEA_P);   // havbunden langt ude: lyst, tropisk sand
 // Den dybe havgrav i siderne: mørkeblå med små lysende prikker
 const abyssTex = canvasTex(128, (g, S) => {
-  const grad = g.createLinearGradient(0, 0, 0, S); grad.addColorStop(0, '#06345a'); grad.addColorStop(1, '#03203a');
+  const grad = g.createLinearGradient(0, 0, 0, S); grad.addColorStop(0, '#0b6fae'); grad.addColorStop(1, '#064a86'); // klar, dyb tropisk blå (ikke grumset marineblå)
   g.fillStyle = grad; g.fillRect(0, 0, S, S);
   g.strokeStyle = 'rgba(80,190,255,0.22)'; g.lineWidth = 2;
   for (let i = 0; i < 18; i++) { const x = Math.random() * S, y = Math.random() * S, r = rand(6, 16); g.beginPath(); g.arc(x, y, r, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
@@ -2022,7 +2036,7 @@ const abyssTex = canvasTex(128, (g, S) => {
 }, 4, 1);
 const abyssMat = new THREE.MeshBasicMaterial({ map: abyssTex });
 // Koraller: grenkoraller, hjernekoraller og vifter
-const coralMats = [0xff6f91, 0xff9f43, 0xb06cff, 0xffd23f, 0x4fe3c1].map(c => std(c, SEA_P));
+const coralMats = [0xff5f8f, 0xff8f3a, 0xb36bff, 0xffd23f, 0x3fe6c4, 0xff4fd8].map(c => std(c, SEA_P)); // klare tropiske farver (ingen glød: den gav hver farve sit eget tegnekald)
 const branchGeo = new THREE.CylinderGeometry(0.1, 0.16, 1, 6); branchGeo.translate(0, 0.5, 0);
 const brainGeo = new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
 const fanGeo = new THREE.CylinderGeometry(1, 1, 0.06, 12, 1, false, Math.PI / 2, Math.PI); fanGeo.rotateX(Math.PI / 2);
@@ -2043,7 +2057,7 @@ function makeCoral() {
   return g;
 }
 // Tang: høje, bølgede strå (tre led, der knækker lidt hver vej)
-const kelpMats = [0x2e8b57, 0x3fa34d, 0x1f6e45].map(c => std(c, SEA_P));
+const kelpMats = [0x34c26a, 0x56d873, 0x22b68e].map(c => std(c, SEA_P)); // friske, klare grønne (ikke mudrede)
 const kelpGeo = new THREE.BoxGeometry(0.22, 1, 0.08); kelpGeo.translate(0, 0.5, 0);
 function makeKelp() {
   const g = new THREE.Group(), mat = pick(kelpMats);
@@ -2059,12 +2073,12 @@ function makeKelp() {
   g.rotation.y = rand(0, 6.3);
   return g;
 }
-const seaRockMats = [0x6d7f86, 0x58707a, 0x7d8f8a].map(c => std(c, SEA_P));
+const seaRockMats = [0xb9a98e, 0xa3b7bb, 0xc8b49a].map(c => std(c, SEA_P)); // lys kalksten (ikke grå)
 // Sunkent skib: skrog med høj agterende, en knækket og en hel mast, en flænset sejl-rest og koøjer.
 // Ligger på skrå og halvt begravet i sandet langt ude i siderne.
 const shipWoodMats = [0x8a6646, 0x9a7350, 0x7a573b].map(c => std(c, SEA_P));
 const shipDarkMat = std(0x4a3426, SEA_P);
-const sailMat = std(0xa89f83, SEA_P);
+const sailMat = std(0xefe5c8, SEA_P);
 const hullGeo = (() => {
   const sh = new THREE.Shape();
   sh.moveTo(-4.3, 3.1); sh.lineTo(-3.9, 0.7); sh.quadraticCurveTo(-3.2, 0, -2.1, 0); sh.lineTo(2.4, 0);
@@ -2234,7 +2248,7 @@ const starfishGeo = (() => {
   return new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1 });
 })();
 const starfishMats = [0xff7a45, 0xff5e8a, 0xffb347].map(c => std(c, SEA_P));
-const algaeMat = std(0x3f8f5a, SEA_P), barnacleMat = std(0xd9d2c0, SEA_P);
+const algaeMat = std(0x3fcf8a, SEA_P), barnacleMat = std(0xd9d2c0, SEA_P);
 const anemoneGeo = new THREE.CylinderGeometry(0.035, 0.05, 0.34, 5); anemoneGeo.translate(0, 0.17, 0);
 function makeSeaRock() {
   const g = new THREE.Group();
@@ -2440,24 +2454,24 @@ function sfxChessLand() {
 //  • Væltet søjle: en marmorsøjle ligger skråt hen over vejen – den lave ende spærrer, rul under den høje ende.
 // Kameraet dukker sig under port og bro og løfter sig over søjlen (se updateCamera / seg.over).
 const castleTex = canvasTex(256, (g, S) => {
-  g.fillStyle = '#56685f'; g.fillRect(0, 0, S, S); // fuger
+  g.fillStyle = '#a8977a'; g.fillRect(0, 0, S, S); // fuger (lys, varm kalksten – ejeren syntes, det grågrønne var grumset)
   const rows = 4, bh = S / rows;
   for (let r = 0; r < rows; r++) {
     const bw = S / 2, off = r % 2 ? bw / 2 : 0;
     for (let c = -1; c < 3; c++) {
       const x = c * bw + off;
-      const l = 52 + Math.random() * 14, hue = 150 + Math.random() * 30;
-      g.fillStyle = `hsl(${hue}, 12%, ${l}%)`; g.fillRect(x + 3, r * bh + 3, bw - 6, bh - 6);
+      const l = 70 + Math.random() * 12, hue = 34 + Math.random() * 14;
+      g.fillStyle = `hsl(${hue}, 32%, ${l}%)`; g.fillRect(x + 3, r * bh + 3, bw - 6, bh - 6);
       g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x + 3, r * bh + 3, bw - 6, 5);
     }
   }
   for (let i = 0; i < 26; i++) { // alger og tang i pletter
     const x = Math.random() * S, y = Math.random() * S, rr = 6 + Math.random() * 20;
-    const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(70,140,80,0.55)'); gr.addColorStop(1, 'rgba(70,140,80,0)');
+    const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(40,190,160,0.5)'); gr.addColorStop(1, 'rgba(40,190,160,0)');
     g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
   }
 }, 1 / 2.6, 1 / 2.6); // én tekstur-flise = 2,6 m (formerne har UV i meter)
-const castleMat = new THREE.MeshStandardMaterial({ color: 0xd2e4dc, map: castleTex, roughness: 0.95 });
+const castleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: castleTex, roughness: 0.95 });
 const marbleMat = std(0xe0ddd0, { flatShading: true, roughness: 0.6 });
 const glowStoneMat = std(0x6ee7ff, { emissive: 0x6ee7ff, emissiveIntensity: 0.9 });
 // Kasser med UV i meter, så murstenene får samme størrelse overalt
@@ -4145,29 +4159,50 @@ function updateUfos(time) {
   for (const m of ufoParts) m.instanceMatrix.needsUpdate = true;
   ufoLightMat.color.setScalar(0.85 + 0.15 * Math.sin(time * 9));                                                  // lysene blinker
 }
-// Candyfloss-skyer over Candy Land: bløde klumper af kugler i lyserød, lyseblå og lilla.
-// Ydelse: alle skyer i samme farve smeltes sammen til én form (3 tegnekald i alt). Følger kameraet som månen.
+// Candyfloss-skyer over Candy Land (ejerens ønske: rigtige tegneserie-skyer af candyfloss): flad-agtig bund, en række pust forneden
+// og store pust stablet i midten foroven. Tegneserie-skygge i tre bløde trin (næsten hvid top, slikfarvet midte, dybere underside),
+// malet ind i formen ud fra et fast "lys" skråt oppe fra og ind mod kameraet. Lyserød, lyseblå eller lilla – og nogle blandet som
+// rigtig candyfloss. Ingen gul. Alle skyer er ÉN form (1 tegnekald), følger kameraet som månen og ses også på mobil (lav højde, `cloudDrop`).
 const flossClouds = new THREE.Group();
 {
-  const parts = [[], [], []];
+  const S = THREE.MathUtils.smoothstep, UP = new THREE.Vector3(0, 1, 0), parts = [], n = new THREE.Vector3(), L = new THREE.Vector3(), c = new THREE.Color();
+  const TONES = [['#f08cc2', '#ffb8dd', '#ffe6f3'], ['#9fcdf5', '#cce8ff', '#f4fbff'], ['#bf9bf0', '#dcc2ff', '#f5ecff']].map(t => t.map(h => new THREE.Color(h)));
   for (let i = 0; i < 14; i++) {
-    // halvdelen lige foran (mobilen ser kun midten), resten ude i siderne. Lavt på himlen, så de ses under top-rammen på mobil (ejerens ønske)
+    // halvdelen lige foran (mobilen ser kun midten), resten ude i siderne. Lavt på himlen, så de ses under top-rammen på mobil
     const a = -Math.PI / 2 + (i < 7 ? rand(-0.55, 0.55) : rand(-1.3, 1.3)), d = rand(150, 190);
-    const cx = Math.cos(a) * d, cz = Math.sin(a) * d, cy = rand(12, 40), size = rand(7, 13), col = i % 3;
-    const puffs = 5 + Math.floor(Math.random() * 4);
-    for (let k = 0; k < puffs; k++) {
-      const g = snowBallGeo.clone(), r = size * rand(0.45, 0.8);
-      g.scale(r, r * 0.8, r);
-      // pustene ligger på en linje langs skyen (vinkelret på sigtelinjen), de midterste lidt højere
-      const t = (k / (puffs - 1) - 0.5) * 2;
-      g.translate(cx + Math.sin(a) * t * size * 1.5, cy + (1 - t * t) * size * 0.45 + rand(-1, 1), cz - Math.cos(a) * t * size * 1.5);
-      parts[col].push(g);
+    const cx = Math.cos(a) * d, cz = Math.sin(a) * d, cy = rand(12, 40), size = rand(7, 11.5);
+    const rotY = Math.PI / 2 - a, along = new THREE.Vector3(Math.sin(a), 0, -Math.cos(a)), toCam = new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a));
+    L.set(0, 1, 0).addScaledVector(toCam, 0.75).addScaledVector(along, 0.3).normalize();
+    const main = i % 3, mixed = Math.random() < 0.4, other = (main + 1 + Math.floor(Math.random() * 2)) % 3;
+    const W = size * rand(2.3, 3.1), puffs = [];
+    const nb = 4 + Math.floor(Math.random() * 2);
+    for (let k = 0; k < nb; k++) {                                                              // nederste række: flad bund
+      const r = size * rand(0.46, 0.56), u = (k / (nb - 1) - 0.5) * (W - r * 1.4);
+      puffs.push([u, r * 0.5, rand(-0.25, 0.25) * size, r, mixed && k % 2 ? other : main]);
+    }
+    const nt = 2 + Math.floor(Math.random() * 2);
+    for (let k = 0; k < nt; k++) {                                                              // store pust foroven i midten
+      const r = size * rand(0.62, 0.85), u = (nt === 1 ? 0 : (k / (nt - 1) - 0.5)) * W * 0.42 + rand(-0.1, 0.1) * size;
+      puffs.push([u, size * rand(0.62, 0.9), rand(-0.15, 0.15) * size, r, mixed && k === 1 ? other : main]);
+    }
+    puffs.push([0, size * 0.18, 0, W * 0.5, main, true]);                                       // flad bund under det hele
+    for (const [u, v, w, r, col, flat] of puffs) {
+      const g = new THREE.SphereGeometry(1, 16, 11), pos = g.attributes.position, colArr = new Float32Array(pos.count * 3), [sh, mid, hi] = TONES[col];
+      for (let j = 0; j < pos.count; j++) {
+        n.fromBufferAttribute(pos, j).applyAxisAngle(UP, rotY);                                 // enhedskugle: punktet er også normalen (drejet som skyen)
+        const dl = n.dot(L);
+        c.copy(sh).lerp(mid, S(dl, -0.4, -0.15)).lerp(hi, S(dl, 0.5, 0.75));                    // tre bløde tegneserie-trin
+        c.toArray(colArr, j * 3);
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+      if (flat) g.scale(r, size * 0.32, size * 0.55); else g.scale(r, r * 0.88, r * 0.8);
+      g.rotateY(rotY);                                                                          // bredden på tværs af sigtelinjen
+      g.translate(cx + along.x * u + toCam.x * w, cy + v, cz + along.z * u + toCam.z * w);
+      parts.push(g);
     }
   }
-  [0xffb8e0, 0xc8ecff, 0xe2c6ff].forEach((c, i) => {
-    const m = new THREE.Mesh(mergeGeometries(parts[i]), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.55, fog: false, transparent: true, opacity: 0 }));
-    flossClouds.add(m);
-  });
+  const m = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0 }));
+  flossClouds.add(m);
   flossClouds.visible = false;
   scene.add(flossClouds);
 }
@@ -4264,8 +4299,9 @@ const THEMES = {
   // Ørkenen: varm, diset himmel og en stor sol
   desert: theme(0xf4c98a, 0xfff4e0, 0xd39a55, 0xffe6b8, 45, 175, 1.3, 1.65, {
     fx: k => { desertSun.children[0].material.opacity = k; desertSun.children[1].material.opacity = k * 0.45; desertSun.visible = k > 0.01; } }),
-  // Under vandet: blågrønt vand hele vejen rundt, tættere "tåge", bobler og lysstråler
-  sea: theme(0x0f6d98, 0xaef2ff, 0x1a5a74, 0xd2f4ff, 18, 105, 1.35, 1.0, {
+  // Under vandet: klart, tropisk turkis vand (ejerens ønske – før grumset grå/grøn), varmt sollys oppefra, lyst kast fra sandet,
+  // længere udsyn, bobler og lysstråler
+  sea: theme(0x16a6cf, 0xd6fbff, 0x7fd0c4, 0xfff6e0, 26, 125, 1.45, 1.4, {
     fx: k => { bubbleMat.uniforms.uOpacity.value = k; rayMat.opacity = k * 0.16; seaFx.visible = seaFx.userData.bubbles.visible = k > 0.01; } }),
   // Halloween: mørk lilla nat med en stor orange måne (se applyTheme) og flagermus
   // (lysere og længere udsyn end først – ejeren syntes, den var for mørk; stadig nat)

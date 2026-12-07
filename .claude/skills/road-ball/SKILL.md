@@ -125,7 +125,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   er ÉN form med farverne malet ind per flade (`gemCluster`, 12 varianter deles) = 1 tegnekald. Meget store diamant-klipper
   (skala 5–8,5) står også langs vejen (`diamondRockMesh()` + `userData.keep`). Slik-blomster langs vejen (`makeCandyFlower`):
   vingummi-kronblade i slikfarver (hver anden ofte hvid), hvid/kirsebærrød midte, mynte-grøn stilk; CANDY_R-glans, så de smeltes
-  med resten (få trekanter – der er mange). Candyfloss-skyerne hænger lavt (højde 12–40, halvdelen lige foran) og endnu lavere på
+  med resten (få trekanter – der er mange). Candyfloss-skyerne er rigtige tegneserie-skyer (ejerens ønske – før en
+  række ens kugler): flad-agtig bund, en række pust forneden og store pust i midten foroven, tegneserie-skygge i tre bløde trin malet
+  ind i formen (næsten hvid top, slikfarvet midte, dybere underside), lyserød/lyseblå/lilla og nogle blandet. Alle skyer = ÉN form
+  (`MeshBasicMaterial` + vertexColors, 1 tegnekald). De hænger lavt (højde 12–40, halvdelen lige foran) og endnu lavere på
   mobil (`cloudDrop` i `fitScreen`), ellers skjuler top-rammen dem på telefonen (ejerens ønske). Svær via `hard` i `spawnSeg`: smallere vej,
   flere sving og forhindringer, af og til et ekstra bolsje, og farten stiger lidt hurtigere. (Gjort ca. 30 % lettere i dec. 2026 – ejeren syntes, den var for svær.) INTET slik må være gult/guldfarvet (ejerens ønske – det lignede mønterne for meget; gælder også pynt, slikkepinde og krymmel).
   Slik-materialer deler
@@ -144,7 +147,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   gruppe, der smeltes sammen, går `mergeGeometries()` i stykker.
   Død i kviksandet: GULP! (`kind 'sand'`).
 - **Bane 6 Undervandsverdenen:** starter ved `DESERT_END` og slutter ved `SEA_END` (målstregen låser Halloween op). Havbund med muslingeskaller (`seabedMat`),
-  vejkanter af mosgroet grågrøn sten (`coralCurbMat` – ejeren kunne IKKE lide de lyserøde koral-kanter), en dyb havgrav i siderne (`abyssMat`), blågrøn tæt "tåge", bobler (`bubbleMat` – ét tegnekald, beregnet i shaderen) og lysstråler (`seaFx`).
+  **Tropisk, IKKE grumset grå/grøn** (ejerens ønske): klart turkis vand og længere udsyn (`THEMES.sea`), varmt sollys og lyst kast fra sandet,
+  lys sandvej, der lyser lidt selv (`seabedMat` emissive), lyst sand langt ude, klare koraller og friske grønne tang, lys kalksten (sten
+  og borgruiner, `castleTex`), klar dyb blå havgrav. Koraller uden glød (en glød per farve gav et tegnekald per farve).
+  Vejkanter af varm sandsten (`coralCurbMat` – ejeren kunne hverken lide lyserøde koral-kanter eller grumset grågrøn sten), en dyb havgrav i siderne (`abyssMat`), turkis "tåge", bobler (`bubbleMat` – ét tegnekald, beregnet i shaderen) og lysstråler (`seaFx`).
   Pynt: sunkne skibe (`makeShip`), koraller, tang, sten, borgruiner (`makeRuin`), sjældne skattekister og en gang imellem et kæmpe
   hvalskelet (`makeWhaleSkeleton`, ejeren ville have FLERE: højst hvert 10. vejstykke, 12 %) og en stor, ÅBEN skattekiste ved vejen
   (`makeTreasure`: guldbunke, mønter, ædelsten, perlekæde, krone og guld på sandet; pulserende gylden glorie i `seg.glows`, sprite med
@@ -318,6 +324,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`. "Style your ball" viser kun det, man ejer.
   Øverst i shoppen står et STORT gyldent mønt-kort ("YOUR COINS", `#walletLine`), så man altid kan se, hvor mange mønter man har.
   Det ligger fast under overskriften – IKKE sticky (ejerens ønske). Det hopper, når tallet ændrer sig.
+- **Shop-knappen i menuen** (`#btnShop`, `.shopRow`) står lige under banerne, øverst i `#menuList` (før Your stuff), og skal skille sig ud
+  (ejerens ønske): stor, lysende guldknap med hvid kant, glød og en blød glans, der glider hen over (`shopShine`, slået fra ved reduced motion);
+  mønterne står i en mørk pille (`#shopTileCoins`), og undertitlen må gå på to linjer på mobil.
 - **Banefliserne** (`#grid`, `.tile.lvl`): 3 per række på desktop, 2 på mobil. Nye menupunkter er rækker i `#menuList` under det rigtige afsnit
   (`.listLabel`: Your stuff, Music & sound), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage.
 - **Skins** har danske interne navne (`Striber`, `Prikker` …) og engelske visningsnavne i `LABELS`.
