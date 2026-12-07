@@ -305,9 +305,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Bolden i spillet er mat** (`roughness: 0.72`) – ejeren ville ikke have den blank.
 - **Udødeligheds-stjerne:** sjælden pickup (`makeStarPickup`, lyserød ring). Når den samles op (ejerens ønske – ENKELT): kun ⭐ + et stort "STAR!"
   (`starPop()`, `.starPop`, samme sted/stil-familie som "COMPLETED!") – INGEN forklarende tekst under. Lyden (`sfxStarPick`, ejeren valgte
-  "Fix S1" ud fra lyd-prøver): en hurtig magisk spil-pickup (glitrende C-dur-arpeggio op + klart "ding" + glitter), så jubler et
-  lille barn (`sfx/kid-cheer.wav`), og lige efter svarer en stor flok børn "YEAH!" (`sfx/kids-yeah.wav` spillet 3 gange, lidt forskudt
-  og spredt i stereo). Alt spilles 3 halvtoner op (lidt højere/gladere, som et "Roblox-yay"). Stemmerne hentes i `loadStarVoices()`.
+  "D" / "4 D yeah"): en hurtig magisk spil-pickup (glitrende C-dur-arpeggio op + klart "ding" + glitter), og så råber en flok børn
+  "YEAH!" (`sfx/kids-yeah.wav`, spillet ÉN gang, 3 halvtoner op = lidt højere/gladere, som et "Roblox-yay"). Hentes i `loadStarVoices()`.
+  Ejeren prøvede "Fix S1" (et lille barn jubler først + "YEAH!" lagt 3 gange som en stor flok) og ville tilbage til D – hold det enkelt.
   Brug KUN CC0-lyde (fri brug) og skriv kilden i README. ALDRIG lyde fra andre spil (fx "fnaf yay" fra myinstants – ophavsret).
   Pas på gamle lydbiblioteker: craigsmiths "G29-61 Children Cheering" starter med en mand, der læser nummeret op ("...sixty-one") –
   ejeren hørte det. Tjek nye optagelser for oplæste numre/voksenstemmer (lav, stabil tonehøjde under ~170 Hz), før de bruges.

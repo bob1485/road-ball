@@ -7185,11 +7185,10 @@ function sfxCrash() {
 }
 // Plask og syden når man falder i lava
 // "Juhuu!" – en tegnefilms-agtig stemme lavet af en savtakket tone gennem to vokal-filtre
-// Stemmerne til stjernen (ejerens valg, "Fix S1"): et lille barn jubler, og så svarer en stor flok børn "YEAH!".
-// Begge er rigtige optagelser, CC0 (fri at bruge, ingen kreditering krævet), kilderne står i README:
-//   sfx/kid-cheer.wav = "Voice_Child_WowCelebration" af MrFossy (Freesound), sfx/kids-yeah.wav = "Kids yelling yeah!" af craigsmith (Freesound).
+// Stemmen til stjernen (ejerens valg, "4 D yeah" – ejeren prøvede "Fix S1" med et lille barn + flok og ville tilbage til D):
+// en flok børn råber "YEAH!" – en rigtig optagelse, "Kids yelling yeah!" af craigsmith (Freesound), CC0 (fri at bruge); kilden står i README.
 // Hentes, når lyden låses op. Brug ALDRIG craigsmiths "G29-61 Children Cheering": i starten læser en mand nummeret op ("...sixty-one").
-const STAR_VOICES = { kid: 'sfx/kid-cheer.wav', yeah: 'sfx/kids-yeah.wav' };
+const STAR_VOICES = { yeah: 'sfx/kids-yeah.wav' };
 const starVoice = {}, starVoiceLoading = {};
 function loadStarVoices() {
   if (!audioCtx) return;
@@ -7200,8 +7199,8 @@ function loadStarVoices() {
       .catch(() => { starVoiceLoading[k] = false; });             // prøv igen næste gang
   }
 }
-// Stjerne samlet op (ejerens valg): en hurtig, magisk spil-pickup – glitrende arpeggio op og et klart "ding" – så jubler et lille
-// barn, og lige efter svarer en stor flok børn "YEAH!" (alt spillet 3 halvtoner op = lidt højere og gladere), med glitter bagefter
+// Stjerne samlet op (ejerens valg, "D"): en hurtig, magisk spil-pickup – glitrende arpeggio op og et klart "ding" – og så råber
+// en flok børn "YEAH!" (spillet 3 halvtoner op = lidt højere og hurtigere, som et glad "yay"), med glitter bagefter
 function sfxStarPick() {
   if (!audioCtx) return;
   const ac = audioCtx, t = ac.currentTime + 0.02, out = sfxOut();
@@ -7221,10 +7220,8 @@ function sfxStarPick() {
     s.buffer = buf; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g);
     if (pan === null) g.connect(out); else { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(out); }
     s.start(t0); };
-  if (starVoice.kid) voice(starVoice.kid, t + 0.18, UP, 0.75);                                                     // det lille barn jubler
-  if (starVoice.yeah)                                                                                              // flokken svarer "YEAH!": samme klip 3 gange,
-    [[0, 1, 0], [0.022, 1.035, -0.7], [0.045, 0.968, 0.7]].forEach(([dt, r, pan]) => voice(starVoice.yeah, t + 0.5 + dt, UP * r, 0.22, pan)); // lidt forskudt = mange børn
-  if (!starVoice.kid || !starVoice.yeah) loadStarVoices();
+  if (starVoice.yeah) voice(starVoice.yeah, t + 0.18, UP, 0.55);                                                  // børnene råber "YEAH!"
+  else loadStarVoices();
   const GL = [96, 100, 103, 108, 112, 105, 98];                                                                    // glitter bagefter
   for (let i = 0; i < 12; i++) note(t + 0.45 + i * 0.07, GL[(i * 3) % GL.length], 'sine', 0.02 * (1 - i / 16), 0.3, i % 2 ? 0.6 : -0.6);
 }
