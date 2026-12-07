@@ -8913,8 +8913,8 @@ function buildIsles(lvl) {
     }
   }
   const apples = [], coins = [], rocks = [];
-  // Hvor bolden er på tværs undervejs i et hop: den styres blødt ind over næste ø (samme regel som i skyStep)
-  const jumpX = (x0, tx, lim, t) => { let xx = x0; for (let tt = 0; tt < t; tt += 1 / 120) xx += (THREE.MathUtils.clamp(xx, tx - lim, tx + lim) - xx) * (1 - Math.exp(-6 / 120)); return xx; };
+  // Mønterne i luften viser vejen: en lige linje fra æblet ind over næste ø (spilleren styrer selv i hoppet – ingen hjælp)
+  const jumpX = (x0, tx, lim, q) => x0 + (THREE.MathUtils.clamp(x0, tx - lim, tx + lim) - x0) * q;
   // Sten på en ø mellem zA og zB (zA > zB), skiftevis i hver side, så man skal sno sig; den frie bane får tre mønter
   const placeRocks = (isl, n, zA, zB, firstSide) => {
     if (n <= 0 || zA - zB < 5) return;
@@ -8956,7 +8956,7 @@ function buildIsles(lvl) {
       const nx = plan[i + 1], lim = Math.max(0, nx.w / 2 - 0.9);
       for (let k = 1; k <= 7; k++) {                                             // mønter i luften langs hoppet
         const q = k / 8, t = q * JUMP_TIME;
-        coins.push({ x: jumpX(isl.ax, nx.x, lim, t), y: R + JUMP_H * Math.sin(Math.PI * q), z: isl.az - v * t, taken: false });
+        coins.push({ x: jumpX(isl.ax, nx.x, lim, q), y: R + JUMP_H * Math.sin(Math.PI * q), z: isl.az - v * t, taken: false });
       }
     }
   });
@@ -9047,7 +9047,7 @@ function toIsles() {
   isleScene.add(ballRoot, shield);
   const s0 = T.islands[0];
   I.x = s0.x; I.z = s0.z0 + 12; I.y = -14; vx = 0;
-  I.jump = { t: 0, dur: 22 / I.v, y0: -14, peak: 9, tx: s0.x, lim: s0.w / 2 - 0.9 };
+  I.jump = { t: 0, dur: 22 / I.v, y0: -14, peak: 9, tx: s0.x, lim: s0.w / 2 - 0.9, guide: true };
   camX = I.x; camY = R;
   if (audioCtx) cutMusic();
   skyVeil(false, 650, 1);
@@ -9141,11 +9141,14 @@ function skyStep(dt, steer) {
   if (I.jump) {
     const j = I.jump; j.t += dt;
     const p = Math.min(1, j.t / j.dur);
-    I.x += (THREE.MathUtils.clamp(I.x, j.tx - j.lim, j.tx + j.lim) - I.x) * (1 - Math.exp(-6 * dt)); // landes sikkert på næste ø
+    // Kun turen op fra vejen (guide) styres ind på den første ø – den kan man ikke se. Æble-hop styrer spilleren SELV (ejerens ønske):
+    // ingen hjælp i luften, og rammer man ved siden af øen, falder man.
+    if (j.guide) I.x += (THREE.MathUtils.clamp(I.x, j.tx - j.lim, j.tx + j.lim) - I.x) * (1 - Math.exp(-6 * dt));
     I.y = j.y0 * (1 - p) + Math.sin(Math.PI * p) * j.peak;
     if (p >= 1) {
       I.jump = null; I.y = 0;
-      if (on) { I.x = THREE.MathUtils.clamp(I.x, on.x - on.w / 2 + 0.6, on.x + on.w / 2 - 0.6); sfxLand(); }
+      if (on && j.guide) I.x = THREE.MathUtils.clamp(I.x, on.x - on.w / 2 + 0.6, on.x + on.w / 2 - 0.6);
+      if (on && Math.abs(I.x - on.x) <= on.w / 2 + 0.1) sfxLand();
     }
   } else if (!I.falling && on && Math.abs(I.x - on.x) <= on.w / 2 + 0.1) {
     I.y = 0;                                                   // ruller på øen

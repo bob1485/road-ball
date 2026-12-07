@@ -371,7 +371,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   kameraet vipper op efter bolden, `camTilt`), et skytæppe (`#skyVeil`, kun transform/opacity) dækker skiftet, og bolden kommer op i sin
   egen scene (`isleScene`): stjernenat med nordlys, måne, skyhav og svævende krystaløer. Banen nedenunder kan ikke ses og står stille.
   Man ruller fra ø til ø (`buildIsles()`: 7 øer + en præmie-ø, hver med et æble for enden, der kaster bolden over til næste ø – samme
-  `JUMP_TIME`/`JUMP_H` og blød styring ind over øen), og samler mønter på øerne og i luften langs hoppene. Man kan ikke dø heroppe,
+  `JUMP_TIME`/`JUMP_H`), og samler mønter på øerne og i luften langs hoppene. Æble-hoppene styres IKKE af spillet (ejerens ønske):
+  spilleren styrer selv i luften ind over næste ø, og lander man ved siden af, falder man (ingen "snap" ind på øen). Mønterne i luften
+  ligger på en lige linje fra æblet ind over næste ø og viser vejen. Kun turen op fra vejen til den første ø er styret (`guide: true`),
+  for den ø kan man ikke se. Det kan nås: højst ca. 9,5 m til siden, og bolden styrer ca. 12 m/s i 1,6 s. Man kan ikke dø heroppe,
   og stjernen kan ikke bruges (stjerne-tilstand slutter, når man flyver op).
   SVÆRERE (ejerens ønske): øerne har forskellig størrelse (`ISLE_KINDS`: small 19–23 × 3,8–4,6 m, medium 28–34 × 5–6,4 m,
   big 38–46 × 7–8,6 m; sjældent to små i træk), og der ligger STEN på øerne (`isleBoulder`, lav-poly klippe med krystaller):
