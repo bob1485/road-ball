@@ -194,8 +194,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   "uhu" (`sfxHoot`), når man kommer forbi (`seg.owl`, `updateOwl`).
   Død i sumpen: GLOOP! (`kind 'swamp'`). Musik (ejerens ønske: HYL og forskellige uhyggelige lyde – IKKE en kørende melodi med tangenter/spilledåse):
   `playSpooky` er et lydbillede – dyb drone og hylende vind (`wind` med høj Q) og hvert 2.–4. sek. en ny lyd fra en blandet "pose" (`SPOOKY_FX`):
-  ulvehyl (oftest, `wolfHowl`, også en flok), spøgelser, der jamrer, knirkende dør, krager, heksegrin, torden, kæder, hvisken, kirkeklokke,
-  hjerteslag og spøgelseskor – fra forskellige sider (`spookyOut`, stereo). Lydstyrke som de andre baner (RMS ~0,025).
+  ulvehyl (oftest, `wolfHowl`), spøgelser, der jamrer, knirkende dør, krager, heksegrin, torden, kæder, hvisken, kirkeklokke,
+  hjerteslag og spøgelseskor. **Ét ad gangen** (ejerens ønske): ét ulvehyl (ingen ulveflok, intet ekko-hyl), ÉT dybt klokkeslag (ikke tre),
+  aldrig den samme lyd to gange i træk (`spookyShuffle()`), en lang lyd er færdig før den næste (`SPOOKY_LEN`), og ét vindstød ad gangen
+  med pause imellem (`windNextT`) – fra forskellige sider (`spookyOut`, stereo). Lydstyrke som de andre baner (RMS ~0,025).
   Under det ligger et DISKRET detektiv-tema (ejerens ønske, `playNoir`): film noir i D-mol – listende pizzicato-kontrabas (`pizzBass`),
   kost-trommer og bækken med swing, et svagt vibrafon-anslag hver 4. takt og hver anden runde en dæmpet saxofon-frase med ekko (`noirSax`,
   egen melodi, `NOIR_SAX`). Det skal forblive SUBTILT: ca. 7 dB under hylene/effekterne (alene RMS ~0,011) – effekterne er hovedsagen.
@@ -264,7 +266,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Hemmelig funktion (ejerens ønske):** 13 tryk i træk (højst 1,5 s imellem, intet andet tryk ind imellem) på den HØJRE krone
   (`#fameCrownR`) i Hall of fame-overskriften i menuen åbner et fuldskærms-felt til en hemmelig nøgle (`#secret`, rum-tema). Den rigtige
   nøgle låser ALLE baner og alle ball styles op (også Glow) – men ALDRIG de sjældne (`RARE`, fx 💎 Pure) – med en rum-animation
-  (hyperspring, hængelås der springer op, "EVERYTHING UNLOCKED!", baner og bolde popper frem) og skøre rumlyde (`sfxUnlockShow()`).
+  (hyperspring, hængelås der springer op, "EVERYTHING UNLOCKED!", baner og bolde popper frem, så "Awesome!"-knappen – INGEN forklarende
+  tekst nederst, ejeren valgte den fra) og skøre rumlyde (`sfxUnlockShow()`).
   Nøglen står IKKE i klar tekst i koden eller i commits (repoet er offentligt) – kun som hash (`SECRET_HASH`, `secretHash()`); ejeren
   kender den. Skriv den aldrig i filer i repoet. Mønter røres ikke. Mens feltet er åbent, styrer tasterne ikke spillet/menuen.
   Kronen findes kun, når Hall of fame vises (online med scores).

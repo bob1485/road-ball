@@ -970,8 +970,6 @@
   .ulIt canvas { width: 54px; height: 54px; }
   .ulIt.in { animation: ulItIn .45s cubic-bezier(.2,1.7,.4,1) forwards; }
   @keyframes ulItIn { to { opacity: 1; transform: none; } }
-  .ulSub { max-width: 90vw; font-size: clamp(14px, 3.8vw, 18px); font-weight: 800; color: #e9ddff; opacity: 0; transition: opacity .6s; }
-  .ulSub.in { opacity: 1; }
   .ulOk { padding: 14px 42px; border-radius: 999px; border: 2px solid #fff4b8; color: #3a2400; font: 900 20px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase;
           cursor: pointer; background: linear-gradient(180deg, #ffe88f, #ffc72e 55%, #f2a100); box-shadow: 0 5px 0 #a86500, 0 0 30px #ffb80088, inset 0 2px 0 #fffbe0;
           opacity: 0; transform: translateY(14px); transition: opacity .4s, transform .4s; pointer-events: none; }
@@ -1186,7 +1184,6 @@
     <div class="ulLock" id="ulLock" aria-hidden="true">🔒</div>
     <div class="ulTitle"><span>Everything</span> <span>Unlocked!</span></div>
     <div class="ulItems" id="ulItems"></div>
-    <div class="ulSub">All levels and ball styles are yours – only 💎&nbsp;Pure stays&nbsp;rare!</div>
     <button class="ulOk" id="ulOk" type="button">Awesome!</button>
   </div>
   <div class="ulFlash" id="ulFlash"></div>
@@ -6806,12 +6803,8 @@ function wolfHowl(t, f, peak, dur, pan) { // "a-wuuuuh": glider op, holder med v
   mix.connect(f1).connect(g); mix.connect(f2).connect(g); mix.connect(body).connect(g); g.connect(out);
   lfo.start(t); lfo.stop(t + dur + 0.05);
 }
-function sWolves(t) { // en ulv hyler – og ekkoet svarer svagt fra den anden side
-  const f = rand(470, 610), d = rand(2.4, 3.4), p = rand(-0.7, 0.7);
-  wolfHowl(t, f, 0.2, d, p); wolfHowl(t + 0.42, f, 0.05, d, -p);
-}
-function sWolfPack(t) { // en hel flok: tre ulve, der falder ind efter hinanden i hver sin tone
-  [[0, 520, -0.7], [rand(0.6, 1.0), 610, 0.6], [rand(1.4, 2.0), 455, 0]].forEach(([d, f, p]) => wolfHowl(t + d, f * rand(0.96, 1.04), 0.14, rand(2.4, 3.2), p));
+function sWolves(t) { // én ulv hyler ét hyl (ejerens ønske: ikke flere lange hyl i træk – derfor ingen ulveflok og intet ekko-hyl)
+  wolfHowl(t, rand(470, 610), 0.2, rand(2.4, 3.4), rand(-0.7, 0.7));
 }
 function sGhostWail(t) { // et spøgelse jamrer: "wuuuoOOOooOOoo" med en luftig hvislen
   const out = spookyOut(rand(-0.8, 0.8)), dur = rand(2.6, 3.6), f = rand(300, 400), g = audioCtx.createGain();
@@ -6897,14 +6890,24 @@ function sWhispers(t) { // hvisken: korte, hæse "stavelser" og et langt "ssss" 
   g.gain.setValueAtTime(0.0001, tt); g.gain.linearRampToValueAtTime(0.12, tt + 0.15); g.gain.exponentialRampToValueAtTime(0.001, tt + 0.7);
   spookyNoise(tt, 0.7).connect(hp).connect(g).connect(out);
 }
-function sBell(t) { for (let k = 0; k < 3; k++) { bell(t + k * 2.1, 110, 0.07, 4.5); bell(t + k * 2.1, 164.8, 0.025, 3.5); } } // kirkeklokken slår tre slag
+function sBell(t) { bell(t, 110, 0.07, 4.5); bell(t, 164.8, 0.025, 3.5); } // kirkeklokken slår ÉT dybt slag (ejerens ønske: ikke flere i træk)
 function sHeartbeat(t) { // hjerteslag, der bliver hurtigere: bum-bum … bum-bum
   for (let k = 0, tt = t; k < 6; k++) { tone(tt, 55, 'sine', 0.28, 0.28, 140); tone(tt + 0.22, 55, 'sine', 0.2, 0.28, 140); tt += 0.85 - k * 0.06; }
 }
 function sChoir(t) { // et spøgelseskor svulmer op og forsvinder igen: "oooooh"
   const chord = pick(SPOOKY_CHORDS); chord.notes.forEach((f, k) => ghostChoir(t + k * 0.09, f, 0.1, 3.6));
 }
-const SPOOKY_FX = [sWolves, sWolves, sWolves, sWolfPack, sGhostWail, sGhostWail, sCreak, sCrows, sCackle, sThunder, sChains, sWhispers, sBell, sHeartbeat, sChoir];
+// Ulvene er stadig de hyppigste, men den samme lyd kommer aldrig to gange i træk, og en lang lyd skal være færdig, før den næste kommer
+const SPOOKY_FX = [sWolves, sGhostWail, sCreak, sWolves, sCrows, sCackle, sThunder, sWolves, sChains, sGhostWail, sWhispers, sBell, sHeartbeat, sChoir];
+const SPOOKY_LEN = new Map([[sWolves, 3.4], [sGhostWail, 3.6], [sCreak, 2.3], [sCrows, 1.6], [sCackle, 1.6], [sThunder, 5], [sChains, 1.8],
+                            [sWhispers, 2.6], [sBell, 4.5], [sHeartbeat, 4.8], [sChoir, 4]]);    // ca. længde i sekunder
+function spookyShuffle() {                                  // blandet pose uden to ens lyde efter hinanden (heller ikke på tværs af poser)
+  for (let k = 0; k < 60; k++) {
+    const b = [...SPOOKY_FX].sort(() => Math.random() - 0.5);
+    if (b[b.length - 1] !== spookyLast && b.every((f, i) => !i || f !== b[i - 1])) return b;
+  }
+  return [...SPOOKY_FX];
+}
 // Diskret detektiv-tema under Halloween-lydene (ejerens ønske: "a subtle detective theme" – hyl og effekter er uændrede):
 // film noir i D-mol (passer til dronen) – en listende pizzicato-kontrabas, der går rundt (walking bass), stille kost-trommer og
 // bækken med swing, et svagt vibrafon-anslag hver 4. takt og hver anden runde en dæmpet saxofon-frase med ekko. Egen melodi.
@@ -6974,17 +6977,19 @@ function playNoir(i, t, st) {
       noirSax(at, f, 0.04, dur, -0.2); noirSax(at + 0.42, f, 0.011, dur, 0.4); } // + et svagt ekko fra den anden side
   }
 }
-let spookyBag = [], spookyNextT = 0, spookyLast = null;
+let spookyBag = [], spookyNextT = 0, spookyLast = null, windNextT = 0;
 function playSpooky(i, t) {
   const st = 60 / 76 / 4;
   playNoir(i, t, st);
   if (i % 32 === 0) { tone(t, 73.42, 'sine', 0.13, st * 34, 200); tone(t, 77.78, 'sine', 0.04, st * 34, 200); } // mørk drone (en anelse skæv)
-  if (i % 16 === 0) wind(t, st * rand(20, 34), rand(0.05, 0.085), 6, rand(300, 450), rand(750, 1300));           // vinden hyler
+  if (t >= windNextT || windNextT - t > 15) {                                                                     // vinden hyler: ét vindstød ad gangen
+    const d = rand(4, 6.5); wind(t, d, rand(0.05, 0.085), 6, rand(300, 450), rand(750, 1300)); windNextT = t + d + rand(1.5, 4.5);
+  }
   if (spookyNextT - t > 10 || t - spookyNextT > 6) spookyNextT = t + 0.8;                                         // nummeret er lige startet
   if (t >= spookyNextT) {
-    if (!spookyBag.length) { spookyBag = [...SPOOKY_FX].sort(() => Math.random() - 0.5); if (spookyBag[spookyBag.length - 1] === spookyLast) spookyBag.unshift(spookyBag.pop()); }
+    if (!spookyBag.length) spookyBag = spookyShuffle();
     spookyLast = spookyBag.pop(); spookyLast(t);
-    spookyNextT = t + rand(2.2, 4.2);
+    spookyNextT = t + Math.max(rand(2.2, 4.2), (SPOOKY_LEN.get(spookyLast) || 2) + rand(0.6, 1.6));
   }
 }
 // Frugt-cirkus: oom-pah-march (tuba + "pah"-akkorder) med en lystig kalliope-melodi i C-dur (egen melodi)
@@ -8636,8 +8641,8 @@ function playUnlockShow() {
   $('secretInput').blur();
   $('secretForm').classList.add('hidden'); box.classList.remove('keyMode'); st.classList.remove('hidden');
   lock.textContent = '🔒'; lock.className = 'ulLock charge';
-  const words = [...st.querySelectorAll('.ulTitle span')], sub = st.querySelector('.ulSub'), ok = $('ulOk');
-  words.forEach(w => w.classList.remove('in')); sub.classList.remove('in'); ok.classList.remove('in');
+  const words = [...st.querySelectorAll('.ulTitle span')], ok = $('ulOk');
+  words.forEach(w => w.classList.remove('in')); ok.classList.remove('in');
   items.replaceChildren();
   const groups = { lv: document.createElement('div'), bl: document.createElement('div') };
   for (const [k, g] of Object.entries(groups)) { g.className = 'ulGroup ' + k; items.appendChild(g); }
@@ -8660,8 +8665,7 @@ function playUnlockShow() {
   words.forEach((w, i) => at2(1650 + i * 220, () => w.classList.add('in')));
   els.forEach((d, i) => at2(2300 + i * 110, () => d.classList.add('in')));
   const done = 2300 + els.length * 110 + 200;
-  at2(done, () => sub.classList.add('in'));
-  at2(done + 400, () => { ok.classList.add('in'); ok.focus({ preventScroll: true }); });
+  at2(done + 200, () => { ok.classList.add('in'); ok.focus({ preventScroll: true }); });
   return T;
 }
 
