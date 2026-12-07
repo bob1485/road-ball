@@ -276,6 +276,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   pixel-værdier – ALDRIG CSS-variabler i keyframes (Safari kan så ikke køre dem på grafikkortet), ingen `void el.offsetWidth` for at
   genstarte, ingen nye elementer per mønt (kun tekstnoden ændres), kun transform/opacity, og tællerne hopper med transform alene.
   Mønt-tælleren (`#runCoins`) bygges én gang; kun `#rcN` ændres. Mål med `coinlag.mjs`-tanken: layouts/style-genberegninger per mønt.
+- **Mønterne** er guld med et ₿ (bitcoin-tegn, ejerens ønske – tegnet som figur i `coinFaceCanvas`, ikke skrift). `coinGeo`s UV'er er sat,
+  så tegnet står lodret og IKKE spejlvendt fra begge sider, når mønten drejer. De små mønt-ikoner i interfacet (`.coin`) er stadig rent guld.
 - **Mønter låses inde ved målstregen:** mønter man samler (`runCoins`) er IKKE gemt, før man gennemfører en bane
   (`levelComplete()` → `lockInCoins()`: mønterne flyver fra tælleren over i pungen). Dør man først, er de tabt.
   Der er INGEN punge på banen længere. Isverdenen har også en målstreg (`GOALS`), så mønter der kan gemmes.

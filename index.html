@@ -1066,7 +1066,7 @@ const LAVA_W = 5; // lavabredde på hver side af vejen
 // Mønter
 const coinGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.08, 28);
 coinGeo.rotateX(Math.PI / 2); // så mønten vender mod kameraet
-// Skinnende guld: forsiden har glans, en præget kant og en stjerne; mønten lyser selv, så den er gul i alt slags lys
+// Skinnende guld: forsiden har glans, en præget kant og et bitcoin-tegn (₿, ejerens ønske); mønten lyser selv, så den er gul i alt slags lys
 const coinFaceCanvas = document.createElement('canvas');
 coinFaceCanvas.width = coinFaceCanvas.height = 128;
 {
@@ -1076,12 +1076,16 @@ coinFaceCanvas.width = coinFaceCanvas.height = 128;
   g.fillStyle = base; g.fillRect(0, 0, 128, 128);
   g.lineWidth = 7; g.strokeStyle = '#d99200'; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.stroke();   // præget kant
   g.lineWidth = 3; g.strokeStyle = '#fff3a0'; g.beginPath(); g.arc(63, 62, 46, 0, 7); g.stroke();
-  const star = (ox, oy, col) => {
-    g.fillStyle = col; g.beginPath();
-    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 13 : 30; g.lineTo(64 + ox + Math.cos(a) * r, 64 + oy + Math.sin(a) * r); }
-    g.closePath(); g.fill();
+  const btc = (ox, oy, col) => { // ₿ tegnet som figur (ikke skrift, så det ser ens ud på alle telefoner), hældet 14° som det rigtige logo
+    g.save(); g.translate(64 + ox, 65 + oy); g.rotate(0.244); g.fillStyle = col; g.beginPath();
+    g.moveTo(-16, -25); g.lineTo(4, -25); g.bezierCurveTo(24, -25, 24, -3, 8, -1); g.bezierCurveTo(28, 1, 28, 26, 6, 26); g.lineTo(-16, 26); g.closePath();
+    g.moveTo(-6, -16); g.lineTo(3, -16); g.bezierCurveTo(12, -16, 12, -5, 3, -5); g.lineTo(-6, -5); g.closePath();         // hul i øverste bue
+    g.moveTo(-6, 5); g.lineTo(5, 5); g.bezierCurveTo(16, 5, 16, 17, 5, 17); g.lineTo(-6, 17); g.closePath();               // hul i nederste bue
+    g.fill('evenodd');
+    for (const bx of [-13, -2]) { g.fillRect(bx, -33, 6, 10); g.fillRect(bx, 24, 6, 10); }                                // de to streger op og ned
+    g.restore();
   };
-  star(2, 3, '#c98500'); star(0, 0, '#fff0a0');                                                          // stjerne med skygge
+  btc(3, 3.5, '#a86500'); btc(0, 0, '#fff3b0');                                                          // ₿ med skygge
   g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(42, 36, 18, 9, -0.6, 0, 7); g.fill(); // glans
 }
 const coinFaceTex = new THREE.CanvasTexture(coinFaceCanvas);
@@ -1092,6 +1096,9 @@ const coinEdgeMat = new THREE.MeshStandardMaterial({ color: 0xffd02a, emissive: 
 {
   const uv = coinGeo.attributes.uv, sideVerts = 2 * (28 + 1); // CylinderGeometry: kantens punkter kommer først
   for (let i = 0; i < sideVerts; i++) uv.setXY(i, 0.5, 0.93);
+  // Forside og bagside: billedet står lodret og ikke spejlvendt set fra begge sider (₿ skal kunne læses, når mønten drejer)
+  const pos = coinGeo.attributes.position, nrm = coinGeo.attributes.normal;
+  for (let i = sideVerts; i < uv.count; i++) uv.setXY(i, 0.5 + Math.sign(nrm.getZ(i)) * pos.getX(i) / 0.68, 0.5 + pos.getY(i) / 0.68);
   coinGeo.clearGroups();
 }
 const coinMat = coinFaceMat;
