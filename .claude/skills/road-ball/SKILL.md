@@ -516,8 +516,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 ## Deling af linket (forhåndsvisning)
 
 `<head>` har Open Graph/Twitter-tags, så linket viser et billede i SMS, iMessage, WhatsApp, Messenger, Discord osv.
-`og-image.jpg` (1200×630, under ~300 KB) er lavet af rigtige skærmbilleder fra fire baner + logoet + bolden; logo og bold står i den
-midterste firkant, fordi WhatsApp beskærer til kvadrat. Ikoner: `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`, `favicon-32.png`.
+`og-image-2.jpg` (1200×630, under ~300 KB) er "Cosmic" (ejerens valg blandt fire stjernenat-forslag): farverig rumtåge med stjerner og
+stjerneskud, logoet øverst, bolden som en planet med en gylden ring i midten, en lille ringplanet i hjørnet og "9 WORLDS · ROLL · DODGE · COLLECT".
+Det er tegnet i en HTML-side (canvas: stjerner, tåge, ringen foran/bag bolden) med logoet og spillets egen kugle-tegning som billeder.
+Logo og bold står i den midterste firkant, fordi WhatsApp beskærer til kvadrat. (Det gamle `og-image.jpg` med fire baner er fjernet.) Ikoner: `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`, `favicon-32.png`.
 `og:image` skal være en fuld URL. Tjenesterne gemmer forhåndsvisninger længe – ved et nyt billede: giv filen et nyt navn (fx `og-image-2.jpg`).
 
 ## Udgivelse
