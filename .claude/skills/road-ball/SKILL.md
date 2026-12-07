@@ -20,7 +20,7 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   avatar/score/mønter/best (`#bestChip`) til venstre, fremskridt i midten (teksten over bjælken er KUN den aktuelle banes navn, fx "🎪 FRUIT CIRCUS" – ikke "→ næste bane"; `GOALS[].label`) (med en fane under, kun under spil), pung til højre.
   På mobil har rammen to rækker (best står til højre i række 2) og vises kun under spil.
 - **Scoreboard (`#board`)** er et glas-kort øverst i menuen, OVER banerne – på både desktop og mobil (aldrig i spillet). Tre grupper med luft og
-  tynde streger imellem (INGEN "Scoreboard"-overskrift – ejerens ønske): "Your top 3" (flot hvid-blå overskrift `.topHead`, UDEN medaljer omkring; 🥇🥈🥉 som tre chips på en række – `roadball-top5` gemmer stadig 5, kun 3 vises) og
+  tynde streger imellem (INGEN "Scoreboard"-overskrift – ejerens ønske): "Your top 3" (flot hvid-blå overskrift `.topHead`, UDEN medaljer omkring og UDEN medaljer i chipsene – kun et enkelt tal 1, 2, 3 i en lille hvid-blå rund plade (`.rk`, guld for en ny score), ikke "1st/2nd/3rd"; tre chips på en række – `roadball-top5` gemmer stadig 5, kun 3 vises) og
   "Hall of fame" (de 3 bedste online, `loadHallOfFame()`, hentes når menuen åbnes, højst én gang i minuttet). "Your scores" (last score,
   coins, best) er FJERNET fra kortet (ejerens ønske) – `#bScore`/`#bCoins`/`#best`/`#bWallet` ligger skjult, fordi koden stadig opdaterer dem.
   Hall of fame-overskriften skal skille sig ud (`.fameHead`: stor guldtekst med glød og 👑 på hver side). Under hall of fame står en sej
