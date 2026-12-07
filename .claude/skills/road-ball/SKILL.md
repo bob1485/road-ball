@@ -318,7 +318,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (`starPop()`, `.starPop`, samme sted/stil-familie som "COMPLETED!") – INGEN forklarende tekst under. Lyden (`sfxStarPick`, ejeren valgte
   "D" / "4 D yeah"): en hurtig magisk spil-pickup (glitrende C-dur-arpeggio op + klart "ding" + glitter), og så råber en flok børn
   "YEAH!" (`sfx/kids-yeah.wav`, spillet ÉN gang, 3 halvtoner op = lidt højere/gladere, som et "Roblox-yay"). Hentes i `loadStarVoices()`.
-  Ejeren syntes, "yeah" var for høj: styrken er skruet ned fra 0,55 til 0,32 (ca. 5 dB); resten af stjerne-lyden er uændret.
+  Ejeren syntes, "yeah" var for høj – to gange: styrken er skruet ned fra 0,55 til 0,32 og så til 0,18 (ca. 10 dB i alt); resten af stjerne-lyden er uændret.
   Mønt-lyden (`sfxCoin`, når man samler en mønt op) er også skruet lidt ned (ejerens ønske): 0,055 i stedet for 0,08 (ca. 3 dB).
   Ejeren prøvede "Fix S1" (et lille barn jubler først + "YEAH!" lagt 3 gange som en stor flok) og ville tilbage til D – hold det enkelt.
   Brug KUN CC0-lyde (fri brug) og skriv kilden i README. ALDRIG lyde fra andre spil (fx "fnaf yay" fra myinstants – ophavsret).

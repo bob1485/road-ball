@@ -7245,7 +7245,7 @@ function sfxStarPick() {
     s.buffer = buf; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g);
     if (pan === null) g.connect(out); else { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(out); }
     s.start(t0); };
-  if (starVoice.yeah) voice(starVoice.yeah, t + 0.18, UP, 0.32);                                                  // børnene råber "YEAH!" (skruet ned fra 0,55, ejerens ønske)
+  if (starVoice.yeah) voice(starVoice.yeah, t + 0.18, UP, 0.18);                                                  // børnene råber "YEAH!" (skruet ned 0,55 → 0,32 → 0,18, ejerens ønske)
   else loadStarVoices();
   const GL = [96, 100, 103, 108, 112, 105, 98];                                                                    // glitter bagefter
   for (let i = 0; i < 12; i++) note(t + 0.45 + i * 0.07, GL[(i * 3) % GL.length], 'sine', 0.02 * (1 - i / 16), 0.3, i % 2 ? 0.6 : -0.6);
