@@ -201,33 +201,58 @@
         break;
     }
   }
-  function mouth(c, a) {
-    const y = 71;
+  // p (fra animate) får munden til at leve: o = hvor åben den er (snak, grin, "YAY!" i hoppet), tungen vipper, og munden kan slingre.
+  // Streg-munde (smil, flad, smirk, sur) åbner sig som en lille mørk mund og lukker igen; grin og latter bliver højere.
+  function mouth(c, a, p) {
+    const y = 71, o = p ? p.open : 0, k = p ? p.pulse : 1, DARK = '#5a1020';
+    const tf = p && (p.mrot || p.msx !== 1);
+    if (tf) { c.save(); c.translate(50, y); c.rotate(p.mrot); c.scale(p.msx, 1); c.translate(-50, -y); }
+    const openD = (cy, arcY, a0, a1) => {                          // halvmåne-mund, der åbner sig fra stregen (højde = o)
+      if (o < 0.04) return;
+      c.save(); c.translate(0, cy); c.scale(1, o); c.translate(0, -cy);
+      c.beginPath(); c.arc(50, arcY, 8, a0, a1); c.closePath(); c.fillStyle = DARK; c.fill(); c.restore();
+    };
+    const smileOpen = () => openD(y - 4 + 8 * Math.sin(Math.PI * 0.15), y - 4, Math.PI * 0.15, Math.PI * 0.85);
+    const taller = (cy, f) => { c.save(); c.translate(0, cy); c.scale(1, 1 + f * o); c.translate(0, -cy); };
     c.lineCap = 'round';
     switch (a.mouth) {
-      case 0: c.beginPath(); c.arc(50, y - 4, 8, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); break;
+      case 0: smileOpen(); c.beginPath(); c.arc(50, y - 4, 8, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); break;
       case 1:
+        taller(y - 2, 0.45);
         c.beginPath(); c.arc(50, y - 2, 9, 0, Math.PI); c.closePath(); c.fillStyle = INK; c.fill();
         c.fillStyle = '#fff'; c.fillRect(42, y - 2, 16, 3.5);
+        c.restore();
         break;
       case 2:
-        c.beginPath(); c.arc(50, y - 3, 10, 0, Math.PI); c.closePath(); c.fillStyle = '#5a1020'; c.fill();
+        taller(y - 3, 0.55);
+        c.beginPath(); c.arc(50, y - 3, 10, 0, Math.PI); c.closePath(); c.fillStyle = DARK; c.fill();
         c.beginPath(); c.arc(50, y + 4, 5, Math.PI, 0); c.fillStyle = '#ff6b81'; c.fill();
+        c.restore();
         break;
       case 3:
         c.beginPath(); c.arc(50, y - 4, 8, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
+        c.save(); if (p) { c.translate(54.5, y + 1); c.rotate(p.tongue); c.translate(-54.5, -(y + 1)); } // tungen vipper
         rr(c, 51, y + 1, 7, 8, 3.5); c.fillStyle = '#ff6b81'; c.fill();
+        c.restore();
         break;
-      case 4: line(c, 43, y, 57, y, INK, 2.5); break;
-      case 5: c.beginPath(); c.ellipse(50, y, 4, 5, 0, 0, TAU); c.fillStyle = INK; c.fill(); break;
-      case 6: c.beginPath(); c.moveTo(43, y + 1); c.quadraticCurveTo(52, y + 3, 58, y - 3); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); break;
-      case 7: c.beginPath(); c.arc(50, y + 6, 8, Math.PI * 1.15, Math.PI * 1.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); break;
+      case 4:
+        if (o > 0.04) { c.beginPath(); c.ellipse(50, y, 6, 3.4 * o, 0, 0, TAU); c.fillStyle = DARK; c.fill(); }
+        line(c, 43, y, 57, y, INK, 2.5); break;
+      case 5: { const m = (1 + 0.3 * o) * (1 + (k - 1) * 0.8); c.beginPath(); c.ellipse(50, y, 4 * m, 5 * m, 0, 0, TAU); c.fillStyle = INK; c.fill(); break; }
+      case 6:
+        if (o > 0.04) { c.beginPath(); c.ellipse(51, y, 4.8, 3 * o, -0.25, 0, TAU); c.fillStyle = DARK; c.fill(); }
+        c.beginPath(); c.moveTo(43, y + 1); c.quadraticCurveTo(52, y + 3, 58, y - 3); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); break;
+      case 7:
+        openD(y + 6 - 8 * Math.sin(Math.PI * 0.15), y + 6, Math.PI * 1.15, Math.PI * 1.85);
+        c.beginPath(); c.arc(50, y + 6, 8, Math.PI * 1.15, Math.PI * 1.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); break;
       case 8:
+        smileOpen();
         c.beginPath(); c.arc(50, y - 4, 8, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
         c.fillStyle = '#fff';
         for (const x of [45, 55]) { c.beginPath(); c.moveTo(x - 2, y + 2.5); c.lineTo(x + 2, y + 2.5); c.lineTo(x, y + 7); c.closePath(); c.fill(); }
         break;
     }
+    if (tf) c.restore();
   }
   function beard(c, a, hc) {
     c.fillStyle = hc;
@@ -393,7 +418,7 @@
     brows(c, a, hc);
     eyes(c, a, p);
     c.beginPath(); c.arc(50, 61, 3, Math.PI * 0.1, Math.PI * 0.9); c.strokeStyle = shade(skin, -0.3); c.lineWidth = 1.8; c.stroke(); // næse
-    mouth(c, a);
+    mouth(c, a, p);
     glasses(c, a);
     extrasOver(c, a, top, hw);
     hat(c, a, top, hw);
@@ -403,7 +428,7 @@
 
   // ---------- Levende avatarer (ejerens ønske) ----------
   // animate(canvas, a, mode) tegner avataren igen og igen med små bevægelser: kroppen trækker vejret, hovedet vipper blødt,
-  // øjnene blinker og kigger af og til til siden (stjerne-/hjerteøjne pulserer). mode: 'idle' = rolig, 'happy' = små glade hop (hall of fame),
+  // øjnene blinker og kigger af og til til siden (stjerne-/hjerteøjne pulserer), og munden snakker/griner (tungen vipper). mode: 'idle' = rolig, 'happy' = små glade hop (hall of fame),
   // 'dizzy' = hovedet slingrer rundt (dødsskærmen). Bruges kun dér, hvor ejeren har bedt om det – IKKE på knapperne i avatar-menuen.
   // Ydelse: kun lærreder, der faktisk er synlige (IntersectionObserver), tegnes – højst 30 gange i sekundet – og løkken står helt
   // stille, når ingen er synlige. Lærreder, der er fjernet fra siden, glemmes af sig selv. "Reducér bevægelse" = kun blink.
@@ -411,7 +436,7 @@
   const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   let io = null, raf = 0, lastT = 0;
   function pose(e, t) {
-    const p = { x: 0, y: 0, rot: 0, body: 0, hop: 0, blink: 0, pulse: 1, look: 0 };
+    const p = { x: 0, y: 0, rot: 0, body: 0, hop: 0, blink: 0, pulse: 1, look: 0, open: 0, mrot: 0, msx: 1, tongue: 0 };
     t += e.ph;                                                     // hver avatar har sin egen takt, så de ikke bevæger sig i kor
     if (e.blinkAt === null) e.blinkAt = t + 0.4 + Math.random() * 2.5;
     const b = (t - e.blinkAt) / 0.17;                              // et blink varer 0,17 s
@@ -423,14 +448,21 @@
     const l = (t - e.lookAt) / 1.2;                                // et blik til siden: 1,2 s, glider ud og ind igen
     if (l > 1) { e.lookAt = t + 2.5 + Math.random() * 4; e.lookDir = Math.random() < 0.5 ? -1 : 1; }
     else if (l >= 0) p.look = e.lookDir * 2.4 * Math.min(1, l / 0.15, (1 - l) / 0.15);
+    if (e.talkAt === null) e.talkAt = t + 0.8 + Math.random() * 3;
+    const laugh = e.a.mouth === 2, tl = laugh ? 1.1 : 0.85, m = (t - e.talkAt) / tl;    // munden snakker (latter: "ha-ha-ha-ha")
+    if (m > 1) e.talkAt = t + (laugh ? 1.6 : 2.2) + Math.random() * 3.5;
+    else if (m >= 0) p.open = Math.abs(Math.sin(m * Math.PI * (laugh ? 4 : 3))) * Math.min(1, m / 0.1, (1 - m) / 0.1);
+    p.tongue = Math.sin(t * 6.5) * 0.25;                           // tungen vipper hele tiden
     const br = Math.sin(t * Math.PI * 2 / 2.8), sw = Math.sin(t * Math.PI * 2 / 5.6);
     p.body = br * 0.7; p.y = br * 1.6; p.x = sw * 1.0; p.rot = sw * 0.07;
     if (e.mode === 'happy') {                                      // to små hop, så en pause
       const c = (t % 3) / 3, j = c < 0.14 ? Math.sin(c / 0.14 * Math.PI) : c < 0.28 ? 0.65 * Math.sin((c - 0.14) / 0.14 * Math.PI) : 0;
       p.hop = -j * 7; p.rot = sw * 0.08; p.y += j * 1.2;           // hovedet halter en anelse efter i hoppet
+      p.open = Math.max(p.open, j); p.tongue *= 1.4;               // munden åbner sig i et "YAY!" i hvert hop
     } else if (e.mode === 'dizzy') {                               // hovedet slingrer rundt i små cirkler
       const w = t * Math.PI * 2 / 1.8;
       p.x = Math.cos(w) * 1.8; p.y = Math.sin(w) * 0.9 + br * 0.4; p.rot = Math.sin(w) * 0.1; p.body = 0;
+      p.mrot = Math.sin(w * 1.3) * 0.14; p.msx = 1 + Math.sin(w * 2) * 0.08; // munden slingrer også
     }
     return p;
   }
@@ -457,7 +489,7 @@
     else {
       const now = performance.now();
       tidy(now);
-      e = { a, mode, ph: Math.random() * 30, blinkAt: null, lookAt: null, lookDir: 1, born: now, was: canvas.isConnected };
+      e = { a, mode, ph: Math.random() * 30, blinkAt: null, lookAt: null, lookDir: 1, talkAt: null, born: now, was: canvas.isConnected };
       live.set(canvas, e);
       if (!io && window.IntersectionObserver) io = new IntersectionObserver(list => {
         for (const x of list) { if (x.isIntersecting && live.has(x.target)) seen.add(x.target); else seen.delete(x.target); }
