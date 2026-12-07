@@ -1472,7 +1472,7 @@
 <input id="musicFile" type="file" accept="audio/*" class="hidden">
 <audio id="customAudio" loop></audio>
 
-<script src="avatar.js?v=7"></script><!-- ?v= tælles op, når avatar.js ændres, så browseren ikke bruger en gammel kopi -->
+<script src="avatar.js?v=8"></script><!-- ?v= tælles op, når avatar.js ændres, så browseren ikke bruger en gammel kopi -->
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -9072,6 +9072,8 @@ function finishIntro() {
   introTimers.forEach(clearTimeout);
   fadeFameFanfare(performance.now() - fameStartAt < FAME_MS - 100 ? 0.5 : 1.6); // fanfaren tones ud (hurtigt, hvis man klikkede videre)
   const reveal = () => { introEl.classList.add('out'); startMusic(); setTimeout(() => introEl.remove(), 700); }; // soundtracket starter med forsiden
+  // Avatarerne på podiet tier, i SAMME øjeblik som Hall of fame begynder at tone ud i sort (ejerens ønske) – ikke først, når den er væk
+  if (AV.silence) introEl.querySelectorAll('canvas').forEach(cv => AV.silence(cv));
   if (fromFame) { introEl.classList.add('dark'); setTimeout(reveal, DARK_MS); }  // ejerens ønske: helt i mørke først, så forsiden
   else reveal();
 }

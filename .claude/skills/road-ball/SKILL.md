@@ -427,6 +427,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   avatar.js giver ordet til én synlig avatar ad gangen (+ 0,9 s pause); de andre venter med lukket mund (i Hall of fame hopper de så
   med lukket mund). Munden må aldrig åbne sig uden om `turn()`, ellers kommer der en åbning uden lyd. Lyden STOPPER med det samme,
   når avataren ikke vises længere (panel lukket, scrollet væk, spillet starter): avatar.js `hush()` → `AV.onHush` → `hushMouth()`.
+  Hall of fame-introen: avatarerne på podiet tier i SAMME øjeblik, som den begynder at tone ud i sort (ejerens ønske) –
+  `finishIntro()` kalder `AV.silence(canvas)`: stemmen stopper, munden åbner sig ikke mere, men de bevæger sig ellers videre.
   IKKE for høje (ejerens ønske): klippene er udjævnet (også målt gennem et "telefon-filter", highpass 400 Hz), og `MOUTH_LEVEL`
   lægger dem 1–4 dB under mønt-lyden. Mål igen, hvis et klip skiftes. Kun fra synlige avatarer, følger mute/lydstyrke; lyd kræver,
   at man har trykket én gang (browserens regel).

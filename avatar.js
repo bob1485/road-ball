@@ -461,6 +461,9 @@
     if (floorOwner === cv) { floor = 0; floorOwner = null; }
     if (api.onHush) api.onHush(cv);
   }
+  // Avataren skal tie MED DET SAMME, selv om den stadig ses (ejerens ønske: når Hall of fame begynder at tone ud i sort):
+  // stemmen stopper, og munden åbner sig ikke mere (så der aldrig er en åben mund uden lyd). Den bevæger sig ellers som før.
+  function silence(canvas) { const e = live.get(canvas); if (e) e.silent = true; hush(canvas); }
   function pose(e, t, cv) {                                       // cv = lærredet, når det tegnes synligt (så må det sige lyd)
     const p = { x: 0, y: 0, rot: 0, body: 0, hop: 0, blink: 0, pulse: 1, look: 0, open: 0, mrot: 0, msx: 1, tongue: 0, mpulse: 1 };
     const now = t;                                                 // fælles ur for alle avatarer (til turen)
@@ -480,7 +483,7 @@
     // Munden åbner sig kun, når det er avatarens tur (turn) – så følger lyden altid med. Ellers venter den lidt og prøver igen.
     const laugh = e.a.mouth === 2, tl = 3;
     if (!e.talkOn && t >= e.talkAt) {
-      if (turn(cv, now, tl)) { e.talkOn = true; e.talkAt = t; talk(cv, e, tl, laugh ? 3 : 2, false); }
+      if (!e.silent && turn(cv, now, tl)) { e.talkOn = true; e.talkAt = t; talk(cv, e, tl, laugh ? 3 : 2, false); }
       else e.talkAt = t + (cv ? Math.max(0, floor - now) : 0) + 0.3 + Math.random() * 1.5;
     }
     if (e.talkOn) {
@@ -500,7 +503,7 @@
       const cyc = Math.floor(t / 3);
       if (cv && c < 0.6 && e.yayTry !== cyc) {
         e.yayTry = cyc;
-        if (c < 0.06 && turn(cv, now, (0.6 - c) * 3)) { e.yayCyc = cyc; talk(cv, e, (0.6 - 2 * c) * 3, 1, true); }
+        if (c < 0.06 && !e.silent && turn(cv, now, (0.6 - c) * 3)) { e.yayCyc = cyc; talk(cv, e, (0.6 - 2 * c) * 3, 1, true); }
       }
       if (c < 0.6 && e.yayCyc === cyc) p.open = Math.max(p.open, Math.pow(Math.sin(c / 0.6 * Math.PI), 2));
     } else if (e.mode === 'dizzy') {                               // hovedet slingrer rundt i små cirkler
@@ -549,7 +552,7 @@
   }
   function stopAnimate(canvas) { hush(canvas); live.delete(canvas); seen.delete(canvas); if (io) io.unobserve(canvas); }
 
-  const api = { FIELDS, COLORS, NAMES, ADJ, NOUN, count, encode, decode, random, nickname, draw, animate, stopAnimate,
+  const api = { FIELDS, COLORS, NAMES, ADJ, NOUN, count, encode, decode, random, nickname, draw, animate, stopAnimate, silence,
     liveOnScreen: () => seen.size,                                 // til test: hvor mange levende avatarer der tegnes lige nu
     onTalk: null,                                                  // sættes af spillet: lyd, når en mund åbner sig
     onHush: null };                                                // sættes af spillet: stop lyden, når avataren ikke vises længere
