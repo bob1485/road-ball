@@ -2721,13 +2721,43 @@ bats.visible = false; scene.add(bats);
 
 // ---------- Bane 8: Frugt-cirkus (cirkustelte, kæmpefrugter, balloner og klovne) ----------
 const CIRCUS_P = { roughness: 0.55 };
-// Manege-vej: brede røde og cremefarvede striber på langs (som et cirkustelt)
+const CIRCUS_SOLID = { roughness: 0.55, emissive: 0xffffff, emissiveIntensity: 0.1 }; // fælles lille glød = klarere farver, smeltes stadig sammen
+// Manege-vej: brede kongeblå og cremefarvede striber PÅ TVÆRS af vejen (ejerens ønske – før gik de på langs); røde og orange ting springer frem
 const circusRoadTex = canvasTex(256, (g, S) => {
-  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#fff1d6' : '#2f55d4'; g.fillRect(i * S / 8, 0, S / 8 + 1, S); } // kongeblå/creme: røde og orange ting springer frem
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#fff1d6' : '#2f55d4'; g.fillRect(0, i * S / 8, S, S / 8 + 1); }
   g.fillStyle = 'rgba(255,255,255,0.18)'; for (let i = 0; i < 40; i++) g.fillRect(Math.random() * S, Math.random() * S, 2, 2);
 }, 1, 1);
 const circusRoadMat = std(0xffffff, { map: circusRoadTex, roughness: 0.6 });
-const circusCurbMat = std(0xffc93c, { roughness: 0.4, metalness: 0.2 });
+// Vejkanten (ejerens ønske): rød kant med guldstriber og runde lyspærer som på et tivoli-skilt. Pærerne blinker i et løbelys:
+// lys-teksturen (`circusBulbTex`) har en tændt og en slukket pære, og den flyttes en halv tekstur frem og tilbage i loop.
+// Kanten har sin egen geometri (`circusCurbGeo`), hvor teksturen ligger langs kanten – 16 pærer per vejstykke.
+const circusCurbTex = canvasTex(64, (g, S) => {
+  g.fillStyle = '#d9173a'; g.fillRect(0, 0, S, S); g.fillStyle = '#ffcf3a'; g.fillRect(0, 0, 5, S); g.fillRect(S - 5, 0, 5, S);
+  for (const y of [S / 4, S * 3 / 4]) { // (én pære = 64×32 px på et kvadrat af kanten → tegnes som en oval)
+    g.fillStyle = '#7a0a1e'; g.beginPath(); g.ellipse(S / 2, y, S * 0.3, S * 0.15, 0, 0, 7); g.fill();
+    g.fillStyle = '#fff4c4'; g.beginPath(); g.ellipse(S / 2, y, S * 0.21, S * 0.105, 0, 0, 7); g.fill();
+  }
+}, 1, 1);
+const circusBulbTex = canvasTex(64, (g, S) => {
+  g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
+  for (const [y, on] of [[S / 4, true], [S * 3 / 4, false]]) {
+    g.save(); g.translate(S / 2, y); g.scale(1, 0.5);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, S * 0.3);
+    gr.addColorStop(0, on ? '#ffffff' : '#6b5a24'); gr.addColorStop(0.6, on ? '#ffd84a' : '#3a3010'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, S * 0.3, 0, 7); g.fill(); g.restore();
+  }
+}, 1, 1);
+const circusCurbMat = std(0xffffff, { map: circusCurbTex, emissive: 0xffffff, emissiveMap: circusBulbTex, emissiveIntensity: 1, roughness: 0.4 });
+const circusCurbGeo = curbGeo.clone();
+{
+  const P = circusCurbGeo.attributes.position, N = circusCurbGeo.attributes.normal, U = circusCurbGeo.attributes.uv;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), along = (0.5 - P.getZ(i) / L) * 8, across = x / 0.5 + 0.5, up = (y / 1.05 + 0.5) * 2;
+    if (Math.abs(N.getY(i)) > 0.5) U.setXY(i, across, along);      // oversiden: pærerne på række
+    else if (Math.abs(N.getX(i)) > 0.5) U.setXY(i, up, along);     // siderne
+    else U.setXY(i, across, up);                                    // enderne
+  }
+}
 const circusGroundMat = std(0x7cc94f, { roughness: 0.9 });
 // Frugtpunch i siderne: lyserød-orange med frugtskiver og bobler
 const punchTex = canvasTex(128, (g, S, wrap) => {
@@ -2753,8 +2783,15 @@ const circusLit = (t, roughness = 0.6) => std(0xffffff, { map: t, roughness, emi
 const tentMats = tentTexes.map(t => circusLit(t, 0.7));
 const tentWallGeo = new THREE.CylinderGeometry(1, 1, 1, 20); tentWallGeo.translate(0, 0.5, 0);
 const tentRoofGeo = new THREE.ConeGeometry(1.12, 1, 20); tentRoofGeo.translate(0, 0.5, 0);
-const flagPoleMat = std(0xffffff, { roughness: 0.55 }), flagMats = [0xffe14d, 0xff3049, 0x2f7dff, 0x2ee88a].map(c => std(c, { side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.12 }));
-const flagGeo = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.9, -0.25); s.lineTo(0, -0.5); return new THREE.ShapeGeometry(s); })();
+// Flag og stænger er ensfarvede (CIRCUS_SOLID) og smeltes sammen med resten – flaget er tosidet i selve formen (for- og bagside)
+const flagPoleMat = std(0xffffff, CIRCUS_SOLID), flagMats = [0xffe14d, 0xff3049, 0x2f7dff, 0x2ee88a].map(c => std(c, CIRCUS_SOLID));
+const flagGeo = (() => {
+  const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.9, -0.25); s.lineTo(0, -0.5);
+  const f = new THREE.ShapeGeometry(s), b = f.clone(), ix = b.index.array, n = b.attributes.normal;
+  for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
+  for (let i = 0; i < n.count; i++) n.setZ(i, -n.getZ(i));
+  return mergeGeometries([f, b]);
+})();
 const thinPoleGeo = new THREE.CylinderGeometry(0.05, 0.05, 1, 6); thinPoleGeo.translate(0, 0.5, 0);
 function makeTent() {
   const g = new THREE.Group(), r = rand(4, 7), hw = rand(3, 4.5), m = pick(tentMats);
@@ -2772,14 +2809,16 @@ const pineTex = canvasTex(128, (g, S) => {
   g.fillStyle = '#fff3a6'; for (let y = 8; y < S; y += 16) for (let x = (y / 16 % 2) * 8; x < S; x += 16) { g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); }
 }, 3, 2);
 const pineappleMat = circusLit(pineTex, 0.7);
-const CIRCUS_SOLID = { roughness: 0.55, emissive: 0xffffff, emissiveIntensity: 0.1 }; // fælles lille glød = klarere farver, smeltes stadig sammen
 const leafMat = std(0x3fc23a, CIRCUS_SOLID);
-const pineBodyGeo = new THREE.SphereGeometry(0.6, 14, 10); pineBodyGeo.scale(1, 1.35, 1); pineBodyGeo.translate(0, 0.8, 0);
-const pineLeafGeo = new THREE.ConeGeometry(0.14, 1, 4); pineLeafGeo.translate(0, 0.5, 0);
+// Frugterne er tykke og tegneserieagtige (ejerens ønske): runde kroppe, store blade og et glad ansigt (`toonFace`)
+const pineBodyGeo = new THREE.SphereGeometry(0.6, 16, 12); pineBodyGeo.scale(1.28, 1.28, 1.28); pineBodyGeo.translate(0, 0.8, 0);
+const pineLeafGeo = new THREE.ConeGeometry(0.2, 1, 5); pineLeafGeo.translate(0, 0.5, 0);
 function makePineapple(scale = 1) {
   const g = new THREE.Group();
   g.add(new THREE.Mesh(pineBodyGeo, pineappleMat));
-  for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(pineLeafGeo, leafMat), a = i / 7 * Math.PI * 2; l.position.set(0, 1.55, 0); l.rotation.set(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5); l.scale.y = rand(0.7, 1.1); g.add(l); }
+  for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(pineLeafGeo, leafMat), a = i / 9 * Math.PI * 2; l.position.set(0, 1.48, 0); l.rotation.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55); l.scale.y = rand(0.75, 1.15); g.add(l); }
+  const top = new THREE.Mesh(pineLeafGeo, leafMat); top.position.y = 1.5; top.scale.y = 1.3; g.add(top);
+  toonFace(g, 0.82, 0, 0.77, 1.6);
   g.scale.setScalar(scale);
   return g;
 }
@@ -2788,17 +2827,18 @@ const berryTex = canvasTex(128, (g, S) => {
   for (let y = 6; y < S; y += 12) for (let x = (y / 12 % 2) * 6; x < S; x += 12) { g.beginPath(); g.ellipse(x, y, 1.6, 2.6, 0, 0, 7); g.fill(); }
 }, 3, 2);
 const berryMat = circusLit(berryTex, 0.45);
-const berryGeo = (() => { // jordbær-form (bred top, spids bund)
+const berryGeo = (() => { // jordbær-form (bred top, rund bund) – tyk og tegneserieagtig
   const pts = [];
-  for (let i = 0; i <= 14; i++) { const t = i / 14, y = t * 1.2; pts.push(new THREE.Vector2(Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.62) * 0.62 * (1 - 0.25 * t * t) + 0.01, y)); }
+  for (let i = 0; i <= 16; i++) { const t = i / 16, y = t * 1.2; pts.push(new THREE.Vector2(0.8 * Math.pow(Math.sin(Math.min(1, t * 1.3) * Math.PI * 0.6), 0.7) * (1 - 0.2 * t * t) + 0.01, y)); }
   pts.push(new THREE.Vector2(0.01, 1.22));
-  return new THREE.LatheGeometry(pts, 16);
+  return new THREE.LatheGeometry(pts, 18);
 })();
 const sepalGeo = new THREE.ConeGeometry(0.16, 0.5, 3); sepalGeo.rotateX(Math.PI / 2); sepalGeo.translate(0, 0, 0.3);
 function makeStrawberry(scale = 1) {
   const g = new THREE.Group();
   g.add(new THREE.Mesh(berryGeo, berryMat));
-  for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(sepalGeo, leafMat); s.position.y = 1.2; s.rotation.set(-0.35, i / 6 * Math.PI * 2, 0); g.add(s); }
+  for (let i = 0; i < 7; i++) { const s = new THREE.Mesh(sepalGeo, leafMat); s.position.y = 1.2; s.rotation.set(-0.3, i / 7 * Math.PI * 2, 0); s.scale.setScalar(1.45); g.add(s); }
+  toonFace(g, 0.6, 0, 0.74, 1.5);
   g.scale.setScalar(scale);
   return g;
 }
@@ -2809,13 +2849,13 @@ const orangeTex = canvasTex(128, (g, S) => {
 const orangeMat = circusLit(orangeTex);
 const orangeGeo = new THREE.SphereGeometry(0.7, 18, 12);
 const grapeMat = std(0xa04dff, CIRCUS_SOLID), fruitCherryMat = std(0xff1f45, CIRCUS_SOLID), stalkMat = std(0x6b4a24, CIRCUS_SOLID);
-const grapeGeo = new THREE.SphereGeometry(0.22, 10, 8);
+const grapeGeo = new THREE.SphereGeometry(0.3, 8, 6); // tykke druer
 function makeFruitPile() { // appelsiner, druer og kirsebær i en lille bunke
   const g = new THREE.Group(), k = Math.random();
   if (k < 0.4) for (let i = 0; i < 3; i++) { const o = new THREE.Mesh(orangeGeo, orangeMat); const s = rand(0.6, 1); o.scale.setScalar(s); o.position.set(rand(-1, 1), 0.7 * s, rand(-1, 1)); g.add(o); }
   else if (k < 0.75) { // drueklase
-    for (let row = 0; row < 5; row++) for (let i = 0; i <= 4 - row; i++) { const gr = new THREE.Mesh(grapeGeo, grapeMat); gr.position.set((i - (4 - row) / 2) * 0.36, 1.9 - row * 0.32, rand(-0.15, 0.15)); g.add(gr); }
-    const st = new THREE.Mesh(thinPoleGeo, stalkMat); st.scale.set(1, 0.4, 1); st.position.y = 2.05; g.add(st);
+    for (let row = 0; row < 5; row++) for (let i = 0; i <= 4 - row; i++) { const gr = new THREE.Mesh(grapeGeo, grapeMat); gr.position.set((i - (4 - row) / 2) * 0.46, 2.3 - row * 0.42, rand(-0.18, 0.18)); g.add(gr); }
+    const st = new THREE.Mesh(thinPoleGeo, stalkMat); st.scale.set(1.4, 0.45, 1.4); st.position.y = 2.5; g.add(st);
   } else { // kirsebær
     for (const s of [-1, 1]) {
       const c = new THREE.Mesh(orangeGeo, fruitCherryMat); c.scale.setScalar(0.45); c.position.set(s * 0.35, 0.32, 0); g.add(c);
@@ -2901,23 +2941,13 @@ function makeUnicycleClown() {
 function makeRollingOrange() {
   const g = new THREE.Group(), spin = new THREE.Group();
   spin.add(new THREE.Mesh(orangeGeo, orangeMat));
-  const leaf = new THREE.Mesh(sepalGeo, leafMat); leaf.position.set(0, 0.68, 0); leaf.rotation.x = -0.6; spin.add(leaf);
+  const leaf = new THREE.Mesh(sepalGeo, leafMat); leaf.position.set(0, 0.68, 0); leaf.rotation.x = -0.6; leaf.scale.setScalar(1.4); spin.add(leaf);
+  toonFace(spin, 0, 0, 0.7, 1.3); // ansigtet ruller rundt med appelsinen
   spin.position.y = 0.7;
   g.add(spin); g.userData.spin = spin;
   return g;
 }
-// Balloner højt oppe på himlen (følger kameraet) – én form per farve
-const skyBalloons = new THREE.Group();
-{
-  const parts = balloonMats.map(() => []);
-  for (let i = 0; i < 16; i++) {
-    const a = -Math.PI / 2 + rand(-0.95, 0.95), d = rand(125, 175), k = i % parts.length, sc = rand(4, 6.5); // lavt på himlen langt ude – ikke oppe under top-rammen
-    const geo = balloonGeo.clone(); geo.scale(sc, sc, sc); geo.translate(Math.cos(a) * d, rand(14, 38), Math.sin(a) * d);
-    parts[k].push(geo);
-  }
-  parts.forEach((p, k) => { if (p.length) skyBalloons.add(new THREE.Mesh(mergeGeometries(p), new THREE.MeshLambertMaterial({ color: balloonMats[k].color, emissive: balloonMats[k].color, emissiveIntensity: 0.3, fog: false, transparent: true, opacity: 0 }))); });
-}
-skyBalloons.visible = false; scene.add(skyBalloons);
+// (Ballonerne på himlen er nu store heliumballoner, der stiger op fra jorden – se `riseBalloons` i Frugt-cirkus, del 2)
 
 // ---------- Bane 9: Psykedelisk (regnbuevej, kæmpesvampe, øjne og former, der svæver) ----------
 // Farverne skifter langsomt (ingen blink) – se applyTheme/loop.
@@ -3295,6 +3325,272 @@ const psySky = new THREE.Group();
   psySky.add(m); psySky.userData.disc = m;
 }
 psySky.visible = false; scene.add(psySky);
+
+// ---------- Frugt-cirkus, del 2 (ejerens ønsker) ----------
+// Karruseller, store heste, frugtbjerge, flyvende bananer, glade blomster, bannere over vejen båret af to store fugle,
+// store heliumballoner, der stiger op fra jorden, og skyer. Ensfarvede dele bruger CIRCUS_SOLID (`toon`), så de smeltes sammen
+// med resten af vejstykket i ét tegnekald (farverne bages ind som vertex colors).
+const toonMats = new Map();
+const toon = c => { let m = toonMats.get(c); if (!m) toonMats.set(c, m = std(c, CIRCUS_SOLID)); return m; };
+const midBallGeo = new THREE.SphereGeometry(1, 12, 8), lowBallGeo = new THREE.SphereGeometry(1, 8, 6), tinyBallGeo = new THREE.SphereGeometry(1, 6, 4); // (få trekanter til de små dele)
+function blob(p, mat, sx, sy, sz, x, y, z, rx = 0, ry = 0, rz = 0, geo = midBallGeo) {
+  const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); p.add(m); return m;
+}
+const stickUp = new THREE.Vector3(0, 1, 0), stickDir = new THREE.Vector3();
+function stick(p, mat, a, b, r) { // en stang/snor fra punkt a til punkt b
+  const m = new THREE.Mesh(thinPoleGeo, mat); stickDir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const len = stickDir.length(); m.quaternion.setFromUnitVectors(stickUp, stickDir.normalize());
+  m.scale.set(r / 0.05, len, r / 0.05); m.position.set(a[0], a[1], a[2]); p.add(m); return m;
+}
+// Tegneserie-ansigt: store øjne med glimt, et smil og røde kinder – på en rund overflade (centrum 0,cy,cz, radius r), der vender mod +z
+const smileGeo = new THREE.TorusGeometry(1, 0.17, 4, 8, Math.PI); smileGeo.rotateZ(Math.PI);
+function toonFace(p, cy, cz, r, s, { cheeks = true, smile = true } = {}) {
+  const at = (dx, dy, out) => cz + Math.sqrt(Math.max(0, r * r - dx * dx - dy * dy)) + out;
+  for (const sd of [-1, 1]) {
+    const ex = sd * 0.19 * s, ey = 0.07 * s;
+    blob(p, toon(0xffffff), 0.15 * s, 0.19 * s, 0.09 * s, ex, cy + ey, at(ex, ey, -0.03 * s), 0, 0, 0, lowBallGeo);
+    blob(p, toon(0x1b1022), 0.085 * s, 0.11 * s, 0.05 * s, ex - sd * 0.02 * s, cy + ey - 0.02 * s, at(ex, ey, 0.035 * s), 0, 0, 0, tinyBallGeo);
+    blob(p, toon(0xffffff), 0.032 * s, 0.032 * s, 0.025 * s, ex - sd * 0.045 * s, cy + ey + 0.035 * s, at(ex, ey, 0.075 * s), 0, 0, 0, tinyBallGeo);
+    if (cheeks) { const kx = sd * 0.34 * s, ky = -0.1 * s; blob(p, toon(0xff7aa8), 0.09 * s, 0.055 * s, 0.03 * s, kx, cy + ky, at(kx, ky, -0.01 * s), 0, 0, 0, tinyBallGeo); }
+  }
+  if (smile) { const sm = new THREE.Mesh(smileGeo, toon(0x3a0f1e)); sm.scale.setScalar(0.12 * s); sm.position.set(0, cy - 0.1 * s, at(0, -0.1 * s, -0.01 * s)); p.add(sm); }
+}
+// Frugtbjerg: tre lag frugter i en kegle med en glad appelsin på toppen (ingen røde, runde frugter – forhindringer må ikke ligne æblet)
+const MOUNTAIN_FRUITS = [[0xff9a1a, 1, 1, 1], [0xffe23a, 1.18, 0.88, 0.88], [0x7cd83a, 0.95, 0.95, 0.95], [0x9b3dd6, 0.85, 1.02, 0.85], [0xffb347, 1, 0.95, 1]];
+function makeFruitMountain(sc = 1) {
+  const g = new THREE.Group();
+  const layer = (n, rad, y, fr) => {
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + rand(-0.15, 0.15), [c, sx, sy, sz] = pick(MOUNTAIN_FRUITS), r = fr * rand(0.92, 1.08);
+      const x = Math.cos(a) * rad, z = Math.sin(a) * rad, yy = y + r * sy * 0.95;
+      blob(g, toon(c), r * sx, r * sy, r * sz, x, yy, z, 0, rand(0, 6.3), rand(-0.25, 0.25), lowBallGeo);
+      blob(g, toon(0xffffff), r * 0.2, r * 0.13, r * 0.1, x + Math.cos(a) * r * 0.55, yy + r * 0.7, z + Math.sin(a) * r * 0.55, 0, 0, 0, tinyBallGeo); // glimt
+    }
+  };
+  layer(8, 1.05, 0, 0.5); layer(5, 0.58, 0.6, 0.46); layer(3, 0.25, 1.15, 0.4);
+  blob(g, toon(0xff9a1a), 0.52, 0.5, 0.52, 0, 2.15, 0);
+  const leaf = new THREE.Mesh(sepalGeo, leafMat); leaf.position.set(0, 2.62, 0); leaf.rotation.x = -0.6; leaf.scale.setScalar(1.3); g.add(leaf);
+  toonFace(g, 2.15, 0, 0.52, 0.95);
+  g.scale.setScalar(sc);
+  return g;
+}
+// Store tegneserie-cirkusheste (pels, man/hale, dækken) – vender mod +z. Bruges også (små) i karrusellerne.
+const horseLegGeo = new THREE.CylinderGeometry(0.13, 0.1, 1, 8); horseLegGeo.translate(0, 0.5, 0);
+const hoofGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.2, 8); hoofGeo.translate(0, 0.1, 0);
+const earGeo = new THREE.ConeGeometry(0.09, 0.3, 6); earGeo.translate(0, 0.15, 0);
+const HORSE_LOOKS = [[0xffffff, 0xff5fb0, 0x3b6bff], [0xfff0d8, 0xb56bff, 0xff3049], [0xe0a45a, 0xfff1d6, 0x2ec27e], [0xffffff, 0x3bd5ff, 0xffd23f]];
+function buildHorse(p, look, big = true) {
+  const [coat, mane, blanket] = look, C = toon(coat), M = toon(mane), B = toon(blanket), Gd = toon(0xffc93c), D = toon(0x2a1a1a);
+  const G1 = big ? midBallGeo : tinyBallGeo, G2 = big ? lowBallGeo : tinyBallGeo, G3 = tinyBallGeo; // fin / mellem / grov
+  const b = (gg, m, sx, sy, sz, x, y, z, rx = 0, ry = 0, rz = 0) => blob(p, m, sx, sy, sz, x, y, z, rx, ry, rz, gg);
+  b(G1, C, 0.56, 0.54, 0.98, 0, 1.55, 0); b(G1, C, 0.5, 0.52, 0.5, 0, 1.6, 0.62); b(G1, C, 0.5, 0.5, 0.52, 0, 1.6, -0.62); // krop, bryst, bagdel
+  b(G1, C, 0.28, 0.62, 0.33, 0, 2.25, 0.88, 0.5);                                                                   // hals (hælder frem)
+  b(G1, C, 0.29, 0.31, 0.5, 0, 2.82, 1.22, 0.55);                                                                   // hoved (mulen lidt ned)
+  b(G2, toon(coat === 0xe0a45a ? 0xc98a46 : 0xffd0dc), 0.25, 0.23, 0.26, 0, 2.56, 1.58);                            // mule
+  b(G3, Gd, 0.27, 0.045, 0.27, 0, 2.64, 1.5, 0.55);                                                                 // gyldent grime-bånd
+  for (const sd of [-1, 1]) {
+    b(G3, D, 0.045, 0.035, 0.03, sd * 0.1, 2.6, 1.83);                                                              // næsebor
+    b(G2, toon(0xffffff), 0.12, 0.15, 0.08, sd * 0.2, 2.95, 1.33, 0, sd * 0.45, 0);                                // store øjne
+    b(G3, D, 0.065, 0.085, 0.045, sd * 0.215, 2.94, 1.4, 0, sd * 0.45, 0);
+    b(G3, toon(0xffffff), 0.025, 0.025, 0.02, sd * 0.2, 2.98, 1.45);
+    const e = new THREE.Mesh(earGeo, C); e.position.set(sd * 0.15, 3.05, 1.06); e.rotation.set(-0.2, 0, -sd * 0.3); p.add(e);
+    b(G2, B, 0.05, 0.33, 0.5, sd * 0.55, 1.78, 0, 0, 0, -sd * 0.08);                                                 // dækkenet hænger ned i siderne
+    b(G3, Gd, 0.07, 0.07, 0.07, sd * 0.56, 1.44, 0.3); b(G3, Gd, 0.07, 0.07, 0.07, sd * 0.56, 1.44, -0.3);        // kvaster
+  }
+  const sm = new THREE.Mesh(smileGeo, D); sm.scale.setScalar(0.09); sm.position.set(0, 2.47, 1.8); p.add(sm);         // smil
+  for (let i = 0; i < 6; i++) { const t = i / 5; b(G2, M, 0.13, 0.2, 0.17, 0, 2.98 - t * 1.08, 0.95 - t * 0.6, -0.4); } // man bag på halsen
+  b(G2, M, 0.14, 0.12, 0.14, 0, 3.12, 1.22);                                                                        // pandelok
+  b(G3, Gd, 0.1, 0.08, 0.1, 0, 3.16, 1.1);                                                                          // fjerbusk
+  [0xff3b8a, 0xffd23f, 0x3bd5ff].forEach((c, k) => b(G3, toon(c), 0.08, 0.38, 0.08, (k - 1) * 0.09, 3.5, 1.06 - k * 0.04, -0.2, 0, (k - 1) * 0.35));
+  for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+    const l = new THREE.Mesh(horseLegGeo, C); l.scale.y = 1.25; l.position.set(sx * 0.3, 0.15, sz * 0.62); p.add(l);
+    const hf = new THREE.Mesh(hoofGeo, Gd); hf.position.set(sx * 0.3, 0, sz * 0.62); p.add(hf);
+  }
+  b(G2, M, 0.14, 0.45, 0.14, 0, 1.6, -1.12, -0.7); b(G2, M, 0.17, 0.42, 0.17, 0, 1.02, -1.3, -0.25);               // hale
+  b(G2, B, 0.6, 0.1, 0.62, 0, 2.08, 0); b(G2, Gd, 0.63, 0.06, 0.65, 0, 2.03, 0);                                     // dækken med guldkant
+}
+function makeBigHorse() { const g = new THREE.Group(); buildHorse(g, pick(HORSE_LOOKS)); g.scale.setScalar(rand(2.1, 2.9)); return g; }
+// Karrusel: stribet tag (kiler i to farver) med pærer, guldstænger og seks heste, der drejer rundt. Den drejende del bygges kun
+// én gang per variant og smeltes sammen til ÉT tegnekald (alt er ensfarvet); hver karrusel deler den. Fundamentet bygges for sig
+// og smeltes sammen med resten af vejstykket (det står stille).
+const CAROUSEL_R = 3.6, CAROUSEL_COLS = [[0xff3049, 0xfff6e0], [0x2f7dff, 0xffe14d]];
+const roofWedges = [], skirtWedges = [];
+for (let i = 0; i < 16; i++) {
+  const a0 = i / 16 * Math.PI * 2, da = Math.PI * 2 / 16;
+  const r = new THREE.ConeGeometry(1.12, 1, 2, 1, false, a0, da); r.translate(0, 0.5, 0); roofWedges.push(r);
+  const k = new THREE.CylinderGeometry(1, 1, 1, 2, 1, true, a0, da); k.translate(0, 0.5, 0); skirtWedges.push(k);
+}
+let carouselTpls = null;
+function buildCarousel(v) {
+  const R = CAROUSEL_R, spin = new THREE.Group(), Gd = toon(0xffc93c), [c1, c2] = CAROUSEL_COLS[v];
+  const deck = new THREE.Mesh(tentWallGeo, toon(0xfff1d6)); deck.scale.set(R, 0.18, R); deck.position.y = 0.45; spin.add(deck);
+  const col = new THREE.Mesh(tentWallGeo, Gd); col.scale.set(0.6, 4.0, 0.6); col.position.y = 0.6; spin.add(col);
+  for (let i = 0; i < 16; i++) {
+    const m = toon(i % 2 ? c2 : c1);
+    const sk = new THREE.Mesh(skirtWedges[i], m); sk.scale.set(R * 1.06, 0.6, R * 1.06); sk.position.y = 4.4; spin.add(sk);
+    const rf = new THREE.Mesh(roofWedges[i], m); rf.scale.set(R, R * 0.6, R); rf.position.y = 5.0; spin.add(rf);
+  }
+  blob(spin, Gd, 0.32, 0.32, 0.32, 0, 7.2, 0, 0, 0, 0, lowBallGeo); stick(spin, Gd, [0, 7.3, 0], [0, 8.7, 0], 0.05);
+  const fl = new THREE.Mesh(flagGeo, flagMats[v]); fl.scale.setScalar(1.3); fl.position.y = 8.7; spin.add(fl);
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; for (const [rr, y] of [[R * 1.07, 4.08], [R * 1.12, 5.02]]) blob(spin, toon(0xfffbe0), 0.13, 0.13, 0.13, Math.cos(a) * rr, y, Math.sin(a) * rr, 0, 0, 0, tinyBallGeo); } // pærer
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2, px = Math.cos(a) * R * 0.72, pz = Math.sin(a) * R * 0.72;
+    stick(spin, Gd, [px, 0.55, pz], [px, 4.4, pz], 0.06);
+    const hg = new THREE.Group(); buildHorse(hg, HORSE_LOOKS[(i + v) % HORSE_LOOKS.length], false);
+    hg.scale.setScalar(0.5); hg.position.set(px, 0.62 + (i % 2) * 0.45, pz); hg.rotation.y = -a; spin.add(hg); // hestene vender i kørselsretningen
+  }
+  bakeLocal(spin, new Set());
+  return spin;
+}
+function makeCarousel() { // den drejende del (delt geometri) – stilles oven på makeCarouselBase()
+  if (!carouselTpls) carouselTpls = [0, 1].map(buildCarousel);
+  const g = pick(carouselTpls).clone(), sp = rand(0.35, 0.55), ph = rand(0, 6.3);
+  g.traverse(o => { delete o.userData.ownGeo; }); // geometrien er delt – removeSeg må ikke frigive den
+  g.userData = { keep: true, anim: t => { g.rotation.y = -(t * sp + ph); } };
+  return g;
+}
+// Byg karrusellerne i ro og mag efter indlæsningen (ca. 16 ms) – så hakker spillet ikke, når den første dukker op
+setTimeout(() => (window.requestIdleCallback || (f => f()))(() => { if (!carouselTpls) carouselTpls = [0, 1].map(buildCarousel); }), 2500);
+function makeCarouselBase() { // høj rød sokkel med guldkant (vejen skråner, så den står højt i den ene side)
+  const g = new THREE.Group(), R = CAROUSEL_R;
+  const plinth = new THREE.Mesh(tentWallGeo, toon(0xe8213f)); plinth.scale.set(R + 0.4, 2.6, R + 0.4); plinth.position.y = -2.15; g.add(plinth);
+  const rim = new THREE.Mesh(tentWallGeo, toon(0xffc93c)); rim.scale.set(R + 0.45, 0.12, R + 0.45); rim.position.y = 0.34; g.add(rim);
+  return g;
+}
+// Glade blomster langs vejen (nogle har et ansigt)
+const FLOWER_COLS = [0xff4fa3, 0xffffff, 0xffd23f, 0xb56bff, 0xff7a1a, 0x3bd5ff];
+function makeCircusFlower() {
+  const g = new THREE.Group(), hgt = rand(0.8, 1.5), P = toon(pick(FLOWER_COLS)), sun = Math.random() < 0.3;
+  const st = new THREE.Mesh(thinPoleGeo, leafMat); st.scale.set(1.6, hgt, 1.6); g.add(st);
+  for (const sd of [-1, 1]) blob(g, leafMat, 0.26, 0.06, 0.12, sd * 0.2, hgt * 0.4, 0, 0, 0, sd * 0.5, tinyBallGeo);
+  const head = new THREE.Group(); head.position.y = hgt; head.rotation.x = -0.35; g.add(head);
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; blob(head, P, 0.15, 0.31, 0.06, Math.cos(a) * 0.35, Math.sin(a) * 0.35, 0, 0, 0, a - Math.PI / 2, tinyBallGeo); }
+  blob(head, toon(sun ? 0x8a4a1a : 0xffd23f), 0.22, 0.22, 0.1, 0, 0, 0.03, 0, 0, 0, lowBallGeo);
+  if (Math.random() < 0.4) toonFace(head, -0.02, -0.08, 0.2, 0.55, { cheeks: false });
+  return g;
+}
+// Store flyvende bananer i ægte banan-form: femkantet, buet og tykkest på midten, med brun stilk og en mørk spids. Ét tegnekald hver.
+const flyBananaGeo = (() => {
+  const geo = new THREE.CylinderGeometry(1, 1, 1, 5, 28), P = geo.attributes.position, n = P.count, col = new Float32Array(n * 3);
+  const LEN = 3.4, BEND = 1.75, RB = LEN / BEND, Y = new THREE.Color(0xffdf3a), ST = new THREE.Color(0x8a7a2a), TIP = new THREE.Color(0x4a3010);
+  for (let i = 0; i < n; i++) {
+    const t = P.getY(i) + 0.5, vx = P.getX(i), vz = P.getZ(i);
+    let r, c;
+    if (t > 0.86) { r = 0.085; c = ST; }                                           // stilken
+    else { const u = t / 0.86; r = 0.075 + 0.3 * Math.pow(Math.sin(Math.PI * u), 0.6); c = u < 0.05 ? TIP : Y; }
+    const phi = (t - 0.5) * BEND, sx = RB * Math.sin(phi), sy = RB * (1 - Math.cos(phi)); // rygraden buer op i begge ender
+    P.setXYZ(i, sx - vx * r * Math.sin(phi), sy + vx * r * Math.cos(phi), vz * r);
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); geo.center();
+  return geo;
+})();
+const flyBananaMat = std(0xffffff, { vertexColors: true, flatShading: true, roughness: 0.45 }); flyBananaMat.onBeforeCompile = glowVC;
+function makeFlyingBanana() {
+  const b = new THREE.Mesh(flyBananaGeo, flyBananaMat), ph = rand(0, 6.3), sp = rand(0.25, 0.5) * (Math.random() < 0.5 ? -1 : 1), r0 = rand(0, 6.3);
+  b.userData = { keep: true, y0: 0, anim: t => { b.position.y = b.userData.y0 + Math.sin(t * 0.9 + ph) * 0.5; b.rotation.set(Math.sin(t * 0.6 + ph) * 0.35, r0 + t * sp, Math.sin(t * 0.8 + ph) * 0.25); } };
+  return b;
+}
+// Bannere over vejen, båret af en stor tegneserie-papegøje i hver side (vingerne flapper). 6 tegnekald: stof, fugle+snore, 4 vinger.
+const BANNER_W = 12.5;
+function bannerTex(text, bg, fg) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#ffd23f'; g.fillRect(0, 0, 1024, 12); g.fillRect(0, 148, 1024, 12);
+  const star = (cx, cy, R) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * 0.45 : R; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); g.fill(); };
+  star(70, 82, 38); star(954, 82, 38);
+  let size = 92; g.font = `900 ${size}px "Arial Black", "Arial Rounded MT Bold", system-ui, sans-serif`;
+  const w = g.measureText(text).width; if (w > 780) { size = Math.floor(size * 780 / w); g.font = `900 ${size}px "Arial Black", "Arial Rounded MT Bold", system-ui, sans-serif`; }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.lineWidth = 14; g.strokeStyle = '#2a0a3a'; g.strokeText(text, 512, 86); g.fillStyle = fg; g.fillText(text, 512, 86);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const bannerMats = [['FRUIT CIRCUS', '#e8213f', '#fff6d0'], ['THE GREATEST SHOW!', '#3b5bff', '#ffe14d'], ['ROLL UP! ROLL UP!', '#a03bff', '#ffffff'], ['JUICY FUN!', '#ff7a1a', '#ffffff']]
+  .map(([txt, bg, fg]) => { const t = bannerTex(txt, bg, fg); return std(0xffffff, { map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.3, side: THREE.DoubleSide, roughness: 0.75 }); });
+const bannerGeo = new THREE.PlaneGeometry(BANNER_W, 1.95, 32, 1);
+{ const P = bannerGeo.attributes.position; for (let i = 0; i < P.count; i++) { const q = 1 - (2 * P.getX(i) / BANNER_W) ** 2; P.setY(i, P.getY(i) - 0.7 * q); P.setZ(i, 0.25 * q); } bannerGeo.computeVertexNormals(); }
+const BIRD_LOOKS = [[0x2ecc40, 0x3b82ff, 0xffd23f], [0xff3b3b, 0x3bd5ff, 0xffd23f], [0x3b82ff, 0xffd23f, 0xfff1d6], [0xb56bff, 0xff5fb0, 0xffe14d]]; // krop, vinger, mave
+const beakGeo = new THREE.ConeGeometry(0.22, 0.6, 10); beakGeo.rotateX(Math.PI / 2); beakGeo.translate(0, 0, 0.3);
+const crestGeo = new THREE.ConeGeometry(0.08, 0.45, 6); crestGeo.translate(0, 0.22, 0);
+function buildBird(p, look) { // en stor, rund papegøje, der vender mod +z (vingerne bygges for sig – se makeBanner)
+  const [bc, wc, belly] = look, B = toon(bc), W = toon(wc);
+  blob(p, B, 0.62, 0.7, 0.6, 0, 0, 0, 0.3); blob(p, toon(belly), 0.45, 0.5, 0.3, 0, -0.1, 0.36, 0.3);
+  blob(p, B, 0.46, 0.46, 0.46, 0, 0.78, 0.25);
+  toonFace(p, 0.86, 0.25, 0.46, 1.0, { smile: false });
+  const bk = new THREE.Mesh(beakGeo, toon(0xffa51f)); bk.position.set(0, 0.68, 0.62); bk.rotation.x = 0.3; p.add(bk);
+  blob(p, toon(0x2a1a1a), 0.12, 0.06, 0.2, 0, 0.56, 0.72, 0, 0, 0, lowBallGeo);
+  for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(crestGeo, k === 1 ? toon(belly) : W); c.position.set(0, 1.16, 0.2 - k * 0.12); c.rotation.x = -0.25 - k * 0.3; p.add(c); }
+  for (let k = 0; k < 3; k++) blob(p, k === 1 ? toon(belly) : W, 0.11, 0.55, 0.13, (k - 1) * 0.15, -0.6, -0.55, -0.85, 0, (k - 1) * 0.25, lowBallGeo); // hale
+  for (const sd of [-1, 1]) { blob(p, toon(0xff9a1a), 0.07, 0.2, 0.07, sd * 0.2, -0.75, 0.12, 0, 0, 0, lowBallGeo); blob(p, toon(0xff9a1a), 0.08, 0.05, 0.16, sd * 0.2, -0.93, 0.2, 0, 0, 0, lowBallGeo); }
+}
+function makeBanner() {
+  const g = new THREE.Group(), half = BANNER_W / 2, wings = [], tip = new THREE.Vector3();
+  g.add(new THREE.Mesh(bannerGeo, pick(bannerMats)));
+  for (const sd of [-1, 1]) {
+    const look = pick(BIRD_LOOKS), bird = new THREE.Group(), yaw = -sd * (Math.PI / 2 - 0.5);
+    buildBird(bird, look); bird.scale.setScalar(1.4); bird.position.set(sd * (half + 1.5), 0.9, 0.3); bird.rotation.y = yaw; g.add(bird);
+    bird.updateMatrix(); tip.set(0, 0.66, 1.05).applyMatrix4(bird.matrix);           // næbbet holder snorene
+    for (const cy of [0.95, -0.95]) stick(g, toon(0xfff1d6), [sd * half, cy, 0], [tip.x, tip.y, tip.z], 0.035);
+    const holder = new THREE.Group(); holder.position.copy(bird.position); holder.rotation.y = yaw; holder.scale.setScalar(1.4); g.add(holder);
+    for (const ws of [-1, 1]) { // vingerne: hver sin del, der flapper op og ned
+      const pv = new THREE.Group(); pv.position.set(ws * 0.5, 0.25, -0.05);
+      blob(pv, toon(look[1]), 0.85, 0.12, 0.42, ws * 0.75, 0, 0, 0, 0, ws * 0.15); blob(pv, toon(look[2]), 0.32, 0.1, 0.34, ws * 1.45, 0.02, -0.05, 0, 0, 0, lowBallGeo);
+      bakeLocal(pv, new Set()); holder.add(pv); wings.push([pv, ws]); // (smeltes sammen, før den sættes på – ellers kom holderens drejning med to gange)
+    }
+  }
+  bakeLocal(g, new Set(g.children.filter(c => c.children.length && c.children.every(k => k.isGroup))));
+  const ph = rand(0, 6.3), sp = rand(8, 10);
+  g.userData = { keep: true, y0: 0, anim: t => { g.position.y = g.userData.y0 + Math.sin(t * 1.7 + ph) * 0.22; for (const [w, ws] of wings) w.rotation.z = ws * Math.sin(t * sp + ph) * 0.65; } };
+  return g;
+}
+// Store heliumballoner, der stiger op fra jorden (ejerens ønske: som partikler – få, men MEGET store, så det er billigt): ét tegnekald.
+// De ligger i verden (ikke fast på kameraet): når de er steget højt nok eller er bag kameraet, starter de forfra langt fremme.
+const RISE_N = 12, RISE_COLS = [0xff3b5c, 0xffd23f, 0x3ba7ff, 0x2ec27e, 0xb56bff, 0xff8a1f, 0xff5fd0];
+const riseGeo = (() => {
+  const b = new THREE.SphereGeometry(2.4, 18, 14); b.scale(1, 1.18, 1);
+  const knot = new THREE.ConeGeometry(0.28, 0.45, 8); knot.translate(0, -2.95, 0);
+  const str = new THREE.CylinderGeometry(0.05, 0.05, 7, 4); str.translate(0, -6.6, 0);
+  return mergeGeometries([b, knot, str]);
+})();
+const riseMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, transparent: true, opacity: 0 }); riseMat.onBeforeCompile = glowVC;
+const riseBalloons = new THREE.InstancedMesh(riseGeo, riseMat, RISE_N);
+riseBalloons.frustumCulled = false; riseBalloons.visible = false; scene.add(riseBalloons);
+const riseS = Array.from({ length: RISE_N }, () => ({ x: 0, y: 0, z: 1e9, vy: 0, s: 1, ph: rand(0, 6.3) }));
+{ const c = new THREE.Color(); riseS.forEach((b, i) => riseBalloons.setColorAt(i, c.set(RISE_COLS[i % RISE_COLS.length]))); }
+const riseM = new THREE.Matrix4(), riseQ = new THREE.Quaternion(), riseE = new THREE.Euler(), riseP = new THREE.Vector3(), riseV = new THREE.Vector3();
+let riseCamZ = 1e9;
+function riseSpawn(b, mid) { // mid: et sted oppe i luften langt ude (skjult af disen) – ellers nede på jorden
+  const cz = camera.position.z; b.z = cz - rand(mid ? 110 : 55, 200); b.x = camera.position.x + (Math.random() < 0.5 ? -1 : 1) * rand(18, 75);
+  b.y = h(b.z) - 1 + (mid ? rand(4, 55) : -2); b.vy = rand(2.4, 4.2); b.s = rand(0.75, 1.25);
+}
+function updateRise(dt, time) {
+  const cz = camera.position.z, jump = Math.abs(cz - riseCamZ) > 40; riseCamZ = cz; // kameraet er flyttet (ny tur): fordel dem på ny
+  for (let i = 0; i < RISE_N; i++) {
+    const b = riseS[i];
+    if (jump) { riseSpawn(b, true); b.z = cz - rand(25, 200); }
+    b.y += b.vy * dt;
+    if (b.z > cz + 8 || b.y > h(b.z) + 85) riseSpawn(b, Math.random() < 0.35);
+    riseE.set(Math.sin(time * 0.7 + b.ph) * 0.08, 0, Math.sin(time * 0.9 + b.ph) * 0.1);
+    riseM.compose(riseP.set(b.x + Math.sin(time * 0.5 + b.ph) * 1.5, b.y, b.z), riseQ.setFromEuler(riseE), riseV.setScalar(b.s));
+    riseBalloons.setMatrixAt(i, riseM);
+  }
+  riseBalloons.instanceMatrix.needsUpdate = true;
+}
+// Hvide tegneserieskyer på himlen (følger kameraet som candyfloss-skyerne – 2 tegnekald)
+const circusClouds = new THREE.Group();
+{
+  const parts = [[], []], puffGeo = new THREE.SphereGeometry(1, 9, 6);
+  for (let i = 0; i < 12; i++) {
+    const a = -Math.PI / 2 + rand(-1.3, 1.3), d = rand(140, 185), cx = Math.cos(a) * d, cz = Math.sin(a) * d, cy = rand(14, 40), size = rand(7, 12);
+    const puffs = 4 + Math.floor(Math.random() * 3);
+    for (let k = 0; k < puffs; k++) {
+      const g = puffGeo.clone(), r = size * rand(0.5, 0.85), t = (k / (puffs - 1) - 0.5) * 2;
+      g.scale(r, r * 0.85, r); g.translate(cx + Math.sin(a) * t * size * 1.4, cy + (1 - t * t) * size * 0.5, cz - Math.cos(a) * t * size * 1.4); parts[0].push(g);
+    }
+    const base = puffGeo.clone(); base.scale(size * 2.1, size * 0.45, size * 1.1); base.rotateY(Math.PI / 2 - a); base.translate(cx, cy - size * 0.15, cz); parts[1].push(base);
+  }
+  [0xffffff, 0xd8e9ff].forEach((c, i) => circusClouds.add(new THREE.Mesh(mergeGeometries(parts[i]), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.5, fog: false, transparent: true, opacity: 0 }))));
+  circusClouds.visible = false; scene.add(circusClouds);
+}
 
 // ---------- Udødeligheds-stjerne (sjælden) ----------
 // Samles op og gemmes. Bruges med mellemrum (desktop) eller ⭐-knappen (mobil):
@@ -3740,9 +4036,9 @@ const THEMES = {
   // (lysere og længere udsyn end først – ejeren syntes, den var for mørk; stadig nat)
   spooky: theme(0x3d2862, 0xe4d8ff, 0x5c5244, 0xdcd0ff, 26, 125, 1.7, 1.35, { night: true,
     fx: k => { batMat.opacity = k; bats.visible = k > 0.01; } }),
-  // Frugt-cirkus: klar blå himmel med balloner (mere kontrast til de varme frugter og klovne end den første fersken-himmel)
+  // Frugt-cirkus: klar blå himmel med skyer og store balloner, der stiger op (mere kontrast til de varme frugter og klovne end den første fersken-himmel)
   circus: theme(0x62c2ff, 0xf2f9ff, 0x7f9455, 0xfff2dc, 50, 175, 1.3, 1.85, {
-    fx: k => { for (const m of skyBalloons.children) m.material.opacity = k; skyBalloons.visible = k > 0.01; } }),
+    fx: k => { riseMat.opacity = k; riseBalloons.visible = k > 0.01; for (const m of circusClouds.children) m.material.opacity = k; circusClouds.visible = k > 0.01; } }),
   // Psykedelisk: farverne glider langsomt hele farvehjulet rundt (sættes i loop – ingen blink) + glødende ringe
   psych: theme(0x9b4dff, 0xfff0ff, 0xff5fd0, 0xffffff, 34, 150, 1.35, 1.25, {
     fx: k => { psySpiralMat.uniforms.uOpacity.value = k; psySky.visible = k > 0.01; } }),
@@ -4415,7 +4711,7 @@ function place(group, obj, x, y, z, tilted = true) {
   return obj;
 }
 
-let lastCastleSeg = -99, lastAppleSeg = -99, lastWhaleSeg = -99, lastChessSeg = -99, lastTreasureSeg = -99, lastDnaSeg = -99, lastDragonSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
+let lastCastleSeg = -99, lastAppleSeg = -99, lastWhaleSeg = -99, lastChessSeg = -99, lastTreasureSeg = -99, lastDnaSeg = -99, lastDragonSeg = -99, lastBannerSeg = -99, lastBananaSeg = -99, lastCarouselSeg = -99; // borgruiner: aldrig tæt efter hinanden, og aldrig lige efter et æble (hoppet ville gå gennem stenen)
 function spawnSeg() {
   // Sværhedsgraden starter forfra på hver bane: ls = antal vejstykker inde i den bane, man er på
   // (eller fra turens start, hvis man startede midt i en bane fra menuen).
@@ -4452,7 +4748,7 @@ function spawnSeg() {
     const r = place(group, new THREE.Mesh(roadGeo, psych ? psyRoadMat : circus ? circusRoadMat : spooky ? spookyRoadMat : sea ? seabedMat : desert ? sandRoadMat : candy ? frostMat : ice ? iceMat : jungle ? pathMat : roadMat), cx, h(mid) - 0.25, mid);
     r.scale.set(xb - xa, 1, k);
     for (const s of curbs) {
-      const c = place(group, new THREE.Mesh(curbGeo, psych ? psyCurbMat : circus ? circusCurbMat : spooky ? spookyCurbMat : sea ? coralCurbMat : desert ? sandstoneMat : candy ? caneCurbMat : ice ? snowMat : jungle ? logMat : curbMat), x + s * (w / 2 + 0.25), h(mid) - 0.475, mid);
+      const c = place(group, new THREE.Mesh(circus ? circusCurbGeo : curbGeo, psych ? psyCurbMat : circus ? circusCurbMat : spooky ? spookyCurbMat : sea ? coralCurbMat : desert ? sandstoneMat : candy ? caneCurbMat : ice ? snowMat : jungle ? logMat : curbMat), x + s * (w / 2 + 0.25), h(mid) - 0.475, mid);
       c.scale.z = k;
     }
   };
@@ -4468,6 +4764,7 @@ function spawnSeg() {
   let owl = null;      // kæmpeuglen (Halloween)
   const glows = [];    // glorier, der pulserer (skattekister)
   const dnas = [], dragons = [], acids = []; // psykedelisk: DNA-stykker, drager og syrehuller (boblerne)
+  const anims = [];  // ting med deres egen animation (userData.anim): karruseller, flyvende bananer, bannere med fugle
 
   // Målportaler, der hvor hver bane slutter
   let hasGate = false;
@@ -4500,15 +4797,36 @@ function spawnSeg() {
       group.add(owl);
     }
   } else if (circus) {
-    // Cirkustelte langt ude, kæmpefrugter, frugtbunker, balloner og vimpelsnore
+    // Bannere over vejen, båret af en stor fugl i hver side (ejerens ønske – en gang imellem, ikke for mange)
+    if (ls > 4 && segCount - lastBannerSeg > 11 && Math.random() < 0.22) {
+      lastBannerSeg = segCount;
+      const bn = makeBanner(); bn.position.set(x, h(zc) + 8.6, zc); bn.userData.y0 = bn.position.y; group.add(bn); anims.push(bn);
+    }
+    // Store flyvende bananer i forskellige højder – i siderne og en gang imellem højt over vejen (ikke for mange)
+    if (segCount - lastBananaSeg > 3 && Math.random() < 0.28) {
+      lastBananaSeg = segCount;
+      const bn = makeFlyingBanana(), fz = zc + rand(-3, 3), over = Math.random() < 0.25, s = Math.random() < 0.5 ? -1 : 1;
+      bn.position.set(over ? x + rand(-2, 2) : x + s * (w / 2 + rand(1.5, 10)), 0, fz); bn.userData.y0 = h(fz) + (over ? rand(7.5, 12) : rand(2.5, 11));
+      bn.scale.setScalar(rand(1.1, 1.9)); group.add(bn); anims.push(bn);
+    }
+    // Cirkustelte langt ude, karruseller, store heste, kæmpefrugter, frugtbjerge og -bunker, balloner, blomster og vimpelsnore
+    // (frugterne har ansigter og vender ind mod vejen)
     for (const s of [-1, 1]) {
-      if (Math.random() < 0.16) {
+      const face = () => s * -rand(0.5, 1.3);
+      if (Math.random() < 0.13) {
         const tz = zc + rand(-2, 2), t = makeTent();
         t.position.set(x + s * (side + 14 + t.userData.rad + rand(0, 22)), h(tz) - 1 - t.userData.rad * SLOPE, tz); t.rotation.y = rand(0, 6.3); group.add(t);
       }
-      if (Math.random() < 0.4) { const pz = zc + rand(-3, 3); const p = Math.random() < 0.5 ? makePineapple(rand(1.2, 2.4)) : makeStrawberry(rand(1.2, 2.2)); p.position.set(x + s * (side + rand(2.5, 12)), h(pz) - 1, pz); p.rotation.y = rand(0, 6.3); group.add(p); }
-      if (Math.random() < 0.45) { const fz = zc + rand(-3, 3); const f = makeFruitPile(); f.position.set(x + s * (side + rand(1, 6)), h(fz) - 1, fz); f.rotation.y = rand(0, 6.3); group.add(f); }
-      if (Math.random() < 0.35) { const bz2 = zc + rand(-3, 3); const b = makeBalloons(); b.position.set(x + s * (side + rand(0.6, 2.5)), h(bz2) - 1, bz2); group.add(b); }
+      let busy = false;
+      if (ls > 1 && segCount - lastCarouselSeg > 5 && Math.random() < 0.08) { // karrusel (står på en høj sokkel, fordi vejen skråner)
+        lastCarouselSeg = segCount; busy = true;
+        const cz = zc + rand(-2, 2), c = makeCarousel(), cb = makeCarouselBase();
+        c.position.set(x + s * (side + CAROUSEL_R + rand(1.2, 7)), h(cz) - 1 + CAROUSEL_R * SLOPE + 0.05, cz); cb.position.copy(c.position); group.add(c, cb); anims.push(c);
+      } else if (Math.random() < 0.1) { busy = true; const hz2 = zc + rand(-3, 3), hs = makeBigHorse(); hs.position.set(x + s * (side + rand(3, 10)), h(hz2) - 1.1, hz2); hs.rotation.y = face(); group.add(hs); }
+      if (!busy && Math.random() < 0.35) { const pz = zc + rand(-3, 3); const p = Math.random() < 0.5 ? makePineapple(rand(1.2, 2.2)) : makeStrawberry(rand(1.2, 2.1)); p.position.set(x + s * (side + rand(2.5, 12)), h(pz) - 1, pz); p.rotation.y = face(); group.add(p); }
+      if (Math.random() < 0.42) { const fz = zc + rand(-3, 3), mtn = Math.random() < 0.45, f = mtn ? makeFruitMountain(rand(1.1, 1.6)) : makeFruitPile(); f.position.set(x + s * (side + (mtn ? rand(2.7, 8) : rand(1, 6))), h(fz) - 1, fz); f.rotation.y = face(); group.add(f); }
+      if (Math.random() < 0.3) { const bz2 = zc + rand(-3, 3); const b = makeBalloons(); b.position.set(x + s * (side + rand(0.6, 2.5)), h(bz2) - 1, bz2); group.add(b); }
+      for (let i = 0; i < 2; i++) if (Math.random() < 0.5) { const fz = zc + rand(-3.8, 3.8), f = makeCircusFlower(); f.position.set(x + s * (side + rand(0.5, 4.5)), h(fz) - 1, fz); f.rotation.y = face(); f.scale.setScalar(rand(0.9, 1.5)); group.add(f); }
       if (segCount % 2 === 0 && Math.random() < 0.6) place(group, makeBunting(SEG_LEN - 0.6), x + s * (side + 0.4), h(zc) - 1, zc);
     }
   } else if (psych) {
@@ -4732,12 +5050,13 @@ function spawnSeg() {
       }
     }
     else if (circus) {
-      // Store forhindringer (ejerens ønske): klovnene ×1.3, frugterne ×1.35–1.45
-      if (r < 0.3) { obj = makeClown(); sc = 1.3; hx = hz = 0.62; oh = 3.1; name = 'a clown'; }
-      else if (r < 0.5) { obj = makeUnicycleClown(); sc = 1.3; hx = 0.62; hz = 0.5; oh = 3.4; name = 'a clown on a unicycle'; move = { amp: Math.max(0, w / 2 - 0.85), sp: rand(1, 1.5) + diff * 0.6, walk: true, wr: 0.41 * sc }; }
-      else if (r < 0.7) { obj = makeRollingOrange(); sc = 1.35; hx = hz = 0.92; oh = 1.9; name = 'a rolling orange'; move = { amp: Math.max(0, w / 2 - 1.0), sp: rand(1.1, 1.7) + diff, r: 0.7 * sc }; }
-      else if (r < 0.86) { obj = makePineapple(1.6); hx = hz = 0.85; oh = 99; name = 'a giant pineapple'; }
-      else { obj = makeStrawberry(1.6); hx = hz = 0.85; oh = 2.0; name = 'a giant strawberry'; }
+      // Store forhindringer (ejerens ønske): klovnene ×1.3, tykke tegneseriefrugter med ansigter og en gang imellem et frugtbjerg
+      if (r < 0.27) { obj = makeClown(); sc = 1.3; hx = hz = 0.62; oh = 3.1; name = 'a clown'; }
+      else if (r < 0.88 && r >= 0.76 && w >= 7) { obj = makeFruitMountain(); obj.rotation.y = rand(-0.4, 0.4); hx = hz = 1.25; oh = 2.6; name = 'a fruit mountain'; }
+      else if (r < 0.47) { obj = makeUnicycleClown(); sc = 1.3; hx = 0.62; hz = 0.5; oh = 3.4; name = 'a clown on a unicycle'; move = { amp: Math.max(0, w / 2 - 0.85), sp: rand(1, 1.5) + diff * 0.6, walk: true, wr: 0.41 * sc }; }
+      else if (r < 0.65) { obj = makeRollingOrange(); sc = 1.35; hx = hz = 0.92; oh = 1.9; name = 'a rolling orange'; move = { amp: Math.max(0, w / 2 - 1.0), sp: rand(1.1, 1.7) + diff, r: 0.7 * sc }; }
+      else if (r < 0.8) { obj = makePineapple(1.3); hx = hz = 0.92; oh = 99; name = 'a giant pineapple'; }
+      else { obj = makeStrawberry(1.35); hx = hz = 0.92; oh = 2.0; name = 'a giant strawberry'; }
     }
     else if (psych) {
       if (r < 0.22) { obj = makeEyeball(); hx = hz = 0.95; oh = 99; name = 'a giant eyeball'; }
@@ -4892,7 +5211,7 @@ function spawnSeg() {
 
   scene.add(group);
   // beacon: lyssøjler og målportaler kan ses gennem tågen, så det vejstykke skjules aldrig (se fog-afskæringen i loop)
-  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem, over, spinners, owl, glows, dnas, dragons, acids, beacon: hasGate || !!(apple || slime || starItem) });
+  segs.push({ z0, x, w, group, obstacles, coins, apple, slime, star: starItem, over, spinners, owl, glows, dnas, dragons, acids, anims, beacon: hasGate || !!(apple || slime || starItem) });
   nextZ -= SEG_LEN; lastX = x; lastW = w; segCount++;
 }
 
@@ -5039,7 +5358,7 @@ function starCelebration() {
   }
 }
 const SMASH_COLORS = { 'a wrapped candy': 0xff2d55, 'a rolling donut': 0xd9975a, 'a snowman': 0xffffff, 'an ice crystal': 0x9fe8ff,
-  'a giant banana': 0xffd23f, 'an alien': 0x8a3ffc, 'a tree': 0x3c9a3f, 'a gliding lobster': 0xe8392b, 'a pharaoh': 0xf2c230,
+  'a giant banana': 0xffd23f, 'a fruit mountain': 0xff9a1a, 'an alien': 0x8a3ffc, 'a tree': 0x3c9a3f, 'a gliding lobster': 0xe8392b, 'a pharaoh': 0xf2c230,
   'a cactus': 0x3f9a4a, 'a jellyfish': 0x2ef7ff, 'a rock': 0x6d7f86, 'a boulder': 0x8a5634, 'a crab': 0xe8392a, 'a clownfish': 0xff6a10, 'a seahorse': 0xffb627, 'a spiky aloe vera': 0x6fae6a,
   'a castle wall': 0x7f978c, 'a bridge pillar': 0x7f978c, 'a fallen pillar': 0xe0ddd0,
   'a zombie': 0x86b06f, 'a skeleton': 0xefe9da, 'a ghost': 0xf2f2ff, 'a tombstone': 0x8a8794, 'a grave': 0x8a8794, 'a fallen tree': 0x6b5240, 'a pumpkin': 0xff8a1f,
@@ -5191,7 +5510,7 @@ function reset() {
   segs = [];
   startZ = LEVEL_START[startLevel];
   goalIdx = GOALS.findIndex(g => g.z < startZ); if (goalIdx < 0) goalIdx = GOALS.length;
-  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = lastWhaleSeg = lastChessSeg = lastTreasureSeg = lastDnaSeg = lastDragonSeg = -99; owlDone = false; owlAt = Math.floor(rand(30, 75));
+  nextZ = startZ + 6; lastX = 0; lastW = 10; segCount = 0; lastCastleSeg = lastAppleSeg = lastWhaleSeg = lastChessSeg = lastTreasureSeg = lastDnaSeg = lastDragonSeg = lastBannerSeg = lastBananaSeg = lastCarouselSeg = -99; owlDone = false; owlAt = Math.floor(rand(30, 75));
   bx = 0; bz = startZ; by = h(bz) + R; vx = 0; vy = 0;
   speed = START_SPEED; fallen = false; score = 0; runCoins = 0; runCoinTotal = 0; bonus = 0; pendingBonus = 0;
   jumpT = 0; graceT = 0; air = 0; airV = 0; lockedRun = 0; snapMusic(); slowDown = false; stopCrazy(); slimeT = 0; slimeBack = 0; clearSlimeTrail(); document.body.classList.remove('slimed'); starCharges = 0; starT = 0; updateStarUI();
@@ -6377,7 +6696,7 @@ const LEVEL_INFO = {
     lockedHint: 'Buy Halloween in the Shop – or roll all the way through Underwater to unlock it!',
     shopHint: '🔒 Buy Halloween here – or finish Underwater to unlock it' },
   circus: { tile: 'lvlCircus', sub: 'circusSub', n: 8, need: 'Finish Halloween', price: LEVEL_PRICES.circus,
-    hint: '🎪 Fruit Circus – juggling clowns, clowns on unicycles and rolling oranges. Don’t fall into the fruit punch!',
+    hint: '🎪 Fruit Circus – juggling clowns, clowns on unicycles, rolling oranges, fruit mountains, carousels and big horses. Don’t fall into the fruit punch!',
     lockedHint: 'Buy the Fruit Circus in the Shop – or roll all the way through Halloween to unlock it!',
     shopHint: '🔒 Buy the Fruit Circus here – or finish Halloween to unlock it' },
   psych: { tile: 'lvlPsych', sub: 'psychSub', n: 9, need: 'Finish Fruit Circus', price: LEVEL_PRICES.psych,
@@ -7032,6 +7351,7 @@ function loop() {
     for (const gl of s.glows) gl.material.opacity = 0.42 + 0.18 * Math.sin(time * 2.2 + gl.position.z);
     for (const d of s.dnas) { d.rotation.x = time * d.userData.sp + d.userData.ph; d.position.y = d.userData.y0 + Math.sin(time * 0.7 + d.userData.ph) * 0.35; }
     for (const d of s.dragons) updateDragon(d, time);
+    for (const a of s.anims) a.userData.anim(time); // karruseller, flyvende bananer og bannere med fugle (Frugt-cirkus)
   }
   if (themeLast[PSYCH_I] > 0.001) { dragonT.value = time; updateAcid(time); } else if (acidBubbles.visible) acidBubbles.visible = false;
   if (playing && hopT < HOP_IN) {
@@ -7079,7 +7399,8 @@ function loop() {
     bats.position.copy(camera.position); bats.rotation.y = Math.sin(time * 0.15) * 0.35;
     for (const b of bats.children) { b.scale.y = b.scale.x * (0.55 + 0.45 * Math.sin(time * 9 + b.userData.ph)); b.position.y += Math.sin(time * 1.3 + b.userData.ph) * 0.02; }
   }
-  if (skyBalloons.visible) skyBalloons.position.set(camera.position.x, camera.position.y - 12 + Math.sin(time * 0.3) * 2, camera.position.z);
+  if (riseBalloons.visible) { updateRise(dt, time); circusBulbTex.offset.y = Math.floor(time * 3) % 2 * 0.5; } // ballonerne stiger, pærerne i vejkanten løber
+  if (circusClouds.visible) circusClouds.position.set(camera.position.x, camera.position.y, camera.position.z);
   if (psySky.visible) { psySky.position.copy(camera.position); psySpiralMat.uniforms.uTime.value = time; } // spiralen drejer
   stars.position.copy(camera.position);
   if (flossClouds.visible) flossClouds.position.set(camera.position.x, camera.position.y, camera.position.z);

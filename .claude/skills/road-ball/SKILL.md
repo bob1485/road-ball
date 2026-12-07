@@ -171,12 +171,20 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Under det ligger et DISKRET detektiv-tema (ejerens ønske, `playNoir`): film noir i D-mol – listende pizzicato-kontrabas (`pizzBass`),
   kost-trommer og bækken med swing, et svagt vibrafon-anslag hver 4. takt og hver anden runde en dæmpet saxofon-frase med ekko (`noirSax`,
   egen melodi, `NOIR_SAX`). Det skal forblive SUBTILT: ca. 7 dB under hylene/effekterne (alene RMS ~0,011) – effekterne er hovedsagen.
-- **Bane 8 Frugt-cirkus** (`circus`, starter ved `SPOOKY_END`): klar blå himmel med balloner (`skyBalloons`), kongeblå/creme stribet cirkusvej
-  (ejeren ville have mere kontrast – de varme frugter og klovne springer frem mod blåt), frugtpunch i siderne
-  (`punchMat`). Pynt: cirkustelte, kæmpeananas/-jordbær, frugtbunker, balloner, vimpelsnore.
+- **Bane 8 Frugt-cirkus** (`circus`, starter ved `SPOOKY_END`): klar blå himmel med hvide tegneserieskyer (`circusClouds`) og STORE heliumballoner,
+  der stiger op fra jorden som partikler (`riseBalloons`: én InstancedMesh, få men meget store – ejerens ønske, `updateRise`).
+  Kongeblå/creme striber PÅ TVÆRS af vejen (ejerens ønske; mere kontrast – de varme frugter og klovne springer frem mod blåt).
+  Vejkanten er rød med guldstriber og runde lyspærer i et løbelys (`circusCurbGeo` + `circusBulbTex.offset`), frugtpunch i siderne (`punchMat`).
+  Pynt: cirkustelte, karruseller, der drejer (`makeCarousel`: delt, sammensmeltet drejende del = ét tegnekald, + `makeCarouselBase`, der
+  smeltes ind i vejstykket), store tegneserieheste (`buildHorse`), kæmpeananas/-jordbær, frugtbjerge (`makeFruitMountain`) og frugtbunker,
+  balloner, glade blomster (`makeCircusFlower`), vimpelsnore, store flyvende bananer i ægte banan-form (`flyBananaGeo`) og en gang imellem et
+  banner over vejen (`makeBanner`, tekst på engelsk) båret af en stor papegøje i hver side, der flapper med vingerne.
+  Frugterne er tykke og tegneserieagtige med ansigter (`toonFace`: store øjne, glimt, smil, kinder). Ting med egen animation ligger i `seg.anims`
+  (`userData.anim(time)`). Ensfarvede dele skal bruge `toon(farve)` (= `CIRCUS_SOLID`), så de smeltes sammen – også flag og flagstænger.
   Klare farver (ejerens ønske): ting med mønster bruger `circusLit()` (lyser i deres egne farver via `emissiveMap`), ensfarvede `CIRCUS_SOLID`
   (fælles lille hvid glød, så de stadig smeltes sammen). Ananas er klart gule.
-  Forhindringer: jonglerende klovne (`userData.juggle`), klovne på ethjulet cykel (`walk` + `wheel`), rullende appelsiner (`spin`), ananas og jordbær – alle STORE (`sc` i spawnSeg forstørrer en forhindring
+  Forhindringer: jonglerende klovne (`userData.juggle`), klovne på ethjulet cykel (`walk` + `wheel`), rullende appelsiner (`spin`, ansigtet ruller med),
+  ananas, jordbær og frugtbjerge (kun på brede veje) – alle STORE (`sc` i spawnSeg forstørrer en forhindring
   efter `compactObstacle`; husk at skalere hitboksen og `move.r`/`move.wr`, så rullen/hjulet passer). Død: SPLOOSH! (`kind 'punch'`). Musik: `playCircus` (oom-pah + kalliope, egen melodi).
 - **Bane 9 Psykedelisk** (`psych`, starter ved `CIRCUS_END`, sidste bane – fortsætter i det uendelige efter målstregen): himlen er en KÆMPE regnbue-spiral,
   der drejer langsomt (`psySpiralMat`, en shader på én stor skive i `psySky`, glider over i himmelfarven ved horisonten), regnbuevej, der flyder (`psyRoadMat`),
