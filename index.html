@@ -9321,7 +9321,9 @@ function sfxShine() {
 
 const introEl = $('intro');
 let introState = 'gate'; // gate → playing (logoet) → fame (Hall of fame) → done
-const FAME_VOICE_AT = [3250, 2270, 1750], FAME_VOICE_GAP = 120; // podiets stemmer: tidligst (ms efter start) for vinder, 2'er, 3'er
+// Podiets stemmer (ejerens ønske): først EFTER vinderens lange tone – de begynder, lige når den slipper (strygerne holder til ca. 5,35 s
+// efter start og klinger så ud, messingen toner ud). FAME_VOICE_GAP = pausen mellem den ene avatars lyd og den næste.
+const FAME_VOICE_FROM = 5400, FAME_VOICE_GAP = 250;
 const FAME_MS = 9500;     // så længe Hall of fame står, før forsiden kommer (ejeren ville have den til at stå længere)
 const introTimers = [];
 const at = (ms, fn) => introTimers.push(setTimeout(fn, ms));
@@ -9805,16 +9807,16 @@ async function toFame() {
       });
     });
   });
-  // Stemmerne (ejerens ønske): hver avatar på podiet siger ÉN lyd, i takt med sekvensen – 3'eren og 2'eren et kort udbrud lige når de
-  // lander, vinderen lige efter orkestrets store slag (når det har lagt sig en anelse). Altid i rækkefølgen 3'eren → 2'eren → vinderen,
-  // og først når den forrige er færdig (+ FAME_VOICE_GAP), så de aldrig taler i munden på hinanden. Ellers siger de intet (talk: false).
+  // Stemmerne (ejerens ønske): hver avatar på podiet siger ÉN lyd – efter vinderens lange tone (FAME_VOICE_FROM), i rækkefølgen
+  // 3'eren → 2'eren → vinderen, og først når den forrige er færdig (+ FAME_VOICE_GAP), så de aldrig taler i munden på hinanden.
+  // 3'eren og 2'eren et kort udbrud, vinderen til sidst. Ellers siger de intet (talk: false).
   const voiceT0 = performance.now();
   let chain = Promise.resolve();
   items.map((it, i) => ({ ...it, i })).reverse().forEach(it => {
     const cv = it.pic.querySelector('canvas');
     if (!cv || !AV.say) return;
     chain = chain.then(() => new Promise(done => {
-      at(Math.max(FAME_VOICE_GAP, FAME_VOICE_AT[it.i] - (performance.now() - voiceT0)), () => {
+      at(Math.max(FAME_VOICE_GAP, FAME_VOICE_FROM - (performance.now() - voiceT0)), () => {
         if (introState !== 'fame') return done();
         const late = setTimeout(() => { if (AV.silence) AV.silence(cv); done(); }, 4000); // (kunne den ikke nå at sige noget: den tier helt)
         Promise.resolve(AV.say(cv, 1, { prompt: true, short: it.i > 0 })).then(() => { clearTimeout(late); done(); });

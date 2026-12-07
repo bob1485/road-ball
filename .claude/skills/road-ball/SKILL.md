@@ -469,8 +469,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   før de var faldet ned på podiet): `shown()` kræver, at den samlede gennemsigtighed op gennem siden er mindst 0,9 (IntersectionObserver
   ser ikke opacity). Avatarer, der toner/falder ind, siger derfor først noget, når de er fremme. ALLE tre på Hall of fame-podiet
   siger noget – men kun ÉN lyd hver, i takt med sekvensen (ejerens ønske): podiets avatarer laves med `AV.animate(..., 'happy', { talk: false })`
-  (ingen glade hop-lyde eller snak af sig selv), og `toFame()` kæder stemmerne: 3'eren et kort udbrud, når den lander, 2'eren når den lander,
-  vinderen lige efter orkestrets store slag (`FAME_VOICE_AT`) – altid 3'er → 2'er → vinder, og først når den forrige er færdig
+  (ingen glade hop-lyde eller snak af sig selv), og `toFame()` kæder stemmerne: de begynder først EFTER vinderens lange tone, lige når
+  den slipper (`FAME_VOICE_FROM` = 5,4 s efter start; ejerens ønske) – altid 3'er → 2'er → vinder, og først når den forrige er færdig
+  + `FAME_VOICE_GAP` (0,25 s); 3'eren og 2'eren et kort udbrud
   (`AV.say(cv, 1, { prompt, short })` giver et løfte, der opfyldes, når lyden er slut; `prompt` = venter ikke den ekstra tur-pause,
   `short` = munden vælger et kort klip, ellers sit korteste). Kan en avatar ikke nå at sige noget inden 4 s, tier den helt. Lyden STOPPER med det samme,
   når avataren ikke vises længere (panel lukket, scrollet væk, spillet starter): avatar.js `hush()` → `AV.onHush` → `hushMouth()`.
