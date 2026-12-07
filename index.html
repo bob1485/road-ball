@@ -288,20 +288,16 @@
   .tile.sea { background: radial-gradient(circle at 22% 72%, #ffffff66 0 3px, transparent 4px), radial-gradient(circle at 30% 50%, #ffffff55 0 2px, transparent 3px), radial-gradient(circle at 80% 30%, #ffffff55 0 2.5px, transparent 3.5px), linear-gradient(160deg, #3fd0e8, #1477b8 60%, #0b3a6e); }
   .tile.spooky { background: radial-gradient(circle at 78% 24%, #ffcf7a 0 10px, #ff9a3c66 11px, transparent 18px), radial-gradient(circle at 24% 30%, #fff8 0 1.5px, transparent 2.5px), linear-gradient(160deg, #6a3596, #2a1640 60%, #120a1f); }
   /* Banefliser (ejerens valg: "klassisk, luftig"): KUN banens navn, Buy-knappen og låsen – ingen "Level N"/"Finish …"-tekst.
-     Åbne baner har et STORT ikon, der fylder flisen; låste et mindre ikon, og Buy-knappen står forneden på dem, der kan købes. */
+     STORT ikon, der fylder flisen – også på låste baner (Jungle, Ice World, Candy Land); kun baner, der kan købes, har et mindre ikon,
+     så Buy-knappen kan stå forneden med god luft. */
   #grid .tile.lvl { height: 150px; justify-content: center; gap: 0; padding: 0 8px; overflow: hidden; }
   #grid .tile.lvl .ico { font-size: 68px; line-height: 1; }
   #grid .tile.lvl .lbl { margin-top: 8px; font-size: 19px; }
   #grid .tile.lvl .sub { display: none; }
-  #grid .tile.lvl.locked { justify-content: flex-start; padding-bottom: 14px; }
-  #grid .tile.lvl.locked .ico { margin-top: auto; font-size: 44px; }
-  #grid .tile.lvl.locked .lbl { margin: 6px 0 auto; }
-  #grid .tile.lvl.locked .sub { display: flex; flex: none; align-items: center; justify-content: center; height: 30px; }
-  /* låste baner, der IKKE kan købes (de første baner): ikon + navn midt på flisen – ingen tom plads forneden */
-  #grid .tile.lvl.locked:not(.buyable) { justify-content: center; padding-bottom: 0; }
-  #grid .tile.lvl.locked:not(.buyable) .ico { margin-top: 0; }
-  #grid .tile.lvl.locked:not(.buyable) .lbl { margin: 6px 0 0; }
-  #grid .tile.lvl.locked:not(.buyable) .sub { display: none; }
+  #grid .tile.lvl.buyable { justify-content: flex-start; padding-bottom: 14px; }
+  #grid .tile.lvl.buyable .ico { margin-top: auto; font-size: 44px; }
+  #grid .tile.lvl.buyable .lbl { margin: 6px 0 auto; }
+  #grid .tile.lvl.buyable .sub { display: flex; flex: none; align-items: center; justify-content: center; height: 30px; }
   .tile.circus { background: linear-gradient(180deg, #0000 35%, #0007), repeating-linear-gradient(100deg, #e63946 0 20px, #ff8a3d 20px 40px); }
   .tile.psych { background: linear-gradient(180deg, #0000 30%, #0008), conic-gradient(from 20deg at 72% 30%, #ff3b8a, #ffd23f, #3cff9e, #3bd5ff, #9b5bff, #ff3b8a); }
   .tile.candy { background: radial-gradient(circle at 25% 75%, #fff 0 2px, transparent 3px), radial-gradient(circle at 70% 30%, #ffd23f 0 2px, transparent 3px), radial-gradient(circle at 80% 80%, #5ad1ff 0 2px, transparent 3px), linear-gradient(160deg, #ffb3dc, #ff5ca8 60%, #b23a8a); }
@@ -383,7 +379,15 @@
   .buyBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a85d00; }
   .buyBtn.cant { filter: grayscale(.6) brightness(.85); }
   .buyBtn.nope { animation: shake .3s; }
-  .shopLabel { grid-column: 1 / -1; text-align: left; font-size: 13px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; margin-top: 6px; color: #ffd23f; }
+  /* Afsnits-overskrifter i shoppen ("Levels", "Ball styles"): skal skille sig ud – store, guld med glød, midt på med guldstreger i siderne */
+  .shopLabel { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; margin: 6px 0 2px; }
+  .shopLabel::before, .shopLabel::after { content: ''; flex: 1; height: 3px; border-radius: 3px; }
+  .shopLabel::before { background: linear-gradient(90deg, #ffd23f00, #ffd23fcc); }
+  .shopLabel::after { background: linear-gradient(90deg, #ffd23fcc, #ffd23f00); }
+  .shopLabel span { font-size: 22px; font-weight: 900; letter-spacing: 4px; margin-right: -4px; text-transform: uppercase; line-height: 1.1;
+                    background: linear-gradient(180deg, #fff8d0, #ffd23f 55%, #ff9a1f); -webkit-background-clip: text; background-clip: text; color: transparent;
+                    filter: drop-shadow(0 2px 0 #7a4300) drop-shadow(0 0 10px #ffb80088); }
+  .shopDiv { grid-column: 1 / -1; width: 100%; margin: 12px 0 4px; }
   .lvlBadge { width: 70px; height: 70px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 38px;
               box-shadow: 0 3px 0 #0006, inset 0 1px 0 #ffffff55; }
   .lvlBadge.desert { background: linear-gradient(160deg, #ffd98a, #f0a24a 60%, #b8612a); }
@@ -391,7 +395,6 @@
   .lvlBadge.spooky { background: linear-gradient(160deg, #6a3596, #2a1640 60%, #120a1f); }
   .lvlBadge.circus { background: repeating-linear-gradient(100deg, #e63946 0 14px, #ff8a3d 14px 28px); }
   .lvlBadge.psych { background: conic-gradient(from 20deg, #ff3b8a, #ffd23f, #3cff9e, #3bd5ff, #9b5bff, #ff3b8a); }
-  .shopCard .lvlN { font-size: 12px; opacity: .8; margin-top: -4px; }
   .ownedTag { min-height: 44px; display: flex; align-items: center; font-weight: 800; color: #06d6a0; }
   .flyCoin { position: fixed; width: 24px; height: 24px; z-index: 100; pointer-events: none; margin: -12px 0 0 -12px; }
   @media (max-width: 700px) {
@@ -535,7 +538,7 @@
     #grid .tile.lvl .lbl { font-size: 17px; }
     .tileBuy { padding: 5px 11px; font-size: 12.5px; }
     #grid .tile.lvl .ico { font-size: 60px; }
-    #grid .tile.lvl.locked .ico { font-size: 38px; }
+    #grid .tile.lvl.buyable .ico { font-size: 38px; }
     .tile.locked::after { top: 5px; right: 5px; width: 38px; height: 38px; font-size: 21px; }
     .gridLabel { margin-top: 8px; font-size: 12px; letter-spacing: 2px; }
     .gridLabel.lvlLabel { font-size: 14px; }
@@ -1025,7 +1028,7 @@
   <div id="menuList">
     <!-- Shoppen står lige under banerne og skiller sig ud: stor guldknap med glans (ejerens ønske) -->
     <hr class="mDiv">
-    <button id="btnShop" class="mRow shopRow"><span class="rIco">🛍️</span><span class="rTxt"><span class="lbl">Shop</span><span class="sub">New levels and ball styles</span></span><span class="rEnd"><span id="shopTileCoins"></span>›</span></button>
+    <button id="btnShop" class="mRow shopRow"><span class="rIco">🛍️</span><span class="rTxt"><span class="lbl">Shop</span><span class="sub">Levels and ball styles</span></span><span class="rEnd"><span id="shopTileCoins"></span>›</span></button>
     <hr class="mDiv">
     <button id="btnAvatar" class="mRow"><span class="rIco"><canvas id="menuAvatar" width="160" height="160"></canvas></span><span class="rTxt"><span class="lbl">Avatar</span><span class="sub">Make your own look</span></span><span class="rEnd">›</span></button>
     <button id="btnStyle" class="mRow"><span class="rIco"><canvas id="menuBall" width="96" height="96"></canvas></span><span class="rTxt"><span class="lbl">Ball style</span><span class="sub">Patterns, colors and glow</span></span><span class="rEnd">›</span></button>
@@ -1115,7 +1118,7 @@
     <div class="shopHead">
       <span class="shBadge" aria-hidden="true"><span class="shBag">🛍️</span><i class="sp s1">✦</i><i class="sp s2">✦</i><i class="sp s3">✦</i></span>
       <h2 class="shTitle">Shop</h2>
-      <span class="shTag">New levels · Ball styles</span>
+      <span class="shTag">Levels · Ball styles</span>
     </div>
     <div class="row walletRow"><div id="walletLine" aria-live="polite"></div></div>
     <div id="shopGrid"></div>
@@ -4932,9 +4935,10 @@ function drawBallIcon(cv, pattern, glow) {
 function renderShop() {
   const grid = el('shopGrid');
   grid.innerHTML = '';
-  const addLabel = text => { const d = document.createElement('div'); d.className = 'shopLabel'; d.textContent = text; grid.appendChild(d); };
+  // Afsnits-overskrifter: kun tekst, ingen ikoner (ejerens ønske) – "Levels" og "Ball styles", med en skillelinje imellem afsnittene
+  const addLabel = text => { const d = document.createElement('div'); d.className = 'shopLabel'; const t = document.createElement('span'); t.textContent = text; d.appendChild(t); grid.appendChild(d); };
   // Baner øverst
-  addLabel('🏁 New levels');
+  addLabel('Levels');
   for (const it of SHOP_LEVELS) {
     const has = unlocked[it.level];
     const card = document.createElement('div');
@@ -4942,8 +4946,7 @@ function renderShop() {
     card.dataset.level = it.level;
     const badge = document.createElement('div'); badge.className = 'lvlBadge ' + it.level; badge.textContent = it.ico;
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = it.name;
-    const n = document.createElement('div'); n.className = 'lvlN'; n.textContent = `Level ${it.n}`;
-    card.append(badge, nm, n);
+    card.append(badge, nm); // ingen "Level N" i shoppen (ejerens ønske)
     if (has) {
       const tag = document.createElement('div'); tag.className = 'ownedTag'; tag.textContent = '✓ Unlocked';
       card.appendChild(tag);
@@ -4956,7 +4959,8 @@ function renderShop() {
     }
     grid.appendChild(card);
   }
-  addLabel('🎨 Ball styles');
+  const div = document.createElement('hr'); div.className = 'mDiv shopDiv'; grid.appendChild(div);
+  addLabel('Ball styles');
   for (const it of SHOP_ITEMS) {
     const has = owned.has(it.id);
     const card = document.createElement('div');
@@ -5945,26 +5949,26 @@ function updateHud() {
 renderBoard();
 
 // ---------- Baner ----------
-// Banerne ligger i forlængelse af hinanden: City → Jungle → Is. En bane låses op, når den forrige er gennemført.
+// Banerne ligger i forlængelse af hinanden: City → Jungle → Is. `label` = teksten over fremskridtsbjælken: KUN den aktuelle banes navn. En bane låses op, når den forrige er gennemført.
 const GOALS = [
   { from: 0, z: -LEVEL1_LEN, name: 'CITY SHINE', unlock: 'jungle', key: 'roadball-jungle', next: 'Jungle', into: 'the jungle',
-    label: '🏙️ CITY SHINE → 🌴 JUNGLE' },
+    label: '🏙️ CITY SHINE' },
   { from: -LEVEL1_LEN, z: JUNGLE_END, name: 'JUNGLE', unlock: 'ice', key: 'roadball-ice', next: 'Ice World', into: 'the ice',
-    label: '🌴 JUNGLE → 🧊 ICE' },
+    label: '🌴 JUNGLE' },
   { from: JUNGLE_END, z: ICE_END, name: 'ICE', unlock: 'candy', key: 'roadball-candy', next: 'Candy Land', into: 'Candy Land',
-    label: '🧊 ICE → 🍭 CANDY' },
+    label: '🧊 ICE WORLD' },
   { from: ICE_END, z: CANDY_END, name: 'CANDY LAND', unlock: 'desert', key: 'roadball-desert', next: 'Desert', into: 'the desert',
-    label: '🍭 CANDY → 🏜️ DESERT' },
+    label: '🍭 CANDY LAND' },
   { from: CANDY_END, z: DESERT_END, name: 'DESERT', unlock: 'sea', key: 'roadball-sea', next: 'Underwater', into: 'the deep sea',
-    label: '🏜️ DESERT → 🐠 UNDERWATER' },
+    label: '🏜️ DESERT' },
   { from: DESERT_END, z: SEA_END, name: 'UNDERWATER', unlock: 'spooky', key: 'roadball-spooky', next: 'Halloween', into: 'Halloween night',
-    label: '🐠 UNDERWATER → 🎃 HALLOWEEN' },
+    label: '🐠 UNDERWATER' },
   { from: SEA_END, z: SPOOKY_END, name: 'HALLOWEEN', unlock: 'circus', key: 'roadball-circus', next: 'Fruit Circus', into: 'the Fruit Circus',
-    label: '🎃 HALLOWEEN → 🎪 CIRCUS' },
+    label: '🎃 HALLOWEEN' },
   { from: SPOOKY_END, z: CIRCUS_END, name: 'FRUIT CIRCUS', unlock: 'psych', key: 'roadball-psych', next: 'Psychedelic', into: 'the psychedelic world',
-    label: '🎪 CIRCUS → 🌀 PSYCHEDELIC' },
+    label: '🎪 FRUIT CIRCUS' },
   { from: CIRCUS_END, z: CIRCUS_END - 1000, name: 'PSYCHEDELIC', unlock: null, key: null, next: null, into: 'the endless rainbow',
-    label: '🌀 PSYCHEDELIC → 🏁 FINISH' },
+    label: '🌀 PSYCHEDELIC' },
 ];
 // Hvor man starter, når man vælger en bane: 100 m inde, så temaet er helt skiftet (City starter ved 0)
 const LEVEL_START = Object.fromEntries(LEVEL_ORDER.map((id, i) => [id, i ? LEVEL_BEGIN[id] - 100 : 0]));

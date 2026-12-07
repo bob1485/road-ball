@@ -17,7 +17,7 @@ En ændring er først færdig, når den er tjekket i begge størrelser.
 Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bedre oplevelse:
 
 - **Top-ramme (`#topFrame`):** mørk bjælke i hele bredden med gylden, glødende kant (ejeren foretrækker den mørke frem for hvid glas; intet scoreboard hænger ned fra den);
-  avatar/score/mønter/best (`#bestChip`) til venstre, fremskridt i midten (med en fane under, kun under spil), pung til højre.
+  avatar/score/mønter/best (`#bestChip`) til venstre, fremskridt i midten (teksten over bjælken er KUN den aktuelle banes navn, fx "🎪 FRUIT CIRCUS" – ikke "→ næste bane"; `GOALS[].label`) (med en fane under, kun under spil), pung til højre.
   På mobil har rammen to rækker (best står til højre i række 2) og vises kun under spil.
 - **Scoreboard (`#board`)** er et glas-kort øverst i menuen, OVER banerne – på både desktop og mobil (aldrig i spillet). Tre grupper med luft og
   tynde streger imellem (INGEN "Scoreboard"-overskrift – ejerens ønske): "Your top 3" (flot hvid-blå overskrift `.topHead`, UDEN medaljer omkring; 🥇🥈🥉 som tre chips på en række – `roadball-top5` gemmer stadig 5, kun 3 vises) og
@@ -337,14 +337,16 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Øverst i shoppen står et STORT gyldent mønt-kort ("YOUR COINS", `#walletLine`), så man altid kan se, hvor mange mønter man har.
   Det ligger fast under overskriften – IKKE sticky (ejerens ønske). Det hopper, når tallet ændrer sig.
   Shoppens ikon er 🛍️ (ikke 🛒 – Buy-knapperne beholder 🛒), og panelet har en sej guld-overskrift
-  (`.shopHead`: guld-mærke med poser og funklende ✦, stor guld "SHOP", pille "New levels · Ball styles").
+  (`.shopHead`: guld-mærke med poser og funklende ✦, stor guld "SHOP", pille "Levels · Ball styles"). Afsnittene hedder KUN "Levels"
+  og "Ball styles" – uden ikoner, store guld-overskrifter med guldstreger i siderne (`.shopLabel`) og en skillelinje (`.shopDiv`)
+  imellem. Ingen "Level N" på shoppens banekort.
 - **Shop-knappen i menuen** (`#btnShop`, `.shopRow`) står lige under banerne, øverst i `#menuList` (før Your stuff), og skal skille sig ud
   (ejerens ønske): stor, lysende guldknap med hvid kant, glød og en blød glans, der glider hen over (`shopShine`, slået fra ved reduced motion);
   mønterne står i en mørk pille (`#shopTileCoins`), og undertitlen må gå på to linjer på mobil.
 - **Banefliserne** (`#grid`, `.tile.lvl`): 3 per række på desktop, 2 på mobil. Ejerens valg: "klassisk, luftig" – på fliserne står KUN banens navn,
-  Buy-knappen og låsen (ALDRIG "Level N" eller "Finish …"; hvad der skal til, står i `title`/hints). Åbne baner har et STORT ikon, der
-  fylder flisen; låste et mindre ikon; Buy-knappen (`.tileBuy` i `.sub`) står forneden med god luft (ejeren kunne ikke lide, at den var
-  klemt). Ejeren fik vist 4 mock-ups (klassisk, liste-rækker, plakat, medaljon) og valgte klassisk. Tynde skillelinjer (`.mDiv`) står
+  Buy-knappen og låsen (ALDRIG "Level N" eller "Finish …"; hvad der skal til, står i `title`/hints). Ikonet er STORT og fylder flisen – også på
+  låste baner (Jungle, Ice World, Candy Land); KUN baner, der kan købes, har et mindre ikon, så Buy-knappen (`.tileBuy` i `.sub`) kan stå
+  forneden med god luft (ejeren kunne ikke lide, at den var klemt). Ejeren fik vist 4 mock-ups (klassisk, liste-rækker, plakat, medaljon) og valgte klassisk. Tynde skillelinjer (`.mDiv`) står
   under scoreboard-kortet (`.boardDiv`, følger kortet) og over/under Shop. Nye menupunkter er rækker i `#menuList` under det rigtige afsnit
   (INGEN overskrifter i listen længere – "Your stuff" og "Music & sound" er fjernet efter ejerens ønske; rækkerne: Shop (med en tynd
   skillelinje `.mDiv` over og under), Avatar, Ball style, Music, Own music, Sound, Danger zone), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage, og et klik/tryk
