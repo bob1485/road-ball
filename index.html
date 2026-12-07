@@ -843,10 +843,6 @@
   #introFame.in { opacity: 1; }
   #introFame.hidden { display: none; }
   .ifHead { display: flex; flex-direction: column; align-items: center; }
-  .ifCrown { font-size: clamp(34px, 6vh, 54px); line-height: 1; opacity: 0; transform: translateY(-30px) scale(.4); filter: drop-shadow(0 0 16px #ffd23f); }
-  .ifCrown.in { animation: ifCrown .6s cubic-bezier(.2,1.6,.4,1) forwards, ifFloat 2.4s ease-in-out .6s infinite; }
-  @keyframes ifCrown { to { opacity: 1; transform: none; } }
-  @keyframes ifFloat { 0%, 100% { transform: none; } 50% { transform: translateY(-6px) rotate(-4deg); } }
   .ifTitle { --graffiti: drop-shadow(.028em .028em 0 #a82400) drop-shadow(.028em .028em 0 #8a1a00) drop-shadow(.028em .028em 0 #741500)
                          drop-shadow(.028em .028em 0 #5c1000) drop-shadow(0 .03em .04em #0006) drop-shadow(0 0 .18em #ff6a0080);
              display: flex; gap: .25em; font: italic 400 clamp(44px, min(13vw, 10vh), 104px)/1.05 'Luckiest Guy', system-ui, sans-serif; letter-spacing: .02em;
@@ -901,7 +897,6 @@
   /* telefon på langs: mindre, så krone og podie kan være der */
   @media (max-height: 500px) {
     #introFame { gap: 10px; padding-bottom: calc(34px + env(safe-area-inset-bottom)); }
-    .ifCrown { font-size: 26px; }
     .ifTitle { font-size: 38px; }
     .ifSub { margin-top: 4px; font-size: 11px; }
     #ifPodium li { --av: 62px; --h: 34px; }
@@ -1092,7 +1087,6 @@
   <!-- Efter logoet: Hall of fame (top 3 online) på et podie i et par sekunder, så forsiden (ejerens ønske) -->
   <div id="introFame" class="hidden" aria-label="Hall of fame">
     <div class="ifHead">
-      <div class="ifCrown" aria-hidden="true">👑</div>
       <div class="ifTitle"><span>Hall</span> <span>of</span> <span>Fame</span></div>
       <div class="ifSub">The best rollers in the world</div>
     </div>
@@ -8436,7 +8430,6 @@ async function toFame() {
   box.classList.remove('hidden'); void box.offsetWidth; box.classList.add('in');
   box.style.setProperty('--t', (FAME_MS - 600) + 'ms');
   at(200, () => box.classList.add('timing'));
-  at(120, () => box.querySelector('.ifCrown').classList.add('in'));
   at(450, () => $('logo').classList.add('hidden'));
   [...box.querySelectorAll('.ifTitle span')].forEach((w, i) => at(220 + i * 150, () => {
     w.classList.add('in'); at(130, () => { sfxSlam(1 + i * 0.12); sparks(w, 10); });

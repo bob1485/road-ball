@@ -253,6 +253,12 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Musik skifter med det samme**, når bolden flyttes til en anden bane (`snapMusic()` i `reset()`); ruller man selv ind i næste bane, skifter den blødt på takten.
   Ved skiftet skifter `cutMusic()` musikbussen (`master`) ud: det gamle nummers toner – også dem, der klinger i flere sekunder (kor, hyl, flader) –
   toner ud på 0,06 s. Uden det fortsatte den gamle musik ind i den nye bane (ejeren: "not instant and swift").
+- **Intro (ejerens ønske):** "CLICK TO START" → logo-animationen (ROAD BALL) → **Hall of fame** (`#introFame`: de 3 bedste online på et
+  podie – 3'eren, 2'eren og til sidst vinderen med lysstråler, gnister og stinger; avatarer, medaljer, scores der tæller op, "YOU" hvis
+  man selv er med, og en guldstreg der viser tiden, `FAME_MS` ≈ 6,5 s) → forsiden. INGEN krone-ikon på Hall of fame-skærmen (ejeren
+  valgte den fra). Klik/mellemrum/Enter/Escape går et trin frem (`introNext()`). Ingen data (offline/ingen scores/ikke hentet inden
+  ca. 1,5 s) = direkte til forsiden. Rækkerne kommer fra `loadHallOfFame()` (`fameRows`, `fameBoot`); musikken starter, når Hall of
+  fame vises. Kun tal og avatarer fra databasen (textContent).
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
   og farten skifter tilfældigt; animationerne står stille, når forsiden ikke kan ses), Start og Menu (`#quick`). Efter død: Restart og Menu.
   Styringen vises i et lille mørkt kort (`#msg .ctlHint`) med kopier af de rigtige knapper: mobil "[◀][▶] Hold to steer  [⭐] Star power",
