@@ -489,12 +489,15 @@
   // videre, og munden lukker – og den starter forfra næste gang den ses, så der aldrig er en åben mund uden lyd.
   function hush(cv) {
     const e = live.get(cv);
-    if (e) { e.track = null; e.talkAt = null; }
+    if (e) { e.track = null; e.talkAt = null; e.sayN = 0; }
     if (floorOwner === cv) { floor = 0; floorOwner = null; }
     if (api.onHush) api.onHush(cv);
   }
   // Avataren skal tie MED DET SAMME, selv om den stadig ses (ejerens ønske: når Hall of fame begynder at tone ud i sort):
   // stemmen stopper, og munden åbner sig ikke mere (så der aldrig er en åben mund uden lyd). Den bevæger sig ellers som før.
+  // Spillet beder en avatar sige noget SNART (fx når den lander på Hall of fame-podiet – ejerens ønske: alle på podiet siger noget).
+  // Den venter på sin tur og på at blive set, og siger så n lyde (glad = lidt lysere). Glemmes, hvis avataren ikke vises længere.
+  function say(canvas, n = 1) { const e = live.get(canvas); if (e && !e.silent) e.sayN = n; }
   function silence(canvas) { const e = live.get(canvas); if (e) e.silent = true; hush(canvas); }
   function pose(e, t, cv) {                                       // cv = lærredet, når det tegnes synligt (så må det sige lyd)
     const p = { x: 0, y: 0, rot: 0, body: 0, hop: 0, blink: 0, pulse: 1, look: 0, open: 0, mrot: 0, msx: 1, tongue: 0, mpulse: 1 };
@@ -511,8 +514,9 @@
     if (l > 1) { e.lookAt = t + 2.5 + Math.random() * 4; e.lookDir = Math.random() < 0.5 ? -1 : 1; }
     else if (l >= 0) p.look = e.lookDir * 2.4 * Math.min(1, l / 0.15, (1 - l) / 0.15);
     if (e.talkAt === null) e.talkAt = t + 0.8 + Math.random() * 3;
+    if (e.sayN && !e.track && speak(cv, e, now, e.sayN, e.mode === 'happy')) e.sayN = 0; // spillet bad den sige noget (say)
     // En gang imellem siger avataren noget (2 lyde, latter-munden 3 "ha") – kun på sin tur, ellers venter den lidt og prøver igen
-    if (!e.track && t >= e.talkAt && !speak(cv, e, now, e.a.mouth === 2 ? 3 : 2, false))
+    if (!e.track && !e.sayN && t >= e.talkAt && !speak(cv, e, now, e.a.mouth === 2 ? 3 : 2, false))
       e.talkAt = t + (cv ? Math.max(0, floor - now) : 0) + 0.3 + Math.random() * 1.5;
     p.tongue = Math.sin(t * 2.2) * 0.25;                           // tungen vipper roligt (ca. hvert 3. sekund)
     p.mpulse = 1 + 0.09 * Math.sin(t * 1.8);                       // "Oh!"-munden pulserer roligt
@@ -577,7 +581,7 @@
   }
   function stopAnimate(canvas) { hush(canvas); live.delete(canvas); seen.delete(canvas); if (io) io.unobserve(canvas); }
 
-  const api = { FIELDS, COLORS, NAMES, ADJ, NOUN, count, encode, decode, random, nickname, draw, animate, stopAnimate, silence,
+  const api = { FIELDS, COLORS, NAMES, ADJ, NOUN, count, encode, decode, random, nickname, draw, animate, stopAnimate, silence, say,
     liveOnScreen: () => seen.size,                                 // til test: hvor mange levende avatarer der tegnes lige nu
     onTalk: null,                                                  // sættes af spillet: spiller lyden og giver sporet, munden følger
     onHush: null };                                                // sættes af spillet: stop lyden, når avataren ikke vises længere

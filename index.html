@@ -1474,7 +1474,7 @@
 <input id="musicFile" type="file" accept="audio/*" class="hidden">
 <audio id="customAudio" loop></audio>
 
-<script src="avatar.js?v=10"></script><!-- ?v= tælles op, når avatar.js ændres, så browseren ikke bruger en gammel kopi -->
+<script src="avatar.js?v=11"></script><!-- ?v= tælles op, når avatar.js ændres, så browseren ikke bruger en gammel kopi -->
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -9118,6 +9118,9 @@ async function toFame() {
         if (it.i === 0) { shockwave(it.pic); sparks(it.pic, 36); box.querySelector('.ifRays').classList.add('in'); }
         else sparks(it.pic, 12);
       });
+      // Alle tre på podiet siger noget, når de er landet (ejerens ønske) – på skift, så de ikke taler i munden på hinanden
+      const cv = it.pic.querySelector('canvas');
+      if (cv && AV.say) at(560, () => AV.say(cv, 1));
     });
   });
   at(FAME_MS, finishIntro);
