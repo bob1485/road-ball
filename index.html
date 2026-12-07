@@ -8847,6 +8847,7 @@ const ISLE_KINDS = {
   big:    { len: [38, 46], w: [7, 8.6],   rocks: d => 1 + (Math.random() < 0.35 + 0.5 * d ? 1 : 0) + (Math.random() < 0.4 * d ? 1 : 0) },
 };
 const ISLE_LANE = 2.4;
+const ISLE_PRIZE_FROM_END = 8;  // diamanten ligger så mange meter før enden af den sidste ø
 function buildIsles(lvl) {
   if (isleTrack) dropIsles();
   const d = THREE.MathUtils.clamp((LEVEL_ORDER.indexOf(lvl) - 2) / 6, 0, 1);
@@ -8920,11 +8921,12 @@ function buildIsles(lvl) {
       }
     }
   });
-  // Den sidste ø: diamanten svæver lidt ude i den ene side; en sten (to i de sværeste baner) ligger på dens side lige før den
-  const lastIsl = plan[N], side = Math.random() < 0.5 ? -1 : 1;
-  const prize = { mesh: makeSkyDiamond(), x: lastIsl.x + side * rand(1.3, 2.3), z: lastIsl.z0 - 34, y: 1.9, taken: false };
+  // Den sidste ø: diamanten svæver midt på øen helt ude for enden (ejerens ønske); en sten (to i de sværeste baner) ligger før den,
+  // så man skal styre uden om og tilbage ind på midten
+  const lastIsl = plan[N];
+  const prize = { mesh: makeSkyDiamond(), x: lastIsl.x, z: lastIsl.z1 + ISLE_PRIZE_FROM_END, y: 1.9, taken: false };
   prize.mesh.position.set(prize.x, prize.y, prize.z); group.add(prize.mesh);
-  placeRocks(lastIsl, d > 0.5 ? 2 : 1, lastIsl.land - 10, prize.z + 8, d > 0.5 ? -side : side);
+  placeRocks(lastIsl, d > 0.5 ? 2 : 1, lastIsl.land - 10, prize.z + 9);
   const start = plan[0].z0, end = lastIsl.z1, trackX = z => { let b = plan[0]; for (const p of plan) if (Math.abs((p.z0 + p.z1) / 2 - z) < Math.abs((b.z0 + b.z1) / 2 - z)) b = p; return b.x; };
   for (let k = 0; k < 14; k++) {                                                 // øer langt ude i siderne
     const z = rand(end - 40, start + 30), sd = Math.random() < 0.5 ? -1 : 1, w = rand(5, 16), len = rand(5, 16);
@@ -9093,7 +9095,7 @@ function skyStep(dt, steer) {
   } else if (!I.falling && on && Math.abs(I.x - on.x) <= on.w / 2 + 0.1) {
     I.y = 0;                                                   // ruller på øen
   } else {                                                     // ud over kanten: ned gennem skyerne
-    if (!I.falling) { I.falling = true; I.fallT = 0; I.vy = 0; I.veil = false; I.fallEnd = 0.75; sfxSkyFall(); }
+    if (!I.falling) { I.falling = true; I.fallT = 0; I.vy = 0; I.veil = false; I.fallEnd = T.prize.taken ? 1.1 : 0.75; sfxSkyFall(); } // efter diamanten: lidt længere, så "+1000" kan ses
     I.vy -= GRAVITY * dt; I.y += I.vy * dt; I.fallT += dt;
     if (!I.veil && I.fallT > I.fallEnd - 0.45) { I.veil = true; skyVeil(true, 400, -1); musicAway(ISLE_DROP + 0.75); }
     if (I.fallT >= I.fallEnd) return backToLevel();

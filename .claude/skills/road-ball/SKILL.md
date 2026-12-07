@@ -361,8 +361,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   altid en fri bane (mindst `ISLE_LANE` 2,4 m) med 3 mønter i. Rammer man en sten (uden at være i et hop), bliver bolden skubbet
   ud over kanten (`knockOff()`, "bonk" + fald, `sfxSkyBonk`) og falder ned i banen. Sværhedsgraden `d` vokser med banen
   (smallere øer, flere sten, større spring til siden).
-  Præmien er ÉN stor diamant (`makeSkyDiamond`: brillantslebet, blå glød og gnister), der svæver på præmie-øen lidt til siden – man
-  skal selv styre hen og TAGE den (`ISLE_TREASURE_PTS` 1000 point + `ISLE_TREASURE_COINS` 25 mønter, stort "+1000", mønter der
+  Præmien er ÉN stor diamant (`makeSkyDiamond`: brillantslebet, blå glød og gnister), der svæver MIDT på præmie-øen helt ude for
+  enden (ejerens ønske; `ISLE_PRIZE_FROM_END` 8 m før kanten) – stenene før den tvinger én ud i siden, så man skal styre tilbage og TAGE den. Bagefter
+  triller man ud over enden med et lidt længere fald (`fallEnd` 1,1 s), så "+1000" kan ses (`ISLE_TREASURE_PTS` 1000 point + `ISLE_TREASURE_COINS` 25 mønter, stort "+1000", mønter der
   springer ud, `sfxDiamond`). Bagefter ender øen. Misser man et æble eller ruller ud over kanten, falder man ned gennem skyerne
   (`backToLevel()`) – i BEGGE tilfælde "droppes" man ned på vejen i banen lige efter, hvor man tog det episke æble (fase `'drop'`),
   med kort beskyttelse (`ISLE_GRACE`), og kører videre. Bolden lander i himlens rolige fart (ca. 19–23 m/s; ejerens ønske: ikke for
