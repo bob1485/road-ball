@@ -1534,6 +1534,32 @@ function makeGumdrop() {
   m.scale.set(s, s * 1.2, s);
   return m;
 }
+// Slik-blomster langs vejen (ejerens ønske): runde vingummi-kronblade i slikfarver (hver anden ofte hvid som en slikkepind),
+// en hvid eller kirsebærrød midte og en mynte-grøn stilk med to blade. Aldrig gul/guld (ligner mønterne). Hovedet vender skråt op
+// mod spilleren. Alle dele bruger CANDY_R-glans uden glød, så de smeltes sammen med resten af slikket (ingen ekstra tegnekald).
+const flowerPetalGeos = [0, 1].map(k => mergeGeometries(Array.from({ length: 3 }, (_, i) => {
+  const a = (i * 2 + k) / 6 * Math.PI * 2, g = new THREE.SphereGeometry(0.21, 8, 5);   // få trekanter: der er mange blomster
+  g.scale(1, 1.15, 0.45); g.rotateZ(a - Math.PI / 2); g.translate(Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0);
+  return g;
+})));
+const flowerCenterGeo = new THREE.SphereGeometry(0.17, 8, 6); flowerCenterGeo.scale(1, 1, 0.65); flowerCenterGeo.translate(0, 0, 0.06);
+const flowerStemGeo = (() => {
+  const stem = new THREE.CylinderGeometry(0.045, 0.06, 1, 6); stem.translate(0, 0.5, 0);
+  const leaf = side => { const l = new THREE.SphereGeometry(0.16, 6, 4); l.scale(1.5, 0.35, 0.7); l.rotateZ(side * 0.5); l.translate(side * 0.22, 0.38 + (side > 0 ? 0.1 : 0), 0); return l; };
+  return mergeGeometries([stem, leaf(1), leaf(-1)]);
+})();
+const flowerPetalMats = [0xff4fa3, 0x5ad1ff, 0xb46bff, 0xff6a3d, 0x37d6a0, 0xff2d55, 0xff8fd0].map(c => std(c, { roughness: CANDY_R }));
+const flowerWhiteMat = std(0xfff4fb, { roughness: CANDY_R }), flowerStemMat = std(0x5fd08a, { roughness: CANDY_R });
+function makeCandyFlower() {
+  const g = new THREE.Group(), stemH = rand(0.9, 1.5), petal = pick(flowerPetalMats);
+  const stem = new THREE.Mesh(flowerStemGeo, flowerStemMat); stem.scale.y = stemH; g.add(stem);
+  const head = new THREE.Group(); head.position.y = stemH; head.rotation.set(-rand(0.35, 0.75), rand(-0.4, 0.4), rand(0, 1)); g.add(head);
+  const striped = Math.random() < 0.45;                                                          // hvert andet kronblad hvidt
+  head.add(new THREE.Mesh(flowerPetalGeos[0], petal), new THREE.Mesh(flowerPetalGeos[1], striped ? flowerWhiteMat : petal));
+  head.add(new THREE.Mesh(flowerCenterGeo, striped || Math.random() < 0.5 ? cherryMat : flowerWhiteMat));
+  g.scale.setScalar(rand(0.95, 1.4));
+  return g;
+}
 // Kæmpe lagkager langt ude (i stedet for bjerge)
 const tierGeo = new THREE.CylinderGeometry(1, 1, 1, 22); tierGeo.translate(0, 0.5, 0);
 const cakeMats = [0xffc2dc, 0xfff1d6, 0x7a4426, 0xd8b4ff, 0xffffff].map(c => std(c, { roughness: CANDY_R }));
@@ -1586,12 +1612,87 @@ const donutGeo = new THREE.TorusGeometry(0.72, 0.38, 14, 26);
 const donutMat = std(0xd9975a, { roughness: 0.6 });
 const icingGeo = new THREE.TorusGeometry(0.72, 0.3, 12, 26);
 const icingMats = [0xff6fb5, 0x6b3420, 0xfff4fb, 0x8a5cff].map(c => std(c, { roughness: 0.35 }));
+// Store tegneserie-krymmel på glasuren (ejerens ønske): tykke, runde stænger, der ligger fladt på forsiden af glasuren.
+// Aldrig gult/guld (ligner mønterne). 4 færdige krymmel-mønstre (farverne malet ind i formen) deles af alle donuts: 1 tegnekald per donut.
+const SPRINKLE_COLS = [0xff2d55, 0x2fb8ff, 0x37d67a, 0x9b5cff, 0xffffff, 0xff7a2f, 0xff6fd8];
+const sprinkleMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3 }); sprinkleMat.onBeforeCompile = sh => glowVC(sh);
+const sprinkleGeos = Array.from({ length: 4 }, () => {
+  const R = 0.72, r = 0.3, parts = [], spots = [], up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
+  const n = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), d = new THREE.Vector3(), c = new THREE.Color();
+  for (let tries = 0; tries < 300 && parts.length < 20; tries++) {
+    const u = rand(0, Math.PI * 2), v = Math.PI / 2 + rand(-0.95, 0.95);                         // v = π/2 er lige ud mod kameraet
+    n.set(Math.cos(v) * Math.cos(u), Math.cos(v) * Math.sin(u), Math.sin(v));
+    const pos = new THREE.Vector3(R * Math.cos(u), R * Math.sin(u), 0.16).addScaledVector(n, r + 0.02);
+    if (spots.some(o => o.distanceTo(pos) < 0.3)) continue;                                     // ikke oven i hinanden
+    spots.push(pos);
+    t1.set(-Math.sin(u), Math.cos(u), 0); t2.crossVectors(n, t1);
+    const a = rand(0, Math.PI); d.copy(t1).multiplyScalar(Math.cos(a)).addScaledVector(t2, Math.sin(a));
+    const g = new THREE.CapsuleGeometry(0.065, 0.2, 3, 7); q.setFromUnitVectors(up, d); g.applyQuaternion(q); g.translate(pos.x, pos.y, pos.z);
+    c.setHex(SPRINKLE_COLS[parts.length % SPRINKLE_COLS.length]);
+    const col = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < col.length; i += 3) c.toArray(col, i);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); parts.push(g);
+  }
+  return mergeGeometries(parts);
+});
 function makeDonut() {
   const g = new THREE.Group(), spin = new THREE.Group();
   spin.add(new THREE.Mesh(donutGeo, donutMat));
   const ic = new THREE.Mesh(icingGeo, pick(icingMats)); ic.position.z = 0.16; spin.add(ic);
+  const sp = new THREE.Mesh(pick(sprinkleGeos), sprinkleMat); spin.add(sp);                    // krymmel (smeltes ikke: farverne)
   spin.position.y = 1.1;
-  g.add(spin); g.userData.spin = spin;
+  g.add(spin); g.userData.spin = spin; g.userData.keepVC = sp;
+  return g;
+}
+// Diamant-klipper i Candy Land (ejerens ønske): forhindringer på vejen og meget store klipper langs vejen. En klump slik-sten med
+// store, slebne krystaller (sekskantede søjler med spids top), der stikker op og ud i forskellige vinkler, plus små hvide glimt.
+// Én diamantfarve per klippe – ALDRIG gul/guld (det ligner mønterne). Hver slebne flade har sin egen tone (lysere opad, mørkere til siden,
+// en gang imellem et hvidt "blink") malet ind i formen. Hele klippen (sten, krystaller, glimt) er ÉN form med ét materiale = 1 tegnekald;
+// de 12 varianter (4 farver × 3 former) bygges første gang, de bruges, og deles. Formen må IKKE smeltes sammen med andet
+// (farverne i formen forsvinder): forhindringen bruger `userData.keepVC`, pynten langs vejen `userData.keep`.
+const diamondGemGeo = (() => {
+  const body = new THREE.CylinderGeometry(0.28, 0.32, 1, 6, 1); body.translate(0, 0.5, 0);
+  const tip = new THREE.ConeGeometry(0.28, 0.42, 6); tip.translate(0, 1.21, 0);
+  return mergeGeometries([body.toNonIndexed(), tip.toNonIndexed()]);
+})();
+const DIAMOND_COLS = [0xbff4ff, 0xff9fe0, 0xcdb0ff, 0x9ffff0];
+const gemMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.15, metalness: 0 }); // ikke metal (blev mudret)
+gemMat.onBeforeCompile = sh => glowVC(sh);                                                     // glowVC defineres længere nede
+const gemClusters = new Map();
+function gemCluster(ci, si) {
+  const key = ci * 10 + si; if (gemClusters.has(key)) return gemClusters.get(key);
+  const base = new THREE.Color(DIAMOND_COLS[ci]), white = new THREE.Color(0xffffff), stone = new THREE.Color(0x6a5890), L = new THREE.Vector3(0.35, 0.85, 0.45).normalize();
+  const p0 = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color(), parts = [];
+  const paint = (g, face) => {                                                                  // én tone per flade
+    const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i += 3) {
+      p0.fromBufferAttribute(pos, i); e1.fromBufferAttribute(pos, i + 1).sub(p0); e2.fromBufferAttribute(pos, i + 2).sub(p0); n.crossVectors(e1, e2).normalize();
+      face(c, n); for (let j = 0; j < 3; j++) c.toArray(col, (i + j) * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); parts.push(g);
+  };
+  const rock = new THREE.DodecahedronGeometry(0.75, 0).toNonIndexed(); rock.scale(1.3, 0.45, 1); rock.rotateY(rand(0, 6.3)); rock.translate(0, 0.15, 0);
+  paint(rock, (c, n) => c.copy(stone).multiplyScalar(0.75 + 0.35 * Math.max(0, n.dot(L)) + rand(-0.05, 0.05)));
+  const crystal = (ang, r, tilt, len, wid, shade) => {
+    const g = diamondGemGeo.clone(); g.scale(wid, len, wid); g.rotateY(rand(0, 1)); g.rotateZ(-tilt); g.rotateY(ang); g.translate(Math.cos(ang) * r, 0.2, -Math.sin(ang) * r);
+    paint(g, (c, n) => {
+      if (Math.random() < 0.07) c.copy(white);                                                  // hvidt blink
+      else { c.copy(base).multiplyScalar(shade * (0.7 + 0.42 * Math.max(0, n.dot(L)) + rand(-0.06, 0.06))); if (n.y > 0.45) c.lerp(white, 0.35); }
+    });
+  };
+  crystal(0, 0, rand(-0.08, 0.08), rand(1.35, 1.6), 1.25, 1);                                    // den store i midten
+  for (let i = 0; i < 6; i++) crystal(i / 6 * Math.PI * 2 + rand(-0.3, 0.3), rand(0.3, 0.55), rand(0.25, 0.55), rand(0.6, 1.1), rand(0.8, 1.05), i % 2 ? 0.85 : 1);
+  for (let i = 0; i < 5; i++) {                                                                 // små hvide glimt hele vejen rundt
+    const g = new THREE.OctahedronGeometry(0.1, 0).toNonIndexed(), a = i / 5 * Math.PI * 2 + rand(-0.4, 0.4), r = rand(0.45, 0.62);
+    g.scale(1, 1.8, 1); g.rotateY(rand(0, 1)); g.translate(Math.cos(a) * r, rand(0.7, 1.8), -Math.sin(a) * r);
+    paint(g, c => c.copy(white));
+  }
+  const geo = mergeGeometries(parts); gemClusters.set(key, geo);
+  return geo;
+}
+const diamondRockMesh = () => new THREE.Mesh(gemCluster(Math.floor(Math.random() * DIAMOND_COLS.length), Math.floor(Math.random() * 3)), gemMat);
+function makeDiamondRock() {
+  const g = new THREE.Group(), m = diamondRockMesh();
+  m.rotation.y = rand(0, 6.3); m.scale.setScalar(rand(0.95, 1.12)); g.add(m); g.userData.keepVC = m;
   return g;
 }
 // ---------- Bane 5: Ørkenen (sand, kaktusser, pyramider, cowboy-byer – og hummere!) ----------
@@ -3678,7 +3779,7 @@ const starGeo3 = new THREE.ExtrudeGeometry(starShape, { depth: 0.18, bevelEnable
 starGeo3.center();
 const starPickMat = std(0xffe14d, { metalness: 0.4, roughness: 0.25, emissive: 0xffa800, emissiveIntensity: 0.8 });
 const starRingMat = new THREE.MeshBasicMaterial({ color: 0xff4fd8 });
-const starBeamMat = new THREE.MeshBasicMaterial({ color: 0xff8bea, transparent: true, opacity: 0.25,
+const starBeamMat = new THREE.MeshBasicMaterial({ color: 0xff8bea, vertexColors: true, transparent: true, opacity: 0.25,
   blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 function makeStarPickup() {
   const g = new THREE.Group(), spin = new THREE.Group();
@@ -3757,8 +3858,23 @@ const appleLeafGeo = new THREE.SphereGeometry(0.17, 8, 6);
 const appleLeafMat = std(0x3ccf4e, { emissive: 0x145c1d });
 const appleRingGeo = new THREE.TorusGeometry(0.78, 0.055, 8, 36);
 const appleRingMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
-const appleBeamGeo = new THREE.CylinderGeometry(0.55, 0.55, 7, 20, 1, true);
-const appleBeamMat = new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0.22,
+// Lyssøjlen (æble, slim og stjerne deler formen): fuld styrke forneden, og en stor, blød "candyfloss"-udtoning mod toppen (ejerens ønske –
+// ingen hård kant foroven): søjlen er 9 m høj og lidt bredere foroven, udtoningen starter lavt og har en lang hale, og i den øverste del
+// snor bløde lysere/mørkere striber sig rundt som spundet candyfloss. Den nederste kant står samme sted som før (BEAM_TOP er uændret).
+// Tonen sidder i formen som farve (sort = intet lys, da søjlerne lægges oven i med AdditiveBlending), så materialerne skal have vertexColors.
+const appleBeamGeo = (() => {
+  const H = 9, g = new THREE.CylinderGeometry(0.72, 0.55, H, 24, 18, true); g.translate(0, (H - 7) / 2, 0);
+  const pos = g.attributes.position, col = new Float32Array(pos.count * 3), S = THREE.MathUtils.smoothstep;
+  for (let i = 0; i < pos.count; i++) {
+    const t = (pos.getY(i) + 3.5) / H, ang = Math.atan2(pos.getZ(i), pos.getX(i));
+    let k = Math.pow(1 - S(t, 0.12, 1), 1.5);                                                    // lang, blød hale
+    k *= 1 - 0.4 * S(t, 0.25, 0.6) * (0.5 + 0.5 * Math.sin(ang * 4 + t * 9));                    // snoede candyfloss-striber
+    col.fill(k, i * 3, i * 3 + 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+})();
+const appleBeamMat = new THREE.MeshBasicMaterial({ color: 0xfff3a0, vertexColors: true, transparent: true, opacity: 0.22,
   blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 function makeApple() {
   const g = new THREE.Group(), spin = new THREE.Group();
@@ -3782,7 +3898,7 @@ const walletFlapGeo = new THREE.BoxGeometry(1.03, 0.24, 0.31);
 const walletStrapGeo = new THREE.BoxGeometry(0.36, 0.24, 0.33);
 const walletClaspGeo = new THREE.SphereGeometry(0.07, 10, 8);
 const walletRingMat = new THREE.MeshBasicMaterial({ color: 0x3dff8a });
-const walletBeamMat = new THREE.MeshBasicMaterial({ color: 0x7dffb0, transparent: true, opacity: 0.22,
+const walletBeamMat = new THREE.MeshBasicMaterial({ color: 0x7dffb0, vertexColors: true, transparent: true, opacity: 0.22,
   blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 // ---------- Slim (bremse): samles op i en grøn lyssøjle – bolden bliver slimet og sætter farten ned ----------
 const slimeMat = std(0x5dff3a, { roughness: 0.15, metalness: 0.05, emissive: 0x1f7a10, emissiveIntensity: 0.7, transparent: true, opacity: 0.88 });
@@ -4035,8 +4151,9 @@ const flossClouds = new THREE.Group();
 {
   const parts = [[], [], []];
   for (let i = 0; i < 14; i++) {
-    const a = -Math.PI / 2 + rand(-1.25, 1.25), d = rand(150, 190); // mest foran og ude i siderne
-    const cx = Math.cos(a) * d, cz = Math.sin(a) * d, cy = rand(28, 70), size = rand(7, 13), col = i % 3;
+    // halvdelen lige foran (mobilen ser kun midten), resten ude i siderne. Lavt på himlen, så de ses under top-rammen på mobil (ejerens ønske)
+    const a = -Math.PI / 2 + (i < 7 ? rand(-0.55, 0.55) : rand(-1.3, 1.3)), d = rand(150, 190);
+    const cx = Math.cos(a) * d, cz = Math.sin(a) * d, cy = rand(12, 40), size = rand(7, 13), col = i % 3;
     const puffs = 5 + Math.floor(Math.random() * 4);
     for (let k = 0; k < puffs; k++) {
       const g = snowBallGeo.clone(), r = size * rand(0.45, 0.8);
@@ -5039,6 +5156,14 @@ function spawnSeg() {
       if (Math.random() < 0.6) { const lz = zc + rand(-3.5, 3.5); const l = makeLollipop(); l.position.set(x + s * (side + rand(1, 7)), h(lz) - 1, lz); group.add(l); }
       if (Math.random() < 0.35) { const kz = zc + rand(-3, 3); const k = makeCandyCane(); k.position.set(x + s * (side + rand(0.6, 3)), h(kz) - 1, kz); group.add(k); }
       if (Math.random() < 0.5) { const gz = zc + rand(-3, 3); const gd = makeGumdrop(); gd.position.set(x + s * (side + rand(0.8, 10)), h(gz) - 1, gz); group.add(gd); }
+      for (let i = 0; i < 3; i++) if (Math.random() < 0.6) {                                       // slik-blomster langs vejen (ejerens ønske)
+        const fz = zc + rand(-3.8, 3.8), f = makeCandyFlower(); f.position.set(x + s * (side + rand(0.3, 3)), h(fz) - 1, fz); group.add(f);
+      }
+      if (Math.random() < 0.13) {                                                                  // meget store diamant-klipper (ejerens ønske)
+        const dz = zc + rand(-3, 3), sc = rand(5, 8.5), d = diamondRockMesh();
+        d.scale.setScalar(sc); d.rotation.y = rand(0, 6.3); d.position.set(x + s * (side + 5 + sc * 0.9 + rand(0, 10)), h(dz) - 1.2, dz);
+        d.userData.keep = true; group.add(d);                                                     // smeltes ikke (farverne sidder i formen)
+      }
     }
   } else if (ice) {
     // Sneklædte bjerge langt ude, graner med sne og isflager på vandet
@@ -5211,7 +5336,8 @@ function spawnSeg() {
       else { obj = makeFish(); hx = 1.0; hz = 0.4; oh = 1.75; name = 'a clownfish'; move = { amp: Math.max(0, w / 2 - 1.1), sp: rand(1.1, 1.7) + diff * 0.9 }; }
     }
     else if (candy) {
-      if (r < 0.5 || diff < 0.15) { obj = makeWrappedCandy(); hx = 0.85; hz = 0.45; oh = 1.45; name = 'a wrapped candy'; }
+      if (r < 0.4 || diff < 0.15) { obj = makeWrappedCandy(); hx = 0.85; hz = 0.45; oh = 1.45; name = 'a wrapped candy'; }
+      else if (r < 0.7) { obj = makeDiamondRock(); hx = 1.0; hz = 0.8; oh = 2.0; name = 'a diamond rock'; }   // diamant-klipper (ejerens ønske)
       else { obj = makeDonut(); hx = 1.05; hz = 0.4; oh = 2.2; name = 'a rolling donut'; move = { amp: Math.max(0, w / 2 - 1.15), sp: rand(1, 1.6) + diff * 0.7 }; }
     }
     else if (ice) {
@@ -5363,7 +5489,7 @@ function bakeLocal(grp, keep) {
 // En forhindring består tit af 10–20 dele – smelt de faste dele sammen (få tegnekald), men lad de dele, der bevæger sig,
 // være (krop, der hopper, hjul, jonglerbolde, snurrende form …). De dybeste først.
 function compactObstacle(obj) {
-  const ud = obj.userData, moving = [ud.body, ud.wiggle, ud.float, ud.walk, ud.spin, ud.wheel, ud.juggle, ud.twirl, ud.glide, ud.swim, ud.tail, ud.bob, ud.drop, ud.shadow, ud.gaze, ud.eyeball, ud.lid, ...(ud.pinch || [])].filter(Boolean);
+  const ud = obj.userData, moving = [ud.body, ud.wiggle, ud.keepVC, ud.float, ud.walk, ud.spin, ud.wheel, ud.juggle, ud.twirl, ud.glide, ud.swim, ud.tail, ud.bob, ud.drop, ud.shadow, ud.gaze, ud.eyeball, ud.lid, ...(ud.pinch || [])].filter(Boolean);
   const depth = o => { let d = 0; while (o.parent) { o = o.parent; d++; } return d; };
   for (const m of [...moving].sort((a, b) => depth(b) - depth(a))) if (m.children.length) bakeLocal(m, new Set(moving));
   bakeLocal(obj, new Set(moving));
@@ -5476,7 +5602,7 @@ function starCelebration() {
     ], { duration: rand(800, 1100), easing: 'cubic-bezier(.2,.8,.4,1)' }).onfinish = () => s.remove();
   }
 }
-const SMASH_COLORS = { 'a wrapped candy': 0xff2d55, 'a rolling donut': 0xd9975a, 'a snowman': 0xffffff, 'an ice crystal': 0x9fe8ff,
+const SMASH_COLORS = { 'a wrapped candy': 0xff2d55, 'a diamond rock': 0xbff4ff, 'a rolling donut': 0xd9975a, 'a snowman': 0xffffff, 'an ice crystal': 0x9fe8ff,
   'a giant worm': 0xff6f9a, 'a flower bush': 0xff4f9a, 'a fruit mountain': 0xff9a1a, 'an alien': 0x8a3ffc, 'a tree': 0x3c9a3f, 'a gliding lobster': 0xe8392b, 'a pharaoh': 0xf2c230,
   'a cactus': 0x3f9a4a, 'a jellyfish': 0x2ef7ff, 'a rock': 0x6d7f86, 'a boulder': 0x8a5634, 'a crab': 0xe8392a, 'a clownfish': 0xff6a10, 'a seahorse': 0xffb627, 'a spiky aloe vera': 0x6fae6a,
   'a castle wall': 0x7f978c, 'a bridge pillar': 0x7f978c, 'a fallen pillar': 0xe0ddd0,
@@ -7663,7 +7789,7 @@ function loop() {
   if (ufos.visible) updateUfos(time); // UFO'erne over junglen
   if (psySky.visible) { psySky.position.copy(camera.position); psySpiralMat.uniforms.uTime.value = time; } // spiralen drejer
   stars.position.copy(camera.position);
-  if (flossClouds.visible) flossClouds.position.set(camera.position.x, camera.position.y, camera.position.z);
+  if (flossClouds.visible) flossClouds.position.set(camera.position.x, camera.position.y - cloudDrop, camera.position.z);
   moon.position.set(camera.position.x - 25 + moonSpooky * 62, camera.position.y + 80 - moonSpooky * 58, camera.position.z - 170); // Halloween: lavt til højre, så den ses
   if (moonGlow.visible) moonGlow.position.copy(moon.position).sub(camera.position).multiplyScalar(1.1).add(camera.position); // glorien lige bag månen
   if (desertSun.visible) desertSun.position.set(camera.position.x + 55, camera.position.y + 28, camera.position.z - 175);
@@ -7687,12 +7813,13 @@ function loop() {
 // Høj skærm (mobil i portræt): kameraet zoomer ind, kommer tættere på og ser lidt mere ned på vejen,
 // så bolden og forhindringerne bliver store, og bolden ligger lige over touch-knapperne.
 // p = 0 på bred skærm (desktop – uændret), 1 på en typisk telefon i portræt.
-let camUp = 3.5, camBack = 7, camAhead = 6;
+let camUp = 3.5, camBack = 7, camAhead = 6, cloudDrop = 0;
 function fitScreen() {
   const aspect = innerWidth / innerHeight;
   camera.aspect = aspect;
   const p = THREE.MathUtils.clamp((1 - aspect) / 0.5, 0, 1);
   const L = THREE.MathUtils.lerp;
+  cloudDrop = L(0, 6, p); // candyfloss-skyerne lidt lavere på mobil (top-rammen dækker toppen af himlen)
   camUp = L(3.5, 4.5, p); camBack = L(7, 5.5, p); camAhead = L(6, 5, p); // kameraet ser mere ned, så bolden ligger et stykke over touch-knapperne
   const minHFov = THREE.MathUtils.degToRad(L(80, 55, p));
   const neededV = 2 * Math.atan(Math.tan(minHFov / 2) / aspect);

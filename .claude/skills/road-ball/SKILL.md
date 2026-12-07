@@ -68,6 +68,9 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
 - [ ] **Ydelse (spillet skal køre helt glat):**
   - Alt fast i et vejstykke smeltes sammen af `bakeStatic()` (ét objekt per materiale, farver bagt ind som vertex colors).
     Nye ting, der skal bevæge sig/forsvinde, skal i `keep`-sættet (eller have `userData.keep = true`).
+  - Bagningen fjerner farver, der sidder i formen (vertex colors) – den bruger materialets farve. En form med egne farver
+    (fx diamant-klipper, donut-krymmel) må derfor ikke bages: i en forhindring `userData.keepVC = mesh`, i pynt `userData.keep = true`.
+    Kald kun `compactObstacle()` ÉN gang per forhindring (to gange gør den sort – det skete i en test).
   - Geometri, der laves per vejstykke, skal have `userData.ownGeo = true` så `removeSeg()` frigiver den.
   - Rør ikke DOM'en hver frame – `updateHud()`/`updateStarUI()` opdaterer kun, når værdien ændrer sig.
   - Effekter skal være lette: få DOM-elementer, kun `transform`/`opacity`-animationer (ingen `filter` på hele skærmen).
@@ -116,7 +119,14 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Lyserød glasurvej med krymmel (`frostMat`), polkagris-kanter, chokoladeflod i siderne (`chocoMat`), blå himmel med candyfloss-skyer
   (`flossClouds`, følger kameraet, fader ind via `THEMES.candy.fx`), lagkager, cupcakes,
   slikkepinde, slikstokke og gumdrops. Forhindringer: hoppende bolsjer i papir med snoede ender (`makeWrappedCandy`, sammensmeltet geometri)
-  og donuts, der ruller fra side til side (`o.move`, `o.x` opdateres i loop). Svær via `hard` i `spawnSeg`: smallere vej,
+  og donuts, der ruller fra side til side (`o.move`, `o.x` opdateres i loop) med store tegneserie-krymmel på glasuren
+  (`sprinkleGeos`, 4 færdige mønstre, `userData.keepVC`), samt diamant-klipper (`makeDiamondRock`, ejerens ønske).
+  Diamant-klipper: slik-sten med store slebne krystaller i én diamantfarve (isblå, lyserød, lilla, mynte); sten, krystaller og glimt
+  er ÉN form med farverne malet ind per flade (`gemCluster`, 12 varianter deles) = 1 tegnekald. Meget store diamant-klipper
+  (skala 5–8,5) står også langs vejen (`diamondRockMesh()` + `userData.keep`). Slik-blomster langs vejen (`makeCandyFlower`):
+  vingummi-kronblade i slikfarver (hver anden ofte hvid), hvid/kirsebærrød midte, mynte-grøn stilk; CANDY_R-glans, så de smeltes
+  med resten (få trekanter – der er mange). Candyfloss-skyerne hænger lavt (højde 12–40, halvdelen lige foran) og endnu lavere på
+  mobil (`cloudDrop` i `fitScreen`), ellers skjuler top-rammen dem på telefonen (ejerens ønske). Svær via `hard` i `spawnSeg`: smallere vej,
   flere sving og forhindringer, af og til et ekstra bolsje, og farten stiger lidt hurtigere. (Gjort ca. 30 % lettere i dec. 2026 – ejeren syntes, den var for svær.) INTET slik må være gult/guldfarvet (ejerens ønske – det lignede mønterne for meget; gælder også pynt, slikkepinde og krymmel).
   Slik-materialer deler
   `CANDY_R`-glans, så de kan smeltes sammen (hold tegnekald ~200-250).
@@ -289,6 +299,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   bred, lige vej, og der er ingen forhindringer de første ~100 m. Farten nulstilles også (`slowDown`).
 - **Bannertekst på skærmen:** vises aldrig efter død (`showBanner()` gør intet, når man ikke spiller, og `gameOver()` fjerner det med det samme). Kun for stjernen (STAR!/INVINCIBLE!), målstreger og tips første gang – IKKE for æble eller slim.
 - **Lyssøjler:** æble, slim og stjerne kan tages i HELE deres lyssøjle (op til `BEAM_TOP` over vejen), også midt i et hop.
+  Søjlerne (`appleBeamGeo`, delt) har en stor, blød "candyfloss"-udtoning foroven (ejerens ønske – ingen hård kant): 9 m høj, lidt
+  bredere foroven, lang hale og snoede bløde striber. Tonen sidder i formen som farve (materialerne har `vertexColors`, AdditiveBlending).
 - **Slim (bremse):** grøn slim i en grøn lyssøjle (`makeSlime`). Kører man ind i den, bliver bolden slimet i `SLIME_TIME`
   sekunder: farten falder til under det halve, og bagefter kommer den hurtigt tilbage til den gamle fart (`slimeBack`).
   Lyden (`sfxSlime`): som en STOR VANDDRÅBE, der rammer vand – IKKE et slag (ejerens ønske, dec. 2026): lille sprødt plask, et hult
