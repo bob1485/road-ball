@@ -6622,6 +6622,7 @@ function showDeathScreen(reason, kind, newBest) {
   const head = $('deathHead');
   head.className = 'k-' + style;
   AV.animate($('dAvatar'), avatar, 'dizzy'); $('dBadge').textContent = ico; // spillerens avatar (stor, slingrer svimmel) + dødsmådens ikon
+  oohFirst = $('dAvatar'); // det første, avataren siger, er "ooohh"
   $('dKick').textContent = kick;
   $('dReason').textContent = reason.replace(/^Bang!\s*/, '');
   // Genstart animationerne hver gang man dør
@@ -7513,6 +7514,9 @@ const MOUTH_ENV = {
 const MOUTH_OPEN = { hm: 0.35, hmm: 0.4, uuh: 0.75, huh: 0.8, ooh: 1, heh: 0.8, theh: 0.85, aww: 1, grr: 0.85, huuh: 0.8, haeh: 0.85, hah: 1 };
 const MOUTH_MAX = 1.3;                                           // et langt klip ("uuh") klippes blødt af her (s)
 const mouthLast = [], mouthPlaying = new Map();
+// Dødsskærmen (ejerens ønske): det FØRSTE, avataren siger efter hver død, er altid "ooohh" – uanset mund-type. Sættes i
+// showDeathScreen() til dødsskærmens lærred og bruges op af det første klip; derefter vælges klippene som normalt.
+let oohFirst = null;
 // En avatar siger noget (avatar.js → AV.onTalk): n klip efter hinanden med små pauser (latter: korte pauser = "ha-ha-ha").
 // Svarer med SPORET, som munden følger: { fps, end, parts: [{ at, len, rate, env, open }] } i performance.now()-sekunder.
 // Munden bevæger sig også, når lyden ikke kan spilles (slået fra, ikke hentet endnu) – lyden følger med, når den kan.
@@ -7538,6 +7542,7 @@ function sfxMouth({ mouth, mode, n, yay, voice, canvas, short }) {
   for (let k = 0; k < n; k++) {
     let name = pool[Math.floor(Math.random() * pool.length)];
     while (pool.length > 1 && name === mouthLast[mouth]) name = pool[Math.floor(Math.random() * pool.length)];
+    if (k === 0 && canvas && canvas === oohFirst) { name = 'ooh'; oohFirst = null; } // dødsskærmen: første lyd er altid "ooohh"
     mouthLast[mouth] = name;
     const [off, len] = MOUTH_CLIP[name];
     const rate = Math.max(0.85, Math.min(1.3, base * (CLIP_RATE[name] || 1) * (0.94 + Math.random() * 0.12))); // lidt forskellig hver gang, aldrig "Mickey Mouse"
