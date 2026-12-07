@@ -313,8 +313,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (Undtagelse efter ejerens eget ønske: syrehullerne i Psykedelisk – farer, man styrer udenom.)
 - **Point for æble, slim og stjerne** (ejerens ønske): `pickupPoints()` – æble +50, slim +30, stjerne +100 (`PICK_PTS`); tallet stiger op over
   bolden i tingens farve (`.cpApple`/`.cpSlime`/`.cpStar`, ét genbrugt element per slags – samme lette animation som mønternes).
-- **Magi ved målstregen:** `levelMagic()` – guldringe og gnister, og "+500" + stjerner flyver op til scoren, som tæller op
-  efterhånden (`pendingBonus`). `flushBonus()` i `gameOver()` sikrer, at alle point tæller, selv hvis man dør midt i animationen.
+- **Magi ved målstregen (ENKEL – ejerens ønske, det var "messy" med tekst oven i hinanden):** `levelMagic()` viser KUN ét stort guld
+  "COMPLETED!" (`.lvDone`/`.ldTitle`, Luckiest Guy, samme look som Hall of fame-titlen, bogstaverne popper ind) med "+500" under (`.ldPts`)
+  og én blød guldring bag. Titlen toner ud først, SÅ flyver "+500" op til scoren, som tæller op (`pendingBonus`). INGEN banner-tekst
+  ("X COMPLETE!", "coins saved · +50 bonus …", "unlocked!"), ingen ★/✦-tegn og ingen stjerner, der flyver. `flushBonus()` i `gameOver()` sikrer, at alle point tæller, selv hvis man dør midt i animationen.
   Derudover en sejrs-fanfare (`sfxWin()`: dur-arpeggio op, holdt akkord, glimmer) og konfetti (`confettiBurst()`: 44 genbrugte
   `.paper`-stykker skudt op fra de nederste hjørner, baner udregnet med tyngde/luftmodstand, WAAPI med px-værdier).
   Konfettien bygges på forhånd i `start()` (idle) og startes over 4 frames – målstregens frame er i forvejen tung.
@@ -339,7 +341,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Pung-ikonet `WALLET_ICON` (SVG) bruges i interfacet – men aldrig i `showBanner()`s titel (gradient-tekst; brug ren tekst).
 - **Rolig start på hver bane:** sværhedsgraden (`ls`/`diff` i `spawnSeg`) starter forfra på hver bane; de første ~80 m er
   bred, lige vej, og der er ingen forhindringer de første ~100 m. Farten nulstilles også (`slowDown`).
-- **Bannertekst på skærmen:** vises aldrig efter død (`showBanner()` gør intet, når man ikke spiller, og `gameOver()` fjerner det med det samme). Kun for stjernen (STAR!/INVINCIBLE!), målstreger og tips første gang – IKKE for æble eller slim.
+- **Bannertekst på skærmen:** vises aldrig efter død (`showBanner()` gør intet, når man ikke spiller, og `gameOver()` fjerner det med det samme). Kun for stjernen (STAR!/INVINCIBLE!) og tips første gang – IKKE ved målstregen (der står kun "COMPLETED!") – IKKE for æble eller slim.
 - **Lyssøjler:** æble, slim og stjerne kan tages i HELE deres lyssøjle (op til `BEAM_TOP` over vejen), også midt i et hop.
   Søjlerne (`appleBeamGeo`, delt) har en stor, blød "candyfloss"-udtoning foroven (ejerens ønske – ingen hård kant): 9 m høj, lidt
   bredere foroven, lang hale og snoede bløde striber. Tonen sidder i formen som farve (materialerne har `vertexColors`, AdditiveBlending).

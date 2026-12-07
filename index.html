@@ -648,11 +648,28 @@
   /* Magi ved målstregen: ringe, gnister og point der flyver op til scoren */
   .magicRing { position: fixed; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; pointer-events: none; z-index: 5;
                border: 4px solid #ffd23f; box-shadow: 0 0 22px #ffd23f, inset 0 0 8px #ff8bea; will-change: transform, opacity; }
-  .sparkle { position: fixed; width: 24px; height: 24px; margin: -12px 0 0 -12px; pointer-events: none; z-index: 5; font-size: 22px; line-height: 24px;
-             text-align: center; text-shadow: 0 0 10px currentColor; will-change: transform, opacity; }
-  .sparkle.toScore { z-index: 41; font-size: 20px; }
-  .plusPts { position: fixed; pointer-events: none; z-index: 41; font: 900 56px system-ui, sans-serif; font-style: italic; color: #ffd23f;
-             text-shadow: 0 0 18px #ff7a00, 0 4px 0 #000a; white-space: nowrap; will-change: transform, opacity; }
+  /* Målstregen (ejerens ønske: enkelt, ingen tekst oven i hinanden): ét stort "COMPLETED!" i guld (samme look som Hall of fame-titlen)
+     og pointene under, der flyver op til scoren. Intet banner, ingen stjerne-tegn. */
+  .lvDone { position: fixed; left: 50%; top: max(30vh, calc(env(safe-area-inset-top) + 150px)); z-index: 41; pointer-events: none;
+            display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -50%); }
+  .lvDone .ldTitle { transition: opacity .3s, transform .35s cubic-bezier(.5,0,.7,.4); }
+  .lvDone.out .ldTitle { opacity: 0; transform: rotate(-3deg) translateY(-.3em) scale(.92); }  /* titlen går først, så pointene ikke flyver hen over den */
+  .ldTitle { display: flex; transform: rotate(-3deg); white-space: nowrap; font: italic 400 clamp(40px, min(12vw, 13vh), 92px)/1.05 'Luckiest Guy', system-ui, sans-serif;
+             letter-spacing: .02em; text-transform: uppercase;
+             filter: drop-shadow(.028em .028em 0 #a82400) drop-shadow(.028em .028em 0 #741500) drop-shadow(.028em .028em 0 #5c1000)
+                     drop-shadow(0 .04em .05em #000a) drop-shadow(0 0 .22em #ff6a0099); }
+  .ldTitle span { display: inline-block; padding: 0 .05em; margin: 0 -.05em; opacity: 0;
+                  background: linear-gradient(180deg, #fff6c2 0%, #ffd23f 35%, #ff7a00 65%, #c81d00 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+                  animation: ldPop .55s cubic-bezier(.2,1.5,.4,1) calc(var(--i) * 38ms) forwards; }
+  @keyframes ldPop {
+    0%   { opacity: 0; transform: translateY(.5em) scale(.3); filter: brightness(2.6); }
+    60%  { opacity: 1; filter: brightness(1.8); }
+    100% { opacity: 1; transform: none; filter: none; }
+  }
+  .ldPts { margin-top: .1em; font: italic 400 clamp(28px, min(8vw, 9vh), 56px)/1 'Luckiest Guy', system-ui, sans-serif; color: #fff;
+           text-shadow: 0 3px 0 #b34700, 0 0 16px #ffd23f; opacity: 0; animation: ldPts .45s cubic-bezier(.2,1.6,.4,1) .45s forwards; will-change: transform, opacity; }
+  @keyframes ldPts { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .ldTitle span, .ldPts { animation-duration: .01s; animation-delay: 0s; } }
   #hudAvatar { width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 2px 6px #0008; }
   #avatarRow { display: flex; align-items: center; gap: 14px; margin-top: 8px; text-align: left; }
   #menuAvatar { width: 52px; height: 52px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
@@ -5025,68 +5042,46 @@ let shownWallet = null, lockAnimating = false;
 // Kaldes, når man gennemfører en bane. Returnerer antal låste mønter.
 // Magi ved målstregen: guldringe og gnister fra midten af skærmen, så flyver "+500" og en strøm af stjerner
 // op til scoren, der tæller op for hver stjerne, der rammer. Kun transform/opacity – let for telefoner.
-const LEVEL_BONUS = 500, BONUS_STARS = 10;
+const LEVEL_BONUS = 500, BONUS_STARS = 10; // BONUS_STARS: i hvor mange hak scoren tæller pointene op
 let pendingBonus = 0;
 function flushBonus() { // læg resten til med det samme (fx hvis man dør midt i animationen)
   if (!pendingBonus) return;
   bonus += pendingBonus; score += pendingBonus; pendingBonus = 0;
 }
 function levelMagic() {
-  const cx = innerWidth / 2, cy = innerHeight * 0.3;
-  const add = (cls, text) => {
-    const e = document.createElement('div'); e.className = cls; if (text) e.textContent = text;
-    e.style.left = cx + 'px'; e.style.top = cy + 'px'; document.body.appendChild(e); return e;
-  };
-  for (let i = 0; i < 2; i++) {
-    const r = add('magicRing');
-    r.animate([{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(9)', opacity: 0 }],
-      { duration: 900, delay: i * 180, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }).onfinish = () => r.remove();
-  }
-  const colors = ['#ffd23f', '#ff8bea', '#7fe7ff', '#ffffff'];
-  for (let i = 0; i < 16; i++) {
-    const s = add('sparkle', i % 2 ? '✦' : '★');
-    s.style.color = colors[i % colors.length];
-    const a = (i / 16) * Math.PI * 2 + Math.random() * 0.3, d = 110 + Math.random() * 120;
-    s.animate([
-      { transform: 'translate(0,0) scale(.3) rotate(0deg)', opacity: 1 },
-      { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(1.2) rotate(${Math.random() < .5 ? -200 : 200}deg)`, opacity: 0 },
-    ], { duration: 850 + Math.random() * 300, easing: 'cubic-bezier(.2,.8,.4,1)' }).onfinish = () => s.remove();
-  }
-  // "+500" popper op og flyver til scoren
-  const sc = el('score'), target = () => { const r = sc.getBoundingClientRect(); return [r.left + 14, r.top + r.height / 2]; };
-  const plus = add('plusPts', '+' + LEVEL_BONUS); plus.style.opacity = 0;
+  // Ejerens ønske: målstregen skal være ENKEL – ét stort "COMPLETED!" og pointene under (ingen banner-tekst og stjerne-tegn oven i hinanden)
+  document.querySelectorAll('.lvDone, .magicRing').forEach(e => e.remove());
+  const done = document.createElement('div'); done.className = 'lvDone';
+  const title = document.createElement('div'); title.className = 'ldTitle';
+  [...'Completed!'].forEach((c, i) => { const sp = document.createElement('span'); sp.textContent = c; sp.style.setProperty('--i', i); title.appendChild(sp); });
+  const pts = document.createElement('div'); pts.className = 'ldPts'; pts.textContent = '+' + LEVEL_BONUS;
+  done.append(title, pts); document.body.appendChild(done);
+  // én blød guldring bag teksten
+  const r0 = title.getBoundingClientRect(), ring = document.createElement('div'); ring.className = 'magicRing';
+  ring.style.left = (r0.left + r0.width / 2) + 'px'; ring.style.top = (r0.top + r0.height / 2) + 'px'; document.body.appendChild(ring);
+  ring.animate([{ transform: 'scale(.2)', opacity: .9 }, { transform: 'scale(8)', opacity: 0 }], { duration: 1000, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => ring.remove();
+  // pointene flyver op til scoren, og scoren tæller op, når de lander
+  const sc = el('score');
   setTimeout(() => {
-    const [tx, ty] = target();
-    plus.animate([
-      { transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 },
-      { transform: 'translate(-50%,-50%) scale(1.25)', opacity: 1, offset: 0.25 },
-      { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.5 },
-      { transform: `translate(calc(-50% + ${tx - cx}px), calc(-50% + ${ty - cy}px)) scale(.3)`, opacity: .2 },
-    ], { duration: 1300, easing: 'cubic-bezier(.5,0,.6,1)' }).onfinish = () => plus.remove();
-  }, 0);
-  // Stjernerne bærer pointene op til scoren
-  const per = Math.ceil(LEVEL_BONUS / BONUS_STARS);
-  for (let i = 0; i < BONUS_STARS; i++) {
-    setTimeout(() => {
-      const [tx, ty] = target(), s = add('sparkle toScore', '★');
-      s.style.color = colors[i % 3];
-      const sx = (Math.random() - 0.5) * 160, sy = (Math.random() - 0.5) * 60, lift = 50 + Math.random() * 70;
-      s.animate([
-        { transform: `translate(${sx}px, ${sy}px) scale(.4)`, opacity: 0 },
-        { transform: `translate(${sx + (tx - cx - sx) * 0.4}px, ${sy + (ty - cy - sy) * 0.4 + lift}px) scale(1.4)`, opacity: 1, offset: 0.35 },
-        { transform: `translate(${tx - cx}px, ${ty - cy}px) scale(.6)`, opacity: 1 },
-      ], { duration: 700, easing: 'cubic-bezier(.4,.1,.5,1)' }).onfinish = () => {
-        s.remove();
+    if (!done.isConnected) return;
+    const a = pts.getBoundingClientRect(), t = sc.getBoundingClientRect();
+    const dx = (t.left + 14) - (a.left + a.width / 2), dy = (t.top + t.height / 2) - (a.top + a.height / 2);
+    pts.style.animation = 'none'; pts.style.opacity = 1;
+    pts.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) scale(.35)`, opacity: .4 }],
+      { duration: 600, easing: 'cubic-bezier(.5,0,.75,.5)', fill: 'forwards' }).onfinish = () => {
+      pts.style.visibility = 'hidden';
+      const per = Math.ceil(LEVEL_BONUS / BONUS_STARS);
+      for (let i = 0; i < BONUS_STARS; i++) setTimeout(() => {
         const n = Math.min(per, pendingBonus);
         if (n > 0) { pendingBonus -= n; bonus += n; score += n; updateHud(); }
         sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
-        if (audioCtx) sfxCoinTick();
-      };
-    }, 550 + i * 70);
-  }
-  // Sikkerhedsnet: alle point er lagt til, selv hvis en animation bliver afbrudt
-  setTimeout(() => { flushBonus(); updateHud(); document.querySelectorAll('.sparkle, .magicRing, .plusPts').forEach(e => e.remove()); },
-    550 + BONUS_STARS * 70 + 1500);
+        if (audioCtx && i % 2 === 0) sfxCoinTick();
+      }, i * 45);
+    };
+  }, 1850);
+  setTimeout(() => done.classList.add('out'), 1600);   // "COMPLETED!" toner ud lige før pointene letter (ingen tekst oven i hinanden)
+  // Sikkerhedsnet: alle point er lagt til, og alt er væk, selv hvis en animation bliver afbrudt
+  setTimeout(() => { flushBonus(); updateHud(); done.remove(); ring.remove(); }, 3600);
 }
 
 function lockInCoins() {
@@ -6326,16 +6321,15 @@ function confettiBatch(b, of) {
   });
 }
 function levelComplete(g) {
-  const first = g.unlock && !unlocked[g.unlock];
   if (g.unlock) { unlocked[g.unlock] = true; localStorage.setItem(g.key, '1'); }
   slowDown = true; slimeT = 0; slimeBack = 0; document.body.classList.remove('slimed'); // farten starter forfra
-  const locked = lockInCoins(); // mønterne flyver over i pungen
+  lockInCoins(); // mønterne flyver over i pungen
   wallet += 50;
   pendingBonus += LEVEL_BONUS; levelMagic(); // de 500 point flyver op til scoren og lægges til, når de rammer
   localStorage.setItem('roadball-coins', wallet);
   showWallet();
   sfxWin(); confettiBurst(); musicLevelChange(); // sejrs-fanfare, konfetti og et rent skift til den nye banes musik
-  showBanner(`${g.name} COMPLETE!`, `🔒 ${locked} coins saved · +50 bonus · +500 points${first ? ` · ${g.next} unlocked!` : ''}`);
+  clearTimeout(bannerTimer); $('banner').classList.remove('show'); // intet banner oven i "COMPLETED!" (fx et STAR!-banner, der stadig står)
   updateLevelUI();
 }
 let bannerTimer;
@@ -6407,6 +6401,7 @@ function gameOver(reason, kind) {
   $('overlay').scrollTop = 0;
   if (audioCtx) { kind === 'lava' || kind === 'acid' ? sfxLava() : kind === 'water' ? sfxSplash() : kind === 'sand' ? sfxSand() : kind === 'deep' ? sfxDeep() : sfxCrash(); sfxLose(); }
   flushBonus(); // point fra målstregen, der stadig er på vej op til scoren, tæller med
+  document.querySelectorAll('.lvDone, .magicRing').forEach(e => e.remove()); // "COMPLETED!" må ikke ligge oven i dødsskærmen
   // Et banner (fx STAR!) må ikke ligge oven i dødsbeskeden – fjern det med det samme
   clearTimeout(bannerTimer);
   $('banner').classList.add('instant'); $('banner').classList.remove('show');
