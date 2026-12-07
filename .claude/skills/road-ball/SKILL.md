@@ -31,7 +31,7 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   Menu-knappen (`#btnMenu`) sidder i øverste venstre hjørne, og når menuen er åben, sidder "✕ Close" (`#menuClose`) samme sted –
   pungen har højre hjørne, så intet ligger under den. I en undermenu sidder "← Back" (`.backBtn`) samme sted. Back og Close har ingen kant.
 - **Musik per bane:** "Level music" (standard, `roadball-music` = 'beat') spiller et eget Web Audio-nummer per bane (`LEVEL_MUSIC`):
-  City = chill lo-fi (`playStep`; ejeren elsker det – rør det ikke; ovenpå: meget svage bil-dyt langt væk hvert 14.-32. sekund, `cityHorn`: forskellige biler og nogle gange flere dyt i træk), Jungle = rum-calypso med steeldrum (`playJungle`, ejerens ønske: steeldrum-melodi + calypso-bas, koklokke og en blandet pose rumlyde – laser, bip, UFO-tone, teleport, sonar, robot), Ice = klokker (`playIce`), Candy = slik-pop (`playCandy`),
+  City = chill lo-fi (`playStep`; ejeren elsker det – rør det ikke; ovenpå: meget svage bil-dyt langt væk hvert 14.-32. sekund, `cityHorn`: forskellige biler og nogle gange flere dyt i træk), Jungle = rum-calypso (`playJungle`, ejerens ønske: BEHOLD beatet – kick, kant, congas, shaker, calypso-bas; calypso-laget ovenpå skal være MEGET roligt: luftig steeldrum med lange toner og blødt ekko (`chillPan`), blødt guitar-tjak 2 gange per takt, ingen koklokke; + rum-flade og en blandet pose rumlyde – laser, bip, UFO-tone, teleport, sonar, robot), Ice = klokker (`playIce`), Candy = slik-pop (`playCandy`),
   Desert = darbuka-groove med oud-melodi (`playDesert`), Underwater = langsom undervands-dub (`playSea`, "Whale song dub").
   **Underwater må ikke ligne Isverdenen** (ejeren): Ice = klokke-spilledåse over bløde flader; Underwater = en glidende "hvalsang" (`seaLead`,
   filteret bølger, så den lyder dæmpet som under vand), dub-akkordstød med ekko på 2 og 4 (`seaStab`), dyb glidende bas (`seaBass`),
@@ -105,7 +105,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `applyTheme(ws)` blander dem i rækkefølge, og loop'et udregner `themeW` med `themeAt()` ved hver banes start. Psykedelisk ændrer `THEMES.psych`'s farver over tid.
   Ændringer af temaerne kan tjekkes tal for tal med testscriptet `themeprobe.mjs` (sammenlign før/efter).
 - **Bane 1 City** (dag) slutter med en målportal; derefter ruller man direkte ind i bane 2 Jungle (IKKE mørk nat – lys bane under en stjernehimmel
-  med måne, UFO'er (`ufos`/`updateUfos`: 4 InstancedMesh = 4 tegnekald, følger kameraet, lys løber rundt, lysstråle en gang imellem),
+  med måne, UFO'er (`ufos`/`updateUfos`: 4 InstancedMesh = 4 tegnekald, følger kameraet, lys i ÉN lys farve – ikke flere farver (ejerens ønske) – løber rundt, lysstråle en gang imellem),
   jordsti, rumvæsner og kæmpebananer). Jungle kan kun vælges i menuen, når City er gennemført.
 - **Bane 3 Isverdenen:** starter ved `JUNGLE_END`. Glat isbane (styringen reagerer langsommere), iskoldt vand i siderne
   (`waterMat`), sneklædte bjerge, graner, isflager; forhindringer er snemænd og iskrystaller. Banerne styres af `GOALS`
