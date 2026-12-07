@@ -49,8 +49,13 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   `MUSIC_OUT` s via `musicFade` (GainNode mellem `master` og højttaleren; `applyVolume` styrer stadig `master`), `musicHoldUntil`
   stopper nye toner, mens fanfaren spiller, og så starter den nye banes nummer forfra og toner ind (`MUSIC_IN`).
   `snapMusic()` (i `reset()`) annullerer pausen med `cancelMusicHold()`, så en ny tur aldrig er tavs.
-  I stjerne-tilstand (`crazy`) tones der IKKE ud ved målstregen – stjernemusikken skal fortsætte (ellers føles det, som om stjernen
-  stopper); `startCrazy()` annullerer også pausen.
+  Stjerne-tilstand STOPPER ved målstregen (ejerens ønske, dec. 2026 – før fortsatte den): `levelComplete()` sætter `starT = 0` og
+  kalder `stopCrazy()` (uden "sluk"-lyd, kort `GRACE_TIME`-beskyttelse) FØR `musicLevelChange()`, så musikken skifter som ved enhver
+  målstreg. Bruger man en ny stjerne lige efter målstregen, annullerer `startCrazy()` pausen, så stjernemusikken høres med det samme.
+  **Stjerne efter hver målstreg (ejerens ønske):** gennemfører man en bane, ligger der ALTID en stjerne `GOAL_STAR_AT` (52) m inde i
+  den næste bane (`goalStar` i `spawnSeg`): på den rolige, brede vej, 1,4–2,6 m ude i siden (man skal styre for at få den), uden
+  mønter/æble/slim i samme vejstykke. Kun efter målstreger foran turens start (starter man en bane fra menuen, får den bane ingen) –
+  også efter Psychedelic (den endeløse regnbue).
 - **Musik og lyd** ligger kun i menuen: rækkerne Music (undermenu), Own music (`#btnOwnMusic`, vælg egen fil) og Sound on/off (`#btnSound`, kontakt). Ingen svævende knapper på skærmen.
 - **Kamera på mobil:** `fitScreen()` zoomer ind på høje skærme (`camUp`/`camBack`/`camAhead`, smallere synsfelt), så banen er stor; desktop er uændret.
 - **Ingen zoom på iPhone:** Safari ignorerer `user-scalable=no`. Derfor `touch-action: manipulation` på alt (intet dobbelttryk-zoom),

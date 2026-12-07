@@ -1481,6 +1481,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // ---------- Indstillinger ----------
 const SLOPE = 0.18;        // hvor stejl vejen er
 const SEG_LEN = 8;         // længde på hvert vejstykke
+const GOAL_STAR_AT = 52;   // stjernen efter en målstreg ligger så mange meter inde i den næste bane (ca. 3-4 s efter målportalen)
 const R = 0.5;             // kuglens radius
 const START_SPEED = 14;
 let slowDown = false; // true lige efter en målstreg, mens bolden bremser ned
@@ -5519,6 +5520,10 @@ function spawnSeg() {
   }
   if (castle) { w = Math.max(w, 8.5); x = lastX; } // lige og bred vej gennem borgruinen
   const z0 = nextZ, zc = z0 - SEG_LEN / 2;
+  // Gennemført bane = en stjerne i starten af den næste (ejerens ønske): GOAL_STAR_AT m efter målportalen, på den rolige, brede
+  // vej (ingen forhindringer dér), lidt ude i siden, så man skal styre for at få den. Kun målstreger, der ligger foran turens start –
+  // man kan kun nå dertil ved at gennemføre banen før (starter man i en bane fra menuen, får den bane ingen). Også efter Psychedelic.
+  const goalStar = GOALS.some(g => g.z < startZ && z0 >= g.z - GOAL_STAR_AT && z0 - SEG_LEN < g.z - GOAL_STAR_AT);
   const group = new THREE.Group();
   const lvl = levelAt(zc), jungle = lvl === 'jungle', ice = lvl === 'ice', candy = lvl === 'candy', desert = lvl === 'desert', sea = lvl === 'sea',
     spooky = lvl === 'spooky', circus = lvl === 'circus', psych = lvl === 'psych';
@@ -5936,7 +5941,7 @@ function spawnSeg() {
 
   // Mønter i en lille række (uden om forhindringen)
   const coins = [];
-  if (castleCoinX !== null ? Math.random() < 0.85 : segCount > 3 && Math.random() < 0.45) {
+  if (!goalStar && (castleCoinX !== null ? Math.random() < 0.85 : segCount > 3 && Math.random() < 0.45)) {
     let cx = castleCoinX ?? x + (Math.random() - 0.5) * (w - 1.6);
     const o = obstacles[0];
     if (castleCoinX === null && o && Math.abs(cx - o.x) < o.hx + 1) {
@@ -5955,7 +5960,7 @@ function spawnSeg() {
 
   // En gang imellem: et æble (aldrig samme sted som mønter, og uden om forhindringen)
   let apple = null;
-  if (!castle && segCount > 10 && !coins.length && Math.random() < 0.07) {
+  if (!castle && !goalStar && segCount > 10 && !coins.length && Math.random() < 0.07) {
     lastAppleSeg = segCount;
     let ax = x + (Math.random() - 0.5) * (w - 1.6);
     const o = obstacles[0];
@@ -5971,7 +5976,7 @@ function spawnSeg() {
 
   // En gang imellem: slim, der virker som en bremse
   let slime = null;
-  if (!castle && !apple && segCount > 6 && !coins.length && Math.random() < 0.07) {
+  if (!castle && !apple && !goalStar && segCount > 6 && !coins.length && Math.random() < 0.07) {
     let wx = x + (Math.random() - 0.5) * (w - 1.8);
     const o = obstacles[0];
     if (o && Math.abs(wx - o.x) < o.hx + 1.1) {
@@ -5983,10 +5988,11 @@ function spawnSeg() {
     group.add(m);
     slime = { mesh: m, x: wx, z: zc, baseY: h(zc) + 1, taken: false };
   }
-  // Meget sjældent: en udødeligheds-stjerne
+  // Meget sjældent: en udødeligheds-stjerne – og ALTID én i starten af en ny bane, når man har gennemført den før (goalStar)
   let starItem = null;
-  if (!castle && !apple && !slime && segCount > 12 && !coins.length && Math.random() < 0.025) {
-    let sx = x + (Math.random() - 0.5) * (w - 1.8);
+  if (goalStar || (!castle && !apple && !slime && segCount > 12 && !coins.length && Math.random() < 0.025)) {
+    let sx = goalStar ? x + THREE.MathUtils.clamp((Math.random() < 0.5 ? -1 : 1) * rand(1.4, 2.6), -(w / 2 - 0.9), w / 2 - 0.9) // altid på vejen
+      : x + (Math.random() - 0.5) * (w - 1.8);
     const o = obstacles[0];
     if (o && Math.abs(sx - o.x) < o.hx + 1.1) {
       const leftRoom = (o.x - o.hx) - (x - w / 2), rightRoom = (x + w / 2) - (o.x + o.hx);
@@ -6367,6 +6373,10 @@ function confettiBatch(b, of) {
   });
 }
 function levelComplete(g) {
+  // Stjerne-tilstand stopper ved målstregen (ejerens ønske – før fortsatte den ind i den nye bane). Som når stjernen løber ud
+  // (pigge, aura, regnbuebold og stjernemusik forsvinder, kort beskyttelse bagefter), men uden "sluk"-lyden oven i sejrs-fanfaren.
+  // Skal ske FØR musicLevelChange(), så banemusikken tones ud og fanfaren spiller som ved enhver målstreg.
+  if (starT > 0) { starT = 0; stopCrazy(); graceT = GRACE_TIME; updateStarUI(); }
   if (g.unlock) { unlocked[g.unlock] = true; localStorage.setItem(g.key, '1'); }
   slowDown = true; slimeT = 0; slimeBack = 0; document.body.classList.remove('slimed'); // farten starter forfra
   lockInCoins(); // mønterne flyver over i pungen
@@ -7547,9 +7557,7 @@ let musicHoldUntil = 0;
 const MUSIC_OUT = 0.35, MUSIC_HOLD = 1.9, MUSIC_IN = 1.6;
 function musicLevelChange() {
   if (!audioCtx || !musicFade) return;
-  // Stjerne-tilstand (ejeren): stjernemusikken må ikke tones ud ved målstregen – så føles det, som om stjernen stopper.
-  // Banemusikken er alligevel stille under stjernen; fanfaren spiller ovenpå, og den nye banes nummer starter forfra bagefter.
-  if (crazy) { step = 0; return; }
+  // (Stjerne-tilstand stoppes i levelComplete() lige før dette – ejerens ønske – så musikken skifter altid som herunder.)
   const now = audioCtx.currentTime, g = musicFade.gain;
   g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + MUSIC_OUT);
   musicHoldUntil = now + MUSIC_HOLD;
