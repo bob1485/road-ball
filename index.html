@@ -5781,10 +5781,10 @@ function epiano(t, f, peak, decay) {
 // Biler, der dytter (ejerens ønske): meget svagt, langt væk, med god afstand (14-32 s), forskellige biler – og nogle gange dytter
 // den samme person flere gange i træk ("dyt-dyt", utålmodigt "dyt-dyt-dyt", laaangt + korte). Selve nummeret er uændret.
 const HORN_CARS = [
-  { f: [415, 523], type: 'square', cut: 1700, peak: 0.015 },   // almindelig bil (to toner)
-  { f: [622, 740], type: 'square', cut: 2300, peak: 0.011 },   // lille bil: tyndt "mip"
-  { f: [208, 262], type: 'sawtooth', cut: 1000, peak: 0.02 }, // lastbil/bus: dybt "hooonk"
-  { f: [349, 440], type: 'sawtooth', cut: 1400, peak: 0.018 }, // stationcar
+  { f: [415, 523], type: 'square', cut: 1700, peak: 0.02 },   // almindelig bil (to toner)
+  { f: [622, 740], type: 'square', cut: 2300, peak: 0.018 },   // lille bil: tyndt "mip"
+  { f: [208, 262], type: 'sawtooth', cut: 1000, peak: 0.032 }, // lastbil/bus: dybt "hooonk"
+  { f: [349, 440], type: 'sawtooth', cut: 1400, peak: 0.029 }, // stationcar
 ];
 const HORN_PATTERNS = [
   [[0, 0.45]], [[0, 0.7]],                                     // ét dyt / ét langt
