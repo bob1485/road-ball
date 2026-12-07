@@ -353,7 +353,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Den sidste ø har en skattekiste = præmien (`ISLE_TREASURE_PTS` 1000 point + `ISLE_TREASURE_COINS` 25 mønter, stort "+1000" og
   mønter, der springer ud). Bagefter ender øen. Misser man et æble eller ruller ud over kanten, falder man ned gennem skyerne
   (`backToLevel()`) – i BEGGE tilfælde "droppes" man ned på vejen i banen lige efter, hvor man tog det episke æble (fase `'drop'`),
-  med kort beskyttelse (`ISLE_GRACE`), og kører videre. Himlens mønter GEMMES med det samme (ejerens valg): når bonussen slutter,
+  med kort beskyttelse (`ISLE_GRACE`), og kører videre. Bolden lander i himlens rolige fart (ca. 19–23 m/s; ejerens ønske: ikke for
+  hurtigt, når den rammer vejen), og farten kommer så blødt tilbage til det, den var, før man fløj op (`skyBack`, `SKY_BACK_RATE` 2 m/s²). Himlens mønter GEMMES med det samme (ejerens valg): når bonussen slutter,
   flyver de over i pungen (`lockInCoins(n)`) – også selv om man dør senere. Fremskridtsbjælken viser "🌌 SKY BONUS" og hvor langt man er.
   Eget nummer: `LEVEL_MUSIC.sky` (`playSky`, svævende rum-synth: Cmaj7–Am7–Fmaj7–G6, stjerne-klokker med ekko, stjerneskud);
   banens musik toner ud på vej op (`musicAway()`), og nummeret skifter i `scheduler()`. Egne lyde: `sfxEpicApple`, `sfxSkyArrive`,

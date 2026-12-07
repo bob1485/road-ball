@@ -6229,6 +6229,10 @@ function bakeStatic(group, keep) {
 // ---------- Spiltilstand ----------
 let bx, by, bz, vx, vy, speed, fallen, playing = false, score = 0, screechCooldown = 0;
 let isle = null; // den aktive himmel-bonus (se "Himmel-bonus")
+// Efter himmel-bonussen lander bolden i himlens rolige fart (ejerens ønske: ikke for hurtigt, når man rammer vejen) – og farten kommer
+// så blødt tilbage til det, den var, før man fløj op (skyBack = den fart, SKY_BACK_RATE m/s²).
+let skyBack = 0;
+const SKY_BACK_RATE = 2;
 let jumpT = 0, graceT = 0; // æble-hop: tid tilbage i luften / tid med beskyttelse efter landing
 // Hoppets bue: air = sin(fase) · top, hvor fasen går fra jumpPhase til π. Fra jorden er jumpPhase 0 (den almindelige bue).
 // Tager man et nyt æble oppe i luften, starter det nye hop fra den højde, bolden har (ikke fra jorden): bolden får et nyt skub
@@ -6469,7 +6473,7 @@ function goalPct(g) { return THREE.MathUtils.clamp((g.from - bz) / (g.from - g.z
 
 function reset() {
   if (isle) endIsle(true);                    // (sikkerhedsnet – man kan ikke dø i himlen)
-  epicPlans.clear(); epicLive = null; camTilt = 0;
+  epicPlans.clear(); epicLive = null; camTilt = 0; skyBack = 0;
   segs.forEach(removeSeg);
   segs = [];
   startZ = LEVEL_START[startLevel];
@@ -6529,7 +6533,7 @@ function levelComplete(g) {
   // Skal ske FØR musicLevelChange(), så banemusikken tones ud og fanfaren spiller som ved enhver målstreg.
   if (starT > 0) { starT = 0; stopCrazy(); graceT = GRACE_TIME; updateStarUI(); }
   if (g.unlock) { unlocked[g.unlock] = true; localStorage.setItem(g.key, '1'); }
-  slowDown = true; slimeT = 0; slimeBack = 0; document.body.classList.remove('slimed'); // farten starter forfra
+  slowDown = true; slimeT = 0; slimeBack = 0; skyBack = 0; document.body.classList.remove('slimed'); // farten starter forfra
   lockInCoins(); // mønterne flyver over i pungen
   wallet += 50;
   pendingBonus += LEVEL_BONUS; levelMagic(); // de 500 point flyver op til scoren og lægges til, når de rammer
@@ -8455,6 +8459,10 @@ function update(dt) {
     // Slimen er væk: farten kommer hurtigt tilbage til det, den var
     speed = Math.min(slimeBack, speed + 20 * dt);
     if (speed >= slimeBack) slimeBack = 0;
+  } else if (skyBack > 0) {
+    // Landet efter himmel-bonussen: farten kommer blødt tilbage til det, den var, før man fløj op
+    speed = Math.min(skyBack, speed + SKY_BACK_RATE * dt);
+    if (speed >= skyBack) skyBack = 0;
   } else speed = Math.min(speed + dt * (levelAt(bz) === 'candy' ? 0.75 : 0.6), MAX_SPEED); // Candy Land: farten stiger lidt hurtigere
   const steer = THREE.MathUtils.clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + touchSteer, -1, 1);
   const maxVx = 9 + speed * 0.15;
@@ -8948,6 +8956,8 @@ function toIsles() {
 function backToLevel() {
   const I = isle;
   I.phase = 'drop'; I.t = 0; I.jump = null;
+  skyBack = Math.max(skyBack, speed);                                // ned i himlens rolige fart – og blødt op igen (skyBack)
+  speed = Math.min(speed, Math.max(START_SPEED, I.v));
   scene.add(ballRoot, shield);
   const sg = segs.find(sg => bz <= sg.z0 && bz > sg.z0 - SEG_LEN);
   if (sg) bx = sg.x; vx = 0;
