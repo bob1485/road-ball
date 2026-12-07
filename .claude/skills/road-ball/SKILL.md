@@ -250,7 +250,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Samme tekstur til alle baner (`finishTex`, tegnes igen, når skriften er hentet) – ingen banenavn på portalen (ejerens ønske).
 - **Dødsskærm (alle baner):** `showDeathScreen()` – spillerens avatar STOR øverst (`#dAvatar`, dødsmådens ikon 🔥/💦/☠️ som mærke, `#dBadge`),
   stort udråb efter dødsmåde (BANG!/SIZZLE!/SPLASH!/SPLAT!, `#deathHead`),
-  beskeden i en pille og statistik i et kort (`#deathCard`: banens fremskridt, score, best + NEW!, gemte/tabte mønter). Vises med `body.dead`.
+  beskeden i en pille og statistik i et kort (`#deathCard`: banens fremskridt, score, best + NEW!). Vises med `body.dead`.
+  Nederst i kortet er der IKKE længere gemte/tabte mønter (ejerens ønske) – i stedet en "🗺️ Select level"-knap (`#dcLevels`, guld kant på mørkt glas,
+  så den ikke konkurrerer med den gule Restart), der åbner menuen rullet ned, så banerne står øverst.
 - **Logoet** (intro og forside): super fed skrift Luckiest Guy (gemt i `fonts/`, Apache 2.0 – ingen opslag hos Google), en mørkerød 3D-klods bagud
   (`--graffiti`, flere drop-shadows) og ordene lidt på skrå. INGEN sort kant (ejeren valgte den fra). Forsidens logo er stort (`.mlWords`).
 - **Introen:** bogstaverne smækker ned, det store brag giver en orange chokbølge (`shockwave()`) og et varmt glimt (`#flash`, ikke hvidt),

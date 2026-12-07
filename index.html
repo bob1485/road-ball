@@ -215,13 +215,13 @@
            font-style: normal; color: #3a0a33; background: linear-gradient(90deg, #ffe14d, #ff8bea); box-shadow: 0 3px 0 #0005;
            transform: rotate(8deg); animation: starPulse .9s infinite; }
   #deathCard.newBest #dcNew { display: block; }
-  .dcCoins { margin-top: 10px; display: grid; gap: 6px; }
-  .dcRow { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: #0b0f1855; font-weight: 800; font-size: 16px; }
-  .dcRow > span:first-child { width: 26px; display: flex; justify-content: center; font-size: 20px; }
-  .dcRow > span:first-child svg { width: 24px; height: 24px; }
-  .dcRow b { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 18px; }
-  .dcRow small { display: block; font-size: 11px; font-weight: 600; opacity: .7; }
-  .dcRow.lost b { color: #ff8a8a; }
+  #dcLevels { margin-top: 12px; width: 100%; min-height: 54px; padding: 0 16px; border: 2px solid #ffd23f; border-radius: 14px; display: flex; align-items: center; gap: 12px;
+              background: #0b0f18aa; color: #ffd23f; font-family: inherit; font-weight: 900; font-size: 19px; letter-spacing: 1px; text-transform: uppercase;
+              cursor: pointer; box-shadow: 0 0 14px #ffd23f55, 0 4px 0 #0006; transition: transform .1s, filter .15s; touch-action: manipulation; }
+  #dcLevels .ico { font-size: 24px; line-height: 1; }
+  #dcLevels .go { margin-left: auto; font-size: 30px; line-height: 1; }
+  #dcLevels:hover { filter: brightness(1.15); transform: translateY(-2px); }
+  #dcLevels:active { transform: translateY(2px); box-shadow: 0 0 10px #ffd23f55, 0 2px 0 #0006; }
   #dcNote { font-size: 13px; opacity: .75; text-align: center; margin-top: 8px; }
   #dcNote:empty { display: none; }
   @media (prefers-reduced-motion: reduce) {
@@ -1320,10 +1320,8 @@
       <div class="dcStat"><span>Score</span><b id="dcScore">0</b></div>
       <div class="dcStat"><span>Best</span><b id="dcBest">0</b><i id="dcNew">NEW!</i></div>
     </div>
-    <div class="dcCoins">
-      <div class="dcRow saved"><span id="dcSavedIco"></span><span>Saved</span><b id="dcSaved"></b></div>
-      <div class="dcRow lost" id="dcLostRow"><span>💸</span><span>Lost<small>finish a level to keep them</small></span><b id="dcLost"></b></div>
-    </div>
+    <!-- I stedet for gemte/tabte mønter (ejerens ønske): en knap, der åbner menuen, hvor banerne vælges -->
+    <button id="dcLevels" type="button"><span class="ico">🗺️</span><span class="lbl">Select level</span><span class="go">›</span></button>
     <div id="dcNote"></div>
   </div>
   <!-- Forsiden: kun Start og Menu -->
@@ -6599,10 +6597,6 @@ function showDeathScreen(reason, kind, newBest) {
   if (pct >= 0) { $('dcPct').textContent = Math.floor(pct * 100) + '%'; $('dcFill').style.width = (pct * 100).toFixed(1) + '%'; }
   $('dcScore').textContent = score;
   $('dcBest').textContent = best;
-  $('dcSavedIco').innerHTML = WALLET_ICON;
-  $('dcSaved').innerHTML = COIN + ' ' + lockedRun;
-  $('dcLostRow').style.display = runCoins > 0 ? '' : 'none';
-  $('dcLost').innerHTML = COIN + ' ' + runCoins;
   $('dcNote').textContent = '';
   document.body.classList.add('dead');
 }
@@ -7993,6 +7987,12 @@ function closeMenu() {
   $('overlay').scrollTop = 0;
 }
 $('btnMenu').addEventListener('click', openMenu);
+// Dødsskærmen: "Select level" → menuen, rullet ned, så banerne står øverst (lige under Close-knappen)
+$('dcLevels').addEventListener('click', e => {
+  e.currentTarget.blur(); openMenu();
+  const ov = $('overlay'), head = $('menuHead').getBoundingClientRect().bottom;
+  ov.scrollTop += $('grid').getBoundingClientRect().top - Math.max(0, head) - 10;
+});
 $('menuClose').addEventListener('click', closeMenu);
 addEventListener('keydown', e => {
   if (e.code !== 'Escape' || playing) return;
