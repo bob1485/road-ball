@@ -263,8 +263,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   **Lyd:** Hall of fame har sin EGEN lyd, ikke logo-introens slag/stinger (ejerens ønske): en filmisk orkester-fanfare inspireret af
   de store filmselskabers logo-fanfarer som Universal – men en egen melodi (`fameFanfare()`: strygere, pauker, messing, bækken og
   rumklang på sin egen bus, `fadeFameFanfare()` toner den ud ved klik). Ejeren kan lide fanfaren frem til de tre podier; temaet SLUTTER
-  på vinderens lange tone (hele orkestret, der klinger ud) – ingen melodi eller outro bagefter. Titlens ord: SUS (`swoosh`) der lander på episke
-  messing-toner (`braam`, D → F → stor D-dur med glimt på FAME) – ikke slag som i logo-introen. Ordene kommer med 0,3 s imellem. Overgangen
+  på vinderens lange tone (hele orkestret, der klinger ud) – ingen melodi eller outro bagefter. Titlen: hvert BOGSTAV bølger blødt ind på plads
+  (`ifWave`, venstre → højre, tidsplan i `FAME_LETTERS`/`FAME_LAND`) og glimter med små gnister, når det lander, med en magisk klokke per
+  bogstav op ad D-dur-pentatonen, et klokketræ og et klart "kling" til sidst (`bell` i fanfaren). Ejeren syntes, de hårde slag/sus/messing-
+  toner var for hårde – ingen slam/braam på titlen. Overgangen
   Hall of fame → forside: alt toner HELT i sort først (`#intro.dark`, `DARK_MS`), så toner forsiden frem (ejerens ønske) – også ved klik. Banemusikken starter først, når forsiden kommer.
 - **Hemmelig funktion (ejerens ønske):** 13 tryk i træk (højst 1,5 s imellem, intet andet tryk ind imellem) på den HØJRE krone
   (`#fameCrownR`) i Hall of fame-overskriften i menuen åbner et fuldskærms-felt til en hemmelig nøgle (`#secret`, rum-tema). Den rigtige
@@ -358,7 +360,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Øverst i shoppen står et STORT gyldent mønt-kort ("YOUR COINS", `#walletLine`), så man altid kan se, hvor mange mønter man har.
   Det ligger fast under overskriften – IKKE sticky (ejerens ønske). Det hopper, når tallet ændrer sig.
   Shoppens ikon er 🛍️ (ikke 🛒 – Buy-knapperne beholder 🛒), og panelet har en sej guld-overskrift
-  (`.shopHead`: guld-mærke med poser og funklende ✦, stor guld "SHOP", pille "Levels · Ball styles"). Afsnittene hedder KUN "Levels"
+  (`.shopHead`: guld-mærke med poser og funklende ✦, stor guld "SHOP" – INGEN pille under titlen, ejeren fjernede "Levels · Ball styles"). Afsnittene hedder KUN "Levels"
   og "Ball styles" – uden ikoner, store guld-overskrifter med guldstreger i siderne (`.shopLabel`) og en skillelinje (`.shopDiv`)
   imellem. Ingen "Level N" på shoppens banekort.
 - **Shop-knappen i menuen** (`#btnShop`, `.shopRow`) står lige under banerne, øverst i `#menuList` (før Your stuff), og skal skille sig ud
