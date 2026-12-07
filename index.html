@@ -6467,28 +6467,40 @@ function sfxStarOn() {
 }
 // Udødeligheden løber ud
 // Slim: et klæbrigt "splotsh" med bobler
-// Slim! Ejerens ønske: et VAND-"blub" som slaget – lavet som vanddråberne i Underwater-musikken, som ejeren elsker (`blip`: en sinustone,
-// der starter med det samme og glider hurtigt op til 2,6 gange tonen), bare større og dybere: en stor blub, en dybere under for vægt og
-// en lille boble lige efter. Derefter den oprindelige slimlyd som hale (det dybe, seje "blobb" og de små boblende "blub"; uændrede).
+// Slim! Ejerens ønske: som en STOR VANDDRÅBE, der rammer vand – IKKE et slag. Et lille sprødt plask på overfladen, så det klassiske hule
+// "ploop" (en tone, der glider hurtigt OP, som vanddråberne i Underwater-musikken), små dråber, der falder tilbage, og et kort, vådt ekko.
+// Derefter den boblende hale fra den oprindelige slimlyd (det gurglende, vibrerende "blobb" og de små "blub") – men UDEN dyb dunk
+// og støj-plask (de lød som et slag), og gurglen toner blødt ind.
 function sfxSlime() {
   if (!audioCtx) return;
   const t = audioCtx.currentTime, out = sfxOut();
-  // 1) Vand-blub
-  for (const [at, f, peak, dur] of [[0, 330, 0.65, 0.16], [0, 165, 0.3, 0.13], [0.05, 620, 0.22, 0.09]]) {
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t0 = t + at;
-    o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f * 2.6, t0 + dur * 0.8);
-    env(g, t0, peak, dur); o.connect(g).connect(out); o.start(t0); o.stop(t0 + dur + 0.03);
+  const bus = audioCtx.createGain(); bus.connect(out);                                     // kort, vådt ekko (som i et bassin)
+  const dl = audioCtx.createDelay(0.3), fb = audioCtx.createGain(), elp = audioCtx.createBiquadFilter(), ew = audioCtx.createGain();
+  dl.delayTime.value = 0.065; fb.gain.value = 0.22; elp.type = 'lowpass'; elp.frequency.value = 2200; ew.gain.value = 0.35;
+  bus.connect(dl); dl.connect(elp); elp.connect(fb); fb.connect(dl); elp.connect(ew); ew.connect(out);
+  setTimeout(() => { fb.gain.value = 0; dl.disconnect(); }, 1500);
+  // 1) Plask: dråben rammer overfladen (meget kort, sprød støj)
+  const n = audioCtx.createBufferSource(), hp = audioCtx.createBiquadFilter(), ng = audioCtx.createGain(); n.buffer = noiseBuf;
+  hp.type = 'highpass'; hp.frequency.value = 2500; ng.gain.setValueAtTime(0.0001, t); ng.gain.linearRampToValueAtTime(0.12, t + 0.002); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+  n.connect(hp).connect(ng).connect(bus); n.start(t, Math.random() * 0.8); n.stop(t + 0.06);
+  // 2) Ploop: det hule vand-"blub" – glider hurtigt op
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(240, t + 0.004); o.frequency.exponentialRampToValueAtTime(1000, t + 0.075);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.55, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  o.connect(g).connect(bus); o.start(t); o.stop(t + 0.22);
+  // 3) Små dråber, der falder tilbage i vandet
+  for (const at of [0.09, 0.15, 0.21]) if (Math.random() < 0.85) {
+    const t0 = t + at + rand(-0.015, 0.015), f = rand(1100, 1900), d = audioCtx.createOscillator(), dg = audioCtx.createGain();
+    d.frequency.setValueAtTime(f, t0); d.frequency.exponentialRampToValueAtTime(f * 1.8, t0 + 0.035);
+    env(dg, t0, rand(0.06, 0.11), 0.045); d.connect(dg).connect(bus); d.start(t0); d.stop(t0 + 0.06);
   }
-  // 2) Halen: den oprindelige slimlyd
-  const t2 = t + 0.11;
-  const f = sfxNoise(t2, 'lowpass', 1400, 4, 0.4, 0.45);
-  f.frequency.exponentialRampToValueAtTime(180, t2 + 0.4);
-  const o = audioCtx.createOscillator(), og = audioCtx.createGain(); o.type = 'sine';
-  o.frequency.setValueAtTime(260, t2); o.frequency.exponentialRampToValueAtTime(55, t2 + 0.5);
+  // 4) Den boblende hale (fra den oprindelige slimlyd): gurglende, vibrerende tone, der toner blødt ind, og små "blub"
+  const t2 = t + 0.12, gu = audioCtx.createOscillator(), gg = audioCtx.createGain(); gu.type = 'sine';
+  gu.frequency.setValueAtTime(300, t2); gu.frequency.exponentialRampToValueAtTime(85, t2 + 0.5);
   const w = audioCtx.createOscillator(), wg = audioCtx.createGain(); w.frequency.value = 18; wg.gain.value = 40;
-  w.connect(wg).connect(o.frequency);
-  og.gain.setValueAtTime(0.5, t2); og.gain.exponentialRampToValueAtTime(0.001, t2 + 0.55);
-  o.connect(og).connect(out); o.start(t2); w.start(t2); o.stop(t2 + 0.6); w.stop(t2 + 0.6);
+  w.connect(wg).connect(gu.frequency);
+  gg.gain.setValueAtTime(0.0001, t2); gg.gain.linearRampToValueAtTime(0.26, t2 + 0.07); gg.gain.exponentialRampToValueAtTime(0.001, t2 + 0.55);
+  gu.connect(gg).connect(out); gu.start(t2); w.start(t2); gu.stop(t2 + 0.6); w.stop(t2 + 0.6);
   for (let i = 0; i < 4; i++) sfxTone(t2 + 0.25 + i * 0.09, 'sine', rand(200, 380), rand(500, 800), 0.18, 0.07); // blub
 }
 // Slimen falder af: et lille "plop" opad
