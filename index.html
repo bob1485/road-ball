@@ -1013,10 +1013,12 @@
   #board #top5.bStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   #board #top5 .r { flex-direction: column; justify-content: center; align-items: center; gap: 4px; height: 58px; margin: 0; padding: 4px; font-size: 13px; }
   #board #top5 .r b { font-size: 22px; }
-  #board #top5 .r .rk { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; opacity: 1; flex: none;
-                        font: 900 13px/1 system-ui, sans-serif; color: #0b1a33; background: linear-gradient(180deg, #ffffff, #bfe6ff 55%, #7cc4ff);
-                        box-shadow: 0 2px 0 #1d3a7a, 0 0 8px #7cc4ff66; }
-  #board #top5 li.new .rk { color: #2a1200; background: linear-gradient(180deg, #fff6c2, #ffd23f 55%, #ff9a1f); box-shadow: 0 2px 0 #7a4300, 0 0 8px #ffd23f88; }
+  /* Tallet 1-2-3 er en del af kortet: et hvid-blåt bånd hen over toppen (ejeren valgte mock-up "D · Top band"), guld for en ny score */
+  #board #top5 .r { position: relative; overflow: hidden; height: 64px; padding: 0; gap: 0; justify-content: flex-start; }
+  #board #top5 .r .rk { display: grid; place-items: center; width: 100%; height: 22px; flex: none; opacity: 1;
+                        font: 900 13px/1 system-ui, sans-serif; color: #0b1a33; background: linear-gradient(180deg, #ffffff, #bfe6ff 55%, #7cc4ff); }
+  #board #top5 .r b { flex: 1; display: grid; place-items: center; font-size: 22px; }
+  #board #top5 li.new .rk { color: #2a1200; background: linear-gradient(180deg, #fff6c2, #ffd23f 55%, #ff9a1f); }
   /* "Your top 3": en flot overskrift (ejerens ønske – i stedet for "Scoreboard"), køligt hvid-blå, så den adskiller sig fra hall of fames guld */
   #board .topHead { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 12px; opacity: 1;
                     font-size: 21px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
