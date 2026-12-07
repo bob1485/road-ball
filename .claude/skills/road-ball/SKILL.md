@@ -52,8 +52,9 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   Stjerne-tilstand STOPPER ved målstregen (ejerens ønske, dec. 2026 – før fortsatte den): `levelComplete()` sætter `starT = 0` og
   kalder `stopCrazy()` (uden "sluk"-lyd, kort `GRACE_TIME`-beskyttelse) FØR `musicLevelChange()`, så musikken skifter som ved enhver
   målstreg. Bruger man en ny stjerne lige efter målstregen, annullerer `startCrazy()` pausen, så stjernemusikken høres med det samme.
-  **Stjerne efter hver målstreg (ejerens ønske):** gennemfører man en bane, ligger der ALTID en stjerne `GOAL_STAR_AT` (52) m inde i
-  den næste bane (`goalStar` i `spawnSeg`): på den rolige, brede vej, 1,4–2,6 m ude i siden (man skal styre for at få den), uden
+  **Stjerne efter hver målstreg (ejerens ønske):** gennemfører man en bane, ligger der ALTID en stjerne LIGE efter målportalen
+  (`GOAL_STAR_AT` = 12 m, `goalStar` i `spawnSeg`): MIDT på den rolige, brede vej (ejerens ønske – man ser den gennem portalen og ruller
+  lige ind i den; "STAR!"-teksten vises ikke oven i "COMPLETED!", men glimt, lyd, +100 og ⭐-tælleren kommer), uden
   mønter/æble/slim i samme vejstykke. Kun efter målstreger foran turens start (starter man en bane fra menuen, får den bane ingen) –
   også efter Psychedelic (den endeløse regnbue).
 - **Musik og lyd** ligger kun i menuen: rækkerne Music (undermenu), Own music (`#btnOwnMusic`, vælg egen fil) og Sound on/off (`#btnSound`, kontakt). Ingen svævende knapper på skærmen.
@@ -464,7 +465,11 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   en åbning uden lyd. En avatar taler KUN, når den rent faktisk ses (ejerens ønske – Hall of fame-introens avatarer sagde noget,
   før de var faldet ned på podiet): `shown()` kræver, at den samlede gennemsigtighed op gennem siden er mindst 0,9 (IntersectionObserver
   ser ikke opacity). Avatarer, der toner/falder ind, siger derfor først noget, når de er fremme. ALLE tre på Hall of fame-podiet
-  siger noget, når de er landet (ejerens ønske): `toFame()` kalder `AV.say(canvas, 1)` efter landingen; avataren venter på sin tur. Lyden STOPPER med det samme,
+  siger noget – men kun ÉN lyd hver, i takt med sekvensen (ejerens ønske): podiets avatarer laves med `AV.animate(..., 'happy', { talk: false })`
+  (ingen glade hop-lyde eller snak af sig selv), og `toFame()` kæder stemmerne: 3'eren et kort udbrud, når den lander, 2'eren når den lander,
+  vinderen lige efter orkestrets store slag (`FAME_VOICE_AT`) – altid 3'er → 2'er → vinder, og først når den forrige er færdig
+  (`AV.say(cv, 1, { prompt, short })` giver et løfte, der opfyldes, når lyden er slut; `prompt` = venter ikke den ekstra tur-pause,
+  `short` = munden vælger et kort klip, ellers sit korteste). Kan en avatar ikke nå at sige noget inden 4 s, tier den helt. Lyden STOPPER med det samme,
   når avataren ikke vises længere (panel lukket, scrollet væk, spillet starter): avatar.js `hush()` → `AV.onHush` → `hushMouth()`.
   Hall of fame-introen: avatarerne på podiet tier i SAMME øjeblik, som den begynder at tone ud i sort (ejerens ønske) –
   `finishIntro()` kalder `AV.silence(canvas)`: stemmen stopper, munden åbner sig ikke mere, men de bevæger sig ellers videre.

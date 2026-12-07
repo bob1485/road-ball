@@ -1485,7 +1485,7 @@
 <input id="musicFile" type="file" accept="audio/*" class="hidden">
 <audio id="customAudio" loop></audio>
 
-<script src="avatar.js?v=11"></script><!-- ?v= tælles op, når avatar.js ændres, så browseren ikke bruger en gammel kopi -->
+<script src="avatar.js?v=12"></script><!-- ?v= tælles op, når avatar.js ændres, så browseren ikke bruger en gammel kopi -->
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1494,7 +1494,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // ---------- Indstillinger ----------
 const SLOPE = 0.18;        // hvor stejl vejen er
 const SEG_LEN = 8;         // længde på hvert vejstykke
-const GOAL_STAR_AT = 52;   // stjernen efter en målstreg ligger så mange meter inde i den næste bane (ca. 3-4 s efter målportalen)
+const GOAL_STAR_AT = 12;   // stjernen efter en målstreg ligger så mange meter efter målportalen (ejerens ønske: lige efter, midt på vejen)
 const R = 0.5;             // kuglens radius
 const START_SPEED = 14;
 let slowDown = false; // true lige efter en målstreg, mens bolden bremser ned
@@ -5620,10 +5620,10 @@ function spawnSeg() {
   if (castle) { w = Math.max(w, 8.5); x = lastX; } // lige og bred vej gennem borgruinen
   if (epicCalm) { w = Math.max(w, 8.5); x = lastX; } // lige og bred vej omkring det episke æble
   const z0 = nextZ, zc = z0 - SEG_LEN / 2;
-  // Gennemført bane = en stjerne i starten af den næste (ejerens ønske): GOAL_STAR_AT m efter målportalen, på den rolige, brede
-  // vej (ingen forhindringer dér), lidt ude i siden, så man skal styre for at få den. Kun målstreger, der ligger foran turens start –
-  // man kan kun nå dertil ved at gennemføre banen før (starter man i en bane fra menuen, får den bane ingen). Også efter Psychedelic.
-  const goalStar = GOALS.some(g => g.z < startZ && z0 >= g.z - GOAL_STAR_AT && z0 - SEG_LEN < g.z - GOAL_STAR_AT);
+  // Gennemført bane = en stjerne i starten af den næste (ejerens ønske): lige efter målportalen (GOAL_STAR_AT m), midt på den rolige,
+  // brede vej – man ser den gennem portalen og ruller lige ind i den. Kun målstreger, der ligger foran turens start – man kan kun nå
+  // dertil ved at gennemføre banen før (starter man i en bane fra menuen, får den bane ingen). Også efter Psychedelic.
+  const goalAt = GOALS.find(g => g.z < startZ && z0 >= g.z - GOAL_STAR_AT && z0 - SEG_LEN < g.z - GOAL_STAR_AT), goalStar = !!goalAt;
   const group = new THREE.Group();
   const lvl = levelAt(zc), jungle = lvl === 'jungle', ice = lvl === 'ice', candy = lvl === 'candy', desert = lvl === 'desert', sea = lvl === 'sea',
     spooky = lvl === 'spooky', circus = lvl === 'circus', psych = lvl === 'psych';
@@ -6091,17 +6091,17 @@ function spawnSeg() {
   // Meget sjældent: en udødeligheds-stjerne – og ALTID én i starten af en ny bane, når man har gennemført den før (goalStar)
   let starItem = null;
   if (goalStar || (!castle && !epicCalm && !apple && !slime && segCount > 12 && !coins.length && Math.random() < 0.025)) {
-    let sx = goalStar ? x + THREE.MathUtils.clamp((Math.random() < 0.5 ? -1 : 1) * rand(1.4, 2.6), -(w / 2 - 0.9), w / 2 - 0.9) // altid på vejen
-      : x + (Math.random() - 0.5) * (w - 1.8);
+    let sx = goalStar ? x : x + (Math.random() - 0.5) * (w - 1.8);           // efter målstregen: midt på vejen
+    const sz = goalStar ? goalAt.z - GOAL_STAR_AT : zc;
     const o = obstacles[0];
     if (o && Math.abs(sx - o.x) < o.hx + 1.1) {
       const leftRoom = (o.x - o.hx) - (x - w / 2), rightRoom = (x + w / 2) - (o.x + o.hx);
       sx = leftRoom > rightRoom ? (x - w / 2 + o.x - o.hx) / 2 : (o.x + o.hx + x + w / 2) / 2;
     }
     const m = makeStarPickup();
-    m.position.set(sx, h(zc) + 1, zc);
+    m.position.set(sx, h(sz) + 1, sz);
     group.add(m);
-    starItem = { mesh: m, x: sx, z: zc, baseY: h(zc) + 1, taken: false };
+    starItem = { mesh: m, x: sx, z: sz, baseY: h(sz) + 1, taken: false };
   }
 
   // Episk æble (se EPIC_H): guide-æblet midt på vejen – og det episke æble højt oppe, dér hvor hoppet derfra topper
@@ -7463,8 +7463,12 @@ const mouthLast = [], mouthPlaying = new Map();
 // En avatar siger noget (avatar.js → AV.onTalk): n klip efter hinanden med små pauser (latter: korte pauser = "ha-ha-ha").
 // Svarer med SPORET, som munden følger: { fps, end, parts: [{ at, len, rate, env, open }] } i performance.now()-sekunder.
 // Munden bevæger sig også, når lyden ikke kan spilles (slået fra, ikke hentet endnu) – lyden følger med, når den kan.
-function sfxMouth({ mouth, mode, n, yay, voice, canvas }) {
-  const pool = MOUTH_POOL[mouth]; if (!pool) return null;
+function sfxMouth({ mouth, mode, n, yay, voice, canvas, short }) {
+  let pool = MOUTH_POOL[mouth]; if (!pool) return null;
+  if (short) { // kort udbrud (Hall of fame-podiet): de korte klip – har munden ingen, så dens korteste
+    const sh = pool.filter(nm => MOUTH_CLIP[nm][1] <= 0.5);
+    pool = sh.length ? sh : [pool.reduce((x, y) => MOUTH_CLIP[y][1] < MOUTH_CLIP[x][1] ? y : x)];
+  }
   const buf = audioCtx && starVoice.mouth;
   if (audioCtx && !buf) loadStarVoices();
   const sound = !!buf && !muted && !document.hidden;
@@ -9301,6 +9305,7 @@ function sfxShine() {
 
 const introEl = $('intro');
 let introState = 'gate'; // gate → playing (logoet) → fame (Hall of fame) → done
+const FAME_VOICE_AT = [3250, 2270, 1750], FAME_VOICE_GAP = 120; // podiets stemmer: tidligst (ms efter start) for vinder, 2'er, 3'er
 const FAME_MS = 9500;     // så længe Hall of fame står, før forsiden kommer (ejeren ville have den til at stå længere)
 const introTimers = [];
 const at = (ms, fn) => introTimers.push(setTimeout(fn, ms));
@@ -9748,7 +9753,7 @@ async function toFame() {
     const li = document.createElement('li'); li.className = 'p' + (i + 1);
     const av = r.username === playerId ? avatar : AV.decode(r.avatar || ''); // ens egen: altid den nyeste avatar
     let face;
-    if (av) { face = document.createElement('canvas'); face.width = face.height = 256; AV.animate(face, av, 'happy'); } // hopper glad på podiet
+    if (av) { face = document.createElement('canvas'); face.width = face.height = 256; AV.animate(face, av, 'happy', { talk: false }); } // hopper glad på podiet (siger kun det, introen beder om)
     else { face = document.createElement('span'); face.className = 'noav'; face.textContent = '?'; }
     const pic = document.createElement('div'); pic.className = 'ifPic';
     const medal = document.createElement('span'); medal.className = 'ifMedal'; medal.textContent = ['🥇', '🥈', '🥉'][i];
@@ -9782,10 +9787,23 @@ async function toFame() {
         if (it.i === 0) { shockwave(it.pic); sparks(it.pic, 36); box.querySelector('.ifRays').classList.add('in'); }
         else sparks(it.pic, 12);
       });
-      // Alle tre på podiet siger noget, når de er landet (ejerens ønske) – på skift, så de ikke taler i munden på hinanden
-      const cv = it.pic.querySelector('canvas');
-      if (cv && AV.say) at(560, () => AV.say(cv, 1));
     });
+  });
+  // Stemmerne (ejerens ønske): hver avatar på podiet siger ÉN lyd, i takt med sekvensen – 3'eren og 2'eren et kort udbrud lige når de
+  // lander, vinderen lige efter orkestrets store slag (når det har lagt sig en anelse). Altid i rækkefølgen 3'eren → 2'eren → vinderen,
+  // og først når den forrige er færdig (+ FAME_VOICE_GAP), så de aldrig taler i munden på hinanden. Ellers siger de intet (talk: false).
+  const voiceT0 = performance.now();
+  let chain = Promise.resolve();
+  items.map((it, i) => ({ ...it, i })).reverse().forEach(it => {
+    const cv = it.pic.querySelector('canvas');
+    if (!cv || !AV.say) return;
+    chain = chain.then(() => new Promise(done => {
+      at(Math.max(FAME_VOICE_GAP, FAME_VOICE_AT[it.i] - (performance.now() - voiceT0)), () => {
+        if (introState !== 'fame') return done();
+        const late = setTimeout(() => { if (AV.silence) AV.silence(cv); done(); }, 4000); // (kunne den ikke nå at sige noget: den tier helt)
+        Promise.resolve(AV.say(cv, 1, { prompt: true, short: it.i > 0 })).then(() => { clearTimeout(late); done(); });
+      });
+    }));
   });
   at(FAME_MS, finishIntro);
 }

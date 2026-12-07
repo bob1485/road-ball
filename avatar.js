@@ -455,9 +455,11 @@
   // MUNDEN FØLGER LYDEN (ejerens ønske): er det avatarens tur, vælger spillet klippene (api.onTalk) og giver et "spor" tilbage:
   // hvornår hvert klip spiller, hurtigheden og klippets lydstyrke-kurve. Munden åbner sig præcis så meget, som der lyder lige nu
   // (trackOpen), og står lukket i pauserne. Uden spillets lyd: de gamle, rolige åbninger (sineTrack).
-  function speak(cv, e, now, n, yay) {
-    if (!cv || now < floor || e.silent || !shown(cv)) return false;
-    const tr = api.onTalk && api.onTalk({ mouth: e.a.mouth, mode: e.mode, n, yay, voice: voiceOf(e.a), canvas: cv });
+  // o.prompt = spillet styrer selv rækkefølgen (Hall of fame-introen): venter kun, til den, der taler, er færdig – ikke pausen bagefter.
+  // o.short = vælg et kort klip, hvis munden har et (så lyden passer ind i sekvensen).
+  function speak(cv, e, now, n, yay, o = {}) {
+    if (!cv || now < floor - (o.prompt ? PAUSE : 0) || e.silent || !shown(cv)) return false;
+    const tr = api.onTalk && api.onTalk({ mouth: e.a.mouth, mode: e.mode, n, yay, voice: voiceOf(e.a), canvas: cv, short: !!o.short });
     e.track = tr && tr.parts && tr.parts.length ? tr : sineTrack(now, n);
     floor = e.track.end + PAUSE; floorOwner = cv;
     return true;
@@ -489,7 +491,7 @@
   // videre, og munden lukker – og den starter forfra næste gang den ses, så der aldrig er en åben mund uden lyd.
   function hush(cv) {
     const e = live.get(cv);
-    if (e) { e.track = null; e.talkAt = null; e.sayN = 0; }
+    if (e) { e.track = null; e.talkAt = null; e.sayN = 0; doneSay(e, false); }
     if (floorOwner === cv) { floor = 0; floorOwner = null; }
     if (api.onHush) api.onHush(cv);
   }
@@ -497,7 +499,15 @@
   // stemmen stopper, og munden åbner sig ikke mere (så der aldrig er en åben mund uden lyd). Den bevæger sig ellers som før.
   // Spillet beder en avatar sige noget SNART (fx når den lander på Hall of fame-podiet – ejerens ønske: alle på podiet siger noget).
   // Den venter på sin tur og på at blive set, og siger så n lyde (glad = lidt lysere). Glemmes, hvis avataren ikke vises længere.
-  function say(canvas, n = 1) { const e = live.get(canvas); if (e && !e.silent) e.sayN = n; }
+  // Giver et løfte, der opfyldes, når lyden er færdig (true) – eller false, hvis avataren blev stoppet/skjult, før den nåede at sige den.
+  function say(canvas, n = 1, o = {}) {
+    const e = live.get(canvas);
+    if (!e || e.silent) return Promise.resolve(false);
+    doneSay(e, false);
+    e.sayN = n; e.sayOpt = o;
+    return new Promise(r => { e.sayDone = r; });
+  }
+  function doneSay(e, ok) { const d = e.sayDone; e.sayDone = null; e.sayTrack = null; if (d) d(ok); }
   function silence(canvas) { const e = live.get(canvas); if (e) e.silent = true; hush(canvas); }
   function pose(e, t, cv) {                                       // cv = lærredet, når det tegnes synligt (så må det sige lyd)
     const p = { x: 0, y: 0, rot: 0, body: 0, hop: 0, blink: 0, pulse: 1, look: 0, open: 0, mrot: 0, msx: 1, tongue: 0, mpulse: 1 };
@@ -514,9 +524,10 @@
     if (l > 1) { e.lookAt = t + 2.5 + Math.random() * 4; e.lookDir = Math.random() < 0.5 ? -1 : 1; }
     else if (l >= 0) p.look = e.lookDir * 2.4 * Math.min(1, l / 0.15, (1 - l) / 0.15);
     if (e.talkAt === null) e.talkAt = t + 0.8 + Math.random() * 3;
-    if (e.sayN && !e.track && speak(cv, e, now, e.sayN, e.mode === 'happy')) e.sayN = 0; // spillet bad den sige noget (say)
-    // En gang imellem siger avataren noget (2 lyde, latter-munden 3 "ha") – kun på sin tur, ellers venter den lidt og prøver igen
-    if (!e.track && !e.sayN && t >= e.talkAt && !speak(cv, e, now, e.a.mouth === 2 ? 3 : 2, false))
+    if (e.sayN && !e.track && speak(cv, e, now, e.sayN, e.mode === 'happy', e.sayOpt)) { e.sayN = 0; e.sayTrack = e.track; } // spillet bad den sige noget (say)
+    // En gang imellem siger avataren noget (2 lyde, latter-munden 3 "ha") – kun på sin tur, ellers venter den lidt og prøver igen.
+    // e.auto = false (animate(..., { talk: false })): avataren siger KUN noget, når spillet beder om det (say) – fx på Hall of fame-podiet.
+    if (e.auto && !e.track && !e.sayN && t >= e.talkAt && !speak(cv, e, now, e.a.mouth === 2 ? 3 : 2, false))
       e.talkAt = t + (cv ? Math.max(0, floor - now) : 0) + 0.3 + Math.random() * 1.5;
     p.tongue = Math.sin(t * 2.2) * 0.25;                           // tungen vipper roligt (ca. hvert 3. sekund)
     p.mpulse = 1 + 0.09 * Math.sin(t * 1.8);                       // "Oh!"-munden pulserer roligt
@@ -527,7 +538,7 @@
       p.hop = -j * 7; p.rot = sw * 0.08; p.y += j * 1.2;           // hovedet halter en anelse efter i hoppet
       // Glad lyd i hoppet (lidt lysere) – kun på avatarens tur; er en anden i gang, hopper den denne gang med lukket mund
       const cyc = Math.floor(t / 3);
-      if (cv && c < 0.6 && e.yayTry !== cyc) { e.yayTry = cyc; if (c < 0.06 && !e.track) speak(cv, e, now, 1, true); }
+      if (cv && e.auto && c < 0.6 && e.yayTry !== cyc) { e.yayTry = cyc; if (c < 0.06 && !e.track) speak(cv, e, now, 1, true); }
     } else if (e.mode === 'dizzy') {                               // hovedet slingrer rundt i små cirkler
       const w = t * Math.PI * 2 / 1.8;
       p.x = Math.cos(w) * 1.8; p.y = Math.sin(w) * 0.9 + br * 0.4; p.rot = Math.sin(w) * 0.1; p.body = 0;
@@ -536,6 +547,7 @@
     // Munden følger lyden: så åben, som sporet siger lige nu – blødt, så den ikke flimrer (åbner hurtigt, lukker lidt langsommere)
     let want = 0;
     if (e.track) {
+      if (e.sayTrack === e.track && now >= e.track.end) doneSay(e, true); // det, spillet bad om, er sagt færdigt
       if (now > e.track.end + 0.25) { e.track = null; e.talkAt = t + 2.5 + Math.random() * 3; }
       else want = trackOpen(e.track, now);
     }
@@ -563,13 +575,14 @@
     raf = requestAnimationFrame(tick);
   }
   function wake() { if (!raf && seen.size) raf = requestAnimationFrame(tick); }
-  function animate(canvas, a, mode = 'idle') {
+  function animate(canvas, a, mode = 'idle', o = {}) {
     let e = live.get(canvas);
-    if (e) { e.a = a; e.mode = mode; }
+    if (e) { e.a = a; e.mode = mode; e.auto = o.talk !== false; }
     else {
       const now = performance.now();
       tidy(now);
-      e = { a, mode, ph: Math.random() * 30, blinkAt: null, lookAt: null, lookDir: 1, talkAt: null, born: now, was: canvas.isConnected };
+      e = { a, mode, ph: Math.random() * 30, blinkAt: null, lookAt: null, lookDir: 1, talkAt: null, born: now, was: canvas.isConnected,
+            auto: o.talk !== false };
       live.set(canvas, e);
       if (!io && window.IntersectionObserver) io = new IntersectionObserver(list => {
         for (const x of list) { if (x.isIntersecting && live.has(x.target)) seen.add(x.target); else if (seen.delete(x.target)) hush(x.target); }
