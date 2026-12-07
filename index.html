@@ -380,11 +380,15 @@
   .buyBtn.cant { filter: grayscale(.6) brightness(.85); }
   .buyBtn.nope { animation: shake .3s; }
   /* Afsnits-overskrifter i shoppen ("Levels", "Ball styles"): skal skille sig ud – store, guld med glød, midt på med guldstreger i siderne */
-  .shopLabel { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; margin: 6px 0 2px; }
-  .shopLabel::before, .shopLabel::after { content: ''; flex: 1; height: 3px; border-radius: 3px; }
-  .shopLabel::before { background: linear-gradient(90deg, #ffd23f00, #ffd23fcc); }
-  .shopLabel::after { background: linear-gradient(90deg, #ffd23fcc, #ffd23f00); }
-  .shopLabel span { font-size: 22px; font-weight: 900; letter-spacing: 4px; margin-right: -4px; text-transform: uppercase; line-height: 1.1;
+  /* (samme guld-overskrift bruges som .secHead i Avatar- og Ball style-menuerne) */
+  .shopLabel { grid-column: 1 / -1; }
+  .shopLabel, .secHead { display: flex; align-items: center; gap: 14px; margin: 6px 0 2px; }
+  .shopLabel::before, .shopLabel::after, .secHead::before, .secHead::after { content: ''; flex: 1; height: 3px; border-radius: 3px; }
+  .shopLabel::before, .secHead::before { background: linear-gradient(90deg, #ffd23f00, #ffd23fcc); }
+  .shopLabel::after, .secHead::after { background: linear-gradient(90deg, #ffd23fcc, #ffd23f00); }
+  .secHead { margin: 4px 0 10px; }
+  .secHead span { font-size: 19px !important; letter-spacing: 3px !important; margin-right: -3px !important; }
+  .shopLabel span, .secHead span { font-size: 22px; font-weight: 900; letter-spacing: 4px; margin-right: -4px; text-transform: uppercase; line-height: 1.1;
                     background: linear-gradient(180deg, #fff8d0, #ffd23f 55%, #ff9a1f); -webkit-background-clip: text; background-clip: text; color: transparent;
                     filter: drop-shadow(0 2px 0 #7a4300) drop-shadow(0 0 10px #ffb80088); }
   .shopDiv { grid-column: 1 / -1; width: 100%; margin: 12px 0 4px; }
@@ -712,6 +716,46 @@
   #refreshScores.loading .ri { animation: spinR .8s linear infinite; }
   @keyframes spinR { to { transform: rotate(360deg); } }
   /* Farver: tydeligt afsnit (ejerens ønske) – stor rund farveprøve (åbner den fulde farvevælger) + hurtige farveprikker */
+  /* ---------- Avatar- og Ball style-menuerne, pimpet med det fra Shop og World Scores (ejerens ønske) ---------- */
+  /* Overskrift: glødende "scene" (avataren / bolden) med en satellit i kredsløb, lille tekst + stor gradient-titel, evt. en pille */
+  .pHead { --pa: #fff; --pb: #ffb3f0; --pc: #b06bff; --glow: #ff4fd8; display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 4px 0 12px; }
+  .pHead.stHead { --pb: #ffc58a; --pc: #ff5f7e; --glow: #ff7a3d; }
+  .pStage { position: relative; display: grid; place-items: center; border-radius: 50%; }
+  .pOrbit { position: absolute; inset: -14px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--pb) 45%, transparent); pointer-events: none;
+            animation: wsOrbit 8s linear infinite; }
+  .pOrbit i { position: absolute; top: -5px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px var(--glow), 0 0 4px #fff; }
+  .avHead #bigAvatar { box-shadow: 0 0 0 4px #fff, 0 0 0 8px color-mix(in srgb, var(--glow) 55%, transparent), 0 0 40px var(--glow); }
+  .stHead .pStage { width: 168px; height: 168px; background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 55%, transparent) 72%, transparent);
+                    box-shadow: 0 0 60px color-mix(in srgb, var(--glow) 35%, transparent); }
+  .stHead .previewWrap { margin: 0; }
+  body.subOpen .panel .pHead .pTitle { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 10px 0 0; line-height: 1; letter-spacing: 0; font-size: inherit; }
+  .pHead .pSmall { font-size: 13px; font-weight: 900; letter-spacing: 6px; margin-right: -6px; text-transform: uppercase; color: var(--pb); text-shadow: 0 0 10px var(--glow); }
+  .pHead .pBig { font-size: 34px; font-weight: 900; letter-spacing: 3px; margin-right: -3px; text-transform: uppercase;
+                 background: linear-gradient(180deg, var(--pa) 10%, var(--pb) 50%, var(--pc)); -webkit-background-clip: text; background-clip: text; color: transparent;
+                 filter: drop-shadow(0 2px 0 #2a1040) drop-shadow(0 0 14px color-mix(in srgb, var(--glow) 70%, transparent)); }
+  .pHead .pTag { margin-top: 2px; padding: 4px 12px; border-radius: 999px; background: #0b0f18b3; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pb) 40%, transparent);
+                 font-size: 11px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: #fff3e6; }
+  .panel hr.pDiv { width: 100%; max-width: 520px; margin: 14px auto; }
+  /* Knapper: piller; den valgte er guld (som Buy-knapperne) */
+  #avTabs button, #patterns button, #sizes button { border-radius: 999px; padding: 9px 16px; border: 0; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff26;
+                                                    font-weight: 800; transition: transform .1s; }
+  #avTabs button.on, #patterns button.on, #sizes button.on { background: linear-gradient(180deg, #ffd23f, #ff9f1a); color: #2a1200; box-shadow: 0 3px 0 #a85d00, 0 0 14px #ffb80066; }
+  #avTabs button:active, #patterns button:active, #sizes button:active { transform: translateY(2px); }
+  #avTabs { padding: 4px 2px 10px; }
+  #avOptions button { border: 0; border-radius: 14px; background: #ffffff12; box-shadow: inset 0 0 0 1px #ffffff1c; padding: 6px 4px; }
+  #avOptions button.on { background: #ffd23f26; box-shadow: inset 0 0 0 2px #ffd23f, 0 0 16px #ffd23f66; }
+  /* Neon-knap (som World Scores-knappen) og guld-knap (som Shop-knappen) */
+  .panel button.fancyBtn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 22px; border-radius: 999px; border: 2px solid #ffffff66; color: #fff;
+                           font-size: 16px; font-weight: 900; background: linear-gradient(120deg, #ff4fd8, #b06bff 55%, #5a7bff);
+                           box-shadow: 0 4px 0 #4a1f8a, 0 0 20px #ff4fd855, inset 0 2px 0 #ffffff55; text-shadow: 0 2px 3px #0005; }
+  .panel button.fancyBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #4a1f8a, 0 0 14px #ff4fd855; }
+  .panel button.goldBtn { padding: 12px 22px; border-radius: 999px; border: 2px solid #fff4b8; color: #3a2400; font-size: 16px; font-weight: 900;
+                          background: linear-gradient(180deg, #ffe88f, #ffc72e 55%, #f2a100); box-shadow: 0 4px 0 #a86500, 0 0 22px #ffb80055, inset 0 2px 0 #fffbe0; }
+  .panel button.goldBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a86500, 0 0 16px #ffb80055; }
+  #style .glowRow label { padding: 10px 18px; border-radius: 999px; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff26; font-weight: 800; }
+  #style .glowRow input { width: 18px; height: 18px; accent-color: #ffd23f; }
+  @media (max-width: 380px) { .pHead .pBig { font-size: 29px; } }
+  @media (prefers-reduced-motion: reduce) { .pOrbit { animation: none; } }
   .colorsBox { display: flex; flex-direction: column; gap: 10px; max-width: 420px; margin: 12px auto 6px; padding: 12px 14px; border-radius: 16px;
                background: #ffffff10; box-shadow: inset 0 0 0 1px #ffffff1f; text-align: left; }
   .colorsBox .rowLbl { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
@@ -1040,12 +1084,18 @@
   </div>
   <div id="avatarPanel" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
-    <h2>Your avatar</h2>
-    <canvas id="bigAvatar" width="240" height="240"></canvas>
-    <div class="row">
-      <button id="randomAvatar">🎲 Randomize everything</button>
+    <!-- Pimpet som Shop/World Scores (ejerens ønske): avataren i en glødende ring med en satellit, YOUR + stor AVATAR, neon-knap,
+         skillelinje og en guld-overskrift med den valgte kategori over mulighederne -->
+    <div class="pHead avHead">
+      <span class="pStage"><span class="pOrbit" aria-hidden="true"><i></i></span><canvas id="bigAvatar" width="240" height="240"></canvas></span>
+      <h2 class="pTitle"><span class="pSmall">Your</span> <span class="pBig">Avatar</span></h2>
     </div>
+    <div class="row">
+      <button id="randomAvatar" class="fancyBtn">🎲 Randomize everything</button>
+    </div>
+    <hr class="mDiv pDiv">
     <div id="avTabs"></div>
+    <div class="secHead"><span id="avSecName">Skin</span></div>
     <div id="avOptions"></div>
   </div>
   <div id="scoresPanel" class="panel hidden">
@@ -1091,13 +1141,23 @@
   </div>
   <div id="style" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
-    <h2>Style your ball</h2>
-    <div class="previewWrap" title="Drag to spin the ball"><canvas id="preview" width="320" height="320"></canvas><div class="mlShade"></div></div>
-    <div class="pvHint">👆 Drag to spin</div>
+    <!-- Pimpet som Shop/World Scores (ejerens ønske): bolden på en glødende sokkel med en satellit, STYLE YOUR + stor BALL,
+         "drag to spin"-pille, og guld-overskrifter med skillelinjer mellem afsnittene -->
+    <div class="pHead stHead">
+      <span class="pStage"><span class="pOrbit" aria-hidden="true"><i></i></span>
+        <span class="previewWrap" title="Drag to spin the ball"><canvas id="preview" width="320" height="320"></canvas><span class="mlShade"></span></span></span>
+      <h2 class="pTitle"><span class="pSmall">Style your</span> <span class="pBig">Ball</span></h2>
+      <span class="pTag">👆 Drag to spin</span>
+    </div>
+    <hr class="mDiv pDiv">
+    <div class="secHead"><span>Patterns</span></div>
     <div class="row" id="patterns"></div>
-    <div class="row" id="sizes"><span class="rowLbl">Pattern size</span></div>
+    <hr class="mDiv pDiv">
+    <div class="secHead"><span>Pattern size</span></div>
+    <div class="row" id="sizes"></div>
+    <hr class="mDiv pDiv">
+    <div class="secHead"><span>Colors</span></div>
     <div class="colorsBox">
-      <div class="rowLbl">🎨 Colors – tap to choose</div>
       <div class="colorPick" data-slot="c1">
         <label class="cBig" title="Pick any color"><input type="color" id="c1" aria-label="Color 1"><span class="cEdit" aria-hidden="true">✎</span></label>
         <div class="cSide"><span class="cName">Color 1</span><div class="cDots"></div></div>
@@ -1107,10 +1167,10 @@
         <div class="cSide"><span class="cName">Color 2</span><div class="cDots"></div></div>
       </div>
     </div>
-    <div class="row">
-      <label><input type="checkbox" id="glow"> Glow <span id="glowPrice"></span></label>
+    <div class="row glowRow">
+      <label><input type="checkbox" id="glow"> ✨ Glow <span id="glowPrice"></span></label>
     </div>
-    <div class="row"><button id="toShop">🛍️ Get more styles in the Shop</button></div>
+    <div class="row"><button id="toShop" class="goldBtn">🛍️ Get more styles in the Shop</button></div>
   </div>
   <div id="shopPanel" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
@@ -7475,9 +7535,13 @@ function renderAvatarTabs() {
     const b = document.createElement('button');
     b.textContent = text;
     b.classList.toggle('on', key === avTab);
+    if (key === avTab) $('avSecName').textContent = text;                 // guld-overskriften over mulighederne = valgt kategori
     b.onclick = () => { avTab = key; renderAvatarTabs(); renderAvatarOptions(); };
     tabs.appendChild(b);
   }
+  // den valgte kategori står midt i fanerækken (ellers kunne den være scrollet ud af syne)
+  const on = tabs.querySelector('.on');
+  if (on) { const t = tabs.getBoundingClientRect(), r = on.getBoundingClientRect(); tabs.scrollLeft += (r.left + r.width / 2) - (t.left + t.width / 2); }
 }
 // Hver mulighed vises som en lille avatar, så man kan se præcis, hvordan den ser ud
 function renderAvatarOptions() {

@@ -354,6 +354,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Skins** har danske interne navne (`Striber`, `Prikker` …) og engelske visningsnavne i `LABELS`.
   **Sjælden style (ejerens ønske):** `Helfarvet` = "💎 Pure" til 10.000 mønter – en HELT ensfarvet bold (kun farve 1, intet bånd).
   Sjældne styles står i `RARE` og får et gyldent kort med "💎 RARE"-mærke i shoppen. Priser vises med tusindtalsskilletegn (`fmtN`).
+- **Undermenuernes fælles udseende** (ejerens ønske – Avatar og Ball style er "pimpet" med det samme som Shop og World Scores):
+  overskrift med en glødende "scene" øverst og en satellit i kredsløb (`.pHead`, `.pStage`, `.pOrbit`; Avatar = avataren i en neon-pink
+  ring, Ball style = bolden på en varm glødende sokkel), lille tekst + stor gradient-titel ("YOUR / AVATAR", "STYLE YOUR / BALL"), evt.
+  en pille (`.pTag`); guld-afsnitsoverskrifter med guldstreger i siderne (`.secHead` = samme look som shoppens `.shopLabel`) og
+  skillelinjer (`hr.mDiv.pDiv`) mellem afsnittene; piller som knapper, hvor den valgte er guld (som Buy-knapperne); neon-knap
+  (`.fancyBtn`, fx Randomize) og guld-knap (`.goldBtn`, fx "Get more styles in the Shop"). Avatarens guld-overskrift over mulighederne
+  viser den valgte kategori (`#avSecName`), og den valgte fane scrolles til midten. Nye undermenuer skal have samme stil.
 - **Avatar** (`avatar.js`): én kode-karakter per kategori i `FIELDS`. Tilføj kun nye kategorier/muligheder
   til **sidst**, ellers ændres gamle avatarer. Spillere kan ikke skrive tekst – kun vælge.
   Avatarer har **ingen navne** – online-listen viser kun placering, avatar, score og "YOU".
