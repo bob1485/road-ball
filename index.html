@@ -6428,19 +6428,34 @@ function sfxStarOn() {
 }
 // Udødeligheden løber ud
 // Slim: et klæbrigt "splotsh" med bobler
-// Slim! Den oprindelige slimlyd (ejeren valgte den igen frem for de nyere forsøg): et dybt, sejt "blobb", der glider ned, og små "blub".
+// Slim! Ejerens ønske: et vådt "SQUELCH" som slaget – og derefter den oprindelige slimlyd som hale (det dybe, seje "blobb", der glider
+// ned, og de små boblende "blub" – dem kan ejeren lide, så de er uændrede, bare lidt senere).
 function sfxSlime() {
   if (!audioCtx) return;
-  const t = audioCtx.currentTime;
-  const f = sfxNoise(t, 'lowpass', 1400, 4, 0.7, 0.45);
-  f.frequency.exponentialRampToValueAtTime(180, t + 0.4);
-  const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sine';
-  o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.5);
+  const t = audioCtx.currentTime, out = sfxOut();
+  // 1) Squelch: våd støj gennem et filter, der klasker ned ("squ…") og suger op igen ("…elch"), og som knaser vådt (hurtig til/fra)
+  const n = audioCtx.createBufferSource(); n.buffer = noiseBuf;
+  const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 4.5;
+  bp.frequency.setValueAtTime(2600, t); bp.frequency.exponentialRampToValueAtTime(380, t + 0.085); bp.frequency.exponentialRampToValueAtTime(1300, t + 0.17);
+  const wet = audioCtx.createGain(); wet.gain.value = 0.55;
+  const lfo = audioCtx.createOscillator(), lg = audioCtx.createGain(); lfo.type = 'square'; lg.gain.value = 0.45;
+  lfo.frequency.setValueAtTime(55, t); lfo.frequency.linearRampToValueAtTime(26, t + 0.2); lfo.connect(lg).connect(wet.gain);
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(3.4, t + 0.006); g.gain.exponentialRampToValueAtTime(0.8, t + 0.085);
+  g.gain.linearRampToValueAtTime(2, t + 0.115); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+  n.connect(bp).connect(wet).connect(g).connect(out); n.start(t, Math.random() * 0.6); n.stop(t + 0.25); lfo.start(t); lfo.stop(t + 0.25);
+  sfxTone(t, 'sine', 170, 55, 0.5, 0.12);                                                              // blødt klask under squelchen
+  // 2) Halen: den oprindelige slimlyd
+  const t2 = t + 0.07;
+  const f = sfxNoise(t2, 'lowpass', 1400, 4, 0.4, 0.45);
+  f.frequency.exponentialRampToValueAtTime(180, t2 + 0.4);
+  const o = audioCtx.createOscillator(), og = audioCtx.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(260, t2); o.frequency.exponentialRampToValueAtTime(55, t2 + 0.5);
   const w = audioCtx.createOscillator(), wg = audioCtx.createGain(); w.frequency.value = 18; wg.gain.value = 40;
   w.connect(wg).connect(o.frequency);
-  g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
-  o.connect(g).connect(sfxOut()); o.start(t); w.start(t); o.stop(t + 0.6); w.stop(t + 0.6);
-  for (let i = 0; i < 4; i++) sfxTone(t + 0.25 + i * 0.09, 'sine', rand(200, 380), rand(500, 800), 0.18, 0.07); // blub
+  og.gain.setValueAtTime(0.5, t2); og.gain.exponentialRampToValueAtTime(0.001, t2 + 0.55);
+  o.connect(og).connect(out); o.start(t2); w.start(t2); o.stop(t2 + 0.6); w.stop(t2 + 0.6);
+  for (let i = 0; i < 4; i++) sfxTone(t2 + 0.25 + i * 0.09, 'sine', rand(200, 380), rand(500, 800), 0.18, 0.07); // blub
 }
 // Slimen falder af: et lille "plop" opad
 function sfxUnslime() {
