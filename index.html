@@ -34,10 +34,10 @@
 <style>
   /* Logo-skrift: Luckiest Guy (Apache 2.0, fonts/) – super fed tegneserie-skrift */
   @font-face { font-family: 'Luckiest Guy'; src: url(fonts/LuckiestGuy.woff2) format('woff2'); font-display: block; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #a9c4dc; font-family: system-ui, sans-serif; }
-  /* Som hjemmeskærms-app maler iPhone (iOS 26+) statuslinjen i sidens baggrundsfarve – den lyseblå gav et lyst bånd foroven
-     (ejerens iPhone, dec. 2026). Mørk som top-rammen, så det ser ud som én bjælke. */
-  @media (display-mode: standalone), (display-mode: fullscreen) { html, body { background: #0b0c10; } }
+  /* Sidens baggrund er MØRK som top-rammen (#0b0f18), aldrig himmelblå: iPhone (iOS 26+) maler den bag statuslinjen og bag Safaris
+     værktøjslinje forneden – både i Safari og i hjemmeskærms-appen. Lyseblå gav lyse bånd foroven og forneden (ejerens iPhone, dec. 2026).
+     Spillet tegner selv himlen (scene.background), så farven ses kun uden for spillets felt. */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f18; font-family: system-ui, sans-serif; }
   canvas { display: block; }
   .coin { display: inline-block; width: .85em; height: .85em; border-radius: 50%; vertical-align: -0.08em;
           background: radial-gradient(circle at 35% 35%, #fff4b0, #ffc83d 45%, #c98a00); box-shadow: inset 0 0 0 2px #a87000; }
