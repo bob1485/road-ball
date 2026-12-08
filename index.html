@@ -444,12 +444,13 @@
     .bigBtn { height: 72px; }
     #quick { margin-top: 12px; }
   }
-  .mlStage { --ball: clamp(54px, 14vw, 70px); display: flex; flex-direction: column; align-items: center; margin-top: 16px; }
+  .mlStage { --ball: clamp(54px, 14vw, 70px); display: flex; flex-direction: column; align-items: center; align-self: stretch; margin-top: 16px; }
   .mlBallWrap { position: relative; width: var(--ball); height: var(--ball); margin-bottom: 7px; z-index: 1; }
   #mlBall { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .mlShade { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
              background: radial-gradient(circle at 36% 32%, #ffffff70 0, #ffffff00 38%), radial-gradient(circle at 50% 50%, #0000 52%, #00000066 100%); }
-  .mlRoad { position: relative; overflow: hidden; width: min(84vw, 600px); height: 26px; border-radius: 4px; background: #4b4e52;
+  /* Vejen er lige så bred som ROAD BALL-teksten og stikker kun lidt ud i siderne (ejerens ønske) */
+  .mlRoad { position: relative; overflow: hidden; align-self: stretch; margin: 0 -8px; height: 26px; border-radius: 4px; background: #4b4e52;
             box-shadow: 0 0 30px #ff5a0066, 0 7px 0 #ff5a00, 0 -7px 0 #ff5a00; }
   .mlDash { --p: 88px; position: absolute; left: 0; top: 11px; height: 4px; width: calc(100% + var(--p));
             background: repeating-linear-gradient(90deg, #fff 0 calc(var(--p) / 2), transparent calc(var(--p) / 2) var(--p)); will-change: transform; }

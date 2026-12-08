@@ -368,7 +368,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   helt – og kun lige så langt som nødvendigt (så mest muligt af logoet bliver stående). Mellemrum/Enter starter IKKE en tur derfra. 3D-scenen tegnes ikke bag
   kortet (`overlayCovers()`). Menuen kan åbnes oven på kortet; Close fører tilbage til kortet (samme sted, `mapScrollY`). Dødsskærmens "Select level" → kortet.
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
-  og farten skifter tilfældigt; animationerne står stille, når forsiden ikke kan ses), "← Back" og Start – INGEN Map- og Menu-knap (ejerens ønske; Menu
+  og farten skifter tilfældigt; animationerne står stille, når logoet ikke kan ses). For ejeren ER logoet teksten + bolden + vejen samlet;
+  vejen er lige så bred som ROAD BALL-teksten og stikker kun lidt ud i siderne (`.mlRoad`: `align-self: stretch; margin: 0 -8px`). "← Back" og Start – INGEN Map- og Menu-knap (ejerens ønske; Menu
   findes på kortet). Efter død: Restart og Menu (`#btnMenu` vises kun på dødsskærmen) + "Select level".
   **Spillerens avatar på forsiden** (ejerens ønske, dec. 2026): `#startAv` (lærred `#startAvatar`) i samme regnbue-ring som menuens (`.avRing`),
   over logoet – LEVENDE (`AV.animate(..., 'idle', { talk: false })`, taler ikke). Et tryk åbner avatar-menuen; dens Back fører tilbage til forsiden.
