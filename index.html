@@ -202,7 +202,7 @@
   #menuHead h2 { margin: 0; font-size: 32px; letter-spacing: 1px; text-shadow: 0 0 18px #9db7ff88, 0 2px 6px #000; }
   #menuHead .closeX { position: static; flex: none; width: 48px; height: 48px; font-size: 20px !important; }
   /* Forside vs. menu: kun én af dem ad gangen */
-  body:not(.menuOpen) #menuHead, body:not(.menuOpen) #menuList,
+  body:not(.menuOpen) #menuHead, body:not(.menuOpen) #menuList, body:not(.menuOpen) #menuTitle,
   body:not(.menuOpen) #overlay .panel { display: none !important; }
   body.menuOpen #quick, body.menuOpen #title, body.menuOpen #msg,
   body.menuOpen #deathHead, body.menuOpen #deathCard { display: none !important; }
@@ -266,16 +266,16 @@
   }
   /* Stjernehimmel bag menuen. Ydelse: himlen selv står stille; de to stjernelag ligger i hver sit lag (::before/::after) og glider
      med transform – grafikkortet flytter et færdigt billede i stedet for at male hele skærmen om hver frame. */
-  body.menuOpen #overlay, body.mapOpen #overlay {
+  body.menuOpen #overlay, body:not(.playing):not(.dead) #overlay { /* kort, menu og forside (ejerens ønske) – dødsskærmen viser banen bagved */
     background:
       radial-gradient(ellipse 70% 45% at 75% 15%, #4a3a8a77, transparent 70%),
       radial-gradient(ellipse 60% 40% at 15% 85%, #1e5a7a55, transparent 70%),
       linear-gradient(180deg, #03050f, #0b1330 55%, #1a1f4a);
   }
-  body.menuOpen #overlay::before, body.menuOpen #overlay::after, body.mapOpen #overlay::before, body.mapOpen #overlay::after {
+  body.menuOpen #overlay::before, body.menuOpen #overlay::after, body:not(.playing):not(.dead) #overlay::before, body:not(.playing):not(.dead) #overlay::after {
     content: ''; position: fixed; top: 0; bottom: 0; left: 0; z-index: -1; pointer-events: none; will-change: transform;
   }
-  body.menuOpen #overlay::before, body.mapOpen #overlay::before {
+  body.menuOpen #overlay::before, body:not(.playing):not(.dead) #overlay::before {
     right: -300px; animation: starsA 90s linear infinite;
     background:
       radial-gradient(1.6px 1.6px at 22px 34px, #fff, transparent), radial-gradient(1px 1px at 96px 128px, #fff, transparent),
@@ -283,7 +283,7 @@
       radial-gradient(1.4px 1.4px at 58px 212px, #cfe0ff, transparent), radial-gradient(1px 1px at 284px 18px, #fff, transparent);
     background-size: 300px 240px;
   }
-  body.menuOpen #overlay::after, body.mapOpen #overlay::after {
+  body.menuOpen #overlay::after, body:not(.playing):not(.dead) #overlay::after {
     right: -420px; animation: starsB 90s linear infinite;
     background:
       radial-gradient(1.2px 1.2px at 140px 300px, #fff, transparent), radial-gradient(2px 2px at 330px 250px, #dfe8ff, transparent),
@@ -293,7 +293,7 @@
   @keyframes starsA { to { transform: translateX(-300px); } }
   @keyframes starsB { to { transform: translateX(-420px); } }
   /* Menuen glider hurtigt og blødt ind (kun opacity/transform; ikke på ting med faste knapper indeni) */
-  body.menuOpen #menuHead h2, body.mapOpen #grid, body.mapOpen #title, body.menuOpen #menuList { animation: menuIn .2s cubic-bezier(.2, .8, .3, 1) both; }
+  body.menuOpen #menuHead h2, body.mapOpen #grid, body.mapOpen #title, body.mapOpen #mapBtns, body.menuOpen #menuTitle, body.menuOpen #menuList { animation: menuIn .2s cubic-bezier(.2, .8, .3, 1) both; }
   @keyframes menuIn { from { opacity: 0; transform: translateY(12px); } }
   @media (max-width: 700px) {
     #quick { flex-direction: column; width: 100%; max-width: 360px; gap: 12px; }
@@ -301,7 +301,7 @@
     #menuHead h2 { font-size: 26px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    body.menuOpen #overlay::before, body.menuOpen #overlay::after, body.mapOpen #overlay::before, body.mapOpen #overlay::after, body.menuOpen #menuHead h2, body.mapOpen #grid, body.mapOpen #title, body.menuOpen #menuList { animation: none; }
+    body.menuOpen #overlay::before, body.menuOpen #overlay::after, body:not(.playing):not(.dead) #overlay::before, body:not(.playing):not(.dead) #overlay::after, body.menuOpen #menuHead h2, body.mapOpen #grid, body.mapOpen #title, body.menuOpen #menuList { animation: none; }
   }
 
   /* ---------- Menu-gitter ---------- */
@@ -475,7 +475,7 @@
   #btnSound.off .toggle::after { left: 3px; }
   #btnSound.off { opacity: 1; }
   /* ---------- Undermenu: et åbent punkt får hele skærmen, med en Back-knap ---------- */
-  body.subOpen #menuHead, body.subOpen #grid, body.subOpen #menuList { display: none !important; }
+  body.subOpen #menuHead, body.subOpen #grid, body.subOpen #menuList, body.subOpen #menuTitle { display: none !important; }
   body.subOpen #overlayInner { justify-content: flex-start; }
   body.subOpen .panel { width: min(660px, 100%); box-sizing: border-box; margin-top: 0; padding: 16px 18px 20px; border-radius: 22px;
                         background: linear-gradient(180deg, #0b0f18e6, #18203ad9); border: 1px solid #ffffff1f; box-shadow: 0 10px 30px #0008; }
@@ -741,6 +741,11 @@
   /* Overskrift: glødende "scene" (avataren / bolden) med en satellit i kredsløb, lille tekst + stor gradient-titel, evt. en pille */
   .pHead { --pa: #fff; --pb: #ffb3f0; --pc: #b06bff; --glow: #ff4fd8; display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 4px 0 12px; }
   .pHead.stHead { --pb: #ffc58a; --pc: #ff5f7e; --glow: #ff7a3d; }
+  /* Menuens overskrift: enkel – kun "MENU" i en kølig blå gradient med glød (ejerens ønske: ingen ikoner) */
+  .pHead.mnHead { --pb: #bfe6ff; --pc: #5b8dff; --glow: #4f7dff; margin: 4px 0 20px; }
+  .mnHead .pTitle { margin: 0; line-height: 1; font-size: inherit; }
+  .pHead.mnHead .pBig { font-size: 44px; letter-spacing: 8px; margin-right: -8px; }
+  @media (max-height: 500px) { .pHead.mnHead .pBig { font-size: 32px; } }
   /* Danger zone: en glødende advarselstrekant, der pulserer roligt som en alarm, og rød-orange titel */
   .pHead.dzHead { --pb: #ffc08a; --pc: #ff2d55; --glow: #ff3b3b; }
   .dzStage { width: 132px; height: 132px; }
@@ -1159,9 +1164,9 @@
   #famePanel #fameTop .r b { flex: 1; display: grid; place-items: center; font-size: 22px; }
   #famePanel #fameTop li.new .rk { color: #2a1200; background: linear-gradient(180deg, #fff6c2, #ffd23f 55%, #ff9a1f); }
   /* "Your top 3": en flot overskrift (ejerens ønske – i stedet for "Scoreboard"), køligt hvid-blå, så den adskiller sig fra hall of fames guld */
-  :is(.fameMe, #famePanel) .topHead { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 12px; opacity: 1;
+  :is(.fameCard, #famePanel) .topHead { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 12px; opacity: 1;
                     font-size: 21px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
-  :is(.fameMe, #famePanel) .topHead .topTxt { background: linear-gradient(180deg, #ffffff, #bfe6ff 55%, #7cc4ff); -webkit-background-clip: text; background-clip: text; color: transparent;
+  :is(.fameCard, #famePanel) .topHead .topTxt { background: linear-gradient(180deg, #ffffff, #bfe6ff 55%, #7cc4ff); -webkit-background-clip: text; background-clip: text; color: transparent;
                             filter: drop-shadow(0 2px 0 #1d3a7a) drop-shadow(0 0 10px #7cc4ff99); }
   /* Hall of fame-overskriften skal skille sig ud (ejerens ønske): stor guldtekst med glød og kroner */
   .fameHead { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; opacity: 1;
@@ -1170,43 +1175,37 @@
                               filter: drop-shadow(0 2px 0 #7a4300) drop-shadow(0 0 12px #ffb800aa); }
   .fameHead .fIco { font-size: 22px; letter-spacing: 0; filter: drop-shadow(0 0 8px #ffd23faa); }
   /* World Scores (online-listen – ejerens navn): en sej neon-knap (blå-lilla med en pulserende LIVE-prik) under hall of fame */
-  :is(.fameMe, #famePanel) .onlineBtn { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; margin-top: 16px; padding: 8px 14px 8px 10px;
+  :is(.fameCard, #famePanel) .onlineBtn { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; margin-top: 16px; padding: 8px 14px 8px 10px;
                       box-sizing: border-box; border-radius: 16px; border: 2px solid #ffffff66; cursor: pointer; color: #fff; font-family: inherit; text-align: left;
                       background: linear-gradient(120deg, #7a4dff, #3f7dff 50%, #19c6e6);
                       box-shadow: 0 5px 0 #2a1f8a, 0 0 24px #4f7dff88, inset 0 2px 0 #ffffff55; transition: transform .1s, box-shadow .15s, filter .15s; }
-  :is(.fameMe, #famePanel) .onlineBtn:hover { filter: brightness(1.08); border-color: #fff; }
-  :is(.fameMe, #famePanel) .onlineBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #2a1f8a, 0 0 18px #4f7dff88; }
-  :is(.fameMe, #famePanel) .onlineBtn .oIco { width: 46px; height: 46px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 30px;
+  :is(.fameCard, #famePanel) .onlineBtn:hover { filter: brightness(1.08); border-color: #fff; }
+  :is(.fameCard, #famePanel) .onlineBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #2a1f8a, 0 0 18px #4f7dff88; }
+  :is(.fameCard, #famePanel) .onlineBtn .oIco { width: 46px; height: 46px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 30px;
                             border-radius: 50%; background: #ffffff2e; box-shadow: inset 0 0 0 2px #ffffff80; }
-  :is(.fameMe, #famePanel) .onlineBtn .oTxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  :is(.fameMe, #famePanel) .onlineBtn .oLbl { font-size: 19px; font-weight: 900; letter-spacing: .3px; text-shadow: 0 2px 4px #0006; }
-  :is(.fameMe, #famePanel) .onlineBtn .oSub { font-size: 12.5px; font-weight: 700; opacity: .9; }
-  :is(.fameMe, #famePanel) .onlineBtn .oLive { display: flex; align-items: center; gap: 5px; flex: none; padding: 3px 8px; border-radius: 999px; background: #0b0f18aa;
+  :is(.fameCard, #famePanel) .onlineBtn .oTxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  :is(.fameCard, #famePanel) .onlineBtn .oLbl { font-size: 19px; font-weight: 900; letter-spacing: .3px; text-shadow: 0 2px 4px #0006; }
+  :is(.fameCard, #famePanel) .onlineBtn .oSub { font-size: 12.5px; font-weight: 700; opacity: .9; }
+  :is(.fameCard, #famePanel) .onlineBtn .oLive { display: flex; align-items: center; gap: 5px; flex: none; padding: 3px 8px; border-radius: 999px; background: #0b0f18aa;
                              font-size: 11px; font-weight: 900; letter-spacing: 1.5px; }
-  :is(.fameMe, #famePanel) .onlineBtn .oLive i { width: 8px; height: 8px; border-radius: 50%; background: #3dff8a; box-shadow: 0 0 8px #3dff8a; animation: livePulse 1.4s ease-in-out infinite; }
+  :is(.fameCard, #famePanel) .onlineBtn .oLive i { width: 8px; height: 8px; border-radius: 50%; background: #3dff8a; box-shadow: 0 0 8px #3dff8a; animation: livePulse 1.4s ease-in-out infinite; }
   @keyframes livePulse { 50% { opacity: .35; transform: scale(.75); } }
-  :is(.fameMe, #famePanel) .onlineBtn .oEnd { font-size: 28px; font-weight: 900; flex: none; text-shadow: 0 2px 4px #0006; }
-  @media (prefers-reduced-motion: reduce) { :is(.fameMe, #famePanel) .onlineBtn .oLive i { animation: none; } }
+  :is(.fameCard, #famePanel) .onlineBtn .oEnd { font-size: 28px; font-weight: 900; flex: none; text-shadow: 0 2px 4px #0006; }
+  @media (prefers-reduced-motion: reduce) { :is(.fameCard, #famePanel) .onlineBtn .oLive i { animation: none; } }
   @media (max-width: 380px) {                                       /* smalle telefoner: "Online World Scores" skal stå på én linje */
-    body :is(.fameMe, #famePanel) .onlineBtn { gap: 8px; padding-right: 8px; }
-    body :is(.fameMe, #famePanel) .onlineBtn .oLbl { font-size: 14.5px; letter-spacing: 0; }
-    body :is(.fameMe, #famePanel) .onlineBtn .oLive { padding: 3px 5px; gap: 4px; }
-    body :is(.fameMe, #famePanel) .onlineBtn .oEnd { font-size: 24px; }
+    body :is(.fameCard, #famePanel) .onlineBtn { gap: 8px; padding-right: 8px; }
+    body :is(.fameCard, #famePanel) .onlineBtn .oLbl { font-size: 14.5px; letter-spacing: 0; }
+    body :is(.fameCard, #famePanel) .onlineBtn .oLive { padding: 3px 5px; gap: 4px; }
+    body :is(.fameCard, #famePanel) .onlineBtn .oEnd { font-size: 24px; }
   }
-  :is(.fameMe, #famePanel) .r { display: flex; justify-content: space-between; align-items: center; gap: 16px; height: 28px; box-sizing: border-box; padding: 0 10px; margin-bottom: 5px; border-radius: 10px; background: #0b0f1840; font-size: 15px; line-height: 1; }
-  :is(.fameMe, #famePanel) .r span { opacity: .8; }
-  :is(.fameMe, #famePanel) .r-best b { color: #ffd23f; }
-  :is(.fameMe, #famePanel) h4 { margin: 0 0 9px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; opacity: .8; }
+  :is(.fameCard, #famePanel) .r { display: flex; justify-content: space-between; align-items: center; gap: 16px; height: 28px; box-sizing: border-box; padding: 0 10px; margin-bottom: 5px; border-radius: 10px; background: #0b0f1840; font-size: 15px; line-height: 1; }
+  :is(.fameCard, #famePanel) .r span { opacity: .8; }
+  :is(.fameCard, #famePanel) .r-best b { color: #ffd23f; }
+  :is(.fameCard, #famePanel) h4 { margin: 0 0 9px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; opacity: .8; }
   #famePanel #fameTop { margin: 0; padding: 0; list-style: none; font-size: inherit; }
-  :is(.fameMe, #famePanel) li.new { color: #ffd23f; font-weight: 800; }
+  :is(.fameCard, #famePanel) li.new { color: #ffd23f; font-weight: 800; }
   #famePanel #fameTop li.new b { color: #ffd23f; }
   /* Hall of fame: de 3 bedste i hele verden (online) – STORE avatarer på en podie (guld i midten), ejerens ønske */
-  /* Hall of fame-skærmen: større overskrift og avatarer end da den stod i scoreboard-kortet */
-  #famePanel .fameHead { font-size: 30px; margin: 8px 0 6px; }
-  #famePanel .fameHead .fIco { font-size: 28px; }
-  .fameSub { margin: 0 0 24px; text-align: center; font-weight: 700; opacity: .75; }
-  #famePanel #fameList { --av: 120px; gap: 16px; }
-  #famePanel #fameList li.r1 { --av: 156px; }
   #fameEmpty { margin: 24px 0; text-align: center; font-weight: 700; opacity: .7; }
   #fameEmpty[hidden] { display: none; }
   #fameList { --av: 96px; display: flex; justify-content: center; align-items: flex-end; gap: 14px; list-style: none; padding: 0; margin: 0; }
@@ -1258,14 +1257,10 @@
     #score { font-size: 25px; line-height: 1; color: #fff; text-shadow: 0 2px 4px #000a; }
     /* Mobil: et kompakt scoreboard øverst i menuen – tre tal på en række og top 5 som en linje */
     #menuHead { max-width: 360px; margin: 4px 0 14px; } /* samme bredde som resten af menuen (også på skrå skærm) */
-    :is(.fameMe, #famePanel) .bStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    :is(.fameMe, #famePanel) .r { flex-direction: column; justify-content: center; align-items: center; gap: 3px; height: 54px; margin: 0; padding: 4px; font-size: 11px; }
-    :is(.fameMe, #famePanel) .r b { font-size: 20px; }
-    :is(.fameMe, #famePanel) h4 { margin: 0 0 8px; font-size: 10px; }
-    #famePanel .fameHead { font-size: 22px; }
-    #famePanel .fameHead .fIco { font-size: 22px; }
-    #famePanel #fameList { --av: 86px; gap: 8px; }
-    #famePanel #fameList li.r1 { --av: 108px; }
+    :is(.fameCard, #famePanel) .bStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    :is(.fameCard, #famePanel) .r { flex-direction: column; justify-content: center; align-items: center; gap: 3px; height: 54px; margin: 0; padding: 4px; font-size: 11px; }
+    :is(.fameCard, #famePanel) .r b { font-size: 20px; }
+    :is(.fameCard, #famePanel) h4 { margin: 0 0 8px; font-size: 10px; }
     #fameList { --av: 78px; gap: 8px; }
     #fameList li { padding: 12px 4px 10px; gap: 6px; }
     #fameList li.r1 { --av: 100px; padding-top: 14px; }
@@ -1273,13 +1268,13 @@
     #fameList .r1 b { font-size: 20px; }
     #fameList .you { top: 4px; }
     .fameHead { font-size: 20px; letter-spacing: 2px; gap: 8px; }
-    :is(.fameMe, #famePanel) .topHead { font-size: 18px; letter-spacing: 2px; gap: 8px; margin-bottom: 10px; }
+    :is(.fameCard, #famePanel) .topHead { font-size: 18px; letter-spacing: 2px; gap: 8px; margin-bottom: 10px; }
     .fameHead .fIco { font-size: 18px; }
-    :is(.fameMe, #famePanel) .onlineBtn { min-height: 60px; gap: 10px; padding: 7px 10px 7px 8px; }
-    :is(.fameMe, #famePanel) .onlineBtn .oIco { width: 40px; height: 40px; font-size: 26px; }
-    :is(.fameMe, #famePanel) .onlineBtn .oLbl { font-size: 16px; }
-    :is(.fameMe, #famePanel) .onlineBtn .oSub { font-size: 11px; }
-    :is(.fameMe, #famePanel) .onlineBtn .oLive { padding: 3px 6px; font-size: 10px; letter-spacing: 1px; }
+    :is(.fameCard, #famePanel) .onlineBtn { min-height: 60px; gap: 10px; padding: 7px 10px 7px 8px; }
+    :is(.fameCard, #famePanel) .onlineBtn .oIco { width: 40px; height: 40px; font-size: 26px; }
+    :is(.fameCard, #famePanel) .onlineBtn .oLbl { font-size: 16px; }
+    :is(.fameCard, #famePanel) .onlineBtn .oSub { font-size: 11px; }
+    :is(.fameCard, #famePanel) .onlineBtn .oLive { padding: 3px 6px; font-size: 10px; letter-spacing: 1px; }
     /* Når menuen er åben, sidder Close-knappen i øverste venstre hjørne (samme sted som kortets Menu og forsidens Back).
        Pungen har højre hjørne, så intet ligger oven på hinanden. */
     #menuHead #menuClose { position: fixed; z-index: 41; top: max(8px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: auto;
@@ -1327,21 +1322,50 @@
   #fameAv:focus-visible { outline: 3px solid #fff; outline-offset: 10px; }
   @keyframes baSpin { to { transform: rotate(1turn); } }
   @media (prefers-reduced-motion: reduce) { .avRing::before { animation: none; } }
-  @media (max-width: 700px) { .fameMe { --avd: 112px; } }
-  @media (max-width: 379px) { .fameMe { --avd: 100px; } }
-  @media (max-height: 500px) { .fameMe { --avd: 96px; } }
+  @media (max-width: 700px) { .fameCard { --avd: 112px; } }
+  @media (max-width: 379px) { .fameCard { --avd: 100px; } }
+  @media (max-height: 500px) { .fameCard { --avd: 96px; } }
   /* Hall of fame-skærmen: World Scores-knappen under podiet, og spillerens eget kort med avataren, der stikker halvt op over kanten (som på kortet) */
-  #famePanel .onlineBtn { margin-top: 22px; }
-  .fameMe { --avd: 124px; position: relative; margin: calc(var(--avd) * .5 + 30px) 0 4px; padding: calc(var(--avd) * .5 + 16px) 14px 16px;
-            border-radius: 16px; background: #0b0f1840; box-shadow: inset 0 0 0 1px #ffffff14; }
+  /* Hall of fame-skærmens glas-kort = det gamle scoreboard-kort øverst i menuen: hvidt glas, avataren stikker halvt op over kanten, tynde streger imellem */
+  body.subOpen #famePanel { width: min(542px, 100%); padding: 0; background: none; border: 0; box-shadow: none; }
+  .fameCard { --avd: 124px; position: relative; box-sizing: border-box; width: 100%; margin: calc(var(--avd) * .5 + 34px) 0 calc(28px + env(safe-area-inset-bottom));
+              padding: calc(var(--avd) * .5 + 16px) 22px 20px; border-radius: 18px; color: #fff; text-align: left;
+              background: linear-gradient(160deg, #ffffff30, #ffffff10); border: 1px solid #ffffff40; box-shadow: 0 4px 0 #0006, inset 0 1px 0 #ffffff40; }
+  .fameCard .bFame { margin-top: 16px; padding-top: 16px; border-top: 1px solid #ffffff1f; }
+  @media (max-width: 700px), (max-height: 500px) {
+    body.subOpen #famePanel { max-width: 360px; }
+    .fameCard { margin-top: calc(var(--avd) * .5 + 24px); padding: calc(var(--avd) * .5 + 16px) 14px 16px; }
+    .fameCard .bFame { margin-top: 14px; padding-top: 14px; }
+  }
+  /* På store skærme sidder Back samme sted som kortets Menu-knap (uden for kortet) */
+  @media (min-width: 701px) and (min-height: 501px) {
+    #famePanel .backBtn { position: fixed; z-index: 41; top: 88px; left: 24px; height: 50px; padding: 0 20px 0 16px !important; font-size: 19px !important; }
+  }
   /* Forsiden: spillerens avatar over logoet (samme ring som i menuen, levende) og en Map-knap ved Start (ejerens ønske, dec. 2026) */
   #startAv { --avd: 96px; position: relative; flex: none; width: var(--avd); height: var(--avd); margin: 0 0 18px; padding: 0; border: 0; border-radius: 50%;
              background: none; cursor: pointer; transition: transform .12s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   #startAv:hover { transform: scale(1.05); }
   #startAv:active { transform: scale(.94); }
   #startAv:focus-visible { outline: 3px solid #fff; outline-offset: 10px; }
+  /* En lille guld-pil under avataren, der peger ned på banens ø – som avatar-nålen på kortet (ejerens ønske, dec. 2026) */
+  #startAv .pinTip { position: absolute; left: 50%; top: calc(100% + 4px); margin-left: -10px; border: 10px solid transparent; border-top: 13px solid #ffd23f;
+                     border-bottom: 0; pointer-events: none; }
+  /* Forsiden: den valgte banes store ø fra kortet i stedet for logoet (ejerens ønske, dec. 2026). Øen svæver langsomt (kun transform). */
+  #startLevel { --avd: 96px; display: none; flex-direction: column; align-items: center; margin: 0 0 16px; pointer-events: none; }
+  body:not(.mapOpen):not(.menuOpen):not(.playing):not(.dead) #startLevel { display: flex; }
+  body:not(.mapOpen):not(.menuOpen):not(.playing):not(.dead) #title { display: none; }
+  /* Avataren står oven på øen som nålen på kortet: cirklen stikker lidt op over billedets kant, og pilen peger ned i øens øverste tredjedel */
+  .slStage { position: relative; display: block; padding-top: calc(var(--avd) * .2 + 7px); animation: isleFloat 3.2s ease-in-out infinite; }
+  #startLevel #startAv { position: absolute; z-index: 1; top: 7px; left: 50%; margin: 0 0 0 calc(var(--avd) * -.5); pointer-events: auto; }
+  #startIsle { display: block; width: min(360px, 82vw, 40vh); height: auto; margin: 0 0 -7%; filter: drop-shadow(0 12px 18px #0007); }
+  @keyframes isleFloat { 50% { transform: translateY(-8px); } }
+  @media (prefers-reduced-motion: reduce) { .slStage { animation: none; } }
+  #startName { position: relative; padding: 7px 20px; border-radius: 999px; font-size: 19px; font-weight: 900; letter-spacing: .3px; white-space: nowrap;
+               background: linear-gradient(180deg, #ffe066, #ffb21a); color: #2a1200; box-shadow: 0 3px 0 #a85d00, 0 0 18px #ffd23f99; }
   body.menuOpen #startAv, body.dead #startAv { display: none; } /* dødsskærmen har sin egen avatar */
-  @media (max-width: 700px) { #startAv { --avd: 88px; margin-bottom: 14px; } }
+  @media (max-width: 700px) { #startAv { --avd: 88px; margin-bottom: 14px; } #startName { font-size: 17px; padding: 6px 17px; } }
+  @media (max-width: 700px) { #startLevel { --avd: 88px; } }
+  @media (max-height: 500px) { #startLevel { --avd: 54px; } #startIsle { width: min(300px, 29vh); margin-bottom: -9%; } .slStage { padding-top: 8px; } #startLevel { margin-bottom: 8px; } #startName { font-size: 15px; padding: 5px 14px; } }
   /* Navigation øverst til venstre: kort-skærmen har "☰ Menu" (guldkant), forsiden og dødsskærmen "← Back" til kortet
      (ingen kant, som undermenuernes Back). */
   .navPill { position: fixed; z-index: 41; top: max(8px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); height: 46px;
@@ -1359,17 +1383,18 @@
     body.mapOpen #overlayInner { padding-top: 92px; }
   }
   /* Kort-skærmens logo = forsidens logo (#title: ROAD BALL + vejen med den rullende bold), lidt mindre, så kortet ikke skubbes for langt ned */
-  body.mapOpen #title { margin: 30px 0 40px; } /* luft over logoet og mellem vejen og kortet (ejerens ønske) */
+  body.mapOpen #title { margin: 30px 0 26px; } /* luft over logoet, mellem vejen og knapperne – og knapperne har luft ned til kortet (ejerens ønske) */
   body.mapOpen #title .mlWords { font-size: clamp(46px, min(13vw, 12vh), 96px); }
   body.mapOpen #title .mlStage { margin-top: 10px; }
   @media (max-height: 500px) { /* skrå telefon: lidt mindre logo, så den øverste række øer kan ses uden at rulle */
-    body.mapOpen #title { margin: 14px 0 24px; }
+    body.mapOpen #title { margin: 14px 0 14px; }
     body.mapOpen #title .mlWords { font-size: min(11.5vh, 7vw); }
     body.mapOpen #title .mlStage { --ball: 36px; margin-top: 6px; }
   }
   @media (max-height: 500px) { /* liggende telefon: avataren sidder øverst i midten (mellem Menu og pungen), så Start ikke skubbes ud */
-    #startAv { --avd: 52px; position: fixed; z-index: 41; top: max(8px, env(safe-area-inset-top)); left: 50%; margin: 0 0 0 -26px; }
+    #startAv { --avd: 54px; } /* står på øen som de andre steder (før fast øverst på skærmen) */
     #startAv::before { inset: -4px; }
+    #startAv .pinTip { top: calc(100% + 2px); margin-left: -7px; border-width: 7px; border-top-width: 9px; border-bottom-width: 0; }
     .bigBtn.map { height: 72px; }
   }
 
@@ -1412,23 +1437,45 @@
   .lvlMap .node.locked::after { content: '🔒'; position: absolute; z-index: 2; left: 50%; top: calc(var(--n) * .36); width: 52px; height: 52px; margin: -26px 0 0 -26px;
                                 border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; line-height: 1;
                                 background: #0b0f18e6; box-shadow: 0 3px 8px #000a, inset 0 0 0 1.5px #ffffff30; pointer-events: none; }
-  /* Kortets særlige øer (Shop øverst til venstre, Hall of fame øverst til højre): mindre øer (--f) i samme stil som banerne.
-     Hall of fame-øen har de 3 bedste spilleres avatarer (små og stille) stående på podiets trin. */
-  .lvlMap .node.extra { width: var(--f); }
-  .lvlMap .node.extra .isle { position: relative; display: block; width: var(--f); height: var(--f); margin-bottom: calc(var(--f) * -.2);
-                              pointer-events: none; transition: transform .14s; }
-  .lvlMap .node.extra .isle img { width: 100%; height: 100%; margin: 0; }
-  .lvlMap .node.extra:hover img, .lvlMap .node.extra:active img { transform: none; }
-  .lvlMap .node.extra:hover .isle { transform: translateY(-5px); }
-  .lvlMap .node.extra:active .isle { transform: translateY(1px) scale(.97); }
-  .lvlMap .shopIsl { --glow: #ffc94a; } .lvlMap .fameIsl { --glow: #c58bff; }
-  .famers { position: absolute; inset: 0; }
-  .famers i { position: absolute; width: 16%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -90%); background: #18203a;
-              box-shadow: 0 0 0 2px var(--ring), 0 3px 6px #000a; display: flex; align-items: center; justify-content: center;
-              font: 900 12px system-ui, sans-serif; font-style: normal; color: #fff; }
-  .famers i:empty { display: none; }
-  .famers i canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
-  .famers .f1 { --ring: #ffd23f; width: 18%; z-index: 1; } .famers .f2 { --ring: #d6dde8; } .famers .f3 { --ring: #e0985a; }
+  /* Kortets knapper under logoet (ejerens ønske, dec. 2026): Hall of fame til venstre og Shop til højre – rektangulære 2D-knapper (et podie og en
+     markedsbod), og rækken er præcis lige så bred som logoets vej (#logoBox er lige så bred som logoet, vejen stikker 8 px ud i hver side).
+     Hall of fame-knappen viser de 3 bedste spilleres avatarer (små og stille, AV.draw) på podiet. */
+  #logoBox { display: contents; }
+  #mapBtns { display: none; }
+  body.mapOpen #logoBox { display: flex; flex-direction: column; align-items: center; width: fit-content; max-width: 100%; }
+  body.mapOpen:not(.menuOpen) #mapBtns { display: grid; }
+  #mapBtns { --bh: 150px; grid-template-columns: 1fr 1fr; gap: 14px; width: 0; min-width: calc(100% + 16px); margin: 0 -8px 40px; }
+  .mapBtn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: var(--bh);
+            min-width: 0; box-sizing: border-box; margin: 0; padding: calc(var(--bh) * .07) 6px 0; overflow: hidden; border-radius: 18px; cursor: pointer;
+            color: #fff; border: 2px solid var(--edge); box-shadow: 0 5px 0 #0008, 0 0 22px var(--glow), inset 0 1px 0 #ffffff30;
+            -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .12s, filter .12s; }
+  .mapBtn:hover { transform: translateY(-3px); filter: brightness(1.1); }
+  .mapBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #0008, 0 0 16px var(--glow), inset 0 1px 0 #ffffff30; }
+  .mapBtn:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  .mbLbl { position: relative; z-index: 1; font: calc(var(--bh) * .145)/1 'Luckiest Guy', system-ui, sans-serif; letter-spacing: .5px; white-space: nowrap;
+           padding-top: .12em; text-shadow: 0 2px 0 #0009, 0 0 10px #0006; }
+  .fameBtn { --edge: #b48cff; --glow: #9b5bff66; background: radial-gradient(90% 75% at 50% 100%, #9b5bff70, transparent 72%), linear-gradient(180deg, #2d1d55, #130c28); }
+  .fameBtn .mbLbl { color: #ffd23f; }
+  .shopBtn { --edge: #ffd23f; --glow: #ffb80055; background: radial-gradient(90% 75% at 50% 100%, #ffb80050, transparent 72%), linear-gradient(180deg, #3a2a12, #170f06); }
+  .shopArt { display: block; width: auto; height: calc(var(--bh) * .66); max-width: 100%; margin-bottom: -1px; }
+  /* 2D-podiet: 2 · 1 · 3 (1. plads er først i DOM'en – showHallOfFame() fylder pladserne i rækkefølge), avataren står oven på sit trin */
+  .podium { display: flex; align-items: flex-end; justify-content: center; width: 92%; }
+  .step { display: flex; flex-direction: column; align-items: center; flex: 1 1 0; min-width: 0; }
+  .step.s1 { order: 2; --ring: #ffd23f; --top: #fff3a8; --c1: #ffd23f; --c2: #e0a100; --n: #8a5a00; --h: .36; }
+  .step.s2 { order: 1; --ring: #e6ebf2; --top: #ffffff; --c1: #e6ebf2; --c2: #9aa6b8; --n: #56627a; --h: .26; }
+  .step.s3 { order: 3; --ring: #f0a868; --top: #ffd2a8; --c1: #e8975a; --c2: #a8581c; --n: #6a300a; --h: .19; }
+  .step i { width: calc(var(--bh) * .25); aspect-ratio: 1; margin-bottom: calc(var(--bh) * .025); border-radius: 50%; background: #18203a;
+            box-shadow: 0 0 0 2px var(--ring), 0 2px 5px #000a; font-style: normal; overflow: hidden; }
+  .step.s1 i { width: calc(var(--bh) * .29); }
+  .step i:empty { visibility: hidden; }
+  .step i canvas { display: block; width: 100%; height: 100%; }
+  .step b { display: grid; place-items: center; align-self: stretch; height: calc(var(--bh) * var(--h)); border-radius: 6px 6px 0 0;
+            background: linear-gradient(180deg, var(--top) 0 12%, var(--c1) 12%, var(--c2)); box-shadow: inset 0 -3px 0 #0003;
+            font: calc(var(--bh) * .15)/1 'Luckiest Guy', system-ui, sans-serif; color: var(--n); padding-top: .15em; }
+  .step.s1 b { position: relative; z-index: 1; box-shadow: inset 0 -3px 0 #0003, 0 0 12px #ffd23f88; }
+  @media (max-width: 700px) { #mapBtns { --bh: 118px; gap: 10px; } .mapBtn { border-radius: 16px; } }
+  @media (max-width: 379px) { #mapBtns { --bh: 108px; } }
+  @media (max-height: 500px) { #mapBtns { --bh: 96px; gap: 10px; margin-bottom: 22px; } }
   /* Spillerens avatar står som en nål over den valgte bane og hopper blidt */
   #mapPin { position: absolute; z-index: 3; left: 50%; top: calc(var(--n) * .07 - 18px); width: 52px; height: 64px; margin-left: -26px; pointer-events: none; display: none;
             animation: pinBob 1.1s ease-in-out infinite alternate; }
@@ -1512,8 +1559,37 @@
   <button type="button" id="startBack" class="navPill" aria-label="Back to the map"><span class="ico">←</span><span class="lbl">Back</span></button>
   <button type="button" id="mapMenu" class="navPill" aria-label="Open the menu"><span class="ico">☰</span><span class="lbl">Menu</span></button>
   <!-- Spillerens avatar på forsiden (ejerens ønske, dec. 2026) – levende, et tryk åbner avatar-menuen -->
-  <button type="button" id="startAv" class="avRing" aria-label="Your avatar – make your own look"><canvas id="startAvatar" width="256" height="256"></canvas></button>
-  <div id="title" class="miniLogo" role="img" aria-label="Road Ball"><div class="mlWords"><span>ROAD</span><span>BALL</span></div><div class="mlStage"><div class="mlBallWrap"><canvas id="mlBall" width="128" height="128"></canvas><div class="mlShade"></div></div><div class="mlRoad"><div class="mlDash"></div></div></div></div>
+  <!-- Logoet og (kun på kort-skærmen) knapperne under det: Hall of fame til venstre og Shop til højre (ejerens ønske, dec. 2026) – rektangulære
+       2D-knapper i en række, der er præcis lige så bred som logoets vej. #logoBox er "display: contents" på de andre skærme, så logoet er uændret dér. -->
+  <div id="logoBox">
+    <div id="title" class="miniLogo" role="img" aria-label="Road Ball"><div class="mlWords"><span>ROAD</span><span>BALL</span></div><div class="mlStage"><div class="mlBallWrap"><canvas id="mlBall" width="128" height="128"></canvas><div class="mlShade"></div></div><div class="mlRoad"><div class="mlDash"></div></div></div></div>
+    <div id="mapBtns">
+      <button id="mapFame" type="button" class="mapBtn fameBtn"><span class="mbLbl">Hall of fame</span>
+        <span class="podium famers" aria-hidden="true"><span class="step s1"><i></i><b>1</b></span><span class="step s2"><i></i><b>2</b></span><span class="step s3"><i></i><b>3</b></span></span></button>
+      <button id="mapShop" type="button" class="mapBtn shopBtn"><span class="mbLbl">Shop</span>
+      <svg class="shopArt" viewBox="0 0 120 78" aria-hidden="true">
+        <defs><clipPath id="sbA"><circle cx="38" cy="43" r="8"/></clipPath><clipPath id="sbC"><circle cx="82" cy="43" r="8"/></clipPath></defs>
+        <rect x="16" y="24" width="88" height="34" fill="#2b2148"/>
+        <rect x="13" y="22" width="5" height="56" rx="1.5" fill="#7a4a22"/><rect x="102" y="22" width="5" height="56" rx="1.5" fill="#7a4a22"/>
+        <circle cx="38" cy="43" r="8" fill="#ffd23f"/><g clip-path="url(#sbA)"><rect x="28" y="40" width="20" height="6" fill="#ff4f8b" transform="rotate(-25 38 43)"/></g>
+        <circle cx="60" cy="43" r="8" fill="#3bd5ff"/><circle cx="57" cy="40" r="1.8" fill="#fff"/><circle cx="63" cy="44" r="1.8" fill="#fff"/><circle cx="58" cy="47" r="1.5" fill="#fff"/><circle cx="64" cy="39" r="1.3" fill="#fff"/>
+        <circle cx="82" cy="43" r="8" fill="#9b5bff"/><g clip-path="url(#sbC)"><rect x="74" y="37" width="16" height="3.5" fill="#3cff9e"/><rect x="74" y="44" width="16" height="3.5" fill="#3cff9e"/></g>
+        <circle cx="35" cy="40" r="2" fill="#fff8"/><circle cx="79" cy="40" r="2" fill="#fff6"/>
+        <rect x="8" y="53" width="104" height="6" rx="2" fill="#fff1d6"/>
+        <rect x="11" y="59" width="98" height="19" fill="#b5793f"/><rect x="11" y="59" width="98" height="3" fill="#8f5a2a"/>
+        <path d="M36 62v16M60 62v16M84 62v16" stroke="#9a6431" stroke-width="2"/>
+        <g fill="#ffd23f" stroke="#c98a00" stroke-width="1.2"><ellipse cx="97" cy="52" rx="7" ry="2.6"/><ellipse cx="97" cy="49" rx="7" ry="2.6"/><ellipse cx="97" cy="46" rx="7" ry="2.6"/></g>
+        <path d="M8 10h104l-4 14H12z" fill="#fff4e0"/>
+        <path d="M8 10h11.6l-1 14H12zM31.2 10h11.6l-.6 14h-11zM54.4 10h11.2v14H54.6zM77.2 10h11.6l1 14h-11zM100.4 10H112l-4 14h-6.6z" fill="#ff4f6d"/>
+        <g><circle cx="15.5" cy="24" r="5" fill="#ff4f6d"/><circle cx="26.5" cy="24" r="5" fill="#fff4e0"/><circle cx="37.5" cy="24" r="5" fill="#ff4f6d"/><circle cx="48.5" cy="24" r="5" fill="#fff4e0"/><circle cx="59.5" cy="24" r="5" fill="#ff4f6d"/><circle cx="70.5" cy="24" r="5" fill="#fff4e0"/><circle cx="81.5" cy="24" r="5" fill="#ff4f6d"/><circle cx="92.5" cy="24" r="5" fill="#fff4e0"/><circle cx="103.5" cy="24" r="5" fill="#ff4f6d"/></g>
+        <rect x="5" y="5" width="110" height="7" rx="3.5" fill="#c4213f"/>
+        <circle cx="60" cy="7" r="8.5" fill="#ffd23f" stroke="#c98a00" stroke-width="2"/><circle cx="60" cy="7" r="4.8" fill="none" stroke="#e0a100" stroke-width="1.6"/>
+      </svg></button>
+    </div>
+  </div>
+  <!-- Forsiden viser den valgte banes store ø fra kortet (med navnet) i stedet for logoet (ejerens ønske, dec. 2026) – showStartIsle().
+       Spillerens avatar står på øen med en pil ned – samme sted som nålen på kortet (ejerens ønske) – og svæver med øen. -->
+  <div id="startLevel"><span class="slStage"><button type="button" id="startAv" class="avRing" aria-label="Your avatar – make your own look"><canvas id="startAvatar" width="256" height="256"></canvas><span class="pinTip" aria-hidden="true"></span></button><img id="startIsle" alt="" width="512" height="512" decoding="async" draggable="false"></span><span id="startName"></span></div>
   <p id="msg"><span class="onDesk"><span class="ctlHint"><span class="ctl"><span class="key">←</span><span class="key">→</span><span class="ctlLbl">Steer</span></span><span class="ctl"><span class="key wide">Space</span><span class="ctlLbl">Star power</span></span></span></span><span class="onTouch"><span class="ctlHint"><span class="ctl"><span class="key">◀</span><span class="key">▶</span><span class="ctlLbl">Hold to steer</span></span><span class="ctl"><span class="key star">⭐</span><span class="ctlLbl">Star power</span></span></span></span></p>
   <!-- Efter død: flot dødsbesked + statistik i et kort (vises kun med body.dead) -->
   <div id="deathHead"><div id="dIco"><canvas id="dAvatar" width="256" height="256" aria-hidden="true"></canvas><span id="dBadge"></span></div><div id="dKick"></div><div id="dReason"></div></div>
@@ -1532,6 +1608,8 @@
   </div>
   <!-- Menuen (over en stjernehimmel) -->
   <div id="menuHead"><button id="menuClose" class="closeX" aria-label="Close menu"><span class="ico">✕</span><span class="lbl">Close</span></button></div>
+  <!-- Menuens overskrift (ejerens ønske, dec. 2026): enkel – kun "MENU" i en kølig blå gradient med glød, ingen ikoner -->
+  <div id="menuTitle" class="pHead mnHead"><h2 class="pTitle"><span class="pBig">Menu</span></h2></div>
   <!-- Banerne er et KORT (ejerens ønske, dec. 2026): en sti af prikker mellem svævende 3D-øer. Hver ø er banen "opsummeret" som
        tegneserie-diorama, bygget af spillets egne modeller (billederne i map/ laves med .claude/skills/road-ball/scripts/map-bake.mjs).
        layoutMap() placerer øerne og tegner stien; spillerens avatar (#mapPin) står på den valgte bane. -->
@@ -1546,11 +1624,6 @@
     <button id="lvlSpooky" class="node lvl spooky"><img src="map/spooky.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Halloween</span><span class="sub" id="spookySub"></span></button>
     <button id="lvlCircus" class="node lvl circus"><img src="map/circus.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Fruit Circus</span><span class="sub" id="circusSub"></span></button>
     <button id="lvlPsych" class="node lvl psych"><img src="map/psych.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Psychedelic</span><span class="sub" id="psychSub"></span></button>
-    <!-- Kortets særlige øer øverst (ejerens ønske, dec. 2026): Shop til venstre og Hall of fame til højre – mindre øer i samme stil
-         (map/shop.webp og map/fame.webp laves også med map-bake.mjs). Hall of fame-øen viser de 3 bedste spilleres avatarer på podiet;
-         deres pladser (% af billedet) er podiets trin, som map-bake.mjs skriver ud. -->
-    <button id="mapShop" type="button" class="node extra shopIsl"><span class="isle"><img src="map/shop.webp" alt="" width="512" height="512" decoding="async" draggable="false"></span><span class="lbl">Shop</span></button>
-    <button id="mapFame" type="button" class="node extra fameIsl"><span class="isle"><img src="map/fame.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="famers"><i class="f1" style="left: 50%; top: 42.7%"></i><i class="f2" style="left: 35.2%; top: 45.8%"></i><i class="f3" style="left: 64.7%; top: 48.1%"></i></span></span><span class="lbl">Hall of fame</span></button>
     <span id="mapPin" aria-hidden="true"><canvas id="mapAvatar" width="128" height="128"></canvas></span>
   </div>
   <!-- Resten af menuen er en liste i interface-stilen. Hver række åbner sin egen skærm med en Back-knap. -->
@@ -1583,12 +1656,13 @@
        Den højre krone (#fameCrownR) er stadig den hemmelige knap (13 tryk). -->
   <div id="famePanel" class="panel hidden">
     <button class="backBtn" aria-label="Back to the map"><span class="ico">←</span><span class="lbl">Back</span></button>
-    <div class="bFame" id="bFame"><div class="fameHead" role="heading" aria-level="2"><span class="fIco">👑</span><span class="fameTxt">Hall of fame</span><span class="fIco" id="fameCrownR">👑</span></div><p class="fameSub">The 3 best players in the world</p><ol id="fameList"></ol><p id="fameEmpty">Loading…</p></div>
-    <!-- Ejerens ønske (dec. 2026): Hall of fame-skærmen har også knappen til World Scores og spillerens eget kort (avatar + Your top 3) -->
-    <button type="button" id="fameScores" class="onlineBtn"><span class="oIco">🌍</span><span class="oTxt"><span class="oLbl">Online World Scores</span><span class="oSub">Top 10 players worldwide</span></span><span class="oLive"><i></i>LIVE</span><span class="oEnd">›</span></button>
-    <div class="fameMe">
+    <!-- Ser ud som toppen af den gamle menu (ejerens ønske, dec. 2026): ét glas-kort med spillerens avatar, der stikker halvt op over kanten,
+         "Your top 3", en tynd streg, Hall of fame (de 3 bedste online) og knappen til World Scores -->
+    <div class="fameCard">
       <button type="button" id="fameAv" class="avRing" aria-label="Avatar – make your own look"><canvas id="fameAvatar" width="256" height="256"></canvas></button>
-      <h4 class="topHead"><span class="topTxt">Your top 3</span></h4><ol id="fameTop" class="bStats"></ol>
+      <div class="bTop"><h4 class="topHead"><span class="topTxt">Your top 3</span></h4><ol id="fameTop" class="bStats"></ol></div>
+      <div class="bFame" id="bFame"><div class="fameHead" role="heading" aria-level="2"><span class="fIco">👑</span><span class="fameTxt">Hall of fame</span><span class="fIco" id="fameCrownR">👑</span></div><ol id="fameList"></ol><p id="fameEmpty">Loading…</p></div>
+      <button type="button" id="fameScores" class="onlineBtn"><span class="oIco">🌍</span><span class="oTxt"><span class="oLbl">Online World Scores</span><span class="oSub">Top 10 players worldwide</span></span><span class="oLive"><i></i>LIVE</span><span class="oEnd">›</span></button>
     </div>
   </div>
   <div id="scoresPanel" class="panel hidden">
@@ -8375,14 +8449,14 @@ function closeMenu() { // tilbage til dér, menuen blev åbnet fra (kort-skærme
 $('mapMenu').addEventListener('click', openMenu);
 $('mapShop').addEventListener('click', e => { e.currentTarget.blur(); openShopFor(); });                         // Back → kortet
 $('mapFame').addEventListener('click', e => { e.currentTarget.blur(); openPanel('fame'); loadHallOfFame(); }); // Back → kortet
-$('startBack').addEventListener('click', showMapScreen);
+$('startBack').addEventListener('click', () => showMapScreen(true));
 $('menuClose').addEventListener('click', closeMenu);
 addEventListener('keydown', e => {
   if (e.code !== 'Escape' || playing || introState !== 'done') return;
   const b = document.body.classList;
   if (document.querySelector('#overlay .panel:not(.hidden)')) panelBack();    // først et åbent panel
   else if (b.contains('menuOpen')) closeMenu();                                // så selve menuen
-  else if (!b.contains('mapOpen')) showMapScreen();                           // forsiden/dødsskærmen → kortet (som Back)
+  else if (!b.contains('mapOpen')) showMapScreen(true);                       // forsiden/dødsskærmen → kortet (som Back)
 });
 
 // ---------- Banevalg ----------
@@ -8435,7 +8509,8 @@ function updateLevelUI() {
 // Øerne placeres efter kortets bredde: 2 kolonner i zigzag (mobil) eller 3 i en slange (desktop). Stien går gennem midten af øerne
 // (bag dem), ét stykke per to naboer: guld, når begge baner er åbne, ellers grå. Kører, når kortet får en ny bredde (ResizeObserver).
 let mapW = -1;
-const overlayCovers = () => { const b = document.body.classList; return b.contains('menuOpen') || b.contains('mapOpen'); }; // menuen/kortet dækker hele skærmen
+// menuen, kortet og forsiden (nattehimlen, ejerens ønske) dækker hele skærmen – så tegnes 3D-scenen ikke bagved
+const overlayCovers = () => { const b = document.body.classList; return b.contains('menuOpen') || b.contains('mapOpen') || (introState === 'done' && !b.contains('playing') && !b.contains('dead')); };
 function layoutMap() {
   const grid = $('grid'), W = grid.clientWidth;
   if (!W || W === mapW) return;
@@ -8443,15 +8518,11 @@ function layoutMap() {
   const cols = W >= 480 ? 3 : 2, N = Math.round(cols === 3 ? Math.min(186, W / 3 + 4) : Math.min(178, W * 0.5));
   const nodeH = N * 0.8 + 80, top0 = 14, step = Math.round(N * 0.66), rowH = Math.round(nodeH + 16), pts = [];
   grid.style.setProperty('--n', N + 'px');
-  // Shop- og Hall of fame-øerne står øverst i yderkolonnerne; banerne starter under dem
-  const F = Math.round(N * 0.72), xs = cols === 2 ? [W * 0.27, W * 0.73] : [W / 6, W * 5 / 6], lvTop = top0 + Math.round(F * 0.8 + 68);
-  grid.style.setProperty('--f', F + 'px');
-  [['mapShop', xs[0]], ['mapFame', xs[1]]].forEach(([id, cx]) => { const e = $(id); e.style.left = Math.round(cx - F / 2) + 'px'; e.style.top = top0 + 'px'; });
   let bottom = 0;
   LEVEL_ORDER.forEach((k, i) => {
     let cx, y;
-    if (cols === 2) { cx = W * (i % 2 ? 0.73 : 0.27); y = lvTop + i * step; }
-    else { const r = Math.floor(i / 3), j = i % 3, c = r % 2 ? 2 - j : j; cx = W * (1 + 2 * c) / 6; y = lvTop + r * rowH + (j === 1 ? -16 : 0); }
+    if (cols === 2) { cx = W * (i % 2 ? 0.73 : 0.27); y = top0 + i * step; }
+    else { const r = Math.floor(i / 3), j = i % 3, c = r % 2 ? 2 - j : j; cx = W * (1 + 2 * c) / 6; y = top0 + r * rowH + (j === 1 ? -16 : 0); }
     const el = $(LEVEL_INFO[k].tile);
     el.style.left = Math.round(cx - N / 2) + 'px'; el.style.top = Math.round(y) + 'px';
     pts.push([cx, y + N * 0.42]);
@@ -8474,9 +8545,9 @@ function mapPathState() {
   [...$('mapPath').children].forEach((g, i) => g.classList.toggle('closed', !(unlocked[LEVEL_ORDER[i]] && unlocked[LEVEL_ORDER[i + 1]])));
 }
 new ResizeObserver(layoutMap).observe($('grid'));
-// Kort-skærmen (ejerens ønske, dec. 2026): kommer efter introen og med forsidens og dødsskærmens Back – og starter altid helt oppe.
-// Vælger man en bane, kommer forsiden med den bane (showStartScreen) – Back fører tilbage hertil.
-function showMapScreen() {
+// Kort-skærmen (ejerens ønske, dec. 2026): kommer efter introen (starter helt oppe) og med forsidens og dødsskærmens Back
+// (focus = true: den valgte bane rulles ind midt på skærmen). Vælger man en bane, kommer forsiden med den bane (showStartScreen).
+function showMapScreen(focus) {
   if (playing) return;
   closeMenu();
   const b = document.body.classList;
@@ -8484,7 +8555,11 @@ function showMapScreen() {
   b.add('mapOpen');
   loadHallOfFame(); // avatarerne på kortets Hall of fame-ø (højst én gang i minuttet)
   layoutMap();
-  $('overlay').scrollTop = 0; // kort-skærmen starter altid helt oppe (ejerens ønske)
+  const ov = $('overlay'); ov.scrollTop = 0; // efter introen: helt oppe (ejerens ønske)
+  if (focus) { // fra en bane: den valgte bane (med nålen og navnet) står midt på skærmen (ejerens ønske)
+    const node = $(LEVEL_INFO[startLevel].tile), r = node.getBoundingClientRect(), lb = node.querySelector('.lbl').getBoundingClientRect();
+    ov.scrollTop = Math.max(0, (r.top - 24 + Math.max(r.bottom, lb.bottom)) / 2 - innerHeight / 2);
+  }
 }
 function pickLevel(lvl) {
   const info = LEVEL_INFO[lvl];
@@ -8514,8 +8589,15 @@ function showStartScreen() {
   document.body.classList.remove('mapOpen');
   loadStartLevel();
 }
+// Forsidens store ø = den valgte banes ø fra kortet (samme billede, navn og glød)
+function showStartIsle() {
+  const node = $(LEVEL_INFO[startLevel].tile), src = node.querySelector('img').getAttribute('src');
+  if ($('startIsle').getAttribute('src') !== src) $('startIsle').src = src;
+  $('startName').textContent = node.querySelector('.lbl').textContent;
+}
 function loadStartLevel() { // den valgte bane lægges klar bag forsiden/menuen
   if (playing) return;
+  showStartIsle();
   ballRoot.visible = false; // ingen bold på forsiden
   document.body.classList.remove('dead');
   $('btnPlay').querySelector('.ico').textContent = '▶';
@@ -8806,7 +8888,7 @@ function showHallOfFame(rows) {
     list.appendChild(li);
   });
   $('fameEmpty').hidden = rows.length > 0; $('fameEmpty').textContent = 'No scores yet';
-  // De små avatarer på kortets Hall of fame-ø (stille – AV.draw): 1. plads i midten, 2. til venstre, 3. til højre
+  // De små avatarer på kortets Hall of fame-knap (stille – AV.draw), oven på podiets trin: 1. plads i midten, 2. til venstre, 3. til højre
   $('mapFame').querySelectorAll('.famers i').forEach((slot, i) => {
     const r = rows[i]; slot.replaceChildren(); if (!r) return;
     const av = r.username === playerId ? avatar : AV.decode(r.avatar || '');
@@ -10507,7 +10589,7 @@ function finishIntro() {
   if (introState === 'done') return;
   const fromFame = introState === 'fame';
   introState = 'done';
-  showMapScreen(); // efter introen kommer kort-skærmen (ejerens ønske, dec. 2026) – den står klar bag introen, mens den toner ud
+  showMapScreen(); // efter introen kommer kort-skærmen (helt oppe) (ejerens ønske, dec. 2026) – den står klar bag introen, mens den toner ud
   introTimers.forEach(clearTimeout);
   fadeFameFanfare(performance.now() - fameStartAt < FAME_MS - 100 ? 0.5 : 1.6); // fanfaren tones ud (hurtigt, hvis man klikkede videre)
   const reveal = () => { introEl.classList.add('out'); startMusic(); setTimeout(() => introEl.remove(), 700); }; // soundtracket starter med forsiden

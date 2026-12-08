@@ -33,22 +33,23 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   være sej, ikke "clunky": skimrende pladsholder-rækker i samme højde (panelet hopper ikke), rækkerne glider ind én ad gangen med
   optællende score, sidste liste vises med det samme næste gang (`scoresKey`), Refresh spiller kaskaden igen – den står der altid, også før
   hall of fame er hentet.
-- **Hall of fame-skærmen** (`#famePanel`, ejerens ønske, dec. 2026): åbnes fra kortets Hall of fame-ø (`#mapFame` → `openPanel('fame')`), "← Back" → kortet.
-  De 3 bedste online (`loadHallOfFame()` → `showHallOfFame()`, hentes når kort-skærmen vises, højst én gang i minuttet, OG hvert `FAME_POLL_MS` (20 s),
-  mens skærmen eller kortets Hall of fame-ø kan ses – ikke under spil eller i en skjult fane; World Scores' hentning opdaterer den også – ejerens ønske:
-  andre spilleres nye avatarer skal dukke op). Overskriften skal skille sig ud (`.fameHead`: stor guldtekst med glød og 👑 på hver side), under den
-  "The 3 best players in the world". Et podie med STORE avatarer (ejerens ønske – fokus på avatarerne): guld i midten og størst (`li.r1`), sølv til venstre,
-  bronze til højre, medalje på avataren, scoren under og "YOU" øverst. Avataren tegnes i 256×256, så den er skarp. Mens listen hentes står "Loading…",
-  er den tom "No scores yet", og fejler hentningen "Could not load the Hall of fame" (`#fameEmpty`).
-  Under podiet (ejerens ønske, dec. 2026): en sej neon-knap til World Scores (`#fameScores.onlineBtn`: blå-lilla med 🌍 og en pulserende LIVE-prik;
-  Back fra World Scores → Hall of fame) og spillerens eget kort (`.fameMe`):
-  **Spillerens avatar** i en stor cirkel, der stikker halvt op over kortets kant (`#fameAv`, lærred `#fameAvatar`, 256 px, i `saveAvatar()` – LEVENDE
+- **Hall of fame-skærmen** (`#famePanel`, ejerens ønske, dec. 2026): åbnes fra kortets Hall of fame-knap (`#mapFame` → `openPanel('fame')`), "← Back" → kortet
+  (på store skærme sidder Back samme sted som kortets Menu-knap). Den ser ud som toppen af den GAMLE menu (ejerens ønske): ÉT glas-kort (`.fameCard`: hvidt
+  glas, 542 px / 360 px på mobil; panelets egen mørke baggrund er slået fra) med – i denne rækkefølge –
+  **spillerens avatar** i en stor cirkel, der stikker halvt op over kortets kant (`#fameAv`, lærred `#fameAvatar`, 256 px, i `saveAvatar()` – LEVENDE
   (ejerens ønske): `AV.animate(..., 'idle', { talk: false })`, trækker vejret, blinker og kigger rundt, men taler ikke), regnbue-ring (`.avRing`), der drejer
-  langsomt (kun transform) – INGEN blyant-mærkat (ejeren fjernede den). Et tryk åbner avatar-menuen (`openAvatarMenu()`, Back → Hall of fame).
-  Størrelsen er `--avd` (124 px desktop, 112 px mobil, 100 px under 380 px, 96 px på skrå telefon).
+  langsomt (kun transform) – INGEN blyant-mærkat. Et tryk åbner avatar-menuen (`openAvatarMenu()`, Back → Hall of fame). Størrelsen er `--avd`
+  (124 px desktop, 112 px mobil, 100 px under 380 px, 96 px på skrå telefon);
   **"Your top 3"** (`#fameTop`, tegnes af `renderBoard()`): flot hvid-blå overskrift `.topHead` (INGEN medaljer omkring eller i chipsene) – kun et enkelt
-  tal 1, 2, 3 i et hvid-blåt bånd hen over toppen af hvert kort (`.rk`, ejeren valgte mock-up "D · Top band" frem for hjørne-fane, stort tal, billet-stub og
-  vandmærke; guld for en ny score), ikke "1st/2nd/3rd"; tre chips på en række – `roadball-top5` gemmer stadig 5, kun 3 vises.
+  tal 1, 2, 3 i et hvid-blåt bånd hen over toppen af hvert kort (`.rk`, ejeren valgte mock-up "D · Top band"; guld for en ny score), ikke "1st/2nd/3rd";
+  tre chips på en række – `roadball-top5` gemmer stadig 5, kun 3 vises;
+  en tynd streg og **Hall of fame**: de 3 bedste online (`loadHallOfFame()` → `showHallOfFame()`, hentes når kort-skærmen vises, højst én gang i minuttet,
+  OG hvert `FAME_POLL_MS` (20 s), mens skærmen eller kortets Hall of fame-knap kan ses – ikke under spil eller i en skjult fane; World Scores' hentning
+  opdaterer den også – ejerens ønske: andre spilleres nye avatarer skal dukke op). Overskriften skal skille sig ud (`.fameHead`: stor guldtekst med glød og
+  👑 på hver side; INGEN undertitel). Et podie med STORE avatarer (fokus på avatarerne): guld i midten og størst (`li.r1`), sølv til venstre, bronze til
+  højre, medalje på avataren, scoren under og "YOU" øverst. Avataren tegnes i 256×256, så den er skarp. Mens listen hentes står "Loading…", er den tom
+  "No scores yet", og fejler hentningen "Could not load the Hall of fame" (`#fameEmpty`);
+  til sidst en sej neon-knap til **World Scores** (`#fameScores.onlineBtn`: blå-lilla med 🌍 og en pulserende LIVE-prik; Back fra World Scores → Hall of fame).
 - **Online leaderboard-panelet** (`#onlineList`): top 10 som kort med STORE avatarer (88 px for top 3 med guld/sølv/bronze-kant, ellers 72 px),
   "YOU" under ens egen avatar. Refresh-knappen er en gylden pille, hvis pil snurrer, mens listen hentes (`.loading`).
   Tastaturstyring (← → / A D, mellemrum, M = mute). Musen er skjult under spil (`body.playing`), synlig ved død og i menuen.
@@ -369,18 +370,22 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `openSecret()`/`closeSecret()` kalder `unzoom()`.
 - **Skærmenes rækkefølge (ejerens ønske, dec. 2026):** intro → Hall of fame → **kort-skærmen** (`body.mapOpen`, `showMapScreen()`, sættes i
   `finishIntro()`) → tryk på en bane → **forsiden** med den bane (`showStartScreen()`) → Start. Forsidens "← Back" fører tilbage til kortet (også Escape).
-  Kort-skærmen: menuens stjernehimmel, logoet, Shop- og Hall of fame-øerne, kortet, "☰ Menu" og pungen – intet andet. Logoet er forsidens (`#title`: ROAD BALL + vejen med den
+  Kort-skærmen: menuens stjernehimmel, logoet, Hall of fame- og Shop-knapperne under logoet, kortet, "☰ Menu" og pungen – intet andet. Logoet er forsidens (`#title`: ROAD BALL + vejen med den
   rullende bold, ejerens ønske) – lidt mindre på kortet og med god luft over logoet og mellem vejen og kortet (ejerens ønske; `body.mapOpen #title`,
-  endnu mindre på skrå telefon, så den øverste række øer kan ses). Kort-skærmen starter ALTID helt oppe (ejerens ønske, dec. 2026 – `scrollTop = 0` i
-  `showMapScreen()`, også når den valgte bane ligger længere nede). Mellemrum/Enter starter IKKE en tur derfra. 3D-scenen tegnes ikke bag
+  endnu mindre på skrå telefon, så den øverste række øer kan ses). Efter introen starter kort-skærmen helt oppe (ejerens ønske); kommer man tilbage fra en
+  bane (forsidens eller dødsskærmens Back / Escape → `showMapScreen(true)`), rulles den valgte bane (med nålen og navnet) ind midt på skærmen (ejerens ønske). Mellemrum/Enter starter IKKE en tur derfra. 3D-scenen tegnes ikke bag
   kortet (`overlayCovers()`). Menuen, shoppen og Hall of fame kan åbnes oven på kortet; Close/Back fører tilbage til kortet (samme sted, `mapScrollY` – det er IKKE at "komme ind" på kortet). Dødsskærmens "← Back" → kortet. Intet under kortet (scoreboard-kortet er fjernet).
-- **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
-  og farten skifter tilfældigt; animationerne står stille, når logoet ikke kan ses). For ejeren ER logoet teksten + bolden + vejen samlet;
-  vejen er lige så bred som ROAD BALL-teksten og stikker kun lidt ud i siderne (`.mlRoad`: `align-self: stretch; margin: 0 -8px`). "← Back" og Start – INGEN Map- og Menu-knap (ejerens ønske; Menu
-  findes på kortet). Efter død: "← Back" (til kortet) og Restart.
-  **Spillerens avatar på forsiden** (ejerens ønske, dec. 2026): `#startAv` (lærred `#startAvatar`) i samme regnbue-ring som menuens (`.avRing`),
-  over logoet – LEVENDE (`AV.animate(..., 'idle', { talk: false })`, taler ikke). Et tryk åbner avatar-menuen; dens Back fører tilbage til forsiden.
-  På skrå telefon sidder den lille (52 px) øverst i midten mellem Back og pungen, så Start ikke skubbes ud. Ikke på dødsskærmen (den har sin egen avatar).
+- **Logoet** (`#title.miniLogo`, kun på kort-skærmen nu): ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne
+  glider forbi, og farten skifter tilfældigt; animationerne står stille, når logoet ikke kan ses. For ejeren ER logoet teksten + bolden + vejen samlet;
+  vejen er lige så bred som ROAD BALL-teksten og stikker kun lidt ud i siderne (`.mlRoad`: `align-self: stretch; margin: 0 -8px`).
+- **Forside** (ejerens ønske, dec. 2026): nattehimlen med stjerner som kortet og menuen (`body:not(.playing):not(.dead) #overlay`; 3D-scenen tegnes IKKE bag
+  den – `overlayCovers()`), og i stedet for logoet den valgte banes STORE ø fra kortet (`#startLevel`: `#startIsle` = `map/<bane>.webp`, svæver langsomt,
+  med banens navn i en guld-pille `#startName` under; `showStartIsle()` i `loadStartLevel()`). "← Back" og Start – INGEN Map- og Menu-knap (Menu findes på
+  kortet). Efter død: "← Back" (til kortet) og Restart; dødsskærmen viser stadig banen bagved (ikke stjerner).
+  **Spillerens avatar på forsiden** står OVEN PÅ øen som nålen på kortet (ejerens ønske): `#startAv` (lærred `#startAvatar`) i regnbue-ringen (`.avRing`)
+  med en lille guld-pil ned (`.pinTip`), inde i `.slStage` sammen med øen (de svæver sammen) – cirklen stikker lidt op over billedets kant, pilen peger ned
+  i øens øverste tredjedel. LEVENDE (`AV.animate(..., 'idle', { talk: false })`, taler ikke). Et tryk åbner avatar-menuen; dens Back fører tilbage til
+  forsiden. Størrelse 96/88 px, 54 px på skrå telefon (øen er mindre dér, så Start kan ses). Ikke på dødsskærmen (den har sin egen avatar).
 - **Back går tilbage til dér, man kom fra (ejerens regel):** `openPanel()` husker for hver undermenu, hvor den blev åbnet fra (`panelTrail`: 'out' = uden
   for menuen – forsiden, kortet eller dødsskærmen –, null = menuen, ellers en anden undermenu), og `panelBack()` (Back-knappen, tryk på baggrunden,
   Escape) går dertil. Fx: forsidens avatar → avatar-menuen → Back → forsiden; kortets bane til salg → shoppen → Back → kortet; Ball style → låst
@@ -388,7 +393,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Styringen vises i et lille mørkt kort (`#msg .ctlHint`) med kopier af de rigtige knapper: mobil "[◀][▶] Hold to steer  [⭐] Star power",
   desktop "[←][→] Steer  [Space] Star power". Ingen lange sætninger; kortet holder sig på én linje fra 360 px (ombrydes pænt på mindre skærme).
   Pungen (`#walletPill`) åbner shoppen, når man ikke spiller (direkte – Back fører tilbage til dér, man trykkede).
-- **Menu** (`body.menuOpen`, `openMenu()`/`closeMenu()`, Close eller Escape lukker): ingen "Menu"-overskrift (ejerens ønske – kun Close-knappen); hverken Shop, Hall of fame eller banekortet er i menuen – de står på kort-skærmen,
+- **Menu** (`body.menuOpen`, `openMenu()`/`closeMenu()`, Close eller Escape lukker): en enkel overskrift (`#menuTitle`: kun "MENU" i en kølig blå gradient med glød – INGEN ikoner, ejerens ønske); hverken Shop, Hall of fame eller banekortet er i menuen – de står på kort-skærmen,
   og resten som en liste i interface-stil (`#menuList`, `.mRow`: mørke rækker, ingen guldkant – KUN den valgte bane har guldkant).
   Hver række åbner en **undermenu**, der får hele skærmen (`openPanel()` sætter `body.subOpen`; "← Back" går tilbage). Ball-rækken viser ens egen bold (`#menuBall`).
   Vælger man en (åben) bane på kortet, vises forsiden med den bane klar i baggrunden (`showStartScreen()`/`loadStartLevel()` – ingen gammel dødsskærm/score).
@@ -547,7 +552,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (`.shopHead`: guld-mærke med poser og funklende ✦, stor guld "SHOP" – INGEN pille under titlen, ejeren fjernede "Levels · Ball styles"). Afsnittene hedder KUN "Levels"
   og "Ball styles" – uden ikoner, store guld-overskrifter med guldstreger i siderne (`.shopLabel`) og en skillelinje (`.shopDiv`)
   imellem. Ingen "Level N" på shoppens banekort.
-- **Shoppen åbnes fra kortet** (ejerens ønske, dec. 2026): Shop-øen øverst til venstre på kortet (`#mapShop` → `openShopFor()`, Back → kortet) og pungen.
+- **Shoppen åbnes fra kortet** (ejerens ønske, dec. 2026): Shop-knappen under logoet til højre på kortet (`#mapShop` → `openShopFor()`, Back → kortet) og pungen.
   Shop-rækken i menuen (`#btnShop`) er FJERNET.
 - **Banekortet** (`#grid.lvlMap` på kort-skærmen, ejerens ønske, dec. 2026 – afløste banefliserne): banerne er svævende 3D-øer i nattehimlen forbundet af en sti af prikker.
   Hver ø er banen "opsummeret" som et lille tegneserie-diorama bygget af spillets EGNE modeller (vej, kanter og "lava" fra banen, og dens kendetegn:
@@ -561,13 +566,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   evt. Buy-pillen (`.sub`). Spillerens avatar står som en hoppende nål (`#mapPin`, lærred `#mapAvatar`, står stille – `AV.draw`) over den valgte bane.
   Stadig: KUN banens navn, Buy-knappen og låsen (ALDRIG "Level N" eller "Finish …"; hvad der skal til, står i `title`/hints).
   Tryk: åben bane → forsiden med banen, låst bane → ryster (`nope`), bane til salg → shoppen (Back → kortet). Knapperne hedder stadig `lvlCity` … `lvlPsych`.
-  **Kortets særlige øer** (ejerens ønske, dec. 2026): over banerne står to mindre øer (`.node.extra`, størrelse `--f` ≈ 0,72 × `--n`) i yderkolonnerne:
-  **Shop** til venstre (`#mapShop`, `map/shop.webp`: markedsbod med stribet markise, bolde, poser, skattekiste, mønter, guldmønt-skilt; guld glød) og
-  **Hall of fame** til højre (`#mapFame`, `map/fame.webp`: podie 2·1·3 foran et rødt teatertæppe, rødt tæppe, guldstolper, pokaler; lilla glød).
-  `layoutMap()` sætter dem øverst og flytter banerne ned under dem (`lvTop`); stien er uændret. Hall of fame-øen viser de 3 bedste spilleres avatarer
-  SMÅ og STILLE (`AV.draw`, 96 px, i `.famers i` – sættes i `showHallOfFame()`) stående på podiets trin; deres pladser (% af billedet, `left`/`top` i
-  markuppen) er trinene, som `map-bake.mjs` skriver ud for `fame` – bages øen om, så ret pladserne. Opskrifterne står i `SPECIAL` i `map-bake-hook.js`
-  (bag med `map-bake.mjs shop,fame`).
+  **Knapperne under logoet** (ejerens ønske, dec. 2026): Hall of fame til VENSTRE og Shop til HØJRE – to rektangulære 2D-knapper (`.mapBtn` i `#mapBtns`)
+  i en række, der er præcis lige så bred som logoets vej (`#logoBox` er lige så bred som logoet; rækken er `width: 0; min-width: calc(100% + 16px)`;
+  `#logoBox` er `display: contents` på andre skærme). Højden er `--bh` (150 px desktop, 118 mobil, 108 under 380 px, 96 på skrå telefon).
+  **Hall of fame** (`#mapFame`, lilla): guld-titel og et 2D-podie 2 · 1 · 3 (`.podium`/`.step`: sølv, guld, bronze med tallet i Luckiest Guy) med de 3
+  bedste spilleres avatarer SMÅ og STILLE (`AV.draw`, 96 px) oven på trinene – `showHallOfFame()` fylder `.famers i` i rækkefølgen 1., 2., 3. (1. plads er
+  først i DOM'en; CSS `order` sætter den i midten). **Shop** (`#mapShop`, guld): en 2D-markedsbod i inline SVG (`.shopArt`: stribet markise, guldmønt-skilt,
+  tre bolde, disk og en møntstak). De gamle 3D-øer til shop/fame er fjernet (opskrifterne `SPECIAL` i `map-bake-hook.js` kan stadig bage dem).
 - **Menuens rækker:** Nye menupunkter er rækker i `#menuList`
   (INGEN overskrifter i listen længere – "Your stuff" og "Music & sound" er fjernet efter ejerens ønske; rækkerne: Avatar, Ball style, Music,
   Own music, Sound, Danger zone – Shop er flyttet til kortet), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage, og et klik/tryk
