@@ -75,6 +75,8 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
 - **Touch (`pointer: coarse`):** tre lige store knapper i hele bredden nederst: ◀, ⭐ (stjerne), ▶. KUN ◀ ▶ styrer (`padSide()`) –
   ikke tryk eller træk på selve skærmen (ejeren har valgt det fra). En finger, der glider fra ◀ til ▶, skifter retning; glider den væk, stopper den.
   Hver finger spores i `fingers`, nyeste vinder, man kan glide fra side til side.
+  Har man en stjerne klar, svæver en lille gylden "PRESS" (`#tpPress`, Luckiest Guy, hopper op og ned) over ⭐-knappen – UDEN pil
+  (ejeren fjernede den). På langs ligger den inde i knappen til venstre for stjernen (bolden ruller lige over knapperne dér).
 
 ### Tjekliste for hver ændring
 
@@ -293,7 +295,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `manifest.json` (display fullscreen → standalone, ikoner 192/512 + maskable) og `apple-mobile-web-app-status-bar-style` **black**
   (sort statuslinje, spillet starter under den). Brug ALDRIG black-translucent: iOS 26+ giver så hjemmeskærms-appen forkert højde med
   et lyseblåt bånd foroven og forneden (ejerens iPhone, dec. 2026; WebKit-fejl 301108/301994). Efter en ændring af disse tags skal
-  appen fjernes og lægges på hjemmeskærmen igen, før det virker. Chrome kræver
+  appen fjernes og lægges på hjemmeskærmen igen, før det virker. Som app maler iOS 26+ statuslinjen i sidens baggrundsfarve – derfor er
+  `html, body` mørke (#0b0c10) i `(display-mode: standalone/fullscreen)`; i browseren er de stadig lyseblå (#a9c4dc). Chrome kræver
   ingen service worker (tjekket med CDP `Page.getInstallabilityErrors`) – tilføj ikke en, den kan låse spillerne fast i en gammel version.
   NB: app'en hører til adressen – skifter spillet domæne, skal folk installere igen, og på iPhone har app'en sine egne gemte data (ikke Safaris).
 - **Intro (ejerens ønske):** "CLICK TO START" → logo-animationen (ROAD BALL) → **Hall of fame** (`#introFame`: de 3 bedste online på et

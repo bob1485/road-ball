@@ -35,6 +35,9 @@
   /* Logo-skrift: Luckiest Guy (Apache 2.0, fonts/) – super fed tegneserie-skrift */
   @font-face { font-family: 'Luckiest Guy'; src: url(fonts/LuckiestGuy.woff2) format('woff2'); font-display: block; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #a9c4dc; font-family: system-ui, sans-serif; }
+  /* Som hjemmeskærms-app maler iPhone (iOS 26+) statuslinjen i sidens baggrundsfarve – den lyseblå gav et lyst bånd foroven
+     (ejerens iPhone, dec. 2026). Mørk som top-rammen, så det ser ud som én bjælke. */
+  @media (display-mode: standalone), (display-mode: fullscreen) { html, body { background: #0b0c10; } }
   canvas { display: block; }
   .coin { display: inline-block; width: .85em; height: .85em; border-radius: 50%; vertical-align: -0.08em;
           background: radial-gradient(circle at 35% 35%, #fff4b0, #ffc83d 45%, #c98a00); box-shadow: inset 0 0 0 2px #a87000; }
@@ -88,6 +91,23 @@
   #tpStar.ready { opacity: 1; filter: none; background: linear-gradient(#ffe14de6, #ff8beae6) !important; color: #3a0a33 !important;
                   border-color: #fffc !important; animation: starPulse 1s ease-in-out infinite; }
   #tpStar.active { opacity: 1; filter: none; background: linear-gradient(135deg, #ff4fd8, #7b5cff, #3ad1ff) !important; }
+  /* "PRESS" svæver over ⭐-knappen, når man har en stjerne klar (ejerens ønske, kun telefon – #touchPad findes kun på touch; INGEN pil –
+     ejeren fjernede den). Sidder i #touchPad (ikke i knappen), så den ikke pulserer med knappen; kun transform animeres. */
+  #tpPress { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); display: none; pointer-events: none; }
+  #tpPress.show { display: block; }
+  #tpPress i { display: flex; flex-direction: column; align-items: center; will-change: transform; animation: tpBob .6s ease-in-out infinite alternate; }
+  #tpPress b { font: 400 21px/1 'Luckiest Guy', system-ui, sans-serif; letter-spacing: 1.5px; text-transform: uppercase; color: #ffe14d;
+               -webkit-text-stroke: 5px #5a2e00; paint-order: stroke fill; text-shadow: 0 3px 0 #5a2e00, 0 0 14px #ff8beacc; }
+  @keyframes tpBob { from { transform: translateY(-5px); } to { transform: translateY(4px); } }
+  /* Telefon på langs: bolden ruller lige over knapperne, så hintet ligger INDE i ⭐-knappen til venstre for stjernen */
+  @media (max-height: 500px) {
+    #tpPress { bottom: auto; top: 0; height: min(104px, 15vh); transform: translateX(calc(-100% - 24px)); }
+    #tpPress.show { display: flex; align-items: center; }
+    #tpPress i { animation-name: tpBobX; }
+    #tpPress b { font-size: 14px; letter-spacing: 1px; -webkit-text-stroke-width: 4px; text-shadow: 0 2px 0 #5a2e00; }
+  }
+  @keyframes tpBobX { from { transform: translateX(-3px); } to { transform: translateX(2px); } }
+  @media (prefers-reduced-motion: reduce) { #tpPress i { animation: none; } }
   #runCoins.bump { animation: bump .25s; }
   /* Mønt-tallene over bolden (se coinPop). De skal føles LETTE (ejeren: tal, der hang over bolden, fik den til at se ud, som om den bremsede):
      de stiger hurtigt op og toner ud. YDELSE – spillet må aldrig hakke: Web Animations API med faste pixel-værdier (ingen CSS-variabler),
@@ -1408,7 +1428,7 @@
 <div id="progress"><div class="pl">🏙️ CITY → 🌴 JUNGLE</div><div class="bar"><div id="progressFill"></div></div></div>
 <div id="starFlash"></div><div id="slimeFx"></div><div id="crazyFx"></div><div id="skyVeil" aria-hidden="true"></div><div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
 <div id="starDock" aria-hidden="true"><span class="sdStars" id="sdStars">⭐</span><span class="sdN" id="sdN">×1</span><span class="sdKey">SPACE</span><span class="sdHint" id="sdHint">use star</span><span class="sdBar" id="sdBar"></span></div>
-<div id="touchPad"><div id="tpLeft">◀</div><div id="tpStar"><b>⭐</b><small id="tpStarN">×0</small></div><div id="tpRight">▶</div></div>
+<div id="touchPad"><div id="tpLeft">◀</div><div id="tpStar"><b>⭐</b><small id="tpStarN">×0</small></div><div id="tpRight">▶</div><span id="tpPress" aria-hidden="true"><i><b>Press</b></i></span></div>
 <div id="overlay"><div id="overlayInner">
   <!-- Lille udgave af intro-logoet: ROAD BALL + en vej, hvor ens egen bold ruller frem og tilbage -->
   <div id="title" class="miniLogo" role="img" aria-label="Road Ball"><div class="mlWords"><span>ROAD</span><span>BALL</span></div><div class="mlStage"><div class="mlBallWrap"><canvas id="mlBall" width="128" height="128"></canvas><div class="mlShade"></div></div><div class="mlRoad"><div class="mlDash"></div></div></div></div>
@@ -6437,6 +6457,7 @@ function updateStarUI() {
   pill.textContent = starT > 0 ? `⭐ ${starT.toFixed(1)}s` : `⭐ ×${starCharges}`; // "SPACE" står i boksen under bolden (desktop)
   $('tpStarN').textContent = starT > 0 ? starT.toFixed(0) + 's' : '×' + starCharges;
   $('tpStar').classList.toggle('ready', starCharges > 0 && starT <= 0);
+  $('tpPress').classList.toggle('show', starCharges > 0 && starT <= 0);   // "PRESS" over knappen (kun synlig på touch)
   $('tpStar').classList.toggle('active', starT > 0);
   if (!touch) { // desktop: samme info midt for neden under bolden
     const dock = $('starDock');
