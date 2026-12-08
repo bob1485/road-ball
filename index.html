@@ -1384,7 +1384,7 @@
   }
   /* Spillerens avatar i en stor cirkel, der stikker op over scoreboard-kortet over "Your top 3" (ejerens ønske, dec. 2026) – et tryk
      åbner avatar-menuen. Halvdelen ligger over kortets kant; kortet får plads foroven og indeni. Regnbue-ringen drejer langsomt
-     (kun transform – grafikkortet). Ingen blyant-mærkat (ejeren fjernede den). Avataren tegnes i 256 px (skarp), står stille (som menuens andre). */
+     (kun transform – grafikkortet). Ingen blyant-mærkat (ejeren fjernede den). Avataren tegnes i 256 px (skarp) og er levende (AV.animate, taler ikke). */
   #board { --avd: 124px; position: relative; }
   body.menuOpen #board { margin-top: calc(var(--avd) * .5 + 10px); padding-top: calc(var(--avd) * .5 + 16px); }
   #boardAv { position: absolute; left: 50%; top: calc(var(--avd) * -.5); z-index: 1; width: var(--avd); height: var(--avd); margin: 0; padding: 0;
@@ -8487,9 +8487,10 @@ let avTab = 'hair';
 function saveAvatar() {
   localStorage.setItem('roadball-avatar', AV.encode(avatar));
   // Alle steder, hvor ens egen avatar står – også dødsskærmen, så den er opdateret, når man går fra menuen tilbage til den.
-  // Levende (ejerens ønske): den store i avatar-menuen og dødsskærmens; de små i menuen og top-rammen står stille.
-  for (const id of ['menuAvatar', 'hudAvatar', 'boardAvatar']) AV.draw($(id), avatar);
-  AV.animate($('bigAvatar'), avatar); AV.animate($('dAvatar'), avatar, 'dizzy');
+  // Levende (ejerens ønske): den store i avatar-menuen, dødsskærmens og den store over "Your top 3" i menuen (den taler ikke – den
+  // trækker vejret, blinker og kigger rundt, så den ikke snakker oven i Hall of fame); de små i menuen og top-rammen står stille.
+  for (const id of ['menuAvatar', 'hudAvatar']) AV.draw($(id), avatar);
+  AV.animate($('bigAvatar'), avatar); AV.animate($('dAvatar'), avatar, 'dizzy'); AV.animate($('boardAvatar'), avatar, 'idle', { talk: false });
   renderAvatarOptions();
 }
 function renderAvatarTabs() {
