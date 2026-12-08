@@ -5697,11 +5697,12 @@ function epicPlanFor(z) {
   return p;
 }
 // Udødeligheds-stjerner (ejerens regel, dec. 2026): hver bane – og hver 1000 m af den endeløse Psychedelic – har ALTID én stjerne,
-// sjældent to og endnu sjældnere tre (STAR_ODDS). De ligger et tilfældigt sted mellem 2/6 og 4/6 inde i banen, mindst STAR_GAP m fra
-// hinanden og aldrig omkring det episke æble (guide-æblet, hoppet op og landingen). Ingen stjerner i himmel-bonussen (ejerens ønske).
-// Stjernen lige efter en målstreg (goalStar) kommer oven i.
+// sjældent to og endnu sjældnere tre (STAR_ODDS). Den første ligger et tilfældigt sted i banens 3. sjettedel (mellem 2/6 og 3/6 –
+// ejerens ønske), de sjældne ekstra kommer EFTER den og før 4/6. Mindst STAR_GAP m fra hinanden og aldrig omkring det episke æble
+// (guide-æblet, hoppet op og landingen; guide-æblet ligger tidligst 400 m inde, så der er altid plads til den første). Ingen stjerner
+// i himmel-bonussen (ejerens ønske). Stjernen lige efter en målstreg (goalStar) kommer oven i.
 let starPlans = new Map();
-const STAR_FROM = 2 / 6, STAR_TO = 4 / 6, STAR_GAP = 40;
+const STAR_FROM = 2 / 6, STAR_FIRST_TO = 3 / 6, STAR_TO = 4 / 6, STAR_GAP = 40;
 const STAR_ODDS = [0.75, 0.2, 0.05];   // 1, 2 eller 3 stjerner i banen
 function starPlanFor(z) {
   const from = planFrom(z);
@@ -5710,12 +5711,19 @@ function starPlanFor(z) {
   const ep = epicPlanFor(from - 1), r = Math.random();
   const n = r < STAR_ODDS[0] ? 1 : r < STAR_ODDS[0] + STAR_ODDS[1] ? 2 : 3;
   p = [];
-  for (let tries = 0; p.length < n && tries < 400; tries++) {
-    const sz = from - LEVEL_LEN * rand(STAR_FROM, STAR_TO);
-    if (ep && sz <= ep.gz + SEG_LEN + 10 && sz >= ep.gz - 120) continue; // ikke omkring det episke æble (se epicNear)
-    if (p.some(o => Math.abs(o - sz) < STAR_GAP)) continue;
-    p.push(sz);
-  }
+  const pick = (a, b) => {                                            // et tilfældigt, ledigt sted mellem andel a og b af banen
+    for (let tries = 0; tries < 400; tries++) {
+      const sz = from - LEVEL_LEN * rand(a, b);
+      if (ep && sz <= ep.gz + SEG_LEN + 10 && sz >= ep.gz - 120) continue; // ikke omkring det episke æble (se epicNear)
+      if (p.some(o => Math.abs(o - sz) < STAR_GAP)) continue;
+      return sz;
+    }
+    return null;
+  };
+  const first = pick(STAR_FROM, STAR_FIRST_TO);
+  if (first !== null) p.push(first);
+  const after = first === null ? STAR_FROM : (from - first) / LEVEL_LEN;
+  for (let i = 1; i < n; i++) { const sz = pick(after, STAR_TO); if (sz !== null) p.push(sz); }
   starPlans.set(from, p);
   return p;
 }
