@@ -1,5 +1,5 @@
 // Laver kortets øer (map/<bane>.webp): hver bane som en lille svævende 3D-ø, bygget af spillets egne modeller.
-// Kør fra repoets rod:  node .claude/skills/road-ball/scripts/map-bake.mjs [bane,bane,…]
+// Kør fra repoets rod:  node .claude/skills/road-ball/scripts/map-bake.mjs [bane,bane,…]   (også kortets særlige øer: shop, fame)
 // Kræver playwright-core (npm i playwright-core et sted, hvor node kan finde den) og Chrome (eller sæt CHROME=sti).
 // Øernes indhold (ting, farver, kamera) står i map-bake-hook.js. Øerne bygges ens hver gang (faste tilfældige tal per bane) – kun små
 // detaljer i spillets egne teksturer (fx hvilke vinduer der lyser) kan skifte fra gang til gang.
@@ -34,6 +34,6 @@ for (const l of LVLS) {
   const out = path.join(ROOT, 'map', l + '.webp');
   fs.writeFileSync(out, Buffer.from(r.webp.split(',')[1], 'base64'));
   const cut = Object.entries(r.edge).filter(([, n]) => n).map(([s]) => s);
-  console.log(`${l}: ${Math.round(fs.statSync(out).size / 1024)} KB${cut.length ? '  ADVARSEL: rører kanten (' + cut.join(', ') + ') – flyt/skalér tingene' : ''}`);
+  console.log(`${l}: ${Math.round(fs.statSync(out).size / 1024)} KB${cut.length ? '  ADVARSEL: rører kanten (' + cut.join(', ') + ') – flyt/skalér tingene' : ''}${r.spots.length ? '  podiets trin (% af billedet, til FAME_SPOTS): ' + JSON.stringify(r.spots) : ''}`);
 }
 await browser.close(); server.close();

@@ -29,7 +29,10 @@ window.__mapBake = (() => {
     g.add(slab(2 * R, 2 * R, 2.2, 0.45, 0, [L.top, col(L.layers[0])]));
     g.add(slab(2 * R - 0.1, 2 * R - 0.1, 2.2, 0.9, -0.6, [col(L.layers[1]), col(L.layers[1])]));
     g.add(slab(2 * R - 0.3, 2 * R - 0.3, 2.2, 0.8, -1.65, [col(L.layers[2]), col(L.layers[2])]));
-    // klippen, der hænger under øen
+    g.add(rockCone(L.rock));
+    return roadOn(g, L, lvl);
+  }
+  function rockCone(rock) { // klippen, der hænger under øen
     const cone = new THREE.ConeGeometry(1, 1, 12, 5); cone.rotateX(Math.PI); cone.translate(0, -0.5, 0);
     const pp = cone.attributes.position, seen = new Map();
     for (let i = 0; i < pp.count; i++) { const vy = pp.getY(i); if (vy > -0.05) continue;
@@ -37,9 +40,10 @@ window.__mapBake = (() => {
       let off = seen.get(key); if (!off) { off = [rand(-0.16, 0.16), rand(-0.06, 0.06), rand(-0.16, 0.16)]; seen.set(key, off); }
       pp.setXYZ(i, pp.getX(i) + off[0], vy + off[1], pp.getZ(i) + off[2]); }
     cone.scale(R * 0.98, 8.5, R * 0.98); cone.rotateY(0.26); cone.translate(0, -2.3, 0);
-    const rockGeo = tintGeo(cone.toNonIndexed(), L.rock[0], L.rock[1], -2.3, -10.8, 0.1); rockGeo.computeVertexNormals();
-    g.add(new THREE.Mesh(rockGeo, isleRockMat));
-    // vejen (hævet), kanter og "lavaen" på hver side
+    const rockGeo = tintGeo(cone.toNonIndexed(), rock[0], rock[1], -2.3, -10.8, 0.1); rockGeo.computeVertexNormals();
+    return new THREE.Mesh(rockGeo, isleRockMat);
+  }
+  function roadOn(g, L, lvl) { // vejen (hævet), kanter og "lavaen" på hver side
     const road = new THREE.Mesh(uvScale(new THREE.BoxGeometry(2 * ROAD, ROAD_Y + 0.3, 2 * R), 1, 2 * R / 8), [L.curb, L.curb, L.road, L.curb, L.curb, L.curb]);
     road.position.set(0, (ROAD_Y - 0.3) / 2, 0); g.add(road);
     for (const s of [-1, 1]) {
@@ -120,22 +124,103 @@ window.__mapBake = (() => {
       put(g, makeEyeball(), 0.5, 1.4, 0.55, 0.4); put(g, makeDiscoBall(), 5.6, 5.6, 1.3, 0, 2.6, 0.5); coins(g, -0.9, 3.6);
     },
   };
+  // ---- kortets særlige øer (ejerens ønske, dec. 2026): Shop (en lille markedsbod) og Hall of fame (et podie på en scene) ----
+  // Ingen vej – bare en plads. Hall of fame giver også punkterne midt på podiets trin (spots), hvor spillet lægger de 3 bedste spilleres avatarer.
+  const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, ...o });
+  const gold = mat(0xffc83d, { metalness: 0.35, roughness: 0.32, emissive: 0x3a2600 });
+  const stripes = (a, b, n = 8) => new THREE.MeshStandardMaterial({ roughness: 0.75, map: canvasTex(64, (g, S) => { for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? b : a; g.fillRect(i * S / n, 0, S / n + 1, S); } }) });
+  const dots = (bg, fg) => new THREE.MeshStandardMaterial({ roughness: 0.5, map: canvasTex(64, (g, S) => { g.fillStyle = bg; g.fillRect(0, 0, S, S); g.fillStyle = fg;
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.beginPath(); g.arc((x + (y % 2) * 0.5) * S / 4 + 4, y * S / 4 + 8, 5, 0, 7); g.fill(); } }) });
+  const numMat = (n, bg, fg) => new THREE.MeshStandardMaterial({ roughness: 0.6, map: canvasTex(128, (g, S) => { g.fillStyle = bg; g.fillRect(0, 0, S, S);
+    g.fillStyle = fg; g.font = '400 92px "Luckiest Guy", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, S / 2, S / 2 + 8); }) });
+  function place(g, obj, x, z, s = 1, ry = 0, y = 0, shadow = 1) {
+    obj.scale.multiplyScalar(s); obj.rotation.y += ry; obj.position.set(x, y, z); g.add(obj);
+    if (shadow) { obj.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(obj), sz = b.getSize(new THREE.Vector3());
+      const sh = new THREE.Mesh(shGeo, shMat); sh.scale.set(sz.x * 1.05 * shadow, 1, sz.z * 1.05 * shadow); sh.position.set((b.min.x + b.max.x) / 2, 0.02, (b.min.z + b.max.z) / 2); g.add(sh); }
+    return obj;
+  }
+  const coinStack = n => { const g = new THREE.Group(); for (let i = 0; i < n; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.15, 20), gold); c.position.set(rand(-0.06, 0.06), 0.08 + i * 0.16, rand(-0.06, 0.06)); g.add(c); } return g; };
+  const bag = (body, handle) => { const g = new THREE.Group(); g.add(box(1.3, 1.5, 0.8, body, 0, 0.75, 0));
+    const h = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.06, 8, 16, Math.PI), handle); h.position.y = 1.5; g.add(h); return g; };
+  const trophy = () => { const g = new THREE.Group(), pts = [[0, 0], [0.55, 0], [0.55, 0.12], [0.18, 0.3], [0.14, 0.9], [0.32, 1.05], [0.62, 1.4], [0.66, 2.0], [0.58, 2.02], [0.52, 1.46], [0, 1.2]].map(([x, y]) => new THREE.Vector2(x, y));
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 20), gold));
+    for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 8, 16, Math.PI), gold); h.rotation.z = s * Math.PI / 2; h.position.set(s * 0.66, 1.62, 0); g.add(h); }
+    return g; };
+  function plainBase(top, layers, rock) {
+    const g = new THREE.Group();
+    g.add(slab(2 * R, 2 * R, 2.2, 0.45, 0, [top, col(layers[0])]));
+    g.add(slab(2 * R - 0.1, 2 * R - 0.1, 2.2, 0.9, -0.6, [col(layers[1]), col(layers[1])]));
+    g.add(slab(2 * R - 0.3, 2 * R - 0.3, 2.2, 0.8, -1.65, [col(layers[2]), col(layers[2])]));
+    g.add(rockCone(rock));
+    return g;
+  }
+  const SPECIAL = {
+    shop: () => { // markedsbod med stribet markise, bolde på disken, indkøbsposer, en skattekiste og mønter – og en stor guldmønt som skilt
+      const g = plainBase(mat(0xf3dfb0), [0xffd36b, 0xe89a2c, 0xa8581c], [0xb8703a, 0x5a2a12]), P = new THREE.Group();
+      const wood = mat(0xb5793f), dark = mat(0x7a4a22), awn = stripes('#ff4f6d', '#fff4e0', 10);
+      P.add(box(8.2, 0.08, 2.4, mat(0xe9cf98), 0, 0.04, 0.6)); // stenene foran boden
+      place(P, box(7.4, 1.8, 2.4, wood, 0, 0.9, 0), 0, -2.6, 1, 0, 0.9, 1.1);
+      P.add(box(7.7, 0.2, 2.7, mat(0xfff1d6), 0, 1.9, -2.6));
+      for (const x of [-3.6, 3.6]) for (const z of [-1.4, -3.8]) P.add(box(0.32, 4.7, 0.32, dark, x, 2.35, z));
+      const roof = box(8.6, 0.22, 3.6, awn, 0, 4.85, -2.6); roof.rotation.x = 0.26; P.add(roof);
+      P.add(box(8.6, 0.7, 0.14, awn, 0, 4.25, -0.78));
+      const sign = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.28, 32), gold); sign.rotation.x = Math.PI / 2; sign.position.set(0, 6.5, -2.9); P.add(sign);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.09, 8, 28), mat(0xd99a14, { metalness: 0.3, roughness: 0.4 })); ring.position.set(0, 6.5, -2.75); P.add(ring);
+      const balls = [stripes('#ffd23f', '#ff4f8b', 6), dots('#3bd5ff', '#ffffff'), stripes('#9b5bff', '#3cff9e', 6)];
+      balls.forEach((m, i) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.8, 24, 16), m); b.rotation.set(0.4, i, 0.9); b.position.set(-2.4 + i * 2.4, 2.8, -2.5); P.add(b); });
+      place(P, bag(mat(0xff5fa8), gold), -3.3, 2.2, 1.25, 0.35);
+      place(P, bag(stripes('#ffd23f', '#ffffff', 6), mat(0xff5fa8)), -1.7, 3.5, 1.05, -0.25);
+      place(P, makeChest(), 3.2, 2.2, 1.7, -0.5);
+      place(P, coinStack(5), 1.3, 3.8, 1.1); place(P, coinStack(3), 2.4, 4.6, 1.1); place(P, coinStack(7), 4.6, 4.2, 1.1);
+      P.scale.setScalar(1.12); g.add(P);
+      return [g, []];
+    },
+    fame: () => { // en scene: rødt tæppe op til et podie (2 · 1 · 3) foran et teatertæppe, guldpokaler og guldstolper.
+      // Scenen er drejet ind mod kameraet (az), så podiets trin står side om side på billedet – der skal være plads til avatarerne.
+      const g = plainBase(mat(0x5b2d8e), [0xffd23f, 0x7b3fc4, 0x3d1d6e], [0x6a4aa0, 0x241040]), st = new THREE.Group(), spots = [];
+      st.rotation.y = 0.62; g.add(st);
+      const curtain = mat(0xb3123c, { roughness: 0.85 }), side = mat(0xf6f2ea);
+      st.add(box(2.6, 0.06, 4.6, mat(0xd62839), 0, 0.03, 2.7)); for (const s of [-1, 1]) st.add(box(0.14, 0.08, 4.6, gold, s * 1.37, 0.04, 2.7));
+      st.add(box(10.2, 5, 0.4, curtain, 0, 2.5, -3.7)); st.add(box(10.5, 0.5, 0.6, gold, 0, 5.15, -3.7));
+      for (let x = -4.6; x <= 4.7; x += 1.15) st.add(box(0.12, 4.9, 0.12, mat(0x8a0b2a), x, 2.5, -3.46)); // folder i tæppet
+      const STEPS = [{ x: -3.4, h: 1.8, top: mat(0xd8dee8, { metalness: 0.4, roughness: 0.3 }), n: '2', c: '#8a96a8' },
+                     { x: 0, h: 2.6, top: gold, n: '1', c: '#e0a100' },
+                     { x: 3.4, h: 1.2, top: mat(0xd08a4c, { metalness: 0.35, roughness: 0.35 }), n: '3', c: '#b5652a' }];
+      const sh = new THREE.Mesh(shGeo, shMat); sh.scale.set(11.5, 1, 4); sh.position.set(0, 0.02, -1.1); st.add(sh);
+      for (const s of STEPS) {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(3.3, s.h, 2.6), [side, side, side, side, numMat(s.n, '#f6f2ea', s.c), side]);
+        body.position.set(s.x, s.h / 2, -1.2); st.add(body);
+        st.add(box(3.44, 0.22, 2.74, s.top, s.x, s.h + 0.11, -1.2));
+        spots.push(new THREE.Vector3(s.x, s.h + 0.22, -1.2));
+      }
+      for (const x of [-1.75, 1.75]) for (const z of [1.6, 3.6]) { // guldstolper langs tæppet
+        st.add(box(0.18, 1.1, 0.18, gold, x, 0.55, z)); const k = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), gold); k.position.set(x, 1.15, z); st.add(k); }
+      const t1 = trophy(); t1.position.set(-5.4, 0, -2.1); t1.scale.setScalar(1.15); st.add(t1);
+      const t2 = trophy(); t2.position.set(5.4, 0, -2.1); t2.scale.setScalar(1.15); st.add(t2);
+      st.updateMatrixWorld(true); for (const v of spots) v.applyMatrix4(st.matrixWorld);
+      place(g, coinStack(4), -5, 3, 0.9); place(g, coinStack(6), 4.4, 3.4, 0.9); place(g, coinStack(3), 1.2, 5.4, 0.9);
+      return [g, spots];
+    },
+  };
   function scene(lvl) {
     const sc = new THREE.Scene();
     sc.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.4));
     const sun = new THREE.DirectionalLight(0xfff2dd, 1.6); sun.position.set(-5, 10, 7); sc.add(sun);
-    const g = base(lvl); PROPS[lvl](g); sc.add(g);
-    return sc;
+    let g, spots = [];
+    if (SPECIAL[lvl]) [g, spots] = SPECIAL[lvl](); else { g = base(lvl); PROPS[lvl](g); }
+    sc.add(g);
+    return [sc, spots];
   }
   function bake(lvl, S = 480, opts = {}) {
     let seed = [...lvl].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0; const rnd = Math.random;
     Math.random = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-    let sc; try { sc = scene(lvl); } finally { Math.random = rnd; }
+    let sc, spots; try { [sc, spots] = scene(lvl); } finally { Math.random = rnd; }
     const SS = S * 2;
     const cam = new THREE.PerspectiveCamera(opts.fov ?? 26, 1, 1, 400);
     const az = opts.az ?? 0.62, el = opts.el ?? 0.52, d = opts.d ?? 49;
     cam.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d + (opts.ty ?? 1.6), Math.cos(az) * Math.cos(el) * d);
-    cam.lookAt(0, opts.ty ?? 1.6, 0);
+    cam.lookAt(0, opts.ty ?? 1.6, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    const at = spots.map(v => { const p = v.clone().project(cam); return [+((p.x + 1) * 50).toFixed(1), +((1 - p.y) * 50).toFixed(1)]; }); // i % af billedet
     const rt = new THREE.WebGLRenderTarget(SS, SS, { samples: 4, colorSpace: THREE.SRGBColorSpace });
     const oc = renderer.getClearColor(new THREE.Color()), oa = renderer.getClearAlpha();
     renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sc, cam);
@@ -154,7 +239,7 @@ window.__mapBake = (() => {
     const og = out.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(big, 0, 0, S, S);
     const od = og.getImageData(0, 0, S, S).data, edge = { top: 0, bottom: 0, left: 0, right: 0 };
     for (let i = 0; i < S; i++) { if (od[(i) * 4 + 3] > 8) edge.top++; if (od[((S - 1) * S + i) * 4 + 3] > 8) edge.bottom++; if (od[(i * S) * 4 + 3] > 8) edge.left++; if (od[(i * S + S - 1) * 4 + 3] > 8) edge.right++; }
-    return { edge, png: out.toDataURL('image/png'), webp: out.toDataURL('image/webp', opts.q ?? 0.86) };
+    return { edge, spots: at, png: out.toDataURL('image/png'), webp: out.toDataURL('image/webp', opts.q ?? 0.86) };
   }
   return { bake, LOOK };
 })();
