@@ -280,11 +280,12 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   browserens egen bjælke undertrykkes) – men først når browseren synes, man har brugt siden lidt; indtil da åbner knappen en kort
   vejledning (`#instGuide`, `installSteps()`: 2 korte trin med små ikoner og en gylden pil `#igArrow`, der peger på browserens egen knap –
   Safaris værktøjslinje forneden (iOS 26: ••• nederst til højre), menuen ⋮ øverst til højre, Samsungs ≡ forneden, installér-ikonet i
-  adresselinjen, File-menuen på Mac). **iPhone/iPad** (ejerens ønske – Apple tillader ikke, at en knap installerer): knappen åbner
-  telefonens del-menu med det samme (`iosShare()` → `navigator.share`), og et skilt øverst (`#igHint`) siger "Scroll down … Add to Home
-  Screen". Lukkes menuen uden valg (AbortError), kommer vejledningen med "Didn't find it in that menu? Use Safari's own Share button".
-  (Om del-menuen fra en hjemmeside viser "Add to Home Screen", er ikke sikkert – derfor reserven.) I Instagrams/Facebooks egen browser:
-  ingen del-menu, vejledningen starter med "Open in Safari".
+  adresselinjen, File-menuen på Mac). **iPhone/iPad** (Apple tillader ikke, at en knap installerer): altid vejledningen. Del-menuen fra
+  en hjemmeside (`navigator.share`) er prøvet og valgt fra – ejeren så på sin iPhone, at den IKKE har "Add to Home Screen" (det har kun
+  Safaris egen Share-knap); prøv det ikke igen. I en app's indbyggede browser (fx et link i en chat-app) findes "Add to Home Screen"
+  slet ikke, og den kan ikke skelnes fra Safari – derfor noten under trinene (`#igNote`): "Only Open in Safari in the menu? Tap that
+  first". iOS 26: Share ligger under ••• og handlingerne bag "View More". I Instagrams/Facebooks browser starter vejledningen med
+  "Open in Safari"; Chrome/Firefox på iPhone kan selv (via deres Share-knap).
   Knappen vises ikke, når spillet kører som app (`runningAsApp()`), i Firefox på computer, eller når `roadball-installed` er sat.
   Et tryk på knappen eller i vejledningen må ALDRIG starte introen (`stopPropagation`, tasterne fanges, mens vejledningen er fremme).
   `manifest.json` (display fullscreen → standalone, ikoner 192/512 + maskable) og `apple-mobile-web-app-status-bar-style`
