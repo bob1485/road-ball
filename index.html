@@ -204,10 +204,15 @@
   #menuHead h2 { margin: 0; font-size: 32px; letter-spacing: 1px; text-shadow: 0 0 18px #9db7ff88, 0 2px 6px #000; }
   #menuHead .closeX { position: static; flex: none; width: 48px; height: 48px; font-size: 20px !important; }
   /* Forside vs. menu: kun én af dem ad gangen */
-  body:not(.menuOpen) #menuHead, body:not(.menuOpen) #grid, body:not(.menuOpen) #menuList,
+  body:not(.menuOpen) #menuHead, body:not(.menuOpen) #menuList,
   body:not(.menuOpen) #overlay .panel { display: none !important; }
   body.menuOpen #quick, body.menuOpen #title, body.menuOpen #msg,
   body.menuOpen #deathHead, body.menuOpen #deathCard { display: none !important; }
+  /* Kort-skærmen (body.mapOpen – efter introen, ejerens ønske dec. 2026): kun logoet og kortet. Menuen kan åbnes oven på den. */
+  #mapLogo, body:not(.mapOpen) #grid, body.menuOpen #grid { display: none !important; }
+  body.mapOpen:not(.menuOpen) #mapLogo { display: flex !important; }
+  body.mapOpen #startAv, body.mapOpen #title, body.mapOpen #msg, body.mapOpen #quick,
+  body.mapOpen #deathHead, body.mapOpen #deathCard { display: none !important; }
   /* Dødsskærm: stor "BANG!"-overskrift + statistik-kort (alle baner) */
   #deathHead, #deathCard { display: none; }
   body.dead #title, body.dead #msg { display: none; }
@@ -270,16 +275,16 @@
   }
   /* Stjernehimmel bag menuen. Ydelse: himlen selv står stille; de to stjernelag ligger i hver sit lag (::before/::after) og glider
      med transform – grafikkortet flytter et færdigt billede i stedet for at male hele skærmen om hver frame. */
-  body.menuOpen #overlay {
+  body.menuOpen #overlay, body.mapOpen #overlay {
     background:
       radial-gradient(ellipse 70% 45% at 75% 15%, #4a3a8a77, transparent 70%),
       radial-gradient(ellipse 60% 40% at 15% 85%, #1e5a7a55, transparent 70%),
       linear-gradient(180deg, #03050f, #0b1330 55%, #1a1f4a);
   }
-  body.menuOpen #overlay::before, body.menuOpen #overlay::after {
+  body.menuOpen #overlay::before, body.menuOpen #overlay::after, body.mapOpen #overlay::before, body.mapOpen #overlay::after {
     content: ''; position: fixed; top: 0; bottom: 0; left: 0; z-index: -1; pointer-events: none; will-change: transform;
   }
-  body.menuOpen #overlay::before {
+  body.menuOpen #overlay::before, body.mapOpen #overlay::before {
     right: -300px; animation: starsA 90s linear infinite;
     background:
       radial-gradient(1.6px 1.6px at 22px 34px, #fff, transparent), radial-gradient(1px 1px at 96px 128px, #fff, transparent),
@@ -287,7 +292,7 @@
       radial-gradient(1.4px 1.4px at 58px 212px, #cfe0ff, transparent), radial-gradient(1px 1px at 284px 18px, #fff, transparent);
     background-size: 300px 240px;
   }
-  body.menuOpen #overlay::after {
+  body.menuOpen #overlay::after, body.mapOpen #overlay::after {
     right: -420px; animation: starsB 90s linear infinite;
     background:
       radial-gradient(1.2px 1.2px at 140px 300px, #fff, transparent), radial-gradient(2px 2px at 330px 250px, #dfe8ff, transparent),
@@ -297,7 +302,7 @@
   @keyframes starsA { to { transform: translateX(-300px); } }
   @keyframes starsB { to { transform: translateX(-420px); } }
   /* Menuen glider hurtigt og blødt ind (kun opacity/transform; ikke på ting med faste knapper indeni) */
-  body.menuOpen #menuHead h2, body.menuOpen #board, body.menuOpen #grid, body.menuOpen #menuList { animation: menuIn .2s cubic-bezier(.2, .8, .3, 1) both; }
+  body.menuOpen #menuHead h2, body.menuOpen #board, body.mapOpen #grid, body.mapOpen #mapLogo, body.menuOpen #menuList { animation: menuIn .2s cubic-bezier(.2, .8, .3, 1) both; }
   @keyframes menuIn { from { opacity: 0; transform: translateY(12px); } }
   @media (max-width: 700px) {
     #quick { flex-direction: column; width: 100%; max-width: 360px; gap: 12px; }
@@ -305,7 +310,7 @@
     #menuHead h2 { font-size: 26px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    body.menuOpen #overlay::before, body.menuOpen #overlay::after, body.menuOpen #menuHead h2, body.menuOpen #board, body.menuOpen #grid, body.menuOpen #menuList { animation: none; }
+    body.menuOpen #overlay::before, body.menuOpen #overlay::after, body.mapOpen #overlay::before, body.mapOpen #overlay::after, body.menuOpen #menuHead h2, body.menuOpen #board, body.mapOpen #grid, body.mapOpen #mapLogo, body.menuOpen #menuList { animation: none; }
   }
 
   /* ---------- Menu-gitter ---------- */
@@ -474,9 +479,6 @@
   .mDiv { height: 1px; border: 0; background: linear-gradient(90deg, transparent, #ffffff40 12%, #ffffff40 88%, transparent); }
   #menuList .mDiv { width: 100%; margin: 8px 0; }
   /* og under scoreboard-kortet (følger kortet: kun i menuen, væk når en undermenu er åben) */
-  .mDiv.boardDiv { display: none; }
-  body.menuOpen .mDiv.boardDiv { display: block; width: 542px; margin: 0 auto 10px; }
-  body.subOpen .mDiv.boardDiv, body.menuOpen #overlayInner:has(.panel:not(.hidden)) .mDiv.boardDiv { display: none; }
   .mRow.shopRow { position: relative; overflow: hidden; min-height: 76px; margin: 4px 0 8px; color: #3a2400; border: 2px solid #fff4b8;
                   background: linear-gradient(180deg, #ffe88f, #ffc72e 55%, #f2a100);
                   box-shadow: 0 5px 0 #a86500, 0 0 28px #ffb80070, inset 0 2px 0 #fffbe0; }
@@ -1288,7 +1290,6 @@
     /* Mobil: et kompakt scoreboard øverst i menuen – tre tal på en række og top 5 som en linje */
     #menuHead { max-width: 360px; margin: 4px 0 14px; } /* samme bredde som resten af menuen (også på skrå skærm) */
     body.menuOpen #board { width: 100%; max-width: 360px; padding: 14px 14px 16px; margin: 0 0 14px; }
-    body.menuOpen .mDiv.boardDiv { width: 100%; max-width: 360px; margin: 0 auto 6px; }
     #board h3 { font-size: 12px; margin-bottom: 14px; }
     #board .bCols { grid-template-columns: 1fr; gap: 0; }
     #board .bCol + .bCol { margin-top: 14px; padding-top: 14px; border-top: 1px solid #ffffff1f; }
@@ -1369,15 +1370,28 @@
   #startAv:hover { transform: scale(1.05); }
   #startAv:active { transform: scale(.94); }
   #startAv:focus-visible { outline: 3px solid #fff; outline-offset: 10px; }
-  body.menuOpen #startAv, body.dead #startAv, body.dead #btnMap { display: none; } /* dødsskærmen har sin egen avatar og "Select level" */
-  .bigBtn.map { background: linear-gradient(170deg, #4d63d8, #26307a); box-shadow: 0 6px 0 #10164a, inset 0 0 0 2px #ffffff30; }
-  .bigBtn.map:active { box-shadow: 0 2px 0 #10164a, inset 0 0 0 2px #ffffff30; }
-  @media (max-width: 700px) {
-    #startAv { --avd: 88px; margin-bottom: 14px; }
-    .bigBtn.map { height: 66px; }
-    .bigBtn.map .ico { font-size: 32px; }
-    .bigBtn.map .lbl { font-size: 24px; }
+  body.menuOpen #startAv, body.dead #startAv { display: none; } /* dødsskærmen har sin egen avatar */
+  @media (max-width: 700px) { #startAv { --avd: 88px; margin-bottom: 14px; } }
+  /* Navigation øverst til venstre: kort-skærmen har "☰ Menu" (guldkant), forsiden "← Back" til kortet (ingen kant, som undermenuernes Back).
+     Forsidens egen Menu-knap vises nu kun på dødsskærmen (Restart · Menu). */
+  .navPill { position: fixed; z-index: 41; top: max(8px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); height: 46px;
+             display: none; align-items: center; gap: 8px; margin: 0; padding: 0 18px 0 14px; border-radius: 999px; cursor: pointer;
+             font-family: inherit; font-size: 18px; font-weight: 900; letter-spacing: .5px; color: #fff;
+             background: #0b0f18d9; border: 2px solid #ffd23f; box-shadow: 0 3px 0 #0007, 0 0 14px #ffd23f55;
+             -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .navPill .ico { font-size: 20px; line-height: 1; }
+  .navPill:active { transform: translateY(2px); }
+  #startBack { background: #222a40f2; border: 0; box-shadow: 0 3px 0 #0007; }
+  body.mapOpen:not(.menuOpen) #mapMenu { display: flex; }
+  body:not(.mapOpen):not(.menuOpen):not(.dead) #startBack { display: flex; }
+  body:not(.dead) #quick #btnMenu { display: none !important; }
+  @media (min-width: 701px) and (min-height: 501px) { /* desktop: under top-rammen */
+    .navPill { top: 88px; left: 24px; height: 50px; font-size: 19px; padding: 0 20px 0 16px; }
+    body.mapOpen #overlayInner { padding-top: 92px; }
   }
+  /* Kort-skærmens logo (samme som forsidens ROAD BALL) */
+  #mapLogo { flex: none; justify-content: center; margin: 2px 0 4px; font-size: clamp(46px, 13vw, 96px); }
+  @media (max-height: 500px) { #mapLogo { font-size: min(14vh, 8vw); margin-top: 0; } }
   @media (max-height: 500px) { /* liggende telefon: avataren sidder øverst i midten (mellem Menu og pungen), så Start ikke skubbes ud */
     #startAv { --avd: 52px; position: fixed; z-index: 41; top: max(8px, env(safe-area-inset-top)); left: 50%; margin: 0 0 0 -26px; }
     #startAv::before { inset: -4px; }
@@ -1501,6 +1515,9 @@
 <div id="touchPad"><div id="tpLeft">◀</div><div id="tpStar"><b>⭐</b><small id="tpStarN">×0</small></div><div id="tpRight">▶</div><span id="tpPress" aria-hidden="true"><i><b>Press</b></i></span></div>
 <div id="overlay"><div id="overlayInner">
   <!-- Lille udgave af intro-logoet: ROAD BALL + en vej, hvor ens egen bold ruller frem og tilbage -->
+  <!-- Forsiden har en Back-knap tilbage til kort-skærmen, og kort-skærmen har Menu-knappen (ejerens ønske, dec. 2026) -->
+  <button type="button" id="startBack" class="navPill" aria-label="Back to the map"><span class="ico">←</span><span class="lbl">Back</span></button>
+  <button type="button" id="mapMenu" class="navPill" aria-label="Open the menu"><span class="ico">☰</span><span class="lbl">Menu</span></button>
   <!-- Spillerens avatar på forsiden (ejerens ønske, dec. 2026) – levende, et tryk åbner avatar-menuen -->
   <button type="button" id="startAv" class="avRing" aria-label="Your avatar – make your own look"><canvas id="startAvatar" width="256" height="256"></canvas></button>
   <div id="title" class="miniLogo" role="img" aria-label="Road Ball"><div class="mlWords"><span>ROAD</span><span>BALL</span></div><div class="mlStage"><div class="mlBallWrap"><canvas id="mlBall" width="128" height="128"></canvas><div class="mlShade"></div></div><div class="mlRoad"><div class="mlDash"></div></div></div></div>
@@ -1521,7 +1538,6 @@
   <!-- Forsiden: kun Start og Menu -->
   <div id="quick">
     <button id="btnPlay" class="bigBtn play"><span class="ico">▶</span><span class="lbl">Start</span></button>
-    <button id="btnMap" class="bigBtn map"><span class="ico">🗺️</span><span class="lbl">Map</span></button>
     <button id="btnMenu" class="bigBtn menu"><span class="ico">☰</span><span class="lbl">Menu</span></button>
   </div>
   <!-- Menuen (over en stjernehimmel) -->
@@ -1536,7 +1552,8 @@
     <!-- Online-listen: en flot knap under hall of fame (før en række under Your stuff) – står der altid, også før hall of fame er hentet -->
     <button type="button" id="btnScores" class="onlineBtn"><span class="oIco">🌍</span><span class="oTxt"><span class="oLbl">Online World Scores</span><span class="oSub">Top 10 players worldwide</span></span><span class="oLive"><i></i>LIVE</span><span class="oEnd">›</span></button>
   </div>
-  <hr class="mDiv boardDiv"><!-- skillelinje under scoreboard-kortet (ejerens ønske) -->
+  <!-- Kort-skærmen (body.mapOpen): ROAD BALL-logoet over kortet, på menuens stjernehimmel -->
+  <div id="mapLogo" class="mlWords" role="img" aria-label="Road Ball"><span>ROAD</span><span>BALL</span></div>
   <!-- Banerne er et KORT (ejerens ønske, dec. 2026): en sti af prikker mellem svævende 3D-øer. Hver ø er banen "opsummeret" som
        tegneserie-diorama, bygget af spillets egne modeller (billederne i map/ laves med .claude/skills/road-ball/scripts/map-bake.mjs).
        layoutMap() placerer øerne og tegner stien; spillerens avatar (#mapPin) står på den valgte bane. -->
@@ -6911,6 +6928,7 @@ function showBanner(title, sub) {
 function start() {
   if (!confettiPool) (window.requestIdleCallback || setTimeout)(makeConfetti); // konfettien er klar, før man når målstregen
   closeMenu();
+  document.body.classList.remove('mapOpen');
   reset();
   playing = true;
   hopT = 0; ballRoot.visible = true; // bolden hopper blødt ind
@@ -8291,7 +8309,10 @@ applyVolume();
 updateMusicUI();
 
 // ---------- Menuen (start / når man dør) ----------
-function openPanel(which) {
+// Back går tilbage til dér, man kom fra (ejerens ønske, dec. 2026): hver åbnet undermenu husker, hvor den blev åbnet fra –
+// 'out' = uden for menuen (forsiden, kort-skærmen, dødsskærmen: Back lukker så hele menuen igen), null = menuen, ellers en anden undermenu.
+const panelTrail = [];
+function openPanel(which, goingBack = false) {
   const panels = {
     style: [$('style'), $('btnStyle')],
     music: [$('musicPanel'), $('btnMusic')],
@@ -8300,6 +8321,9 @@ function openPanel(which) {
     shop: [$('shopPanel'), $('btnShop')],
     danger: [$('dangerPanel'), $('btnDanger')],
   };
+  const wasMenu = document.body.classList.contains('menuOpen');
+  const prev = Object.keys(panels).find(k => !panels[k][0].classList.contains('hidden')) || null;
+  if (which && !wasMenu && document.body.classList.contains('mapOpen')) mapScrollY = $('overlay').scrollTop; // kortet står samme sted bagefter
   if (which) document.body.classList.add('menuOpen'); // paneler ligger i menuen
   if (which === 'scores' && $('scoresPanel').classList.contains('hidden')) loadOnlineScores();
   let any = false;
@@ -8310,12 +8334,23 @@ function openPanel(which) {
     any = any || show;
   }
   disarmReset();
+  if (!any) panelTrail.length = 0;
+  else if (which !== prev && !goingBack) panelTrail.push(wasMenu ? prev : 'out');
   // Et åbent punkt er en undermenu: resten af menuen skjules, og man starter øverst
   document.body.classList.toggle('subOpen', any);
   $('overlay').scrollTop = 0;
 }
-// Back-knappen lukker undermenuen og viser menuen igen
-document.querySelectorAll('.panel .backBtn').forEach(b => b.addEventListener('click', () => openPanel(null)));
+// Back (knappen, et tryk på baggrunden eller Escape): tilbage til dér, undermenuen blev åbnet fra
+function panelBack() {
+  const to = panelTrail.pop();
+  if (to === 'out') closeMenu();
+  else if (to) {
+    openPanel(to, true);
+    if (to === 'shop') renderShop();
+    if (to === 'avatar') { renderAvatarTabs(); renderAvatarOptions(); }
+  } else openPanel(null);
+}
+document.querySelectorAll('.panel .backBtn').forEach(b => b.addEventListener('click', panelBack));
 // Et klik/tryk uden for en åben undermenu (på baggrunden) er det samme som Back – på store og små skærme (ejerens ønske).
 // Både tryk-ned og slip skal ske på baggrunden, mens undermenuen er åben (så klikket, der ÅBNEDE den, ikke lukker den igen,
 // og man ikke lukker ved at trække fra panelet og ud).
@@ -8324,31 +8359,37 @@ document.querySelectorAll('.panel .backBtn').forEach(b => b.addEventListener('cl
   let backdropDown = false;
   ov.addEventListener('pointerdown', e => { backdropDown = document.body.classList.contains('subOpen') && onBackdrop(e); });
   ov.addEventListener('click', e => {
-    if (backdropDown && document.body.classList.contains('subOpen') && onBackdrop(e)) openPanel(null);
+    if (backdropDown && document.body.classList.contains('subOpen') && onBackdrop(e)) panelBack();
     backdropDown = false;
   });
 }
 // Menuen: åbnes med Menu-knappen, lukkes med krydset eller Escape
+let mapScrollY = 0; // hvor kort-skærmen var rullet hen, da menuen blev åbnet oven på den
 function openMenu() {
-  document.body.classList.add('menuOpen');
+  const b = document.body.classList;
+  if (b.contains('mapOpen') && !b.contains('menuOpen')) mapScrollY = $('overlay').scrollTop;
+  b.add('menuOpen');
   loadHallOfFame();
   $('overlay').scrollTop = 0;
 }
-function closeMenu() {
+function closeMenu() { // tilbage til dér, menuen blev åbnet fra (kort-skærmen, forsiden eller dødsskærmen)
   if (!document.body.classList.contains('menuOpen')) return;
   openPanel(null);
   document.body.classList.remove('menuOpen');
-  $('overlay').scrollTop = 0;
+  $('overlay').scrollTop = document.body.classList.contains('mapOpen') ? mapScrollY : 0;
 }
 $('btnMenu').addEventListener('click', openMenu);
 // Dødsskærmen: "Select level" → menuen, rullet ned, så banerne står øverst (lige under Close-knappen)
-$('dcLevels').addEventListener('click', e => { e.currentTarget.blur(); showMap(); });
-$('btnMap').addEventListener('click', e => { e.currentTarget.blur(); showMap(); });
+$('dcLevels').addEventListener('click', e => { e.currentTarget.blur(); showMapScreen(); });
+$('mapMenu').addEventListener('click', openMenu);
+$('startBack').addEventListener('click', showMapScreen);
 $('menuClose').addEventListener('click', closeMenu);
 addEventListener('keydown', e => {
-  if (e.code !== 'Escape' || playing) return;
-  if (document.querySelector('#overlay .panel:not(.hidden)')) openPanel(null); // først et åbent panel
-  else closeMenu();                                                            // så selve menuen
+  if (e.code !== 'Escape' || playing || introState !== 'done') return;
+  const b = document.body.classList;
+  if (document.querySelector('#overlay .panel:not(.hidden)')) panelBack();    // først et åbent panel
+  else if (b.contains('menuOpen')) closeMenu();                                // så selve menuen
+  else if (!b.contains('mapOpen') && !b.contains('dead')) showMapScreen();     // forsiden → kortet
 });
 
 // ---------- Banevalg ----------
@@ -8401,12 +8442,13 @@ function updateLevelUI() {
 // Øerne placeres efter kortets bredde: 2 kolonner i zigzag (mobil) eller 3 i en slange (desktop). Stien går gennem midten af øerne
 // (bag dem), ét stykke per to naboer: guld, når begge baner er åbne, ellers grå. Kører, når kortet får en ny bredde (ResizeObserver).
 let mapW = -1;
+const overlayCovers = () => { const b = document.body.classList; return b.contains('menuOpen') || b.contains('mapOpen'); }; // menuen/kortet dækker hele skærmen
 function layoutMap() {
   const grid = $('grid'), W = grid.clientWidth;
   if (!W || W === mapW) return;
   mapW = W;
   const cols = W >= 480 ? 3 : 2, N = Math.round(cols === 3 ? Math.min(186, W / 3 + 4) : Math.min(178, W * 0.5));
-  const nodeH = N * 0.8 + 80, top0 = 34, step = Math.round(N * 0.66), rowH = Math.round(nodeH + 16), pts = [];
+  const nodeH = N * 0.8 + 80, top0 = 14, step = Math.round(N * 0.66), rowH = Math.round(nodeH + 16), pts = [];
   grid.style.setProperty('--n', N + 'px');
   let bottom = 0;
   LEVEL_ORDER.forEach((k, i) => {
@@ -8435,12 +8477,18 @@ function mapPathState() {
   [...$('mapPath').children].forEach((g, i) => g.classList.toggle('closed', !(unlocked[LEVEL_ORDER[i]] && unlocked[LEVEL_ORDER[i + 1]])));
 }
 new ResizeObserver(layoutMap).observe($('grid'));
-// Åbn menuen med kortet, så den valgte bane står midt på skærmen (forsidens Map-knap og dødsskærmens "Select level")
-function showMap() {
-  openMenu();
+// Kort-skærmen (ejerens ønske, dec. 2026): kommer efter introen, med forsidens Back og dødsskærmens "Select level".
+// Den valgte bane står midt på skærmen. Vælger man en bane, kommer forsiden med den bane (showStartScreen) – Back fører tilbage hertil.
+function showMapScreen() {
+  if (playing) return;
+  closeMenu();
+  const b = document.body.classList;
+  b.remove('dead');
+  b.add('mapOpen');
   layoutMap();
-  const r = $(LEVEL_INFO[startLevel].tile).getBoundingClientRect();
-  $('overlay').scrollTop += r.top + r.height / 2 - innerHeight / 2;
+  const ov = $('overlay'); ov.scrollTop = 0;
+  const r = $(LEVEL_INFO[startLevel].tile).getBoundingClientRect(); // kun rul, hvis den valgte bane ellers ikke kan ses helt (så logoet står øverst)
+  if (r.bottom > innerHeight - 8) ov.scrollTop = Math.max(0, r.top + r.height / 2 - innerHeight / 2);
 }
 function pickLevel(lvl) {
   const info = LEVEL_INFO[lvl];
@@ -8467,6 +8515,7 @@ function pickLevel(lvl) {
 function showStartScreen() {
   if (playing) return;
   closeMenu();
+  document.body.classList.remove('mapOpen');
   loadStartLevel();
 }
 function loadStartLevel() { // den valgte bane lægges klar bag forsiden/menuen
@@ -8526,7 +8575,7 @@ $('btnShop').addEventListener('click', () => { openPanel('shop'); renderShop(); 
              dash.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-p}px)` }], { duration: REV / 2, iterations: Infinity })];
   };
   setInterval(() => {
-    const b = document.body.classList, visible = !b.contains('playing') && !b.contains('menuOpen') && !b.contains('dead') && ballEl.offsetWidth > 0;
+    const b = document.body.classList, visible = !b.contains('playing') && !b.contains('menuOpen') && !b.contains('mapOpen') && !b.contains('dead') && ballEl.offsetWidth > 0;
     if (!visible) { for (const a of anims) a.pause(); return; }
     if (ballEl.offsetWidth !== size) build();
     const now = performance.now();
@@ -8537,9 +8586,8 @@ $('btnShop').addEventListener('click', () => { openPanel('shop'); renderShop(); 
 })();
 // Pungen øverst til højre åbner shoppen, når man ikke er midt i et spil
 $('walletPill').addEventListener('click', () => {
-  if (playing) return;
-  openMenu();
-  openShopFor();
+  if (playing || introState !== 'done') return;
+  openShopFor(); // Back fører tilbage til dér, man trykkede på pungen
 });
 $('refreshScores').addEventListener('click', () => loadOnlineScores(true)); // Refresh spiller altid kaskaden igen
 
@@ -8616,7 +8664,7 @@ function renderAvatarOptions() {
 const openAvatarMenu = () => { openPanel('avatar'); renderAvatarTabs(); renderAvatarOptions(); };
 $('btnAvatar').addEventListener('click', openAvatarMenu);
 $('boardAv').addEventListener('click', openAvatarMenu); // den store avatar over scoreboard-kortet
-$('startAv').addEventListener('click', () => { openMenu(); openAvatarMenu(); }); // forsidens avatar
+$('startAv').addEventListener('click', openAvatarMenu); // forsidens avatar (Back fører tilbage til forsiden)
 $('randomAvatar').addEventListener('click', () => {
   const keepName = { adj: avatar.adj, noun: avatar.noun };
   avatar = { ...AV.random(), ...keepName };
@@ -8796,7 +8844,7 @@ addEventListener('keydown', e => {
   // Mellemrum starter – men ikke hvis man står i en knap eller et felt i menuen
   const inField = e.target.closest && e.target.closest('button, input, label');
   // Mellemrum eller Enter starter et nyt spil fra menuen
-  if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') && !playing && !inField) { e.preventDefault(); start(); return; }
+  if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') && !playing && !inField && !document.body.classList.contains('mapOpen')) { e.preventDefault(); start(); return; }
   // Mellemrum under spillet: brug en stjerne
   if (playing && e.code === 'Space') { e.preventDefault(); useStar(); }
   // Hop: mellemrum, pil op eller W
@@ -9815,7 +9863,7 @@ function loop() {
   }
   if (inSky) {
     updateIsleCamera(dt); animIsleSky(time, dt);
-    if (playing || !document.body.classList.contains('menuOpen')) renderer.render(isleScene, camera);
+    if (playing || !overlayCovers()) renderer.render(isleScene, camera);
     requestAnimationFrame(loop); return;
   }
   updateCamera(dt);
@@ -9855,7 +9903,7 @@ function loop() {
   for (const s of segs) s.group.visible = s.beacon || camera.position.z - s.z0 < fogEnd;
   // Menuen dækker hele skærmen og spillet står stille: spring 3D-tegningen over, så menuen får hele telefonen.
   // Det samme, mens introen (forsiden, logoet, Hall of fame) dækker skærmen helt – den er uigennemsigtig, til den toner ud (.out).
-  if ((playing || !document.body.classList.contains('menuOpen')) && !introCovers()) renderer.render(scene, camera);
+  if ((playing || !overlayCovers()) && !introCovers()) renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
 const introCovers = () => introEl.isConnected && !introEl.classList.contains('out');
@@ -10457,6 +10505,7 @@ function finishIntro() {
   if (introState === 'done') return;
   const fromFame = introState === 'fame';
   introState = 'done';
+  showMapScreen(); // efter introen kommer kort-skærmen (ejerens ønske, dec. 2026) – den står klar bag introen, mens den toner ud
   introTimers.forEach(clearTimeout);
   fadeFameFanfare(performance.now() - fameStartAt < FAME_MS - 100 ? 0.5 : 1.6); // fanfaren tones ud (hurtigt, hvis man klikkede videre)
   const reveal = () => { introEl.classList.add('out'); startMusic(); setTimeout(() => introEl.remove(), 700); }; // soundtracket starter med forsiden
