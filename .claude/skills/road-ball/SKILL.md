@@ -124,7 +124,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `rullebane-best`, `roadball-top5`, `roadball-volume`, `roadball-jungle` ('1' = Jungle låst op),
   `roadball-ice` ('1' = Isverdenen låst op), `roadball-candy` ('1' = Candy Land låst op), `roadball-desert` ('1' = Ørkenen låst op),
   `roadball-sea` ('1' = Undervandsverdenen låst op), `roadball-spooky` ('1' = Halloween låst op), `roadball-circus` ('1' = Frugt-cirkus låst op),
-  `roadball-psych` ('1' = Psykedelisk låst op), `roadball-level` (valgt startbane: city/jungle/ice/candy/desert/sea/spooky/circus/psych), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-coin-tip` (bruges ikke længere – mønt-tippet "Finish the level!" er fjernet efter ejerens ønske; vis det ALDRIG igen), `roadball-jump-tip`. Omdøb dem aldrig – så mister spillerne deres ting.
+  `roadball-psych` ('1' = Psykedelisk låst op), `roadball-level` (valgt startbane: city/jungle/ice/candy/desert/sea/spooky/circus/psych), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-coin-tip` (bruges ikke længere – mønt-tippet "Finish the level!" er fjernet efter ejerens ønske; vis det ALDRIG igen), `roadball-jump-tip`, `roadball-installed` ('1' = Chrome/Edge har meldt spillet installeret som app → installér-knappen skjules). Omdøb dem aldrig – så mister spillerne deres ting.
 - **Baner – ét sted:** `LEVEL_ORDER` (rækkefølgen) og `LEVEL_LEN` (1000 m) styrer alt: `LEVEL_BEGIN`, `levelEnd(id)`, `levelAt(z)`,
   `LEVEL_START` (100 m inde) og `unlocked` (fra `roadball-<bane>`) udregnes af dem. `CITY…CIRCUS_END`-konstanterne er bare `levelEnd()`.
 - **Tema per bane:** tabellen `THEMES` (himmel, lys, tåge, `night` = stjerner/måne, `fx(k)` = banens egne himmel-effekter, k = 0–1).
@@ -274,6 +274,18 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Musik skifter med det samme**, når bolden flyttes til en anden bane (`snapMusic()` i `reset()`); ruller man selv ind i næste bane, skifter den blødt på takten.
   Ved skiftet skifter `cutMusic()` musikbussen (`master`) ud: det gamle nummers toner – også dem, der klinger i flere sekunder (kor, hyl, flader) –
   toner ud på 0,06 s. Uden det fortsatte den gamle musik ind i den nye bane (ejeren: "not instant and swift").
+- **Installér som app (ejerens ønske):** på "CLICK TO START"-skærmen står en guld-knap nederst (`#installBtn`, samme look som
+  "Select level", med spillets ikon): "Add to Home Screen" på telefon/tablet, "Add to Dock" i Safari på Mac, ellers "Install game".
+  Chrome/Edge/Samsung (Android og computer) viser browserens egen installér-dialog (`beforeinstallprompt` gemmes i `installEvt`,
+  browserens egen bjælke undertrykkes) – men først når browseren synes, man har brugt siden lidt; indtil da, og på iPhone/iPad og
+  Mac Safari (Apple tillader ikke, at en knap installerer), åbner knappen en kort vejledning (`#instGuide`, `installSteps()`: trin med
+  små ikoner – Share/Add to Home Screen, menuen ⋮, File → Add to Dock; i Instagrams/Facebooks egen browser først "Open in Safari").
+  Knappen vises ikke, når spillet kører som app (`runningAsApp()`), i Firefox på computer, eller når `roadball-installed` er sat.
+  Et tryk på knappen eller i vejledningen må ALDRIG starte introen (`stopPropagation`, tasterne fanges, mens vejledningen er fremme).
+  `manifest.json` (display fullscreen → standalone, ikoner 192/512 + maskable) og `apple-mobile-web-app-status-bar-style`
+  black-translucent (på iPhone ligger spillet under statuslinjen – alt i kanten skal bruge `env(safe-area-inset-*)`). Chrome kræver
+  ingen service worker (tjekket med CDP `Page.getInstallabilityErrors`) – tilføj ikke en, den kan låse spillerne fast i en gammel version.
+  NB: app'en hører til adressen – skifter spillet domæne, skal folk installere igen, og på iPhone har app'en sine egne gemte data (ikke Safaris).
 - **Intro (ejerens ønske):** "CLICK TO START" → logo-animationen (ROAD BALL) → **Hall of fame** (`#introFame`: de 3 bedste online på et
   podie – 3'eren, 2'eren og til sidst vinderen med lysstråler og gnister; avatarer, medaljer, scores der tæller op, "YOU" hvis
   man selv er med, og en guldstreg der viser tiden, `FAME_MS` ≈ 9,5 s – ejeren ville have den til at stå længere) → forsiden. INGEN krone-ikon på Hall of fame-skærmen (ejeren

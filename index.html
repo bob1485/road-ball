@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#0b0c10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<!-- Kan installeres som app (knappen på startskærmen, ejerens ønske): manifest til Android/computer; iPhone bruger apple-*-tags -->
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="fonts/LuckiestGuy.woff2" as="font" type="font/woff2" crossorigin>
 <title>Road Ball</title>
 <!-- Ikoner og forhåndsvisning, når linket deles (SMS, iMessage, WhatsApp, Messenger, Discord …). og:image skal være en fuld URL. -->
@@ -879,6 +882,53 @@
   #intro.dark > * { opacity: 0 !important; transition: opacity .6s !important; }
   #gate { color: #fff; font-size: 26px; font-weight: 800; letter-spacing: 3px; animation: blink 1.2s infinite; }
   @keyframes blink { 50% { opacity: .35; } }
+  /* Installér som app (ejerens ønske): knap nederst på startskærmen (samme look som "Select level") + en kort vejledning (#instGuide) */
+  #installBtn { position: absolute; left: 50%; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 18px); transform: translateX(-50%);
+                display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 22px 0 9px; border: 2px solid #ffd23f; border-radius: 999px;
+                background: #0b0f18aa; color: #ffd23f; font: 900 17px/1 system-ui, sans-serif; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap;
+                cursor: pointer; box-shadow: 0 0 14px #ffd23f55, 0 4px 0 #0006; transition: box-shadow .1s; animation: instIn .6s .4s backwards; }
+  #installBtn img { width: 36px; height: 36px; border-radius: 10px; box-shadow: 0 2px 6px #0008; }
+  #installBtn:active { transform: translateX(-50%) translateY(3px); box-shadow: 0 0 10px #ffd23f44, 0 1px 0 #0006; }
+  @keyframes instIn { from { opacity: 0; transform: translate(-50%, 14px); } }
+  #instGuide { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box;
+               padding: max(12px, env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom)); background: #000000c0; animation: igFade .25s; }
+  #instGuide.hidden { display: none; }
+  @media (min-width: 701px) and (min-height: 501px) { #instGuide { align-items: center; } }
+  .igCard { width: min(430px, 100%); max-height: 100%; overflow: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 20px 18px 18px;
+            border: 2px solid #ffd23f; border-radius: 22px; background: linear-gradient(180deg, #1c2338, #0e1220); color: #fff; font-family: system-ui, sans-serif;
+            box-shadow: 0 0 30px #ffd23f40, 0 12px 40px #000c; animation: igUp .4s cubic-bezier(.2,1.25,.4,1); }
+  .igTop { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .igTop img { flex: none; width: 60px; height: 60px; border-radius: 15px; box-shadow: 0 3px 10px #000a; }
+  .igTitle { font: italic 400 27px/1.05 'Luckiest Guy', system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; padding: 0 .06em;
+             background: linear-gradient(180deg, #fff6c2, #ffd23f 45%, #ff7a00); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .igSteps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; counter-reset: ig; }
+  .igSteps li { counter-increment: ig; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 14px; background: #ffffff10;
+                font-size: 16px; font-weight: 700; line-height: 1.35; }
+  .igSteps li::before { content: counter(ig); flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 900;
+                        background: linear-gradient(180deg, #ffe88f, #ffc72e 55%, #f2a100); color: #3a2400; box-shadow: inset 0 2px 0 #fffbe0; }
+  .igSteps b { color: #ffd23f; }
+  .igSteps small { display: block; margin-top: 3px; font-size: 13px; font-weight: 600; color: #ffffffb0; }
+  .igKey { display: inline-grid; place-items: center; width: 1.75em; height: 1.75em; margin: 0 .1em; vertical-align: middle; border-radius: .45em;
+           background: #ffffff24; box-shadow: inset 0 0 0 1px #ffffff40; color: #fff; }
+  .igKey svg { width: 1.2em; height: 1.2em; }
+  #igOk { display: block; width: 100%; min-height: 52px; margin-top: 16px; border: 2px solid #fff4b8; border-radius: 999px; cursor: pointer;
+          color: #3a2400; font: 900 17px/1 system-ui, sans-serif; letter-spacing: 1px; text-transform: uppercase;
+          background: linear-gradient(180deg, #ffe88f, #ffc72e 55%, #f2a100); box-shadow: 0 4px 0 #a86500, 0 0 22px #ffb80055, inset 0 2px 0 #fffbe0; }
+  #igOk:active { transform: translateY(3px); box-shadow: 0 1px 0 #a86500, 0 0 16px #ffb80055; }
+  @media (max-height: 500px) { /* telefon på langs: tættere, så "Got it" kan ses uden at scrolle */
+    .igCard { padding: 12px 16px 14px; }
+    .igTop { margin-bottom: 8px; gap: 10px; }
+    .igTop img { width: 40px; height: 40px; border-radius: 10px; }
+    .igTitle { font-size: 22px; }
+    .igSteps { gap: 6px; }
+    .igSteps li { padding: 6px 10px; font-size: 15px; line-height: 1.25; }
+    .igSteps li::before { width: 26px; height: 26px; }
+    .igSteps small { margin-top: 1px; font-size: 12px; }
+    #igOk { min-height: 44px; margin-top: 10px; }
+  }
+  @keyframes igFade { from { opacity: 0; } }
+  @keyframes igUp { from { opacity: 0; transform: translateY(40px) scale(.96); } }
+  @media (prefers-reduced-motion: reduce) { #installBtn, #instGuide, .igCard { animation: none; } }
   #logo { position: relative; display: flex; flex-direction: column; align-items: center; }
   #logo.shake { animation: shake .3s; }
   #logo.bigshake { animation: shake .55s; }
@@ -1280,6 +1330,7 @@
 <body>
 <div id="intro">
   <div id="gate">CLICK TO START</div>
+  <button id="installBtn" class="hidden" type="button"><img src="icon-192.png" alt="" width="36" height="36"><span>Install game</span></button>
   <div id="logo" class="hidden">
     <div class="words"><span class="word" id="w1"></span><span class="word" id="w2"></span></div>
     <div id="introRoad"><canvas id="introBall" width="56" height="56"></canvas></div>
@@ -1296,6 +1347,14 @@
     <div class="ifTimer" aria-hidden="true"><i></i></div>
   </div>
   <div id="flash"></div>
+</div>
+<!-- Vejledning: sådan lægges spillet på hjemmeskærmen/i Dock'en (iPhone/iPad, Mac Safari, og når browseren ikke selv kan vise sin installér-dialog) -->
+<div id="instGuide" class="hidden" role="dialog" aria-modal="true" aria-labelledby="igTitle">
+  <div class="igCard">
+    <div class="igTop"><img src="icon-192.png" alt="" width="60" height="60"><div class="igTitle" id="igTitle"></div></div>
+    <ol class="igSteps" id="igSteps"></ol>
+    <button id="igOk" type="button">Got it</button>
+  </div>
 </div>
 <!-- Hemmelig funktion (ejerens ønske): 13 tryk i træk på den højre krone i Hall of fame-overskriften i menuen åbner et felt til en hemmelig
      nøgle. Den rigtige nøgle låser alle baner og alle ball styles op – undtagen den sjældne (💎 Pure) – med en vild rum-animation. -->
@@ -9541,6 +9600,7 @@ function playIntro() {
       .catch(() => { customAudio.muted = muted; });
   }
   $('gate').classList.add('hidden');
+  $('installBtn').classList.add('hidden');
   $('logo').classList.remove('hidden');
 
   // Din egen bold ruller ind på vejen
@@ -10028,6 +10088,99 @@ function finishIntro() {
 }
 
 introEl.addEventListener('click', introNext);
+
+// ---------- Installér spillet som app (ejerens ønske): knap på startskærmen ----------
+// Android og computer (Chrome, Edge, Samsung …): browserens egen installér-dialog (beforeinstallprompt). Den kommer først, når browseren
+// synes, man har brugt siden lidt – indtil da (og i andre browsere) viser knappen en kort vejledning. iPhone/iPad og Mac Safari kan ikke
+// installere fra en knap (Apple tillader det ikke), så dér er det altid vejledningen. Knappen vises ikke, når spillet allerede kører som app,
+// når Chrome/Edge har meldt det installeret (roadball-installed) eller i Firefox på computer (kan ikke installere sider).
+const installBtn = $('installBtn'), instGuide = $('instGuide');
+const UA = navigator.userAgent;
+const IS_IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1); // iPad siger "Macintosh"
+const IS_ANDROID = /Android/.test(UA);
+const IS_MAC_SAFARI = !IS_IOS && /Macintosh/.test(UA) && /Version\/[\d.]+.*Safari\//.test(UA);
+const IS_FIREFOX_DESKTOP = /Firefox\//.test(UA) && !IS_ANDROID && !IS_IOS;
+const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|Snapchat|musical_ly|TikTok|Line\//.test(UA); // Facebooks, Instagrams … egen browser
+const runningAsApp = () => navigator.standalone === true ||
+  matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;
+installBtn.querySelector('span').textContent = IS_IOS || IS_ANDROID ? 'Add to Home Screen' : IS_MAC_SAFARI ? 'Add to Dock' : 'Install game';
+
+const IG_ICON = {
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8.5 10H6v10h12V10h-2.5"/></svg>',
+  add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
+  dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  install: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 7v6M9 10.5l3 3 3-3M8 21h8"/></svg>',
+};
+const igKey = n => `<span class="igKey">${IG_ICON[n]}</span>`;
+function installSteps() {
+  if (IS_IOS) return { title: 'Add to Home Screen', steps: [
+    ...(IN_APP ? [`Open this page in <b>Safari</b><small>Tap ${igKey('more')} and choose “Open in browser”</small>`] : []),
+    `Tap ${igKey('share')} <b>Share</b><small>In Safari it can be under ${igKey('more')}</small>`,
+    `Tap ${igKey('add')} <b>Add to Home Screen</b><small>Scroll down if you can’t see it</small>`,
+    `Tap <b>Add</b> – and play from your Home Screen!`,
+  ] };
+  if (IS_ANDROID) return { title: 'Add to Home Screen', steps: [
+    `Tap the browser menu ${igKey('dots')}<small>In the corner of the screen</small>`,
+    `Tap <b>Add to Home screen</b> or <b>Install app</b>`,
+    `Tap <b>Install</b> – and play from your Home Screen!`,
+  ] };
+  if (IS_MAC_SAFARI) return { title: 'Add to Dock', steps: [
+    `Click <b>File</b> in the menu bar<small>At the very top of the screen</small>`,
+    `Choose <b>Add to Dock…</b>`,
+    `Click <b>Add</b> – Road Ball is now in your Dock!`,
+  ] };
+  return { title: 'Install Road Ball', steps: [
+    `Click ${igKey('install')} in the address bar<small>No icon? Open the browser menu ${igKey('dots')} and look for “Install”</small>`,
+    `Click <b>Install</b> – Road Ball gets its own window and icon!`,
+  ] };
+}
+function openInstallGuide() {
+  const g = installSteps();
+  $('igTitle').textContent = g.title;
+  $('igSteps').innerHTML = g.steps.map(s => `<li><span>${s}</span></li>`).join(''); // fast tekst fra koden – intet fra databasen
+  instGuide.classList.remove('hidden');
+  $('igOk').focus({ preventScroll: true });
+}
+function closeInstallGuide() {
+  instGuide.classList.add('hidden');
+  document.activeElement?.blur?.(); // så mellemrum/Enter starter spillet bagefter
+}
+$('igOk').addEventListener('click', closeInstallGuide);
+instGuide.addEventListener('click', e => { if (e.target === instGuide) closeInstallGuide(); }); // tryk ved siden af kortet = luk
+
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();                           // ingen automatisk bjælke fra browseren – kun vores knap
+  installEvt = e;
+  localStorage.removeItem('roadball-installed'); // browseren tilbyder at installere = ikke installeret (længere)
+  if (introState === 'gate') installBtn.classList.remove('hidden');
+});
+addEventListener('appinstalled', () => {
+  installEvt = null;
+  localStorage.setItem('roadball-installed', '1');
+  installBtn.classList.add('hidden');
+  closeInstallGuide();
+});
+installBtn.addEventListener('click', async e => {
+  e.stopPropagation(); // klikket må ikke starte introen
+  installBtn.blur();   // ellers ville mellemrum/Enter trykke på knappen igen i stedet for at starte spillet
+  const ev = installEvt;
+  if (!ev) { openInstallGuide(); return; }
+  installEvt = null;   // browserens dialog kan kun vises én gang
+  try {
+    await ev.prompt();
+    if ((await ev.userChoice).outcome === 'accepted') installBtn.classList.add('hidden');
+  } catch { openInstallGuide(); }
+});
+// Mens vejledningen er fremme, styrer tasterne ikke introen (Escape/Enter/mellemrum lukker den). Står fokus på knappen, trykker de på knappen.
+addEventListener('keydown', e => {
+  if (!instGuide.classList.contains('hidden')) {
+    e.stopPropagation();
+    if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); closeInstallGuide(); }
+  } else if (e.target === installBtn && (e.code === 'Enter' || e.code === 'Space')) e.stopPropagation();
+}, true);
+if (!runningAsApp() && !IS_FIREFOX_DESKTOP && localStorage.getItem('roadball-installed') !== '1') installBtn.classList.remove('hidden');
 
 // Første gang menuen vises, skal browseren forberede dens skrifter og stilarter (op til ~100 ms på en telefon = et hak, når man
 // trykker Menu). Det gøres her i forvejen: menuen lægges ud og fjernes igen i samme øjeblik – der tegnes intet på skærmen.
