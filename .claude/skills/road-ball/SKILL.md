@@ -284,7 +284,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   en hjemmeside (`navigator.share`) er prøvet og valgt fra – ejeren så på sin iPhone, at den IKKE har "Add to Home Screen" (det har kun
   Safaris egen Share-knap); prøv det ikke igen. I en app's indbyggede browser (fx et link i en chat-app) findes "Add to Home Screen"
   slet ikke, og den kan ikke skelnes fra Safari – derfor noten under trinene (`#igNote`): "Only Open in Safari in the menu? Tap that
-  first". iOS 26: Share ligger under ••• og handlingerne bag "View More". I Instagrams/Facebooks browser starter vejledningen med
+  first". Safaris knapper flytter sig med iOS-versionen (`SAFARI_VER` fra "Version/NN" i UA): iOS 27 = side-menuen (lille
+  ikon til venstre i adressefeltet, ejerens iPhone dec. 2026) → Share, iOS 26 = ••• → Share, før = Share midt i bjælken; fra iOS 26 ligger
+  handlingerne bag "View More". Pilen peger derhen (ingen pil på langs – så ligger adressefeltet foroven). I Instagrams/Facebooks browser starter vejledningen med
   "Open in Safari"; Chrome/Firefox på iPhone kan selv (via deres Share-knap).
   Knappen vises ikke, når spillet kører som app (`runningAsApp()`), i Firefox på computer, eller når `roadball-installed` er sat.
   Et tryk på knappen eller i vejledningen må ALDRIG starte introen (`stopPropagation`, tasterne fanges, mens vejledningen er fremme).
