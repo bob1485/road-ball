@@ -208,10 +208,10 @@
   body:not(.menuOpen) #overlay .panel { display: none !important; }
   body.menuOpen #quick, body.menuOpen #title, body.menuOpen #msg,
   body.menuOpen #deathHead, body.menuOpen #deathCard { display: none !important; }
-  /* Kort-skærmen (body.mapOpen – efter introen, ejerens ønske dec. 2026): kun logoet og kortet. Menuen kan åbnes oven på den. */
-  #mapLogo, body:not(.mapOpen) #grid, body.menuOpen #grid { display: none !important; }
-  body.mapOpen:not(.menuOpen) #mapLogo { display: flex !important; }
-  body.mapOpen #startAv, body.mapOpen #title, body.mapOpen #msg, body.mapOpen #quick,
+  /* Kort-skærmen (body.mapOpen – efter introen, ejerens ønske dec. 2026): kun logoet (forsidens, med den rullende bold) og kortet.
+     Menuen kan åbnes oven på den. */
+  body:not(.mapOpen) #grid, body.menuOpen #grid { display: none !important; }
+  body.mapOpen #startAv, body.mapOpen #msg, body.mapOpen #quick,
   body.mapOpen #deathHead, body.mapOpen #deathCard { display: none !important; }
   /* Dødsskærm: stor "BANG!"-overskrift + statistik-kort (alle baner) */
   #deathHead, #deathCard { display: none; }
@@ -302,7 +302,7 @@
   @keyframes starsA { to { transform: translateX(-300px); } }
   @keyframes starsB { to { transform: translateX(-420px); } }
   /* Menuen glider hurtigt og blødt ind (kun opacity/transform; ikke på ting med faste knapper indeni) */
-  body.menuOpen #menuHead h2, body.menuOpen #board, body.mapOpen #grid, body.mapOpen #mapLogo, body.menuOpen #menuList { animation: menuIn .2s cubic-bezier(.2, .8, .3, 1) both; }
+  body.menuOpen #menuHead h2, body.menuOpen #board, body.mapOpen #grid, body.mapOpen #title, body.menuOpen #menuList { animation: menuIn .2s cubic-bezier(.2, .8, .3, 1) both; }
   @keyframes menuIn { from { opacity: 0; transform: translateY(12px); } }
   @media (max-width: 700px) {
     #quick { flex-direction: column; width: 100%; max-width: 360px; gap: 12px; }
@@ -310,7 +310,7 @@
     #menuHead h2 { font-size: 26px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    body.menuOpen #overlay::before, body.menuOpen #overlay::after, body.mapOpen #overlay::before, body.mapOpen #overlay::after, body.menuOpen #menuHead h2, body.menuOpen #board, body.mapOpen #grid, body.mapOpen #mapLogo, body.menuOpen #menuList { animation: none; }
+    body.menuOpen #overlay::before, body.menuOpen #overlay::after, body.mapOpen #overlay::before, body.mapOpen #overlay::after, body.menuOpen #menuHead h2, body.menuOpen #board, body.mapOpen #grid, body.mapOpen #title, body.menuOpen #menuList { animation: none; }
   }
 
   /* ---------- Menu-gitter ---------- */
@@ -414,13 +414,11 @@
                     background: linear-gradient(180deg, #fff8d0, #ffd23f 55%, #ff9a1f); -webkit-background-clip: text; background-clip: text; color: transparent;
                     filter: drop-shadow(0 2px 0 #7a4300) drop-shadow(0 0 10px #ffb80088); }
   .shopDiv { grid-column: 1 / -1; width: 100%; margin: 12px 0 4px; }
-  .lvlBadge { width: 70px; height: 70px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 38px;
-              box-shadow: 0 3px 0 #0006, inset 0 1px 0 #ffffff55; }
-  .lvlBadge.desert { background: linear-gradient(160deg, #ffd98a, #f0a24a 60%, #b8612a); }
-  .lvlBadge.sea { background: linear-gradient(160deg, #3fd0e8, #1477b8 60%, #0b3a6e); }
-  .lvlBadge.spooky { background: linear-gradient(160deg, #6a3596, #2a1640 60%, #120a1f); }
-  .lvlBadge.circus { background: repeating-linear-gradient(100deg, #e63946 0 14px, #ff8a3d 14px 28px); }
-  .lvlBadge.psych { background: conic-gradient(from 20deg, #ff3b8a, #ffd23f, #3cff9e, #3bd5ff, #9b5bff, #ff3b8a); }
+  /* Banerne i shoppen: øen fra kortet (map/<bane>.webp) med banens glød bag */
+  .shopIsle { position: relative; width: 120px; height: 108px; isolation: isolate; pointer-events: none; }
+  .shopIsle::before { content: ''; position: absolute; z-index: -1; left: 12%; width: 76%; top: 4%; aspect-ratio: 1; border-radius: 50%;
+                      background: radial-gradient(closest-side, var(--glow, #9db7ff), transparent); opacity: .45; }
+  .shopIsle img { display: block; width: 140px; height: 140px; margin: -12px -10px 0; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
   .ownedTag { min-height: 44px; display: flex; align-items: center; font-weight: 800; color: #06d6a0; }
   .flyCoin { position: fixed; width: 24px; height: 24px; z-index: 100; pointer-events: none; margin: -12px 0 0 -12px; }
   @media (max-width: 700px) {
@@ -1389,9 +1387,15 @@
     .navPill { top: 88px; left: 24px; height: 50px; font-size: 19px; padding: 0 20px 0 16px; }
     body.mapOpen #overlayInner { padding-top: 92px; }
   }
-  /* Kort-skærmens logo (samme som forsidens ROAD BALL) */
-  #mapLogo { flex: none; justify-content: center; margin: 2px 0 4px; font-size: clamp(46px, 13vw, 96px); }
-  @media (max-height: 500px) { #mapLogo { font-size: min(14vh, 8vw); margin-top: 0; } }
+  /* Kort-skærmens logo = forsidens logo (#title: ROAD BALL + vejen med den rullende bold), lidt mindre, så kortet ikke skubbes for langt ned */
+  body.mapOpen #title { margin: 30px 0 40px; } /* luft over logoet og mellem vejen og kortet (ejerens ønske) */
+  body.mapOpen #title .mlWords { font-size: clamp(46px, min(13vw, 12vh), 96px); }
+  body.mapOpen #title .mlStage { margin-top: 10px; }
+  @media (max-height: 500px) { /* skrå telefon: lidt mindre logo, så den øverste række øer kan ses uden at rulle */
+    body.mapOpen #title { margin: 14px 0 24px; }
+    body.mapOpen #title .mlWords { font-size: min(11.5vh, 7vw); }
+    body.mapOpen #title .mlStage { --ball: 36px; margin-top: 6px; }
+  }
   @media (max-height: 500px) { /* liggende telefon: avataren sidder øverst i midten (mellem Menu og pungen), så Start ikke skubbes ud */
     #startAv { --avd: 52px; position: fixed; z-index: 41; top: max(8px, env(safe-area-inset-top)); left: 50%; margin: 0 0 0 -26px; }
     #startAv::before { inset: -4px; }
@@ -1415,8 +1419,8 @@
   .lvlMap .node::before { content: ''; position: absolute; z-index: -1; left: 8%; width: 84%; top: 14%; aspect-ratio: 1; border-radius: 50%;
                           background: radial-gradient(closest-side, var(--glow, #9db7ff), transparent); opacity: .42; pointer-events: none; }
   .lvlMap .city { --glow: #8fc4ff; } .lvlMap .jungle { --glow: #46e08a; } .lvlMap .ice { --glow: #aee4ff; } .lvlMap .candy { --glow: #ff86c8; }
-  .lvlMap .desert { --glow: #ffc56b; } .lvlMap .sea { --glow: #3fd6ee; } .lvlMap .spooky { --glow: #b578ff; } .lvlMap .circus { --glow: #ff7a52; }
-  .lvlMap .psych { --glow: #ff63dc; }
+  .lvlMap .desert, .shopIsle.desert { --glow: #ffc56b; } .lvlMap .sea, .shopIsle.sea { --glow: #3fd6ee; } .lvlMap .spooky, .shopIsle.spooky { --glow: #b578ff; }
+  .lvlMap .circus, .shopIsle.circus { --glow: #ff7a52; } .lvlMap .psych, .shopIsle.psych { --glow: #ff63dc; }
   .lvlMap .node .lbl { position: relative; padding: 6px 15px; border-radius: 999px; font-size: 16px; font-weight: 900; letter-spacing: .3px; white-space: nowrap;
                        background: #111833f2; box-shadow: 0 3px 0 #0008, inset 0 0 0 1.5px #ffffff2e; text-shadow: 0 1px 0 #0009; }
   .lvlMap .node.on .lbl { background: linear-gradient(180deg, #ffe066, #ffb21a); color: #2a1200; text-shadow: none; box-shadow: 0 3px 0 #a85d00, 0 0 18px #ffd23f99; }
@@ -1552,8 +1556,6 @@
     <!-- Online-listen: en flot knap under hall of fame (før en række under Your stuff) – står der altid, også før hall of fame er hentet -->
     <button type="button" id="btnScores" class="onlineBtn"><span class="oIco">🌍</span><span class="oTxt"><span class="oLbl">Online World Scores</span><span class="oSub">Top 10 players worldwide</span></span><span class="oLive"><i></i>LIVE</span><span class="oEnd">›</span></button>
   </div>
-  <!-- Kort-skærmen (body.mapOpen): ROAD BALL-logoet over kortet, på menuens stjernehimmel -->
-  <div id="mapLogo" class="mlWords" role="img" aria-label="Road Ball"><span>ROAD</span><span>BALL</span></div>
   <!-- Banerne er et KORT (ejerens ønske, dec. 2026): en sti af prikker mellem svævende 3D-øer. Hver ø er banen "opsummeret" som
        tegneserie-diorama, bygget af spillets egne modeller (billederne i map/ laves med .claude/skills/road-ball/scripts/map-bake.mjs).
        layoutMap() placerer øerne og tegner stien; spillerens avatar (#mapPin) står på den valgte bane. -->
@@ -5566,9 +5568,12 @@ function renderShop() {
     const card = document.createElement('div');
     card.className = 'shopCard' + (has ? ' isOwned' : '');
     card.dataset.level = it.level;
-    const badge = document.createElement('div'); badge.className = 'lvlBadge ' + it.level; badge.textContent = it.ico;
+    // Banens 3D-ø fra kortet (ejerens ønske, dec. 2026) – samme billede (map/<bane>.webp) og glød
+    const isle = document.createElement('div'); isle.className = 'shopIsle ' + it.level;
+    const img = new Image(512, 512); img.src = `map/${it.level}.webp`; img.alt = ''; img.decoding = 'async'; img.draggable = false;
+    isle.appendChild(img);
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = it.name;
-    card.append(badge, nm); // ingen "Level N" i shoppen (ejerens ønske)
+    card.append(isle, nm); // ingen "Level N" i shoppen (ejerens ønske)
     if (has) {
       const tag = document.createElement('div'); tag.className = 'ownedTag'; tag.textContent = '✓ Unlocked';
       card.appendChild(tag);
@@ -8487,8 +8492,10 @@ function showMapScreen() {
   b.add('mapOpen');
   layoutMap();
   const ov = $('overlay'); ov.scrollTop = 0;
-  const r = $(LEVEL_INFO[startLevel].tile).getBoundingClientRect(); // kun rul, hvis den valgte bane ellers ikke kan ses helt (så logoet står øverst)
-  if (r.bottom > innerHeight - 8) ov.scrollTop = Math.max(0, r.top + r.height / 2 - innerHeight / 2);
+  // Rul kun, hvis den valgte ø (med navnet) ellers ikke kan ses helt – og kun lige så langt som nødvendigt, så mest muligt af logoet bliver stående
+  const node = $(LEVEL_INFO[startLevel].tile), r = node.getBoundingClientRect(), lb = node.querySelector('.lbl').getBoundingClientRect();
+  const bottom = Math.max(r.bottom, lb.bottom) + 14;
+  if (bottom > innerHeight) ov.scrollTop = Math.min(bottom - innerHeight, Math.max(0, r.top - 70));
 }
 function pickLevel(lvl) {
   const info = LEVEL_INFO[lvl];
@@ -8560,8 +8567,8 @@ $('btnReset').addEventListener('click', () => {
   location.reload();
 });
 $('btnShop').addEventListener('click', () => { openPanel('shop'); renderShop(); });
-// Forsidens logo: bolden står stille og ruller. Vejens streger glider forbi med præcis boldens omkreds per omgang,
-// og farten skifter tilfældigt (kun når forsiden kan ses – ellers står animationerne stille).
+// Logoet (forsiden og kort-skærmen): bolden står stille og ruller. Vejens streger glider forbi med præcis boldens omkreds per omgang,
+// og farten skifter tilfældigt (kun når logoet kan ses – ellers står animationerne stille).
 (() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const ballEl = $('mlBall'), dash = document.querySelector('.mlDash'), REV = 1000;
@@ -8575,7 +8582,7 @@ $('btnShop').addEventListener('click', () => { openPanel('shop'); renderShop(); 
              dash.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-p}px)` }], { duration: REV / 2, iterations: Infinity })];
   };
   setInterval(() => {
-    const b = document.body.classList, visible = !b.contains('playing') && !b.contains('menuOpen') && !b.contains('mapOpen') && !b.contains('dead') && ballEl.offsetWidth > 0;
+    const b = document.body.classList, visible = !b.contains('playing') && !b.contains('menuOpen') && !b.contains('dead') && ballEl.offsetWidth > 0;
     if (!visible) { for (const a of anims) a.pause(); return; }
     if (ballEl.offsetWidth !== size) build();
     const now = performance.now();

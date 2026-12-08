@@ -273,7 +273,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   ruller hen over. (Syrehullerne er ejerens eget ønske – de er farer, man styrer udenom, ikke huller man hopper over.)
   Død i tomrummet: WHOOOA! (`kind 'void'`). Musik: `playPsych` (drone, trommer, arpeggio med ekko).
 - **Ny bane – sådan:** tilføj den sidst i `LEVEL_ORDER` og i `THEMES` (resten af bane-geografien følger automatisk), et mål i `GOALS`,
-  `LEVEL_NAMES`, `LEVEL_PRICES`/`SHOP_LEVELS`/`LEVEL_INFO`, en ø på kortet (`.node.x` i `#grid` + `--glow`-farve, `.lvlBadge.x`, en opskrift i
+  `LEVEL_NAMES`, `LEVEL_PRICES`/`SHOP_LEVELS`/`LEVEL_INFO`, en ø på kortet (`.node.x` i `#grid` + `--glow`-farve – også `.shopIsle.x`, hvis den sælges –, en opskrift i
   `map-bake-hook.js` (`LOOK` + `PROPS`) og `map/x.webp` bagt med `map-bake.mjs`), materialer i `spawnSeg()`'s
   vej/kant/jord/"lava"-kæder, en pynt-gren og en forhindrings-gren, `SMASH_COLORS`, dødsbesked + `#deathHead.k-x` + `showDeathScreen()`, og et nummer i `LEVEL_MUSIC`.
   Forhindringer smeltes sammen af `compactObstacle()` – dele, der bevæger sig, skal ligge i `userData` (`body`, `float`, `walk`, `spin`, `wheel`, `juggle`, `twirl`).
@@ -362,8 +362,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `openSecret()`/`closeSecret()` kalder `unzoom()`.
 - **Skærmenes rækkefølge (ejerens ønske, dec. 2026):** intro → Hall of fame → **kort-skærmen** (`body.mapOpen`, `showMapScreen()`, sættes i
   `finishIntro()`) → tryk på en bane → **forsiden** med den bane (`showStartScreen()`) → Start. Forsidens "← Back" fører tilbage til kortet (også Escape).
-  Kort-skærmen: menuens stjernehimmel, ROAD BALL-logoet (`#mapLogo`, `.mlWords`), kortet, "☰ Menu" og pungen – intet andet. Den ruller kun ned til den
-  valgte bane, hvis banen ellers ikke kan ses helt (så logoet står øverst). Mellemrum/Enter starter IKKE en tur derfra. 3D-scenen tegnes ikke bag
+  Kort-skærmen: menuens stjernehimmel, logoet, kortet, "☰ Menu" og pungen – intet andet. Logoet er forsidens (`#title`: ROAD BALL + vejen med den
+  rullende bold, ejerens ønske) – lidt mindre på kortet og med god luft over logoet og mellem vejen og kortet (ejerens ønske; `body.mapOpen #title`,
+  endnu mindre på skrå telefon, så den øverste række øer kan ses). Den ruller kun ned til den valgte bane, hvis øen med navnet ellers ikke kan ses
+  helt – og kun lige så langt som nødvendigt (så mest muligt af logoet bliver stående). Mellemrum/Enter starter IKKE en tur derfra. 3D-scenen tegnes ikke bag
   kortet (`overlayCovers()`). Menuen kan åbnes oven på kortet; Close fører tilbage til kortet (samme sted, `mapScrollY`). Dødsskærmens "Select level" → kortet.
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
   og farten skifter tilfældigt; animationerne står stille, når forsiden ikke kan ses), "← Back" og Start – INGEN Map- og Menu-knap (ejerens ønske; Menu
@@ -532,6 +534,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`. "Style your ball" viser kun det, man ejer.
   Øverst i shoppen står et STORT gyldent mønt-kort ("YOUR COINS", `#walletLine`), så man altid kan se, hvor mange mønter man har.
   Det ligger fast under overskriften – IKKE sticky (ejerens ønske). Det hopper, når tallet ændrer sig.
+  Banerne i shoppen viser banens 3D-ø fra kortet (`.shopIsle` med `map/<bane>.webp` og banens glød – ejerens ønske, dec. 2026; før emoji-mærker).
   Shoppens ikon er 🛍️ (ikke 🛒 – Buy-knapperne beholder 🛒), og panelet har en sej guld-overskrift
   (`.shopHead`: guld-mærke med poser og funklende ✦, stor guld "SHOP" – INGEN pille under titlen, ejeren fjernede "Levels · Ball styles"). Afsnittene hedder KUN "Levels"
   og "Ball styles" – uden ikoner, store guld-overskrifter med guldstreger i siderne (`.shopLabel`) og en skillelinje (`.shopDiv`)
