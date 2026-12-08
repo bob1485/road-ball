@@ -26,13 +26,13 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
     forskudt så den passer præcist. Pillen står stille; kun tallene hopper (`#score.bump`). Der skal være god luft mellem bjælken og scoren.
     På desktop er `#scorePill` `display: contents` (usynlig). Tjek altid 390 og 360 px bredde med 7-cifret score, 3-cifrede mønter og 5-cifret pung –
     banenavnet må ikke røre mønterne eller pungen (bjælkens bredde: `min(300px, 36vw, calc(100vw - 270px))`; under 380 px er navnet 9 px).
-- **Scoreboard (`#board`)** er et glas-kort øverst i menuen, OVER banerne – på både desktop og mobil (aldrig i spillet).
+- **Scoreboard (`#board`)** er et glas-kort på kort-skærmen UNDER banekortet (ejerens ønske, dec. 2026 – før øverst i menuen) – på både desktop og mobil (aldrig i spillet eller i menuen).
   **Spillerens avatar** står i en stor cirkel, der stikker halvt op over kortets kant over "Your top 3" (ejerens ønske, dec. 2026):
   `#boardAv` (lærred `#boardAvatar`, 256 px, i `saveAvatar()` – LEVENDE (ejerens ønske): `AV.animate(..., 'idle', { talk: false })`, trækker vejret, blinker og kigger rundt, men taler ikke), regnbue-ring, der
   drejer langsomt (kun transform) – INGEN blyant-mærkat (ejeren fjernede den). Et tryk åbner avatar-menuen (`openAvatarMenu()`, samme som Avatar-rækken).
   Størrelsen er `--avd` (124 px desktop, 112 px mobil, 100 px under 380 px, 96 px på skrå telefon); kortet får plads foroven og indeni. Tre grupper med luft og
   tynde streger imellem (INGEN "Scoreboard"-overskrift – ejerens ønske): "Your top 3" (flot hvid-blå overskrift `.topHead`, UDEN medaljer omkring og UDEN medaljer i chipsene – kun et enkelt tal 1, 2, 3 i et hvid-blåt bånd hen over toppen af hvert kort (`.rk`, ejeren valgte mock-up "D · Top band" frem for hjørne-fane, stort tal, billet-stub og vandmærke; guld for en ny score), ikke "1st/2nd/3rd"; tre chips på en række – `roadball-top5` gemmer stadig 5, kun 3 vises) og
-  "Hall of fame" (de 3 bedste online, `loadHallOfFame()`, hentes når menuen åbnes, højst én gang i minuttet, OG hvert `FAME_POLL_MS` (20 s), mens den kan ses i menuen – ikke under spil, bag et panel eller i en skjult fane; World Scores' hentning opdaterer den også via `showHallOfFame()` – ejerens ønske: andre spilleres nye avatarer skal dukke op). "Your scores" (last score,
+  "Hall of fame" (de 3 bedste online, `loadHallOfFame()`, hentes når kort-skærmen vises (`showMapScreen()`), højst én gang i minuttet, OG hvert `FAME_POLL_MS` (20 s), mens kortet faktisk står på skærmen (rullet frem) – ikke under spil, bag menuen/et panel eller i en skjult fane; World Scores' hentning opdaterer den også via `showHallOfFame()` – ejerens ønske: andre spilleres nye avatarer skal dukke op). "Your scores" (last score,
   coins, best) er FJERNET fra kortet (ejerens ønske) – `#bScore`/`#bCoins`/`#best`/`#bWallet` ligger skjult, fordi koden stadig opdaterer dem.
   Hall of fame-overskriften skal skille sig ud (`.fameHead`: stor guldtekst med glød og 👑 på hver side). Under hall of fame står en sej
   neon-knap til online-listen (`#btnScores.onlineBtn`: blå-lilla med 🌍 og en pulserende LIVE-prik). Online-listen HEDDER "World Scores"
@@ -46,8 +46,8 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   "YOU" under ens egen avatar. Refresh-knappen er en gylden pille, hvis pil snurrer, mens listen hentes (`.loading`).
   Tastaturstyring (← → / A D, mellemrum, M = mute). Musen er skjult under spil (`body.playing`), synlig ved død og i menuen.
 - **Mobil (`max-width: 700px` / `max-height: 500px`):** HUD skjules i menuen (`body:not(.playing)`), så menuen får hele skærmen.
-  Øverste venstre hjørne har altid én knap: "☰ Menu" på kort-skærmen (`#mapMenu`) og dødsskærmen (`#btnMenu`), "← Back" på forsiden
-  (`#startBack`, tilbage til kortet), "✕ Close" (`#menuClose`) i menuen og "← Back" (`.backBtn`) i en undermenu – pungen har højre hjørne,
+  Øverste venstre hjørne har altid én knap: "☰ Menu" på kort-skærmen (`#mapMenu` – det ENESTE sted, Menu findes), "← Back" på forsiden og
+  dødsskærmen (`#startBack`, tilbage til kortet), "✕ Close" (`#menuClose`) i menuen og "← Back" (`.backBtn`) i en undermenu – pungen har højre hjørne,
   så intet ligger under den. Back og Close har ingen kant; Menu har guldkant. (På desktop sidder Menu/Back-pillerne `.navPill` under top-rammen.)
 - **Musik per bane:** "Level music" (standard, `roadball-music` = 'beat') spiller et eget Web Audio-nummer per bane (`LEVEL_MUSIC`):
   City = chill lo-fi (`playStep`; ejeren elsker det – rør det ikke; ovenpå: meget svage bil-dyt langt væk hvert 14.-32. sekund, `cityHorn`: forskellige biler og nogle gange flere dyt i træk; INGEN dybe lastbil-dyt – ejeren kunne ikke lide det lange, dybe dyt), Jungle = rum-calypso (`playJungle`, ejerens ønske: BEHOLD beatet – kick, kant, congas, shaker, calypso-bas; calypso-laget ovenpå skal være MEGET roligt: luftig steeldrum med lange toner og blødt ekko (`chillPan`), blødt guitar-tjak 2 gange per takt, ingen koklokke; + rum-flade og en blandet pose rumlyde – laser, bip, UFO-tone, teleport, sonar, robot), Ice = klokker (`playIce`), Candy = slik-pop (`playCandy`),
@@ -286,8 +286,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Dødsskærm (alle baner):** `showDeathScreen()` – spillerens avatar STOR øverst (`#dAvatar`, dødsmådens ikon 🔥/💦/☠️ som mærke, `#dBadge`),
   stort udråb efter dødsmåde (BANG!/SIZZLE!/SPLASH!/SPLAT!, `#deathHead`),
   beskeden i en pille og statistik i et kort (`#deathCard`: banens fremskridt, score, best + NEW!). Vises med `body.dead`.
-  Nederst i kortet er der IKKE længere gemte/tabte mønter (ejerens ønske) – i stedet en "🗺️ Select level"-knap (`#dcLevels`, guld kant på mørkt glas,
-  så den ikke konkurrerer med den gule Restart), der åbner menuen rullet ned, så banerne står øverst.
+  Nederst i kortet er der IKKE gemte/tabte mønter og IKKE længere en "Select level"-knap (ejerens ønske) – i stedet "← Back" øverst til venstre
+  (som på forsiden), der fører til kort-skærmen (også Escape). Under kortet står kun Restart (ingen Menu-knap – Menu findes på kortet).
 - **Logoet** (intro og forside): super fed skrift Luckiest Guy (gemt i `fonts/`, Apache 2.0 – ingen opslag hos Google), en mørkerød 3D-klods bagud
   (`--graffiti`, flere drop-shadows) og ordene lidt på skrå. INGEN sort kant (ejeren valgte den fra). Forsidens logo er stort (`.mlWords`).
 - **Introen:** bogstaverne smækker ned, det store brag giver en orange chokbølge (`shockwave()`) og et varmt glimt (`#flash`, ikke hvidt),
@@ -305,7 +305,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Ved skiftet skifter `cutMusic()` musikbussen (`master`) ud: det gamle nummers toner – også dem, der klinger i flere sekunder (kor, hyl, flader) –
   toner ud på 0,06 s. Uden det fortsatte den gamle musik ind i den nye bane (ejeren: "not instant and swift").
 - **Installér som app (ejerens ønske):** på "CLICK TO START"-skærmen står en guld-knap nederst (`#installBtn`, samme look som
-  "Select level", med spillets ikon): "Add to Home Screen" på telefon/tablet, "Add to Dock" i Safari på Mac, ellers "Install game".
+  den gamle "Select level"-knap, med spillets ikon): "Add to Home Screen" på telefon/tablet, "Add to Dock" i Safari på Mac, ellers "Install game".
   Chrome/Edge/Samsung (Android og computer) viser browserens egen installér-dialog (`beforeinstallprompt` gemmes i `installEvt`,
   browserens egen bjælke undertrykkes) – men først når browseren synes, man har brugt siden lidt; indtil da åbner knappen en kort
   vejledning (`#instGuide`, `installSteps()`: 2 korte trin med små ikoner og en gylden pil `#igArrow`, der peger på browserens egen knap –
@@ -366,11 +366,11 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   rullende bold, ejerens ønske) – lidt mindre på kortet og med god luft over logoet og mellem vejen og kortet (ejerens ønske; `body.mapOpen #title`,
   endnu mindre på skrå telefon, så den øverste række øer kan ses). Den ruller kun ned til den valgte bane, hvis øen med navnet ellers ikke kan ses
   helt – og kun lige så langt som nødvendigt (så mest muligt af logoet bliver stående). Mellemrum/Enter starter IKKE en tur derfra. 3D-scenen tegnes ikke bag
-  kortet (`overlayCovers()`). Menuen kan åbnes oven på kortet; Close fører tilbage til kortet (samme sted, `mapScrollY`). Dødsskærmens "Select level" → kortet.
+  kortet (`overlayCovers()`). Menuen kan åbnes oven på kortet; Close fører tilbage til kortet (samme sted, `mapScrollY`). Dødsskærmens "← Back" → kortet. Under kortet står scoreboard-kortet.
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
   og farten skifter tilfældigt; animationerne står stille, når logoet ikke kan ses). For ejeren ER logoet teksten + bolden + vejen samlet;
   vejen er lige så bred som ROAD BALL-teksten og stikker kun lidt ud i siderne (`.mlRoad`: `align-self: stretch; margin: 0 -8px`). "← Back" og Start – INGEN Map- og Menu-knap (ejerens ønske; Menu
-  findes på kortet). Efter død: Restart og Menu (`#btnMenu` vises kun på dødsskærmen) + "Select level".
+  findes på kortet). Efter død: "← Back" (til kortet) og Restart.
   **Spillerens avatar på forsiden** (ejerens ønske, dec. 2026): `#startAv` (lærred `#startAvatar`) i samme regnbue-ring som menuens (`.avRing`),
   over logoet – LEVENDE (`AV.animate(..., 'idle', { talk: false })`, taler ikke). Et tryk åbner avatar-menuen; dens Back fører tilbage til forsiden.
   På skrå telefon sidder den lille (52 px) øverst i midten mellem Back og pungen, så Start ikke skubbes ud. Ikke på dødsskærmen (den har sin egen avatar).
@@ -381,7 +381,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Styringen vises i et lille mørkt kort (`#msg .ctlHint`) med kopier af de rigtige knapper: mobil "[◀][▶] Hold to steer  [⭐] Star power",
   desktop "[←][→] Steer  [Space] Star power". Ingen lange sætninger; kortet holder sig på én linje fra 360 px (ombrydes pænt på mindre skærme).
   Pungen (`#walletPill`) åbner shoppen, når man ikke spiller (direkte – Back fører tilbage til dér, man trykkede).
-- **Menu** (`body.menuOpen`, `openMenu()`/`closeMenu()`, Close eller Escape lukker): ingen "Menu"-overskrift (ejerens ønske – kun Close-knappen), scoreboard, Shop-knappen (banekortet er IKKE i menuen – det har sin egen skærm),
+- **Menu** (`body.menuOpen`, `openMenu()`/`closeMenu()`, Close eller Escape lukker): ingen "Menu"-overskrift (ejerens ønske – kun Close-knappen), Shop-knappen øverst (banekortet og scoreboardet er IKKE i menuen – de står på kort-skærmen),
   og resten som en liste i interface-stil (`#menuList`, `.mRow`: mørke rækker, ingen guldkant – KUN den valgte bane har guldkant).
   Hver række åbner en **undermenu**, der får hele skærmen (`openPanel()` sætter `body.subOpen`; "← Back" går tilbage). Ball-rækken viser ens egen bold (`#menuBall`).
   Vælger man en (åben) bane på kortet, vises forsiden med den bane klar i baggrunden (`showStartScreen()`/`loadStartLevel()` – ingen gammel dødsskærm/score).
@@ -555,9 +555,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   evt. Buy-pillen (`.sub`). Spillerens avatar står som en hoppende nål (`#mapPin`, lærred `#mapAvatar`, står stille – `AV.draw`) over den valgte bane.
   Stadig: KUN banens navn, Buy-knappen og låsen (ALDRIG "Level N" eller "Finish …"; hvad der skal til, står i `title`/hints).
   Tryk: åben bane → forsiden med banen, låst bane → ryster (`nope`), bane til salg → shoppen (Back → kortet). Knapperne hedder stadig `lvlCity` … `lvlPsych`.
-- **Menuens skillelinjer:** tynde skillelinjer (`.mDiv`) står over og under Shop (`.boardDiv` under scoreboard-kortet er fjernet – den gav to streger i træk). Nye menupunkter er rækker i `#menuList` under det rigtige afsnit
+- **Menuens skillelinjer:** en tynd skillelinje (`.mDiv`) under Shop (Shop står øverst, så der er ingen over). Nye menupunkter er rækker i `#menuList` under det rigtige afsnit
   (INGEN overskrifter i listen længere – "Your stuff" og "Music & sound" er fjernet efter ejerens ønske; rækkerne: Shop (med en tynd
-  skillelinje `.mDiv` over og under), Avatar, Ball style, Music, Own music, Sound, Danger zone), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage, og et klik/tryk
+  skillelinje `.mDiv` under), Avatar, Ball style, Music, Own music, Sound, Danger zone), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage, og et klik/tryk
   på baggrunden uden for en åben undermenu er det samme som Back (både store og små skærme; tryk-ned OG slip skal ske på baggrunden).
 - **Skins** har danske interne navne (`Striber`, `Prikker` …) og engelske visningsnavne i `LABELS`.
   **Sjælden style (ejerens ønske):** `Helfarvet` = "💎 Pure" til 10.000 mønter – en HELT ensfarvet bold (kun farve 1, intet bånd).
