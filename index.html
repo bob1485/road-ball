@@ -8,7 +8,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <!-- Kan installeres som app (knappen på startskærmen, ejerens ønske): manifest til Android/computer; iPhone bruger apple-*-tags -->
 <link rel="manifest" href="manifest.json">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Sort, uigennemsigtig statuslinje (IKKE black-translucent): med black-translucent har iOS 26+ en fejl i hjemmeskærms-apps, hvor spillet
+     får forkert højde og et bånd foroven og forneden (ejerens iPhone, dec. 2026; WebKit-fejl 301108/301994) -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preload" href="fonts/LuckiestGuy.woff2" as="font" type="font/woff2" crossorigin>
 <title>Road Ball</title>
 <!-- Ikoner og forhåndsvisning, når linket deles (SMS, iMessage, WhatsApp, Messenger, Discord …). og:image skal være en fuld URL. -->

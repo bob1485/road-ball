@@ -290,8 +290,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   "Open in Safari"; Chrome/Firefox på iPhone kan selv (via deres Share-knap).
   Knappen vises ikke, når spillet kører som app (`runningAsApp()`), i Firefox på computer, eller når `roadball-installed` er sat.
   Et tryk på knappen eller i vejledningen må ALDRIG starte introen (`stopPropagation`, tasterne fanges, mens vejledningen er fremme).
-  `manifest.json` (display fullscreen → standalone, ikoner 192/512 + maskable) og `apple-mobile-web-app-status-bar-style`
-  black-translucent (på iPhone ligger spillet under statuslinjen – alt i kanten skal bruge `env(safe-area-inset-*)`). Chrome kræver
+  `manifest.json` (display fullscreen → standalone, ikoner 192/512 + maskable) og `apple-mobile-web-app-status-bar-style` **black**
+  (sort statuslinje, spillet starter under den). Brug ALDRIG black-translucent: iOS 26+ giver så hjemmeskærms-appen forkert højde med
+  et lyseblåt bånd foroven og forneden (ejerens iPhone, dec. 2026; WebKit-fejl 301108/301994). Efter en ændring af disse tags skal
+  appen fjernes og lægges på hjemmeskærmen igen, før det virker. Chrome kræver
   ingen service worker (tjekket med CDP `Page.getInstallabilityErrors`) – tilføj ikke en, den kan låse spillerne fast i en gammel version.
   NB: app'en hører til adressen – skifter spillet domæne, skal folk installere igen, og på iPhone har app'en sine egne gemte data (ikke Safaris).
 - **Intro (ejerens ønske):** "CLICK TO START" → logo-animationen (ROAD BALL) → **Hall of fame** (`#introFame`: de 3 bedste online på et
