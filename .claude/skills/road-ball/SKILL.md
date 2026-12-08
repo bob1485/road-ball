@@ -29,7 +29,7 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
 - **Scoreboard (`#board`)** er et glas-kort øverst i menuen, OVER banerne – på både desktop og mobil (aldrig i spillet).
   **Spillerens avatar** står i en stor cirkel, der stikker halvt op over kortets kant over "Your top 3" (ejerens ønske, dec. 2026):
   `#boardAv` (lærred `#boardAvatar`, 256 px, tegnes i `saveAvatar()` – står stille som menuens andre små avatarer), regnbue-ring, der
-  drejer langsomt (kun transform), og en ✏️-mærkat. Et tryk åbner avatar-menuen (`openAvatarMenu()`, samme som Avatar-rækken).
+  drejer langsomt (kun transform) – INGEN blyant-mærkat (ejeren fjernede den). Et tryk åbner avatar-menuen (`openAvatarMenu()`, samme som Avatar-rækken).
   Størrelsen er `--avd` (124 px desktop, 112 px mobil, 100 px under 380 px, 96 px på skrå telefon); kortet får plads foroven og indeni. Tre grupper med luft og
   tynde streger imellem (INGEN "Scoreboard"-overskrift – ejerens ønske): "Your top 3" (flot hvid-blå overskrift `.topHead`, UDEN medaljer omkring og UDEN medaljer i chipsene – kun et enkelt tal 1, 2, 3 i et hvid-blåt bånd hen over toppen af hvert kort (`.rk`, ejeren valgte mock-up "D · Top band" frem for hjørne-fane, stort tal, billet-stub og vandmærke; guld for en ny score), ikke "1st/2nd/3rd"; tre chips på en række – `roadball-top5` gemmer stadig 5, kun 3 vises) og
   "Hall of fame" (de 3 bedste online, `loadHallOfFame()`, hentes når menuen åbnes, højst én gang i minuttet, OG hvert `FAME_POLL_MS` (20 s), mens den kan ses i menuen – ikke under spil, bag et panel eller i en skjult fane; World Scores' hentning opdaterer den også via `showHallOfFame()` – ejerens ønske: andre spilleres nye avatarer skal dukke op). "Your scores" (last score,
@@ -444,8 +444,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   **Bittesmå øer** (`kind: 'tiny'`, 2–3 per tur, `ISLE_TINY_LEN` 11 m × 3–3,6 m): man lander og tager æblet med det samme – æblet ligger
   præcis dér, hvor mønterne i luften peger hen. **Æbler i luften** (`isl.chain`, ejerens ønske): 1 række (2–4 æbler, fra d ≥ 0,5 to rækker)
   hænger frit i luften uden øer, hvor bolden er `ISLE_AIR_P` inde i hoppet; tager man et, starter et nyt hop fra den højde (som på vejen),
-  misser man, falder man. Opsamling i luften: |Δx| < 1,15, |Δy| < 1,4 (`a.air`). Ingen lyssøjle på dem, lidt større (1,2), mønter viser
-  vejen. Positionerne regnes ud fra, at bolden tager et æble ca. `ISLE_TAKE` 1 m før midten – rør det ikke uden at køre autopilot-testen.
+  misser man, falder man. Opsamling i luften: |Δx| < 1,15, |Δy| < 1,4 (`a.air`). De har samme lyssøjle som alle æbler (ejerens ønske), er lidt
+  større (1,2), og mønter viser vejen. Positionerne regnes ud fra, at bolden tager et æble ca. `ISLE_TAKE` 1 m før midten – rør det ikke uden at køre autopilot-testen.
   Sværhedsgraden `d` = (baneindeks − 1)/6 (Isverdenen ≈ 0,17 … Frugt-cirkus/Psychedelic = 1) og farten v = 20 + 4d.
   **Skyerne må ALDRIG ligge foran øerne** (ejerens ønske – gerne ind imellem): kameraet er altid over øernes overflade (y = 0), så en
   sky, der rækker op over `CLOUD_TOP` (−1,2) inden for banens bredde, flyttes ned mellem øerne eller ned om klippen under en ø.

@@ -1384,7 +1384,7 @@
   }
   /* Spillerens avatar i en stor cirkel, der stikker op over scoreboard-kortet over "Your top 3" (ejerens ønske, dec. 2026) – et tryk
      åbner avatar-menuen. Halvdelen ligger over kortets kant; kortet får plads foroven og indeni. Regnbue-ringen drejer langsomt
-     (kun transform – grafikkortet), blyanten viser, at man kan trykke. Avataren tegnes i 256 px (skarp), står stille (som menuens andre). */
+     (kun transform – grafikkortet). Ingen blyant-mærkat (ejeren fjernede den). Avataren tegnes i 256 px (skarp), står stille (som menuens andre). */
   #board { --avd: 124px; position: relative; }
   body.menuOpen #board { margin-top: calc(var(--avd) * .5 + 10px); padding-top: calc(var(--avd) * .5 + 16px); }
   #boardAv { position: absolute; left: 50%; top: calc(var(--avd) * -.5); z-index: 1; width: var(--avd); height: var(--avd); margin: 0; padding: 0;
@@ -1395,17 +1395,14 @@
                      box-shadow: 0 0 26px #7cc4ff99, 0 6px 18px #0009; }
   #boardAv::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; background: #18203a; } /* mørk kant mellem ringen og avataren */
   #boardAv canvas { position: absolute; inset: 3px; z-index: 1; width: calc(100% - 6px); height: calc(100% - 6px); border-radius: 50%; }
-  #boardAv .baEdit { position: absolute; right: -6px; bottom: -2px; z-index: 2; display: grid; place-items: center; width: 38px; height: 38px;
-                     border-radius: 50%; font-size: 18px; line-height: 1; background: linear-gradient(180deg, #fff6c2, #ffd23f 55%, #ff9a1f);
-                     box-shadow: 0 0 0 3px #18203a, 0 3px 0 4px #0006; }
   #boardAv:hover { transform: translateX(-50%) scale(1.04); }
   #boardAv:active { transform: translateX(-50%) scale(.95); }
   #boardAv:focus-visible { outline: 3px solid #fff; outline-offset: 10px; }
   @keyframes baSpin { to { transform: rotate(1turn); } }
   @media (prefers-reduced-motion: reduce) { #boardAv::before { animation: none; } }
-  @media (max-width: 700px) { #board { --avd: 112px; } #boardAv .baEdit { width: 34px; height: 34px; font-size: 16px; } }
+  @media (max-width: 700px) { #board { --avd: 112px; } }
   @media (max-width: 379px) { #board { --avd: 100px; } }
-  @media (max-height: 500px) { #board { --avd: 96px; } #boardAv .baEdit { width: 30px; height: 30px; font-size: 14px; } }
+  @media (max-height: 500px) { #board { --avd: 96px; } }
 </style>
 </head>
 <body>
@@ -1494,7 +1491,7 @@
   <div id="menuHead"><button id="menuClose" class="closeX" aria-label="Close menu"><span class="ico">✕</span><span class="lbl">Close</span></button></div>
   <div id="board">
     <!-- Spillerens avatar i en stor cirkel, der stikker op over kortet (ejerens ønske) – et tryk åbner avatar-menuen -->
-    <button type="button" id="boardAv" aria-label="Avatar – make your own look"><canvas id="boardAvatar" width="256" height="256"></canvas><span class="baEdit" aria-hidden="true">✏️</span></button>
+    <button type="button" id="boardAv" aria-label="Avatar – make your own look"><canvas id="boardAvatar" width="256" height="256"></canvas></button>
     <!-- "Your scores" (last score, coins, best) er fjernet fra kortet (ejerens ønske). Tallene opdateres stadig af koden, så de ligger skjult her. -->
     <div hidden><b id="bScore">0</b><b id="bCoins">0</b><b id="best">0</b><span id="bWallet">0</span></div>
     <div class="bTop"><h4 class="topHead"><span class="topTxt">Your top 3</span></h4><ol id="top5" class="bStats"></ol></div>
@@ -9275,7 +9272,7 @@ function buildIsles(lvl) {
       const m = makeApple(); m.position.set(isl.ax, 1, isl.az); group.add(m);
       apples.push({ mesh: m, x: isl.ax, z: isl.az, baseY: 1, taken: false, next: isl.chain[0] || plan[i + 1] });
       isl.chain.forEach((c, k) => {                                              // æblerne i luften – og mønter langs hvert hop derop
-        const am = makeApple(); am.userData.beam.visible = false; am.scale.setScalar(1.2); am.position.set(c.x, c.y, c.z); group.add(am);
+        const am = makeApple(); am.scale.setScalar(1.2); am.position.set(c.x, c.y, c.z); group.add(am); // med lyssøjle som alle æbler (ejerens ønske)
         apples.push({ mesh: am, x: c.x, y: c.y, z: c.z, baseY: c.y, air: true, taken: false, next: isl.chain[k + 1] || plan[i + 1] });
         const o = c.from, pEnd = (o.z - c.z) / JD;
         for (let q = 1; q <= 4; q++) { const p = pEnd * q / 5; coins.push({ x: L(o.x, c.x, q / 5), y: hopY(o, p), z: o.z - p * JD, taken: false }); }
