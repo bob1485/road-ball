@@ -9523,8 +9523,7 @@ function toIsles() {
   camX = I.x; camY = R;
   if (audioCtx) cutMusic();
   skyVeil(false, 650, 1);
-  sfxSkyArrive();
-  setTimeout(() => { if (isle?.phase === 'sky') showBanner('✨ SKY BONUS!', ''); }, 350);
+  sfxSkyArrive(); // ingen "SKY BONUS!"-overskrift, når man kommer op (ejerens ønske, dec. 2026)
 }
 // Bolden er faldet ned gennem skyerne: tilbage i banen, lige efter det episke æble – den falder ned på vejen
 function backToLevel() {
