@@ -5657,8 +5657,10 @@ function place(group, obj, x, y, z, tilted = true) {
 let epicPlans = new Map(), epicLive = null;
 const EPIC_FROM = 0.4, EPIC_TO = 0.76;  // hvor guide-æblet kan ligge (andel af banen)
 const EPIC_SKIP = new Set(['city', 'jungle']); // ejerens ønske: intet episk æble i de to første baner (det kommer fra Isverdenen)
+// Starten af den bane (eller de 1000 m af den endeløse Psychedelic), z ligger i – nøglen for planerne nedenfor
+const planFrom = z => z > CIRCUS_END ? LEVEL_BEGIN[levelAt(z)] : CIRCUS_END - Math.floor((CIRCUS_END - z) / LEVEL_LEN) * LEVEL_LEN;
 function epicPlanFor(z) {
-  const from = z > CIRCUS_END ? LEVEL_BEGIN[levelAt(z)] : CIRCUS_END - Math.floor((CIRCUS_END - z) / LEVEL_LEN) * LEVEL_LEN;
+  const from = planFrom(z);
   let p = epicPlans.get(from);
   if (p === undefined && z > CIRCUS_END && EPIC_SKIP.has(levelAt(z))) epicPlans.set(from, p = null);
   if (p === undefined) {
@@ -5667,6 +5669,29 @@ function epicPlanFor(z) {
     p = gz < startZ - 160 ? { from, gz, ez: null, gx: 0 } : null;  // kun hvis det ligger et godt stykke foran turens start
     epicPlans.set(from, p);
   }
+  return p;
+}
+// Udødeligheds-stjerner (ejerens regel, dec. 2026): hver bane – og hver 1000 m af den endeløse Psychedelic – har ALTID én stjerne,
+// sjældent to og endnu sjældnere tre (STAR_ODDS). De ligger et tilfældigt sted mellem 2/6 og 4/6 inde i banen, mindst STAR_GAP m fra
+// hinanden og aldrig omkring det episke æble (guide-æblet, hoppet op og landingen). Ingen stjerner i himmel-bonussen (ejerens ønske).
+// Stjernen lige efter en målstreg (goalStar) kommer oven i.
+let starPlans = new Map();
+const STAR_FROM = 2 / 6, STAR_TO = 4 / 6, STAR_GAP = 40;
+const STAR_ODDS = [0.75, 0.2, 0.05];   // 1, 2 eller 3 stjerner i banen
+function starPlanFor(z) {
+  const from = planFrom(z);
+  let p = starPlans.get(from);
+  if (p) return p;
+  const ep = epicPlanFor(from - 1), r = Math.random();
+  const n = r < STAR_ODDS[0] ? 1 : r < STAR_ODDS[0] + STAR_ODDS[1] ? 2 : 3;
+  p = [];
+  for (let tries = 0; p.length < n && tries < 400; tries++) {
+    const sz = from - LEVEL_LEN * rand(STAR_FROM, STAR_TO);
+    if (ep && sz <= ep.gz + SEG_LEN + 10 && sz >= ep.gz - 120) continue; // ikke omkring det episke æble (se epicNear)
+    if (p.some(o => Math.abs(o - sz) < STAR_GAP)) continue;
+    p.push(sz);
+  }
+  starPlans.set(from, p);
   return p;
 }
 // Guide-æblet er taget: det episke æble glider hen, hvor hoppets top bliver (og over til boldens side af vejen)
@@ -5705,11 +5730,13 @@ function spawnSeg() {
   // borgruiner/væltede træer (hoppet skal ikke gennem dem) og ingen andre æbler, slim eller stjerner (landings-slimen er den eneste)
   const epicNear = !!ep && zc0 <= ep.gz + SEG_LEN && zc0 >= ep.gz - 110;
   const guideSeg = !!ep && ep.gz <= nextZ && ep.gz > nextZ - SEG_LEN;  // vejstykket med guide-æblet
+  // En planlagt stjerne i dette vejstykke (starPlanFor): så ingen borgruin/væltet træ, æble, slim eller mønt-række her
+  const planStarZ = starPlanFor(zc0).find(sz => sz <= nextZ && sz > nextZ - SEG_LEN), planStar = planStarZ !== undefined;
   // Undervandsverdenen: en gang imellem en borgruin på tværs af vejen (port, bro eller væltet søjle)
-  const seaCastle = lvl0 === 'sea' && !epicNear && ls > 14 && segCount - lastCastleSeg >= 5 && segCount - lastAppleSeg > 10 && segCount - lastChessSeg > 1
+  const seaCastle = lvl0 === 'sea' && !epicNear && !planStar && ls > 14 && segCount - lastCastleSeg >= 5 && segCount - lastAppleSeg > 10 && segCount - lastChessSeg > 1
     && !GOALS.some(g => Math.abs(g.z - zc0) < 30) && Math.random() < THREE.MathUtils.lerp(0.14, 0.24, diff);
   // Halloween: en gang imellem et væltet dødt træ på tværs af vejen (bruger samme opsætning som borgruinerne: lige, bred vej, ingen andre forhindringer)
-  const deadLog = lvl0 === 'spooky' && !epicNear && ls > 14 && segCount - lastCastleSeg >= 7 && segCount - lastAppleSeg > 10
+  const deadLog = lvl0 === 'spooky' && !epicNear && !planStar && ls > 14 && segCount - lastCastleSeg >= 7 && segCount - lastAppleSeg > 10
     && !GOALS.some(g => Math.abs(g.z - zc0) < 30) && Math.random() < THREE.MathUtils.lerp(0.07, 0.12, diff);
   const castle = seaCastle || deadLog;
   let w, x;
@@ -6144,7 +6171,7 @@ function spawnSeg() {
 
   // Mønter i en lille række (uden om forhindringen)
   const coins = [];
-  if (!goalStar && !guideSeg && (castleCoinX !== null ? Math.random() < 0.85 : segCount > 3 && Math.random() < 0.45)) {
+  if (!goalStar && !planStar && !guideSeg && (castleCoinX !== null ? Math.random() < 0.85 : segCount > 3 && Math.random() < 0.45)) {
     let cx = castleCoinX ?? x + (Math.random() - 0.5) * (w - 1.6);
     const o = obstacles[0];
     if (castleCoinX === null && o && Math.abs(cx - o.x) < o.hx + 1) {
@@ -6163,7 +6190,7 @@ function spawnSeg() {
 
   // En gang imellem: et æble (aldrig samme sted som mønter, og uden om forhindringen)
   let apple = null;
-  if (!castle && !goalStar && !epicNear && segCount > 10 && !coins.length && Math.random() < 0.07) {
+  if (!castle && !goalStar && !planStar && !epicNear && segCount > 10 && !coins.length && Math.random() < 0.07) {
     lastAppleSeg = segCount;
     let ax = x + (Math.random() - 0.5) * (w - 1.6);
     const o = obstacles[0];
@@ -6179,7 +6206,7 @@ function spawnSeg() {
 
   // En gang imellem: slim, der virker som en bremse
   let slime = null;
-  if (!castle && !apple && !goalStar && !epicNear && segCount > 6 && !coins.length && Math.random() < 0.07) {
+  if (!castle && !apple && !goalStar && !planStar && !epicNear && segCount > 6 && !coins.length && Math.random() < 0.07) {
     let wx = x + (Math.random() - 0.5) * (w - 1.8);
     const o = obstacles[0];
     if (o && Math.abs(wx - o.x) < o.hx + 1.1) {
@@ -6191,15 +6218,22 @@ function spawnSeg() {
     group.add(m);
     slime = { mesh: m, x: wx, z: zc, baseY: h(zc) + 1, taken: false };
   }
-  // Meget sjældent: en udødeligheds-stjerne – og ALTID én i starten af en ny bane, når man har gennemført den før (goalStar)
+  // Udødeligheds-stjerne: de planlagte midt i banen (starPlanFor – ingen tilfældige længere) – og ALTID én i starten af en ny bane,
+  // når man har gennemført den før (goalStar)
   let starItem = null;
-  if (goalStar || (!castle && !epicNear && !apple && !slime && segCount > 12 && !coins.length && Math.random() < 0.025)) {
+  if (goalStar || planStar) {
     let sx = goalStar ? x : x + (Math.random() - 0.5) * (w - 1.8);           // efter målstregen: midt på vejen
-    const sz = goalStar ? goalAt.z - GOAL_STAR_AT : zc;
-    const o = obstacles[0];
-    if (o && Math.abs(sx - o.x) < o.hx + 1.1) {
-      const leftRoom = (o.x - o.hx) - (x - w / 2), rightRoom = (x + w / 2) - (o.x + o.hx);
-      sx = leftRoom > rightRoom ? (x - w / 2 + o.x - o.hx) / 2 : (o.x + o.hx + x + w / 2) / 2;
+    const sz = goalStar ? goalAt.z - GOAL_STAR_AT : planStarZ;
+    // uden om forhindringerne omkring stjernen (også dem for enden af vejstykket før): det sted på tværs af vejen med mest plads
+    const prev = segs[segs.length - 1];
+    const near = obstacles.concat(prev ? prev.obstacles : []).filter(o => Math.abs(o.z - sz) < o.hz + 3);
+    if (near.some(o => Math.abs(sx - o.x) < o.hx + 1.1)) {
+      let best = -Infinity;
+      for (let i = 0; i <= 10; i++) {
+        const cx = x - w / 2 + 0.9 + (w - 1.8) * i / 10;
+        const room = Math.min(...near.map(o => Math.abs(cx - o.x) - o.hx));
+        if (room > best) { best = room; sx = cx; }
+      }
     }
     const m = makeStarPickup();
     m.position.set(sx, h(sz) + 1, sz);
@@ -6571,7 +6605,7 @@ function goalPct(g) { return THREE.MathUtils.clamp((g.from - bz) / (g.from - g.z
 
 function reset() {
   if (isle) endIsle(true);                    // (sikkerhedsnet – man kan ikke dø i himlen)
-  epicPlans.clear(); epicLive = null; camTilt = 0; skyBack = 0;
+  epicPlans.clear(); starPlans.clear(); epicLive = null; camTilt = 0; skyBack = 0;
   segs.forEach(removeSeg);
   segs = [];
   startZ = LEVEL_START[startLevel];

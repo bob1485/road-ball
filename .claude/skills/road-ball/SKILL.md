@@ -347,7 +347,12 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Point for alt, man smadrer i stjerne-tilstand (ejerens ønske):** hver ting giver `SMASH_PTS` (50) via `smashPoints()` i `smash()`,
   og det skal kunne SES: et orange "+50" (`.cpSmash`, større end de andre tal, 38 px på desktop) stiger op over bolden. Smadrer man flere
   inden `SMASH_COMBO` (1,2 s), tæller tallet op som en combo (+100, +150 …). Ligger højere end mønt-/pickup-tallene.
-- **Udødeligheds-stjerne:** sjælden pickup (`makeStarPickup`, lyserød ring). Når den samles op (ejerens ønske – ENKELT): kun ⭐ + et stort "STAR!"
+- **Udødeligheds-stjerne:** pickup (`makeStarPickup`, lyserød ring). **Hvor mange og hvor (ejerens regel, dec. 2026):** hver bane – og hver
+  1000 m af den endeløse Psychedelic – har ALTID én stjerne, sjældent to og endnu sjældnere tre (`STAR_ODDS` = 75/20/5 %), et tilfældigt
+  sted mellem 2/6 og 4/6 inde i banen (`STAR_FROM`/`STAR_TO`), mindst `STAR_GAP` (40 m) fra hinanden. Planlægges per bane i `starPlanFor()`
+  (samme nøgle som det episke æble, `planFrom()`), aldrig omkring det episke æble, og stjernens vejstykke får ingen borgruin/væltet træ,
+  æble, slim eller mønter; stjernen lægges på tværs der, hvor der er mest plads fra forhindringerne. INGEN tilfældige stjerner derudover
+  og INGEN stjerner i himmel-bonussen (ejerens ønske). Stjernen efter en målstreg (`goalStar`) kommer oven i. Når den samles op (ejerens ønske – ENKELT): kun ⭐ + et stort "STAR!"
   (`starPop()`, `.starPop`, samme sted/stil-familie som "COMPLETED!") – INGEN forklarende tekst under. Lyden (`sfxStarPick`, ejeren valgte
   "D" / "4 D yeah"): en hurtig magisk spil-pickup (glitrende C-dur-arpeggio op + klart "ding" + glitter), og så råber en flok børn
   "YEAH!" (`sfx/kids-yeah.wav`, spillet ÉN gang, 3 halvtoner op = lidt højere/gladere, som et "Roblox-yay"). Hentes i `loadStarVoices()`.
