@@ -277,9 +277,14 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Installér som app (ejerens ønske):** på "CLICK TO START"-skærmen står en guld-knap nederst (`#installBtn`, samme look som
   "Select level", med spillets ikon): "Add to Home Screen" på telefon/tablet, "Add to Dock" i Safari på Mac, ellers "Install game".
   Chrome/Edge/Samsung (Android og computer) viser browserens egen installér-dialog (`beforeinstallprompt` gemmes i `installEvt`,
-  browserens egen bjælke undertrykkes) – men først når browseren synes, man har brugt siden lidt; indtil da, og på iPhone/iPad og
-  Mac Safari (Apple tillader ikke, at en knap installerer), åbner knappen en kort vejledning (`#instGuide`, `installSteps()`: trin med
-  små ikoner – Share/Add to Home Screen, menuen ⋮, File → Add to Dock; i Instagrams/Facebooks egen browser først "Open in Safari").
+  browserens egen bjælke undertrykkes) – men først når browseren synes, man har brugt siden lidt; indtil da åbner knappen en kort
+  vejledning (`#instGuide`, `installSteps()`: 2 korte trin med små ikoner og en gylden pil `#igArrow`, der peger på browserens egen knap –
+  Safaris værktøjslinje forneden (iOS 26: ••• nederst til højre), menuen ⋮ øverst til højre, Samsungs ≡ forneden, installér-ikonet i
+  adresselinjen, File-menuen på Mac). **iPhone/iPad** (ejerens ønske – Apple tillader ikke, at en knap installerer): knappen åbner
+  telefonens del-menu med det samme (`iosShare()` → `navigator.share`), og et skilt øverst (`#igHint`) siger "Scroll down … Add to Home
+  Screen". Lukkes menuen uden valg (AbortError), kommer vejledningen med "Didn't find it in that menu? Use Safari's own Share button".
+  (Om del-menuen fra en hjemmeside viser "Add to Home Screen", er ikke sikkert – derfor reserven.) I Instagrams/Facebooks egen browser:
+  ingen del-menu, vejledningen starter med "Open in Safari".
   Knappen vises ikke, når spillet kører som app (`runningAsApp()`), i Firefox på computer, eller når `roadball-installed` er sat.
   Et tryk på knappen eller i vejledningen må ALDRIG starte introen (`stopPropagation`, tasterne fanges, mens vejledningen er fremme).
   `manifest.json` (display fullscreen → standalone, ikoner 192/512 + maskable) og `apple-mobile-web-app-status-bar-style`

@@ -893,6 +893,7 @@
   #instGuide { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box;
                padding: max(12px, env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom)); background: #000000c0; animation: igFade .25s; }
   #instGuide.hidden { display: none; }
+  body:has(#instGuide:not(.hidden)) #installBtn { visibility: hidden; } /* pilen må ikke se ud, som om den peger på knappen */
   @media (min-width: 701px) and (min-height: 501px) { #instGuide { align-items: center; } }
   .igCard { width: min(430px, 100%); max-height: 100%; overflow: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 20px 18px 18px;
             border: 2px solid #ffd23f; border-radius: 22px; background: linear-gradient(180deg, #1c2338, #0e1220); color: #fff; font-family: system-ui, sans-serif;
@@ -928,7 +929,33 @@
   }
   @keyframes igFade { from { opacity: 0; } }
   @keyframes igUp { from { opacity: 0; transform: translateY(40px) scale(.96); } }
-  @media (prefers-reduced-motion: reduce) { #installBtn, #instGuide, .igCard { animation: none; } }
+  /* Lille tekst over trinene (fx efter del-menuen: "Didn't find it …?") */
+  .igLead { margin: -4px 0 12px; font-size: 15px; font-weight: 700; line-height: 1.35; color: #ffffffd0; }
+  /* Pilen peger på browserens egen knap: pt-down = Safaris værktøjslinje forneden (iPhone), pt-up = foroven (menu ⋮, installér-ikon, iPad).
+     Kortet flyttes, så det ikke dækker pilen. Vandret plads sættes i JS (left/right). */
+  #igArrow { position: fixed; display: none; width: 54px; height: 54px; color: #ffd23f; pointer-events: none;
+             filter: drop-shadow(0 0 8px #ff8a00) drop-shadow(0 2px 3px #000); }
+  #igArrow svg { display: block; width: 100%; height: 100%; animation: igBob .9s ease-in-out infinite alternate; }
+  #instGuide.pt-down #igArrow { display: block; bottom: calc(4px + env(safe-area-inset-bottom)); }
+  #instGuide.pt-up #igArrow { display: block; top: calc(4px + env(safe-area-inset-top)); transform: rotate(180deg); }
+  #instGuide.pt-down { align-items: center; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  #instGuide.pt-up { padding-top: calc(70px + env(safe-area-inset-top)); }
+  @keyframes igBob { to { transform: translateY(12px); } }
+  /* Skiltet øverst, mens iPhonens del-menu er åben */
+  #igHint { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); z-index: 61; transform: translateX(-50%); box-sizing: border-box;
+            width: max-content; max-width: calc(100vw - 24px); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 20px 10px;
+            border: 2px solid #ffd23f; border-radius: 18px; background: #0e1220f2; color: #fff; font: 700 16px/1.3 system-ui, sans-serif; text-align: center;
+            box-shadow: 0 0 24px #ffd23f55, 0 10px 30px #000a; pointer-events: none; animation: igFade .3s; }
+  #igHint.hidden { display: none; }
+  #igHint b { color: #ffd23f; font-size: 19px; font-weight: 900; }
+  #igHint .igDown { width: 34px; height: 34px; color: #ffd23f; animation: igBob .9s ease-in-out infinite alternate; }
+  @media (max-height: 500px) { /* telefon på langs: mindre pil, så kortet stadig kan være der */
+    #igArrow { width: 40px; height: 40px; }
+    #instGuide.pt-down { padding-bottom: calc(54px + env(safe-area-inset-bottom)); }
+    #instGuide.pt-up { padding-top: calc(52px + env(safe-area-inset-top)); }
+    .igLead { margin: -2px 0 8px; font-size: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { #installBtn, #instGuide, .igCard, #igHint, #igArrow svg, #igHint .igDown { animation: none; } }
   #logo { position: relative; display: flex; flex-direction: column; align-items: center; }
   #logo.shake { animation: shake .3s; }
   #logo.bigshake { animation: shake .55s; }
@@ -1352,9 +1379,18 @@
 <div id="instGuide" class="hidden" role="dialog" aria-modal="true" aria-labelledby="igTitle">
   <div class="igCard">
     <div class="igTop"><img src="icon-192.png" alt="" width="60" height="60"><div class="igTitle" id="igTitle"></div></div>
+    <p class="igLead hidden" id="igLead"></p>
     <ol class="igSteps" id="igSteps"></ol>
     <button id="igOk" type="button">Got it</button>
   </div>
+  <!-- Pil, der peger på browserens egen knap (Safaris værktøjslinje, menuen ⋮, installér-ikonet …) -->
+  <div id="igArrow" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 5v31M11 24l13 14 13-14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+</div>
+<!-- iPhone/iPad: mens del-menuen (navigator.share) er åben, står et skilt øverst, der peger ned på "Add to Home Screen" i menuen -->
+<div id="igHint" class="hidden" role="status">
+  <span>Scroll down in the menu and tap</span>
+  <b id="igHintAdd"></b>
+  <svg class="igDown" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5v31M11 24l13 14 13-14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
 </div>
 <!-- Hemmelig funktion (ejerens ønske): 13 tryk i træk på den højre krone i Hall of fame-overskriften i menuen åbner et felt til en hemmelig
      nøgle. Den rigtige nøgle låser alle baner og alle ball styles op – undtagen den sjældne (💎 Pure) – med en vild rum-animation. -->
@@ -10125,16 +10161,21 @@ introEl.addEventListener('click', introNext);
 
 // ---------- Installér spillet som app (ejerens ønske): knap på startskærmen ----------
 // Android og computer (Chrome, Edge, Samsung …): browserens egen installér-dialog (beforeinstallprompt). Den kommer først, når browseren
-// synes, man har brugt siden lidt – indtil da (og i andre browsere) viser knappen en kort vejledning. iPhone/iPad og Mac Safari kan ikke
-// installere fra en knap (Apple tillader det ikke), så dér er det altid vejledningen. Knappen vises ikke, når spillet allerede kører som app,
-// når Chrome/Edge har meldt det installeret (roadball-installed) eller i Firefox på computer (kan ikke installere sider).
+// synes, man har brugt siden lidt – indtil da (og i andre browsere) viser knappen en kort vejledning med en pil, der peger på browserens
+// egen knap. iPhone/iPad kan ikke installere fra en knap (Apple tillader det ikke): dér åbner knappen telefonens del-menu (navigator.share),
+// og et skilt øverst viser, hvad man skal trykke på. Lukker man menuen uden at vælge noget, kommer vejledningen ("Didn't find it …?") med
+// vejen via Safaris egen Share-knap. Knappen vises ikke, når spillet allerede kører som app, når Chrome/Edge har meldt det installeret
+// (roadball-installed) eller i Firefox på computer (kan ikke installere sider).
 const installBtn = $('installBtn'), instGuide = $('instGuide');
 const UA = navigator.userAgent;
 const IS_IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1); // iPad siger "Macintosh"
+const IS_IPAD = IS_IOS && !/iPhone|iPod/.test(UA);
 const IS_ANDROID = /Android/.test(UA);
 const IS_MAC_SAFARI = !IS_IOS && /Macintosh/.test(UA) && /Version\/[\d.]+.*Safari\//.test(UA);
 const IS_FIREFOX_DESKTOP = /Firefox\//.test(UA) && !IS_ANDROID && !IS_IOS;
 const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|Snapchat|musical_ly|TikTok|Line\//.test(UA); // Facebooks, Instagrams … egen browser
+const IOS_SAFARI = IS_IOS && !IN_APP && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|DuckDuckGo/.test(UA);
+const SAFARI_VER = +(UA.match(/Version\/(\d+)/) || [])[1] || 0;   // = iOS-versionen (iOS 26 skriver stadig "18_6" som system)
 const runningAsApp = () => navigator.standalone === true ||
   matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;
 installBtn.querySelector('span').textContent = IS_IOS || IS_ANDROID ? 'Add to Home Screen' : IS_MAC_SAFARI ? 'Add to Dock' : 'Install game';
@@ -10144,44 +10185,76 @@ const IG_ICON = {
   add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
   dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  lines: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>',
   install: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 7v6M9 10.5l3 3 3-3M8 21h8"/></svg>',
 };
 const igKey = n => `<span class="igKey">${IG_ICON[n]}</span>`;
-function installSteps() {
-  if (IS_IOS) return { title: 'Add to Home Screen', steps: [
-    ...(IN_APP ? [`Open this page in <b>Safari</b><small>Tap ${igKey('more')} and choose “Open in browser”</small>`] : []),
-    `Tap ${igKey('share')} <b>Share</b><small>In Safari it can be under ${igKey('more')}</small>`,
-    `Tap ${igKey('add')} <b>Add to Home Screen</b><small>Scroll down if you can’t see it</small>`,
-    `Tap <b>Add</b> – and play from your Home Screen!`,
-  ] };
-  if (IS_ANDROID) return { title: 'Add to Home Screen', steps: [
-    `Tap the browser menu ${igKey('dots')}<small>In the corner of the screen</small>`,
-    `Tap <b>Add to Home screen</b> or <b>Install app</b>`,
-    `Tap <b>Install</b> – and play from your Home Screen!`,
-  ] };
-  if (IS_MAC_SAFARI) return { title: 'Add to Dock', steps: [
+// Vejledningen for denne browser: title, lead (lille tekst over trinene), steps og point = [op/ned, side, afstand i px] til pilen
+function installSteps(afterShare) {
+  if (IS_IOS) {
+    const add = `Tap ${igKey('add')} <b>Add to Home Screen</b>, then <b>Add</b><small>Scroll down if you can’t see it</small>`;
+    const lead = afterShare ? 'Didn’t find it in that menu? Use Safari’s own Share button:' : '';
+    if (IN_APP) return { title: 'Add to Home Screen', steps: [
+      `Open this page in <b>Safari</b><small>Tap ${igKey('more')} and choose “Open in browser”</small>`,
+      `Tap ${igKey('share')} <b>Share</b> in Safari`, add] };
+    if (IS_IPAD) return { title: 'Add to Home Screen', lead, point: ['up', 'right', 96], steps: [
+      `Tap ${igKey('share')} <b>Share</b><small>At the top right of Safari</small>`, add] };
+    if (!IOS_SAFARI) return { title: 'Add to Home Screen', lead: afterShare ? 'Didn’t find it in that menu? Use the browser’s own Share button:' : '', steps: [
+      `Tap ${igKey('share')} <b>Share</b><small>In the address bar or the browser menu</small>`, add] };
+    if (SAFARI_VER >= 26) return { title: 'Add to Home Screen', lead, point: ['down', 'right', 10], steps: [   // iOS 26: Share ligger under •••
+      `Tap ${igKey('more')} then ${igKey('share')} <b>Share</b><small>Down in Safari’s bar</small>`, add] };
+    return { title: 'Add to Home Screen', lead, point: ['down', 'center'], steps: [
+      `Tap ${igKey('share')} <b>Share</b><small>Down in Safari’s bar</small>`, add] };
+  }
+  if (IS_ANDROID) {
+    if (/SamsungBrowser/.test(UA)) return { title: 'Add to Home Screen', point: ['down', 'right', 10], steps: [
+      `Tap the menu ${igKey('lines')}<small>Bottom right corner</small>`,
+      `Tap <b>Add page to</b> → <b>Home screen</b>`] };
+    const chrome = !/Firefox\//.test(UA);
+    return { title: 'Add to Home Screen', point: chrome ? ['up', 'right', 2] : null, steps: [
+      `Tap the menu ${igKey('dots')}<small>${chrome ? 'Top right corner' : 'In the corner of the screen'}</small>`,
+      `Tap <b>Add to Home screen</b> or <b>Install app</b>, then <b>Install</b>`] };
+  }
+  if (IS_MAC_SAFARI) return { title: 'Add to Dock', point: ['up', 'left', 40], steps: [
     `Click <b>File</b> in the menu bar<small>At the very top of the screen</small>`,
-    `Choose <b>Add to Dock…</b>`,
-    `Click <b>Add</b> – Road Ball is now in your Dock!`,
-  ] };
-  return { title: 'Install Road Ball', steps: [
-    `Click ${igKey('install')} in the address bar<small>No icon? Open the browser menu ${igKey('dots')} and look for “Install”</small>`,
-    `Click <b>Install</b> – Road Ball gets its own window and icon!`,
-  ] };
+    `Click <b>Add to Dock…</b>, then <b>Add</b>`] };
+  return { title: 'Install Road Ball', point: ['up', 'right', 110], steps: [
+    `Click ${igKey('install')} at the right end of the address bar<small>No icon? Open the browser menu ${igKey('dots')} and look for “Install”</small>`,
+    `Click <b>Install</b>`] };
 }
-function openInstallGuide() {
-  const g = installSteps();
+function openInstallGuide(afterShare = false) {
+  const g = installSteps(afterShare);
   $('igTitle').textContent = g.title;
+  $('igLead').textContent = g.lead || '';
+  $('igLead').classList.toggle('hidden', !g.lead);
   $('igSteps').innerHTML = g.steps.map(s => `<li><span>${s}</span></li>`).join(''); // fast tekst fra koden – intet fra databasen
-  instGuide.classList.remove('hidden');
+  const a = $('igArrow').style, [dir, side, off = 0] = g.point || [];
+  a.left = a.right = a.marginLeft = '';
+  if (side === 'center') { a.left = '50%'; a.marginLeft = '-27px'; }
+  else if (side) a[side] = `max(${off}px, env(safe-area-inset-${side}))`;
+  instGuide.className = dir ? 'pt-' + dir : '';                      // (fjerner også 'hidden')
   $('igOk').focus({ preventScroll: true });
 }
 function closeInstallGuide() {
-  instGuide.classList.add('hidden');
+  instGuide.className = 'hidden';
   document.activeElement?.blur?.(); // så mellemrum/Enter starter spillet bagefter
 }
 $('igOk').addEventListener('click', closeInstallGuide);
 instGuide.addEventListener('click', e => { if (e.target === instGuide) closeInstallGuide(); }); // tryk ved siden af kortet = luk
+$('igHintAdd').innerHTML = `${igKey('add')} Add to Home Screen`;
+
+// iPhone/iPad: åbn del-menuen med det samme (skal ske direkte i trykket). Skiltet øverst viser vejen, mens menuen er åben.
+async function iosShare() {
+  const hint = $('igHint');
+  hint.classList.remove('hidden');
+  try {
+    await navigator.share({ title: 'Road Ball', url: location.href.split('#')[0] });
+    hint.classList.add('hidden');                                    // der blev valgt noget i menuen
+  } catch (err) {
+    hint.classList.add('hidden');
+    openInstallGuide(err?.name === 'AbortError');                    // lukket uden valg: vejen via Safaris egen Share-knap
+  }
+}
 
 let installEvt = null;
 addEventListener('beforeinstallprompt', e => {
@@ -10199,6 +10272,7 @@ addEventListener('appinstalled', () => {
 installBtn.addEventListener('click', async e => {
   e.stopPropagation(); // klikket må ikke starte introen
   installBtn.blur();   // ellers ville mellemrum/Enter trykke på knappen igen i stedet for at starte spillet
+  if (IS_IOS && !IN_APP && navigator.share) { iosShare(); return; }
   const ev = installEvt;
   if (!ev) { openInstallGuide(); return; }
   installEvt = null;   // browserens dialog kan kun vises én gang
