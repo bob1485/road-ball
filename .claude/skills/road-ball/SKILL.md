@@ -46,6 +46,10 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   "The 3 best players in the world". Et podie med STORE avatarer (ejerens ønske – fokus på avatarerne): guld i midten og størst (`li.r1`), sølv til venstre,
   bronze til højre, medalje på avataren, scoren under og "YOU" øverst. Avataren tegnes i 256×256, så den er skarp. Mens listen hentes står "Loading…",
   er den tom "No scores yet", og fejler hentningen "Could not load the Hall of fame" (`#fameEmpty`).
+  Under podiet (ejerens ønske, dec. 2026): knappen "Online World Scores" (`#fameScores`, samme look som `#btnScores`; Back fra World Scores → Hall of fame)
+  og spillerens eget kort (`.fameMe`): den levende avatar i regnbue-ringen, der stikker halvt op over kortets kant (`#fameAv`/`#fameAvatar`, et tryk
+  åbner avatar-menuen, Back → Hall of fame) og "Your top 3" (`#fameTop`, tegnes af `renderBoard()` sammen med `#top5`). Udseendet deles med
+  scoreboard-kortet via `:is(#board, .fameMe, #famePanel) …`-selektorer (samme specificitet som før) – ret begge steder på én gang.
 - **Online leaderboard-panelet** (`#onlineList`): top 10 som kort med STORE avatarer (88 px for top 3 med guld/sølv/bronze-kant, ellers 72 px),
   "YOU" under ens egen avatar. Refresh-knappen er en gylden pille, hvis pil snurrer, mens listen hentes (`.loading`).
   Tastaturstyring (← → / A D, mellemrum, M = mute). Musen er skjult under spil (`body.playing`), synlig ved død og i menuen.

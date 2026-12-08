@@ -1156,19 +1156,19 @@
                          border: 1px solid #ffffff40; box-shadow: 0 4px 0 #0006, inset 0 1px 0 #ffffff40; }
   #board h3 { margin: 0 0 16px; font-size: 15px; letter-spacing: 3px; text-transform: uppercase; text-align: left; }
   /* Your top 3: tre chips på en række (både desktop og mobil) */
-  #board #top5.bStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  #board #top5 .r { flex-direction: column; justify-content: center; align-items: center; gap: 4px; height: 58px; margin: 0; padding: 4px; font-size: 13px; }
-  #board #top5 .r b { font-size: 22px; }
+  :is(#board #top5, #fameTop).bStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  :is(#board #top5, #fameTop) .r { flex-direction: column; justify-content: center; align-items: center; gap: 4px; height: 58px; margin: 0; padding: 4px; font-size: 13px; }
+  :is(#board #top5, #fameTop) .r b { font-size: 22px; }
   /* Tallet 1-2-3 er en del af kortet: et hvid-blåt bånd hen over toppen (ejeren valgte mock-up "D · Top band"), guld for en ny score */
-  #board #top5 .r { position: relative; overflow: hidden; height: 64px; padding: 0; gap: 0; justify-content: flex-start; }
-  #board #top5 .r .rk { display: grid; place-items: center; width: 100%; height: 22px; flex: none; opacity: 1;
+  :is(#board #top5, #fameTop) .r { position: relative; overflow: hidden; height: 64px; padding: 0; gap: 0; justify-content: flex-start; }
+  :is(#board #top5, #fameTop) .r .rk { display: grid; place-items: center; width: 100%; height: 22px; flex: none; opacity: 1;
                         font: 900 13px/1 system-ui, sans-serif; color: #0b1a33; background: linear-gradient(180deg, #ffffff, #bfe6ff 55%, #7cc4ff); }
-  #board #top5 .r b { flex: 1; display: grid; place-items: center; font-size: 22px; }
-  #board #top5 li.new .rk { color: #2a1200; background: linear-gradient(180deg, #fff6c2, #ffd23f 55%, #ff9a1f); }
+  :is(#board #top5, #fameTop) .r b { flex: 1; display: grid; place-items: center; font-size: 22px; }
+  :is(#board #top5, #fameTop) li.new .rk { color: #2a1200; background: linear-gradient(180deg, #fff6c2, #ffd23f 55%, #ff9a1f); }
   /* "Your top 3": en flot overskrift (ejerens ønske – i stedet for "Scoreboard"), køligt hvid-blå, så den adskiller sig fra hall of fames guld */
-  #board .topHead { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 12px; opacity: 1;
+  :is(#board, .fameMe, #famePanel) .topHead { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 12px; opacity: 1;
                     font-size: 21px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
-  #board .topHead .topTxt { background: linear-gradient(180deg, #ffffff, #bfe6ff 55%, #7cc4ff); -webkit-background-clip: text; background-clip: text; color: transparent;
+  :is(#board, .fameMe, #famePanel) .topHead .topTxt { background: linear-gradient(180deg, #ffffff, #bfe6ff 55%, #7cc4ff); -webkit-background-clip: text; background-clip: text; color: transparent;
                             filter: drop-shadow(0 2px 0 #1d3a7a) drop-shadow(0 0 10px #7cc4ff99); }
   /* Hall of fame-overskriften skal skille sig ud (ejerens ønske): stor guldtekst med glød og kroner */
   .fameHead { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; opacity: 1;
@@ -1177,36 +1177,36 @@
                               filter: drop-shadow(0 2px 0 #7a4300) drop-shadow(0 0 12px #ffb800aa); }
   .fameHead .fIco { font-size: 22px; letter-spacing: 0; filter: drop-shadow(0 0 8px #ffd23faa); }
   /* World Scores (online-listen – ejerens navn): en sej neon-knap (blå-lilla med en pulserende LIVE-prik) under hall of fame */
-  #board .onlineBtn { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; margin-top: 16px; padding: 8px 14px 8px 10px;
+  :is(#board, .fameMe, #famePanel) .onlineBtn { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; margin-top: 16px; padding: 8px 14px 8px 10px;
                       box-sizing: border-box; border-radius: 16px; border: 2px solid #ffffff66; cursor: pointer; color: #fff; font-family: inherit; text-align: left;
                       background: linear-gradient(120deg, #7a4dff, #3f7dff 50%, #19c6e6);
                       box-shadow: 0 5px 0 #2a1f8a, 0 0 24px #4f7dff88, inset 0 2px 0 #ffffff55; transition: transform .1s, box-shadow .15s, filter .15s; }
-  #board .onlineBtn:hover { filter: brightness(1.08); border-color: #fff; }
-  #board .onlineBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #2a1f8a, 0 0 18px #4f7dff88; }
-  #board .onlineBtn .oIco { width: 46px; height: 46px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 30px;
+  :is(#board, .fameMe, #famePanel) .onlineBtn:hover { filter: brightness(1.08); border-color: #fff; }
+  :is(#board, .fameMe, #famePanel) .onlineBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #2a1f8a, 0 0 18px #4f7dff88; }
+  :is(#board, .fameMe, #famePanel) .onlineBtn .oIco { width: 46px; height: 46px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 30px;
                             border-radius: 50%; background: #ffffff2e; box-shadow: inset 0 0 0 2px #ffffff80; }
-  #board .onlineBtn .oTxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  #board .onlineBtn .oLbl { font-size: 19px; font-weight: 900; letter-spacing: .3px; text-shadow: 0 2px 4px #0006; }
-  #board .onlineBtn .oSub { font-size: 12.5px; font-weight: 700; opacity: .9; }
-  #board .onlineBtn .oLive { display: flex; align-items: center; gap: 5px; flex: none; padding: 3px 8px; border-radius: 999px; background: #0b0f18aa;
+  :is(#board, .fameMe, #famePanel) .onlineBtn .oTxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  :is(#board, .fameMe, #famePanel) .onlineBtn .oLbl { font-size: 19px; font-weight: 900; letter-spacing: .3px; text-shadow: 0 2px 4px #0006; }
+  :is(#board, .fameMe, #famePanel) .onlineBtn .oSub { font-size: 12.5px; font-weight: 700; opacity: .9; }
+  :is(#board, .fameMe, #famePanel) .onlineBtn .oLive { display: flex; align-items: center; gap: 5px; flex: none; padding: 3px 8px; border-radius: 999px; background: #0b0f18aa;
                              font-size: 11px; font-weight: 900; letter-spacing: 1.5px; }
-  #board .onlineBtn .oLive i { width: 8px; height: 8px; border-radius: 50%; background: #3dff8a; box-shadow: 0 0 8px #3dff8a; animation: livePulse 1.4s ease-in-out infinite; }
+  :is(#board, .fameMe, #famePanel) .onlineBtn .oLive i { width: 8px; height: 8px; border-radius: 50%; background: #3dff8a; box-shadow: 0 0 8px #3dff8a; animation: livePulse 1.4s ease-in-out infinite; }
   @keyframes livePulse { 50% { opacity: .35; transform: scale(.75); } }
-  #board .onlineBtn .oEnd { font-size: 28px; font-weight: 900; flex: none; text-shadow: 0 2px 4px #0006; }
-  @media (prefers-reduced-motion: reduce) { #board .onlineBtn .oLive i { animation: none; } }
+  :is(#board, .fameMe, #famePanel) .onlineBtn .oEnd { font-size: 28px; font-weight: 900; flex: none; text-shadow: 0 2px 4px #0006; }
+  @media (prefers-reduced-motion: reduce) { :is(#board, .fameMe, #famePanel) .onlineBtn .oLive i { animation: none; } }
   @media (max-width: 380px) {                                       /* smalle telefoner: "Online World Scores" skal stå på én linje */
-    body #board .onlineBtn { gap: 8px; padding-right: 8px; }
-    body #board .onlineBtn .oLbl { font-size: 14.5px; letter-spacing: 0; }
-    body #board .onlineBtn .oLive { padding: 3px 5px; gap: 4px; }
-    body #board .onlineBtn .oEnd { font-size: 24px; }
+    body :is(#board, .fameMe, #famePanel) .onlineBtn { gap: 8px; padding-right: 8px; }
+    body :is(#board, .fameMe, #famePanel) .onlineBtn .oLbl { font-size: 14.5px; letter-spacing: 0; }
+    body :is(#board, .fameMe, #famePanel) .onlineBtn .oLive { padding: 3px 5px; gap: 4px; }
+    body :is(#board, .fameMe, #famePanel) .onlineBtn .oEnd { font-size: 24px; }
   }
-  #board .r { display: flex; justify-content: space-between; align-items: center; gap: 16px; height: 28px; box-sizing: border-box; padding: 0 10px; margin-bottom: 5px; border-radius: 10px; background: #0b0f1840; font-size: 15px; line-height: 1; }
-  #board .r span { opacity: .8; }
-  #board .r-best b { color: #ffd23f; }
-  #board h4 { margin: 0 0 9px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; opacity: .8; }
-  #board #top5 { margin: 0; padding: 0; list-style: none; font-size: inherit; }
-  #board li.new { color: #ffd23f; font-weight: 800; }
-  #board #top5 li.new b { color: #ffd23f; }
+  :is(#board, .fameMe, #famePanel) .r { display: flex; justify-content: space-between; align-items: center; gap: 16px; height: 28px; box-sizing: border-box; padding: 0 10px; margin-bottom: 5px; border-radius: 10px; background: #0b0f1840; font-size: 15px; line-height: 1; }
+  :is(#board, .fameMe, #famePanel) .r span { opacity: .8; }
+  :is(#board, .fameMe, #famePanel) .r-best b { color: #ffd23f; }
+  :is(#board, .fameMe, #famePanel) h4 { margin: 0 0 9px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; opacity: .8; }
+  :is(#board #top5, #fameTop) { margin: 0; padding: 0; list-style: none; font-size: inherit; }
+  :is(#board, .fameMe, #famePanel) li.new { color: #ffd23f; font-weight: 800; }
+  :is(#board #top5, #fameTop) li.new b { color: #ffd23f; }
   /* Hall of fame: de 3 bedste i hele verden (online) – STORE avatarer på en podie (guld i midten), ejerens ønske */
   /* Hall of fame-skærmen: større overskrift og avatarer end da den stod i scoreboard-kortet */
   #famePanel .fameHead { font-size: 30px; margin: 8px 0 6px; }
@@ -1272,10 +1272,10 @@
     #board h3 { font-size: 12px; margin-bottom: 14px; }
     #board .bCols { grid-template-columns: 1fr; gap: 0; }
     #board .bCol + .bCol { margin-top: 14px; padding-top: 14px; border-top: 1px solid #ffffff1f; }
-    #board .bStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    #board .r { flex-direction: column; justify-content: center; align-items: center; gap: 3px; height: 54px; margin: 0; padding: 4px; font-size: 11px; }
-    #board .r b { font-size: 20px; }
-    #board h4 { margin: 0 0 8px; font-size: 10px; }
+    :is(#board, .fameMe, #famePanel) .bStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    :is(#board, .fameMe, #famePanel) .r { flex-direction: column; justify-content: center; align-items: center; gap: 3px; height: 54px; margin: 0; padding: 4px; font-size: 11px; }
+    :is(#board, .fameMe, #famePanel) .r b { font-size: 20px; }
+    :is(#board, .fameMe, #famePanel) h4 { margin: 0 0 8px; font-size: 10px; }
     #famePanel .fameHead { font-size: 22px; }
     #famePanel .fameHead .fIco { font-size: 22px; }
     #famePanel #fameList { --av: 86px; gap: 8px; }
@@ -1287,13 +1287,13 @@
     #fameList .r1 b { font-size: 20px; }
     #fameList .you { top: 4px; }
     .fameHead { font-size: 20px; letter-spacing: 2px; gap: 8px; }
-    #board .topHead { font-size: 18px; letter-spacing: 2px; gap: 8px; margin-bottom: 10px; }
+    :is(#board, .fameMe, #famePanel) .topHead { font-size: 18px; letter-spacing: 2px; gap: 8px; margin-bottom: 10px; }
     .fameHead .fIco { font-size: 18px; }
-    #board .onlineBtn { min-height: 60px; gap: 10px; padding: 7px 10px 7px 8px; }
-    #board .onlineBtn .oIco { width: 40px; height: 40px; font-size: 26px; }
-    #board .onlineBtn .oLbl { font-size: 16px; }
-    #board .onlineBtn .oSub { font-size: 11px; }
-    #board .onlineBtn .oLive { padding: 3px 6px; font-size: 10px; letter-spacing: 1px; }
+    :is(#board, .fameMe, #famePanel) .onlineBtn { min-height: 60px; gap: 10px; padding: 7px 10px 7px 8px; }
+    :is(#board, .fameMe, #famePanel) .onlineBtn .oIco { width: 40px; height: 40px; font-size: 26px; }
+    :is(#board, .fameMe, #famePanel) .onlineBtn .oLbl { font-size: 16px; }
+    :is(#board, .fameMe, #famePanel) .onlineBtn .oSub { font-size: 11px; }
+    :is(#board, .fameMe, #famePanel) .onlineBtn .oLive { padding: 3px 6px; font-size: 10px; letter-spacing: 1px; }
     /* Når menuen er åben, sidder Close-knappen i øverste venstre hjørne (samme sted som kortets Menu og forsidens Back).
        Pungen har højre hjørne, så intet ligger oven på hinanden. */
     #menuHead #menuClose { position: fixed; z-index: 41; top: max(8px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: auto;
@@ -1330,7 +1330,7 @@
      (kun transform – grafikkortet). Ingen blyant-mærkat (ejeren fjernede den). Avataren tegnes i 256 px (skarp) og er levende (AV.animate, taler ikke). */
   #board { --avd: 124px; position: relative; }
   body.mapOpen #board { margin: calc(var(--avd) * .5 + 34px) 0 calc(28px + env(safe-area-inset-bottom)); padding-top: calc(var(--avd) * .5 + 16px); }
-  #boardAv { position: absolute; left: 50%; top: calc(var(--avd) * -.5); z-index: 1; width: var(--avd); height: var(--avd); margin: 0; padding: 0;
+  :is(#boardAv, #fameAv) { position: absolute; left: 50%; top: calc(var(--avd) * -.5); z-index: 1; width: var(--avd); height: var(--avd); margin: 0; padding: 0;
              border: 0; border-radius: 50%; background: none; cursor: pointer; transform: translateX(-50%); transition: transform .12s;
              -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .avRing::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; will-change: transform; animation: baSpin 7s linear infinite;
@@ -1338,14 +1338,18 @@
                      box-shadow: 0 0 26px #7cc4ff99, 0 6px 18px #0009; }
   .avRing::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; background: #18203a; } /* mørk kant mellem ringen og avataren */
   .avRing canvas { position: absolute; inset: 3px; z-index: 1; width: calc(100% - 6px); height: calc(100% - 6px); border-radius: 50%; }
-  #boardAv:hover { transform: translateX(-50%) scale(1.04); }
-  #boardAv:active { transform: translateX(-50%) scale(.95); }
-  #boardAv:focus-visible { outline: 3px solid #fff; outline-offset: 10px; }
+  :is(#boardAv, #fameAv):hover { transform: translateX(-50%) scale(1.04); }
+  :is(#boardAv, #fameAv):active { transform: translateX(-50%) scale(.95); }
+  :is(#boardAv, #fameAv):focus-visible { outline: 3px solid #fff; outline-offset: 10px; }
   @keyframes baSpin { to { transform: rotate(1turn); } }
   @media (prefers-reduced-motion: reduce) { .avRing::before { animation: none; } }
-  @media (max-width: 700px) { #board { --avd: 112px; } }
-  @media (max-width: 379px) { #board { --avd: 100px; } }
-  @media (max-height: 500px) { #board { --avd: 96px; } }
+  @media (max-width: 700px) { #board, .fameMe { --avd: 112px; } }
+  @media (max-width: 379px) { #board, .fameMe { --avd: 100px; } }
+  @media (max-height: 500px) { #board, .fameMe { --avd: 96px; } }
+  /* Hall of fame-skærmen: World Scores-knappen under podiet, og spillerens eget kort med avataren, der stikker halvt op over kanten (som på kortet) */
+  #famePanel .onlineBtn { margin-top: 22px; }
+  .fameMe { --avd: 124px; position: relative; margin: calc(var(--avd) * .5 + 30px) 0 4px; padding: calc(var(--avd) * .5 + 16px) 14px 16px;
+            border-radius: 16px; background: #0b0f1840; box-shadow: inset 0 0 0 1px #ffffff14; }
   /* Forsiden: spillerens avatar over logoet (samme ring som i menuen, levende) og en Map-knap ved Start (ejerens ønske, dec. 2026) */
   #startAv { --avd: 96px; position: relative; flex: none; width: var(--avd); height: var(--avd); margin: 0 0 18px; padding: 0; border: 0; border-radius: 50%;
              background: none; cursor: pointer; transition: transform .12s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -1605,6 +1609,12 @@
   <div id="famePanel" class="panel hidden">
     <button class="backBtn" aria-label="Back to the map"><span class="ico">←</span><span class="lbl">Back</span></button>
     <div class="bFame" id="bFame"><div class="fameHead" role="heading" aria-level="2"><span class="fIco">👑</span><span class="fameTxt">Hall of fame</span><span class="fIco" id="fameCrownR">👑</span></div><p class="fameSub">The 3 best players in the world</p><ol id="fameList"></ol><p id="fameEmpty">Loading…</p></div>
+    <!-- Ejerens ønske (dec. 2026): Hall of fame-skærmen har også knappen til World Scores og spillerens eget kort (avatar + Your top 3) -->
+    <button type="button" id="fameScores" class="onlineBtn"><span class="oIco">🌍</span><span class="oTxt"><span class="oLbl">Online World Scores</span><span class="oSub">Top 10 players worldwide</span></span><span class="oLive"><i></i>LIVE</span><span class="oEnd">›</span></button>
+    <div class="fameMe">
+      <button type="button" id="fameAv" class="avRing" aria-label="Avatar – make your own look"><canvas id="fameAvatar" width="256" height="256"></canvas></button>
+      <h4 class="topHead"><span class="topTxt">Your top 3</span></h4><ol id="fameTop" class="bStats"></ol>
+    </div>
   </div>
   <div id="scoresPanel" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
@@ -6772,15 +6782,17 @@ const $ = id => document.getElementById(id);
 function renderBoard(newScore) {
   $('best').textContent = best; $('hudBest').textContent = best;
   showWallet();
-  const t = $('top5'); t.replaceChildren();
-  let marked = false;
-  for (let i = 0; i < 3; i++) {
-    const v = top5[i], li = document.createElement('li');
-    li.className = 'r';
-    if (v !== undefined && v === newScore && !marked) { li.classList.add('new'); marked = true; }
-    const a = document.createElement('span'); a.className = 'rk'; a.textContent = String(i + 1); // enkelt tal i en lille rund plade – ingen medaljer (ejerens ønske)
-    const b = document.createElement('b'); b.textContent = v === undefined ? '–' : String(v);
-    li.append(a, b); t.appendChild(li);
+  for (const t of [$('top5'), $('fameTop')]) { // scoreboard-kortet på kortet OG Hall of fame-skærmen
+    t.replaceChildren();
+    let marked = false;
+    for (let i = 0; i < 3; i++) {
+      const v = top5[i], li = document.createElement('li');
+      li.className = 'r';
+      if (v !== undefined && v === newScore && !marked) { li.classList.add('new'); marked = true; }
+      const a = document.createElement('span'); a.className = 'rk'; a.textContent = String(i + 1); // enkelt tal i en lille rund plade – ingen medaljer (ejerens ønske)
+      const b = document.createElement('b'); b.textContent = v === undefined ? '–' : String(v);
+      li.append(a, b); t.appendChild(li);
+    }
   }
 }
 const hudCache = {};
@@ -8550,6 +8562,7 @@ $('btnStyle').addEventListener('click', () => {
 });
 $('btnMusic').addEventListener('click', () => openPanel('music'));
 $('btnScores').addEventListener('click', () => openPanel('scores'));
+$('fameScores').addEventListener('click', () => openPanel('scores')); // fra Hall of fame-skærmen (Back fører tilbage dertil)
 // Danger zone: nulstil spillet på denne enhed. Første tryk "spænder" knappen, andet tryk (inden 4 sek.) sletter alt.
 $('btnDanger').addEventListener('click', () => openPanel('danger'));
 let resetArmed = 0;
@@ -8636,7 +8649,7 @@ function saveAvatar() {
   // trækker vejret, blinker og kigger rundt, så den ikke snakker oven i Hall of fame); de små i menuen og top-rammen står stille.
   for (const id of ['menuAvatar', 'hudAvatar', 'mapAvatar']) AV.draw($(id), avatar);
   AV.animate($('bigAvatar'), avatar); AV.animate($('dAvatar'), avatar, 'dizzy');
-  for (const id of ['boardAvatar', 'startAvatar']) AV.animate($(id), avatar, 'idle', { talk: false }); // menuen og forsiden (levende, taler ikke)
+  for (const id of ['boardAvatar', 'startAvatar', 'fameAvatar']) AV.animate($(id), avatar, 'idle', { talk: false }); // menuen og forsiden (levende, taler ikke)
   renderAvatarOptions();
 }
 function renderAvatarTabs() {
@@ -8674,6 +8687,7 @@ function renderAvatarOptions() {
 const openAvatarMenu = () => { openPanel('avatar'); renderAvatarTabs(); renderAvatarOptions(); };
 $('btnAvatar').addEventListener('click', openAvatarMenu);
 $('boardAv').addEventListener('click', openAvatarMenu); // den store avatar over scoreboard-kortet
+$('fameAv').addEventListener('click', openAvatarMenu);  // og på Hall of fame-skærmen (Back fører tilbage dertil)
 $('startAv').addEventListener('click', openAvatarMenu); // forsidens avatar (Back fører tilbage til forsiden)
 $('randomAvatar').addEventListener('click', () => {
   const keepName = { adj: avatar.adj, noun: avatar.noun };
