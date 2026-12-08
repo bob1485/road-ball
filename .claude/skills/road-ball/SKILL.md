@@ -106,6 +106,22 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   - Vejstykker helt inde i tågen skjules (sidst i `loop`: `scene.fog.far + 15`). Vejstykker med lyssøjle eller målportal (`beacon`) skjules aldrig.
   - Husene i City deler ÉN tekstur (`buildingMat`, atlas med 6 farver; `buildingGeos` peger på hver sit felt), så de smeltes til ét tegnekald.
   - Stjerne-piggene er ét objekt. Undgå at lave nye arrays/objekter i `loop()` (fx `[a, b, c]` eller `forEach` med ny funktion hver frame).
+  - **Opvarmning af grafikken (`warmJobs`/`warmTick`, sidst i scriptet – ejeren mærkede hak under en tur og ved pickups, dec. 2026):**
+    første gang et nyt slags materiale tegnes, bygger grafikkortet et shader-program (20–120 ms = et hak). Det gøres nu i forvejen, i små
+    bidder, KUN mens forsiden står stille eller menuen/dødsskærmen er fremme (aldrig under introen – dens bogstaver og lyde går på timere –
+    eller mens man spiller): alt i scenen (også skjulte effekter), regnbuebolden, det gyldne æble, himmel-øerne og vejstykker fra hver
+    bane (`warmSegs` bygger dem, `renderer.compile` + teksturer op, fjerner dem og lægger vej, tællere og planer præcis tilbage – testet).
+    Nye ting, der bygges i `spawnSeg`, er dermed med af sig selv. **Laver du en ny effekt, der først oprettes, når den bruges** (ikke ligger
+    i scenen fra start og ikke bygges i `spawnSeg`/`buildIsles`), så læg den i `warmGlobals`. Et materiale, der kasseres med `dispose()`,
+    tager sit shader-program med sig – hold en kopi i live (som `isleKeep` for himmel-havet). Tjek med en test, at `renderer.info.programs`
+    ikke vokser under en tur, efter opvarmningen er færdig (mål: 0 nye).
+  - `bakeStatic` skriver formerne direkte ind i de færdige arrays (`bakeBucketFast`) – bit for bit det samme som den gamle vej
+    (`bakeBucketSlow`, bruges stadig til usædvanlige former). Regnestykkernes rækkefølge og float32-afrundingen følger three.js – lav dem
+    ikke om uden en sammenlignings-test (gammel mod ny på tusindvis af vejstykker).
+  - CSS-effekter i spillet animerer KUN `transform`/`opacity` (slim-dryppet glider med transform; før blev `background-position` animeret,
+    og hele skærmen blev malet om hver frame). Genstart en animation med Web Animations, ikke med en klasse + `void el.offsetWidth`.
+  - Opløsningen (`adaptResolution`) vipper ikke op og ned: må den sænkes kort efter, den blev hævet, ventes der dobbelt så længe (op til ~36 s).
+  - 3D-scenen tegnes ikke, mens introen dækker skærmen (`introCovers()` – den er uigennemsigtig, til den toner ud).
 
 ## Sådan tester du
 

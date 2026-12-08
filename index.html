@@ -45,8 +45,7 @@
   /* Stjerne: guld-blitz, konfetti og regnbuekant mens man er udødelig */
   #starFlash { position: fixed; inset: 0; pointer-events: none; z-index: 7; opacity: 0;
                background: radial-gradient(circle at 50% 60%, #fff8d0 0%, #ffd23fcc 30%, #ff4fd855 60%, transparent 80%); }
-  #starFlash.go { animation: starFlash .45s ease-out; will-change: opacity; }
-  @keyframes starFlash { 0% { opacity: 0; } 15% { opacity: .55; } 100% { opacity: 0; } }
+  /* Blitzen afspilles med Web Animations (STAR_FLASH_KF i starCelebration): 0 → .55 (ved 15 %) → 0 på .45 s, ease-out i hvert trin */
   .confetti { position: fixed; z-index: 8; pointer-events: none; font-size: 26px; will-change: transform, opacity; }
   /* Konfetti ved målstregen (confettiBurst): små farvede papirstykker, genbruges, kun transform/opacity */
   .paper { position: fixed; left: 0; top: 0; z-index: 8; pointer-events: none; border-radius: 2px; opacity: 0; will-change: transform, opacity; }
@@ -56,13 +55,20 @@
   @keyframes crazyPump { 50% { opacity: .55; } }
   @media (prefers-reduced-motion: reduce) { body.crazy #crazyFx { animation: none; } }
   /* Slimet: grønt slim drypper ned fra kanten af skærmen */
-  #slimeFx { position: fixed; inset: 0; pointer-events: none; z-index: 3; display: none;
+  /* Ydelse (dec. 2026): dråberne (::before) glider med transform og hele laget toner med opacity – kun grafikkortet arbejder.
+     Før blev background-position animeret, og så skulle en hel skærm med 6 gradienter + skygge males om i hver frame i 2,2 s.
+     Samme billede: dråberne under kantens grønne skær (::after), det hele klippet til skærmen. */
+  #slimeFx { position: fixed; inset: 0; pointer-events: none; z-index: 3; display: none; overflow: hidden; }
+  #slimeFx::before { content: ''; position: absolute; inset: 0; will-change: transform;
              background: radial-gradient(ellipse 9% 14% at 8% 0, #5dff3acc 60%, transparent 62%), radial-gradient(ellipse 6% 22% at 22% 0, #4be82acc 60%, transparent 62%),
                          radial-gradient(ellipse 10% 11% at 41% 0, #5dff3acc 60%, transparent 62%), radial-gradient(ellipse 5% 19% at 58% 0, #4be82acc 60%, transparent 62%),
                          radial-gradient(ellipse 8% 13% at 76% 0, #5dff3acc 60%, transparent 62%), radial-gradient(ellipse 6% 24% at 93% 0, #4be82acc 60%, transparent 62%);
-             background-repeat: no-repeat; box-shadow: inset 0 0 70px 14px #3ccf2a99; }
-  body.slimed #slimeFx { display: block; animation: slimeDrip 2.2s ease-in forwards; }
-  @keyframes slimeDrip { from { background-position-y: -40px; opacity: 1; } to { background-position-y: 30px; opacity: .85; } }
+             background-repeat: no-repeat; }
+  #slimeFx::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 70px 14px #3ccf2a99; }
+  body.slimed #slimeFx { display: block; animation: slimeFade 2.2s ease-in forwards; }
+  body.slimed #slimeFx::before { animation: slimeDrip 2.2s ease-in forwards; }
+  @keyframes slimeDrip { from { transform: translateY(-40px); } to { transform: translateY(30px); } }
+  @keyframes slimeFade { from { opacity: 1; } to { opacity: .85; } }
   #starPill { display: none; margin-top: 8px; padding: 6px 12px; border-radius: 99px; font-size: 16px; font-weight: 900; width: max-content;
               background: linear-gradient(90deg, #ffe14d, #ff8bea); color: #3a0a33; text-shadow: none; box-shadow: 0 3px 0 #0005; }
   #starPill.show { display: block; animation: starPulse 1.2s ease-in-out infinite; }
@@ -6381,34 +6387,104 @@ function bakeStatic(group, keep) {
     if (!ok) continue;
     child.traverse(o => {
       if (!o.isMesh) return;
-      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-      for (const k of Object.keys(g.attributes)) if (!BAKE_ATTRS.includes(k)) g.deleteAttribute(k);
-      g.clearGroups();
-      if (!g.attributes.normal) g.computeVertexNormals();
-      if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-      g.applyMatrix4(o.matrixWorld);
       const bm = bakeMaterial(o.material);
-      if (bm !== o.material) { // farven ind i formen
-        const n = g.attributes.position.count, c = new Float32Array(n * 3), col = o.material.color;
-        for (let i = 0; i < n; i++) { c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; }
-        g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
-      }
       let b = buckets.get(bm);
       if (!b) buckets.set(bm, b = []);
-      b.push(g);
+      b.push(o);
     });
     done.push(child);
   }
   for (const c of done) group.remove(c);
-  for (const [mat, geos] of buckets) {
-    const merged = mergeGeometries(geos, false);
-    geos.forEach(g => g.dispose());
+  for (const [mat, meshes] of buckets) {
+    const merged = bakeBucketFast(meshes, mat) ?? bakeBucketSlow(meshes, mat);
     if (!merged) continue;
     const mesh = new THREE.Mesh(merged, mat);
     mesh.userData.ownGeo = true;
     mesh.matrixAutoUpdate = false;
     group.add(mesh);
   }
+}
+// Ydelse (dec. 2026 – ejeren mærkede hak): formerne skrives direkte ind i de færdige arrays. Det giver præcis de samme tal, bit for bit,
+// som den gamle vej (bakeBucketSlow: clone/toNonIndexed → kun position/normal/uv → evt. computeVertexNormals → nul-uv → applyMatrix4 →
+// farve → mergeGeometries – målt på tusindvis af vejstykker i alle baner), men uden alle mellem-kopierne: et vejstykke bygges flere gange
+// hurtigere og efterlader langt mindre affald (oprydningen kan give små hak). Alt usædvanligt (andre array-typer, morph, en blanding af
+// former med og uden bagt farve …) går den gamle vej, så resultatet altid er det samme. Rækkefølgen af regnestykkerne og float32-afrundingen
+// undervejs følger three.js (Vector3.applyMatrix4/applyNormalMatrix/normalize, computeVertexNormals) – lav dem ikke om.
+const _bakeNM = new THREE.Matrix3();
+const bakeF32 = (a, n) => !!a && !a.isInterleavedBufferAttribute && a.array instanceof Float32Array && a.itemSize === n && !a.normalized;
+function bakeBucketFast(meshes, bm) {
+  const colored = meshes[0].material !== bm; // farven bages ind i formen (vertex colors)
+  let n = 0;
+  for (const o of meshes) {
+    const g = o.geometry, a = g.attributes, ix = g.index;
+    if ((o.material !== bm) !== colored || !bakeF32(a.position, 3) || (a.normal && !bakeF32(a.normal, 3)) || (a.uv && !bakeF32(a.uv, 2))
+      || Object.keys(g.morphAttributes).length || (ix && ix.isInterleavedBufferAttribute)) return undefined;
+    const cnt = ix ? ix.array.length : a.position.count;
+    if (!a.normal && cnt % 3) return undefined;
+    n += cnt;
+  }
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = colored ? new Float32Array(n * 3) : null;
+  let v = 0;
+  for (const o of meshes) {
+    const a = o.geometry.attributes, I = o.geometry.index ? o.geometry.index.array : null;
+    const P = a.position.array, N = a.normal ? a.normal.array : null, U = a.uv ? a.uv.array : null;
+    const cnt = I ? I.length : a.position.count, v0 = v;
+    const e = o.matrixWorld.elements, m = _bakeNM.getNormalMatrix(o.matrixWorld).elements;
+    for (let k = 0; k < cnt; k++, v++) {
+      const s = I ? I[k] : k, s3 = s * 3, v3 = v * 3;
+      const x = P[s3], y = P[s3 + 1], z = P[s3 + 2];
+      const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+      pos[v3] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w;
+      pos[v3 + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w;
+      pos[v3 + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+      if (N) {
+        const nx = N[s3], ny = N[s3 + 1], nz = N[s3 + 2];
+        const tx = m[0] * nx + m[3] * ny + m[6] * nz, ty = m[1] * nx + m[4] * ny + m[7] * nz, tz = m[2] * nx + m[5] * ny + m[8] * nz;
+        const q = 1 / (Math.sqrt(tx * tx + ty * ty + tz * tz) || 1);
+        nor[v3] = tx * q; nor[v3 + 1] = ty * q; nor[v3 + 2] = tz * q;
+      }
+      if (U) { uv[v * 2] = U[s * 2]; uv[v * 2 + 1] = U[s * 2 + 1]; }
+    }
+    if (!N) for (let k = 0; k < cnt; k += 3) { // flade-normaler: computeVertexNormals i formens egne koordinater → normalizeNormals → normal-matricen
+      const ia = (I ? I[k] : k) * 3, ib = (I ? I[k + 1] : k + 1) * 3, ic = (I ? I[k + 2] : k + 2) * 3;
+      const cbx = P[ic] - P[ib], cby = P[ic + 1] - P[ib + 1], cbz = P[ic + 2] - P[ib + 2];
+      const abx = P[ia] - P[ib], aby = P[ia + 1] - P[ib + 1], abz = P[ia + 2] - P[ib + 2];
+      let nx = Math.fround(cby * abz - cbz * aby), ny = Math.fround(cbz * abx - cbx * abz), nz = Math.fround(cbx * aby - cby * abx);
+      let q = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+      nx = Math.fround(nx * q); ny = Math.fround(ny * q); nz = Math.fround(nz * q);
+      const tx = m[0] * nx + m[3] * ny + m[6] * nz, ty = m[1] * nx + m[4] * ny + m[7] * nz, tz = m[2] * nx + m[5] * ny + m[8] * nz;
+      q = 1 / (Math.sqrt(tx * tx + ty * ty + tz * tz) || 1);
+      for (let j = (v0 + k) * 3, end = j + 9; j < end; j += 3) { nor[j] = tx * q; nor[j + 1] = ty * q; nor[j + 2] = tz * q; }
+    }
+    if (col) { const c = o.material.color; for (let j = v0 * 3, end = v * 3; j < end; j += 3) { col[j] = c.r; col[j + 1] = c.g; col[j + 2] = c.b; } }
+  }
+  const geo = new THREE.BufferGeometry(), a0 = meshes[0].geometry.attributes; // attributterne i samme rækkefølge som den gamle vej
+  const names = Object.keys(a0).filter(k => BAKE_ATTRS.includes(k));
+  if (!a0.normal) names.push('normal');
+  if (!a0.uv) names.push('uv');
+  if (col) names.push('color');
+  const arrs = { position: [pos, 3], normal: [nor, 3], uv: [uv, 2], color: [col, 3] };
+  for (const k of names) geo.setAttribute(k, new THREE.BufferAttribute(arrs[k][0], arrs[k][1]));
+  return geo;
+}
+function bakeBucketSlow(meshes, bm) { // den oprindelige vej (kun til usædvanlige former – se bakeBucketFast)
+  const geos = meshes.map(o => {
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (!BAKE_ATTRS.includes(k)) g.deleteAttribute(k);
+    g.clearGroups();
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    g.applyMatrix4(o.matrixWorld);
+    if (bm !== o.material) { // farven ind i formen
+      const n = g.attributes.position.count, c = new Float32Array(n * 3), col = o.material.color;
+      for (let i = 0; i < n; i++) { c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    }
+    return g;
+  });
+  const merged = mergeGeometries(geos, false);
+  geos.forEach(g => g.dispose());
+  return merged;
 }
 
 // ---------- Spiltilstand ----------
@@ -6478,8 +6554,10 @@ function starPop() {
   d.append(ico, txt); document.body.appendChild(d);
   setTimeout(() => d.remove(), 1700);
 }
+const STAR_FLASH_KF = [{ opacity: 0, easing: 'ease-out' }, { offset: 0.15, opacity: 0.55, easing: 'ease-out' }, { opacity: 0 }]; // = den gamle CSS-animation
 function starCelebration() {
-  const fl = $('starFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+  // Ydelse: Web Animations i stedet for at fjerne/sætte en klasse med en tvungen layout-beregning midt i spillets frame (void offsetWidth)
+  const fl = $('starFlash'); fl.getAnimations().forEach(a => a.cancel()); fl.animate(STAR_FLASH_KF, { duration: 450 });
   const p = ballRoot.position.clone().project(camera);
   const cx = (p.x + 1) / 2 * innerWidth, cy = (1 - p.y) / 2 * innerHeight;
   for (let i = 0; i < 10; i++) { // få stykker = let for telefonen
@@ -9383,15 +9461,22 @@ function animIsleSky(time, dt) {
 const clock = new THREE.Clock();
 // Automatisk opløsning: går det for langsomt (under ~45 billeder/s), sænkes opløsningen lidt;
 // går det let i længere tid, hæves den igen (højst til MAX_PR).
-let perfAcc = 0, perfN = 0, perfGood = 0;
+// Ydelse (dec. 2026): hvert skift giver selv et lille hak (skærmens billedbuffere laves om). Måtte opløsningen sænkes igen kort efter,
+// den blev hævet, var det for meget for telefonen – så ventes der dobbelt så længe, før den prøver igen (op til ~36 s), i stedet for at
+// vippe op og ned med få sekunders mellemrum (et hak hver gang).
+let perfAcc = 0, perfN = 0, perfGood = 0, prHold = 3, prUpAt = -1e9;
 function adaptResolution(raw) {
   if (raw > 0.25) { perfAcc = perfN = 0; return; } // fanen var skjult – tæl ikke med
   perfAcc += raw; perfN++;
   if (perfAcc < 1.5) return;
   const avg = perfAcc / perfN; perfAcc = perfN = 0;
   let next = pixelRatio;
-  if (avg > 0.022 && pixelRatio > 0.75) { next = Math.max(0.75, pixelRatio - 0.25); perfGood = 0; }
-  else if (avg < 0.0175 && pixelRatio < MAX_PR) { if (++perfGood >= 3) { next = Math.min(MAX_PR, pixelRatio + 0.25); perfGood = 0; } }
+  const now = performance.now() / 1000;
+  if (avg > 0.022 && pixelRatio > 0.75) {
+    next = Math.max(0.75, pixelRatio - 0.25); perfGood = 0;
+    if (now - prUpAt < 20) prHold = Math.min(prHold * 2, 24);   // (prHold tæller perioder af 1,5 s)
+  }
+  else if (avg < 0.0175 && pixelRatio < MAX_PR) { if (++perfGood >= prHold) { next = Math.min(MAX_PR, pixelRatio + 0.25); perfGood = 0; prUpAt = now; } }
   else perfGood = 0;
   if (next !== pixelRatio) { pixelRatio = next; renderer.setPixelRatio(pixelRatio); renderer.setSize(innerWidth, innerHeight); }
 }
@@ -9564,10 +9649,12 @@ function loop() {
   // Tågen måles langs kameraets synsretning, så der er en margen. Lyssøjler og målportaler ses gennem tågen, så de skjules aldrig.
   const fogEnd = scene.fog.far + 15;
   for (const s of segs) s.group.visible = s.beacon || camera.position.z - s.z0 < fogEnd;
-  // Menuen dækker hele skærmen og spillet står stille: spring 3D-tegningen over, så menuen får hele telefonen
-  if (playing || !document.body.classList.contains('menuOpen')) renderer.render(scene, camera);
+  // Menuen dækker hele skærmen og spillet står stille: spring 3D-tegningen over, så menuen får hele telefonen.
+  // Det samme, mens introen (forsiden, logoet, Hall of fame) dækker skærmen helt – den er uigennemsigtig, til den toner ud (.out).
+  if ((playing || !document.body.classList.contains('menuOpen')) && !introCovers()) renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
+const introCovers = () => introEl.isConnected && !introEl.classList.contains('out');
 
 // Tilpas kameraet til skærmen. På en høj mobilskærm (portræt) bliver synsfeltet
 // bredere, så man stadig kan se vejen og forhindringerne ude i siderne.
@@ -10318,8 +10405,100 @@ document.fonts?.ready.then(() => setTimeout(warmMenu, 200));
 // Hall of fame hentes i baggrunden kort efter start (ikke først når man trykker Menu), og menuen forberedes igen med den
 // (introens Hall of fame venter på den samme hentning)
 const fameBoot = new Promise(r => setTimeout(r, 1200)).then(() => loadHallOfFame()).then(() => { if (!$('bFame').hidden) warmMenu(); });
+
+// ---------- Opvarmning af grafikken (ydelse, dec. 2026 – ejeren mærkede hak under en tur og når man tog noget op) ----------
+// Første gang en ny slags materiale tegnes, skal grafikkortet bygge et shader-program, og en tekstur skal sendes op. Det tog 20–120 ms
+// på en hurtig computer (mere på en telefon) og gav tydelige hak: første æble (den gyldne glød), slim og stjerne, det gyldne æble,
+// himmel-bonussen og nye ting midt i en bane. Derfor gøres det hele i forvejen, mens forsiden ("CLICK TO START") står stille eller
+// menuen er fremme – i små bidder, aldrig mens introen kører eller man spiller (resten tages så næste gang, man står i menuen):
+// alt i scenen (også de skjulte effekter), regnbuebolden, det gyldne æble, himmel-øerne og nogle vejstykker fra hver bane (start, midte,
+// det gyldne æble, målportalen), som bygges, gøres klar og straks fjernes igen. Spillets egen vej (segs), tællerne og planerne gemmes og
+// lægges tilbage bagefter, så intet i spillet ændres. Mens forsiden dækker skærmen (den er uigennemsigtig), tegnes det også én gang,
+// så grafikkortet er helt klar.
+const warmCover = () => introState === 'gate' && introCovers();
+function warmTextures(root) { // send teksturerne op til grafikkortet (map, emissiveMap … og shader-uniforms)
+  const seen = new Set(), up = t => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); renderer.initTexture(t); } };
+  root.traverse(o => {
+    for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) {
+      for (const v of Object.values(m)) up(v);
+      if (m.uniforms) for (const u of Object.values(m.uniforms)) up(u && u.value);
+    }
+  });
+}
+function warmBuild(root, target) { // byg shader-programmerne for alt under root (med target-scenens lys og tåge) – og tegn det én gang, hvis forsiden dækker
+  renderer.compile(root, camera, target);
+  warmTextures(root);
+  if (!warmCover()) return;
+  const shown = [], culled = [];
+  root.traverse(o => { if (!o.visible) { o.visible = true; shown.push(o); } if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+  try { renderer.render(target, camera); }
+  finally { for (const o of shown) o.visible = false; for (const o of culled) o.frustumCulled = true; }
+}
+function warmGlobals() {
+  const tmp = new THREE.Group(), arc = makeEpicArc(0, 0, 0, -20);
+  tmp.add(new THREE.Mesh(ball.geometry, starBallMat), makeEpicApple(), arc); // regnbuebolden (stjerne), det gyldne æble og prikkerne op til det
+  scene.add(tmp);
+  try { warmBuild(scene, scene); } finally { scene.remove(tmp); arc.geometry.dispose(); }
+}
+// Himmel-havets materialer smides ud, når øerne fjernes (dropIsles) – og så smed grafikkortet også deres shader-program ud og byggede det
+// forfra ved hver himmel-bonus. En kopi af hvert, der aldrig tegnes (isleKeep, med en tom tekstur), holder programmerne i live.
+const isleKeep = new THREE.Group(), isleKeepTex = new THREE.Texture(), isleKeepGeo = new THREE.PlaneGeometry();
+function warmIsles() {
+  if (isle || isleTrack) return;
+  buildIsles(startLevel);
+  try {
+    warmBuild(isleScene, isleScene);
+    isleTrack.group.traverse(o => { if (o.userData.ownMat) { const k = o.material.clone(); if (k.map) k.map = isleKeepTex; isleKeep.add(new THREE.Mesh(isleKeepGeo, k)); } });
+    renderer.compile(isleKeep, camera, isleScene);
+  } finally { dropIsles(); }
+}
+// Byg n vejstykker fra z (fromZ: tal eller funktion, der regnes ud, efter at alt er gemt – null = spring over), gør dem klar, fjern dem igen
+function warmSegs(fromZ, n) {
+  const st = [nextZ, lastX, lastW, segCount, lastCastleSeg, lastAppleSeg, lastWhaleSeg, lastChessSeg, lastTreasureSeg, lastDnaSeg, lastDragonSeg,
+    lastBannerSeg, lastBananaSeg, lastCarouselSeg, lastMountSeg, owlDone, owlAt, epicLive];
+  const keepSegs = segs, ePl = epicPlans, sPl = starPlans, root = new THREE.Group();
+  epicPlans = new Map([...ePl].map(([k, p]) => [k, p && { ...p }])); starPlans = new Map([...sPl].map(([k, p]) => [k, [...p]]));
+  segs = [];
+  try {
+    const z = typeof fromZ === 'function' ? fromZ() : fromZ;
+    if (z == null) return;
+    nextZ = z; segCount = 300; // (langt inde i turen: forhindringer og alt det andet)
+    for (let i = 0; i < n; i++) spawnSeg();
+    for (const s of segs) { root.add(s.group); if (s.over) setGhost(s.over.mesh, 0.5); } // borgruinens gennemsigtige udgave
+    scene.add(root);
+    warmBuild(root, scene);
+  } finally {
+    scene.remove(root);
+    for (const s of segs) s.group.traverse(o => { if (o.userData.ownGeo) o.geometry.dispose(); });
+    segs = keepSegs; epicPlans = ePl; starPlans = sPl;
+    [nextZ, lastX, lastW, segCount, lastCastleSeg, lastAppleSeg, lastWhaleSeg, lastChessSeg, lastTreasureSeg, lastDnaSeg, lastDragonSeg,
+      lastBannerSeg, lastBananaSeg, lastCarouselSeg, lastMountSeg, owlDone, owlAt, epicLive] = st;
+  }
+}
+const warmJobs = [warmGlobals];
+{
+  const i0 = LEVEL_ORDER.indexOf(startLevel), order = [...LEVEL_ORDER.slice(i0), ...LEVEL_ORDER.slice(0, i0)]; // startbanen og dem efter den først
+  order.forEach((L, i) => {
+    const b = LEVEL_BEGIN[L], goal = GOALS.find(g => levelAt(g.z + 1) === L);
+    for (const d of [80, 300, 650]) warmJobs.push(() => warmSegs(b - d, 8));
+    warmJobs.push(() => warmSegs(() => { const ep = epicPlanFor(b - 1); return ep ? ep.gz + SEG_LEN : null; }, 10)); // guide-æblet og det gyldne æble
+    if (goal) warmJobs.push(() => warmSegs(goal.z + 24, 6));                                                          // målportalen (og stjernen efter den)
+    if (i === 0) warmJobs.push(warmIsles);
+  });
+}
+let warmI = 0;
+function warmTick() {
+  if (warmI >= warmJobs.length) return;
+  const idle = !playing && (introState === 'gate' || (introState === 'done' && !introEl.isConnected));
+  if (!idle) { setTimeout(warmTick, 400); return; }
+  try { warmJobs[warmI++](); }
+  catch (e) { warmI = warmJobs.length; console.warn('Road Ball: warm-up stopped', e); } // (må aldrig ødelægge spillet – så bygges resten, når det bruges)
+  setTimeout(warmTick, 20);
+}
+
 reset();
 loop();
+setTimeout(warmTick, 100);
 </script>
 </body>
 </html>
