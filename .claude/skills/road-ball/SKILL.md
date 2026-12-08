@@ -26,19 +26,13 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
     forskudt så den passer præcist. Pillen står stille; kun tallene hopper (`#score.bump`). Der skal være god luft mellem bjælken og scoren.
     På desktop er `#scorePill` `display: contents` (usynlig). Tjek altid 390 og 360 px bredde med 7-cifret score, 3-cifrede mønter og 5-cifret pung –
     banenavnet må ikke røre mønterne eller pungen (bjælkens bredde: `min(300px, 36vw, calc(100vw - 270px))`; under 380 px er navnet 9 px).
-- **Scoreboard (`#board`)** er et glas-kort på kort-skærmen UNDER banekortet (ejerens ønske, dec. 2026 – før øverst i menuen) – på både desktop og mobil (aldrig i spillet eller i menuen).
-  **Spillerens avatar** står i en stor cirkel, der stikker halvt op over kortets kant over "Your top 3" (ejerens ønske, dec. 2026):
-  `#boardAv` (lærred `#boardAvatar`, 256 px, i `saveAvatar()` – LEVENDE (ejerens ønske): `AV.animate(..., 'idle', { talk: false })`, trækker vejret, blinker og kigger rundt, men taler ikke), regnbue-ring, der
-  drejer langsomt (kun transform) – INGEN blyant-mærkat (ejeren fjernede den). Et tryk åbner avatar-menuen (`openAvatarMenu()`, samme som Avatar-rækken).
-  Størrelsen er `--avd` (124 px desktop, 112 px mobil, 100 px under 380 px, 96 px på skrå telefon); kortet får plads foroven og indeni. Tre grupper med luft og
-  tynde streger imellem (INGEN "Scoreboard"-overskrift – ejerens ønske): "Your top 3" (flot hvid-blå overskrift `.topHead`, UDEN medaljer omkring og UDEN medaljer i chipsene – kun et enkelt tal 1, 2, 3 i et hvid-blåt bånd hen over toppen af hvert kort (`.rk`, ejeren valgte mock-up "D · Top band" frem for hjørne-fane, stort tal, billet-stub og vandmærke; guld for en ny score), ikke "1st/2nd/3rd"; tre chips på en række – `roadball-top5` gemmer stadig 5, kun 3 vises) og knappen til World Scores.
-  Hall of fame står IKKE længere i kortet (ejerens ønske, dec. 2026) – den har sin egen skærm, se **Hall of fame-skærmen** nedenfor. "Your scores" (last score,
-  coins, best) er FJERNET fra kortet (ejerens ønske) – `#bScore`/`#bCoins`/`#best`/`#bWallet` ligger skjult, fordi koden stadig opdaterer dem.
-  Under "Your top 3" står en sej neon-knap til online-listen (`#btnScores.onlineBtn`: blå-lilla med 🌍 og en pulserende LIVE-prik). Online-listen HEDDER "World Scores"
-  (ejerens navn – knappen under hall of fame siger "Online World Scores" (på én linje, også på 360 px), panelet har en sej overskrift `.wsHead`: glødende globus med satellit i kredsløb, "ONLINE" + stor "WORLD SCORES" i neon-gradient og en LIVE · TOP 10-pille; skriv aldrig "leaderboard" i spillet). Indlæsningen skal
+- **Scoreboard-kortet (`#board`) er FJERNET** (ejerens ønske, dec. 2026) – det stod under banekortet. Alt fra det (spillerens avatar, "Your top 3" og
+  knappen til World Scores) står nu på **Hall of fame-skærmen** (se nedenfor). "Your scores" (last score, coins, best) findes ikke længere nogen steder
+  i menuerne (ejerens ønske); scoren og best står kun i spillets top-ramme.
+  **Online-listen HEDDER "World Scores"** (ejerens navn – knappen siger "Online World Scores" (på én linje, også på 360 px), panelet har en sej overskrift `.wsHead`: glødende globus med satellit i kredsløb, "ONLINE" + stor "WORLD SCORES" i neon-gradient og en LIVE · TOP 10-pille; skriv aldrig "leaderboard" i spillet). Indlæsningen skal
   være sej, ikke "clunky": skimrende pladsholder-rækker i samme højde (panelet hopper ikke), rækkerne glider ind én ad gangen med
   optællende score, sidste liste vises med det samme næste gang (`scoresKey`), Refresh spiller kaskaden igen – den står der altid, også før
-  hall of fame er hentet. Leaderboard er IKKE længere en række under Your stuff.
+  hall of fame er hentet.
 - **Hall of fame-skærmen** (`#famePanel`, ejerens ønske, dec. 2026): åbnes fra kortets Hall of fame-ø (`#mapFame` → `openPanel('fame')`), "← Back" → kortet.
   De 3 bedste online (`loadHallOfFame()` → `showHallOfFame()`, hentes når kort-skærmen vises, højst én gang i minuttet, OG hvert `FAME_POLL_MS` (20 s),
   mens skærmen eller kortets Hall of fame-ø kan ses – ikke under spil eller i en skjult fane; World Scores' hentning opdaterer den også – ejerens ønske:
@@ -46,10 +40,15 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   "The 3 best players in the world". Et podie med STORE avatarer (ejerens ønske – fokus på avatarerne): guld i midten og størst (`li.r1`), sølv til venstre,
   bronze til højre, medalje på avataren, scoren under og "YOU" øverst. Avataren tegnes i 256×256, så den er skarp. Mens listen hentes står "Loading…",
   er den tom "No scores yet", og fejler hentningen "Could not load the Hall of fame" (`#fameEmpty`).
-  Under podiet (ejerens ønske, dec. 2026): knappen "Online World Scores" (`#fameScores`, samme look som `#btnScores`; Back fra World Scores → Hall of fame)
-  og spillerens eget kort (`.fameMe`): den levende avatar i regnbue-ringen, der stikker halvt op over kortets kant (`#fameAv`/`#fameAvatar`, et tryk
-  åbner avatar-menuen, Back → Hall of fame) og "Your top 3" (`#fameTop`, tegnes af `renderBoard()` sammen med `#top5`). Udseendet deles med
-  scoreboard-kortet via `:is(#board, .fameMe, #famePanel) …`-selektorer (samme specificitet som før) – ret begge steder på én gang.
+  Under podiet (ejerens ønske, dec. 2026): en sej neon-knap til World Scores (`#fameScores.onlineBtn`: blå-lilla med 🌍 og en pulserende LIVE-prik;
+  Back fra World Scores → Hall of fame) og spillerens eget kort (`.fameMe`):
+  **Spillerens avatar** i en stor cirkel, der stikker halvt op over kortets kant (`#fameAv`, lærred `#fameAvatar`, 256 px, i `saveAvatar()` – LEVENDE
+  (ejerens ønske): `AV.animate(..., 'idle', { talk: false })`, trækker vejret, blinker og kigger rundt, men taler ikke), regnbue-ring (`.avRing`), der drejer
+  langsomt (kun transform) – INGEN blyant-mærkat (ejeren fjernede den). Et tryk åbner avatar-menuen (`openAvatarMenu()`, Back → Hall of fame).
+  Størrelsen er `--avd` (124 px desktop, 112 px mobil, 100 px under 380 px, 96 px på skrå telefon).
+  **"Your top 3"** (`#fameTop`, tegnes af `renderBoard()`): flot hvid-blå overskrift `.topHead` (INGEN medaljer omkring eller i chipsene) – kun et enkelt
+  tal 1, 2, 3 i et hvid-blåt bånd hen over toppen af hvert kort (`.rk`, ejeren valgte mock-up "D · Top band" frem for hjørne-fane, stort tal, billet-stub og
+  vandmærke; guld for en ny score), ikke "1st/2nd/3rd"; tre chips på en række – `roadball-top5` gemmer stadig 5, kun 3 vises.
 - **Online leaderboard-panelet** (`#onlineList`): top 10 som kort med STORE avatarer (88 px for top 3 med guld/sølv/bronze-kant, ellers 72 px),
   "YOU" under ens egen avatar. Refresh-knappen er en gylden pille, hvis pil snurrer, mens listen hentes (`.loading`).
   Tastaturstyring (← → / A D, mellemrum, M = mute). Musen er skjult under spil (`body.playing`), synlig ved død og i menuen.
@@ -144,7 +143,7 @@ Kør testscriptet. Det tager skærmbilleder i mobil- og desktopstørrelse og vis
 powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 -States menu,play,avatar
 ```
 
-Mulige states: `menu`, `fullmenu`, `play`, `dead` (dødsskærmen), `finish` (magien ved målstregen, midt i animationen), `jungle`, `ice`, `candy`, `desert`, `sea`, `spooky`, `circus`, `psych` (starter i den bane), `shop`, `avatar`, `style`, `music`, `scores`, `danger`. Kig på **alle** billederne
+Mulige states: `menu`, `fullmenu`, `play`, `dead` (dødsskærmen), `finish` (magien ved målstregen, midt i animationen), `jungle`, `ice`, `candy`, `desert`, `sea`, `spooky`, `circus`, `psych` (starter i den bane), `shop`, `fame` (Hall of fame-skærmen), `avatar`, `style`, `music`, `scores`, `danger`. Kig på **alle** billederne
 (`mobile-*.png` og `desktop-*.png`) med Read-værktøjet, før du siger, at noget er færdigt.
 Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør prøves på en rigtig telefon.
 
@@ -370,11 +369,11 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `openSecret()`/`closeSecret()` kalder `unzoom()`.
 - **Skærmenes rækkefølge (ejerens ønske, dec. 2026):** intro → Hall of fame → **kort-skærmen** (`body.mapOpen`, `showMapScreen()`, sættes i
   `finishIntro()`) → tryk på en bane → **forsiden** med den bane (`showStartScreen()`) → Start. Forsidens "← Back" fører tilbage til kortet (også Escape).
-  Kort-skærmen: menuens stjernehimmel, logoet, Shop- og Hall of fame-øerne, kortet, scoreboard-kortet, "☰ Menu" og pungen – intet andet. Logoet er forsidens (`#title`: ROAD BALL + vejen med den
+  Kort-skærmen: menuens stjernehimmel, logoet, Shop- og Hall of fame-øerne, kortet, "☰ Menu" og pungen – intet andet. Logoet er forsidens (`#title`: ROAD BALL + vejen med den
   rullende bold, ejerens ønske) – lidt mindre på kortet og med god luft over logoet og mellem vejen og kortet (ejerens ønske; `body.mapOpen #title`,
   endnu mindre på skrå telefon, så den øverste række øer kan ses). Kort-skærmen starter ALTID helt oppe (ejerens ønske, dec. 2026 – `scrollTop = 0` i
   `showMapScreen()`, også når den valgte bane ligger længere nede). Mellemrum/Enter starter IKKE en tur derfra. 3D-scenen tegnes ikke bag
-  kortet (`overlayCovers()`). Menuen, shoppen og Hall of fame kan åbnes oven på kortet; Close/Back fører tilbage til kortet (samme sted, `mapScrollY` – det er IKKE at "komme ind" på kortet). Dødsskærmens "← Back" → kortet. Under kortet står scoreboard-kortet.
+  kortet (`overlayCovers()`). Menuen, shoppen og Hall of fame kan åbnes oven på kortet; Close/Back fører tilbage til kortet (samme sted, `mapScrollY` – det er IKKE at "komme ind" på kortet). Dødsskærmens "← Back" → kortet. Intet under kortet (scoreboard-kortet er fjernet).
 - **Forside:** et lille logo (`.miniLogo`: ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne glider forbi,
   og farten skifter tilfældigt; animationerne står stille, når logoet ikke kan ses). For ejeren ER logoet teksten + bolden + vejen samlet;
   vejen er lige så bred som ROAD BALL-teksten og stikker kun lidt ud i siderne (`.mlRoad`: `align-self: stretch; margin: 0 -8px`). "← Back" og Start – INGEN Map- og Menu-knap (ejerens ønske; Menu
@@ -389,7 +388,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Styringen vises i et lille mørkt kort (`#msg .ctlHint`) med kopier af de rigtige knapper: mobil "[◀][▶] Hold to steer  [⭐] Star power",
   desktop "[←][→] Steer  [Space] Star power". Ingen lange sætninger; kortet holder sig på én linje fra 360 px (ombrydes pænt på mindre skærme).
   Pungen (`#walletPill`) åbner shoppen, når man ikke spiller (direkte – Back fører tilbage til dér, man trykkede).
-- **Menu** (`body.menuOpen`, `openMenu()`/`closeMenu()`, Close eller Escape lukker): ingen "Menu"-overskrift (ejerens ønske – kun Close-knappen); hverken Shop, Hall of fame, banekortet eller scoreboardet er i menuen – de står på kort-skærmen,
+- **Menu** (`body.menuOpen`, `openMenu()`/`closeMenu()`, Close eller Escape lukker): ingen "Menu"-overskrift (ejerens ønske – kun Close-knappen); hverken Shop, Hall of fame eller banekortet er i menuen – de står på kort-skærmen,
   og resten som en liste i interface-stil (`#menuList`, `.mRow`: mørke rækker, ingen guldkant – KUN den valgte bane har guldkant).
   Hver række åbner en **undermenu**, der får hele skærmen (`openPanel()` sætter `body.subOpen`; "← Back" går tilbage). Ball-rækken viser ens egen bold (`#menuBall`).
   Vælger man en (åben) bane på kortet, vises forsiden med den bane klar i baggrunden (`showStartScreen()`/`loadStartLevel()` – ingen gammel dødsskærm/score).

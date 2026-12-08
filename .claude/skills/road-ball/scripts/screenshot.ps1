@@ -25,7 +25,7 @@ window.addEventListener('load', () => {
   const state = location.search.slice(1);
   setTimeout(() => document.getElementById('intro')?.click(), 300);
   setTimeout(() => document.getElementById('intro')?.click(), 600);
-  const panelButtons = { avatar: 'btnAvatar', style: 'btnStyle', music: 'btnMusic', scores: 'btnScores', shop: 'btnShop', danger: 'btnDanger', fullmenu: 'btnMenu' };
+  const panelButtons = { avatar: 'btnAvatar', style: 'btnStyle', music: 'btnMusic', scores: 'fameScores', fame: 'mapFame', shop: 'mapShop', danger: 'btnDanger', fullmenu: 'mapMenu' };
   if (panelButtons[state]) setTimeout(() => document.getElementById(panelButtons[state]).click(), 1500);
   if (state === 'play' || state === 'dead' || state === 'finish' || state === 'jungle' || state === 'ice' || state === 'candy' || state === 'desert' || state === 'sea' || state === 'spooky' || state === 'circus' || state === 'psych') setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })), 1500);
   // 'dead': vis dødsskærmen (gameOver gøres tilgængelig for testen nedenfor)
