@@ -287,7 +287,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Introen:** bogstaverne smækker ned, det store brag giver en orange chokbølge (`shockwave()`) og et varmt glimt (`#flash`, ikke hvidt),
   og så hopper bogstaverne i en glødende bølge (`#logo.wave`, `hop`), mens gløder stiger op fra vejen (`ember()`). Ingen hvid "glans" hen over ordene.
 - **Stjerner på desktop** vises også midt for neden under bolden (`#starDock`: stjerner + SPACE, og regnbue-nedtælling med bjælke, når den er aktiv).
-  Samme farver som stjerne-pillen i top-rammen (gul→lyserød med mørk tekst; regnbue, når den er aktiv) – ligesom ⭐-knappen på mobil. Pillen viser kun "⭐ ×n".
+  Samme farver som stjerne-pillen i top-rammen (gul→lyserød; regnbue, når den er aktiv) – ligesom ⭐-knappen på mobil. Pillen viser kun "⭐ ×n".
+  **Stjernernes tal og tekst er hvide** (ejerens ønske, dec. 2026): Luckiest Guy med mørk lilla kant (#6a145f, `paint-order: stroke fill`)
+  på stjerne-chippen (`#starPillN`), ⭐-knappen (`#tpStarN`) og desktop-boksen (`.sdN`, SPACE, "use star"). Emojien står i sit eget
+  element (ingen kant på den), og "×" er et lille `<i>` (`starNum()`) – ellers flød det sammen med kanten til en klat.
+- **Startbanen følger med (ejerens ønske, dec. 2026):** gennemfører man en bane, bliver den nye bane startbanen (`levelComplete()` sætter
+  `startLevel` og gemmer `roadball-level`): dør man og trykker Restart, starter man i den bane, man er nået til – og den er valgt i menuen.
+  Psychedelic er endeløs, så dér bliver den.
 - **Hop ind:** ved Start/Restart hopper bolden blødt ind på vejen (`hopT`, `hopInPose()`, kun det visuelle via `ballRoot` – fysik og kamera er uændrede).
 - **Musik skifter med det samme**, når bolden flyttes til en anden bane (`snapMusic()` i `reset()`); ruller man selv ind i næste bane, skifter den blødt på takten.
   Ved skiftet skifter `cutMusic()` musikbussen (`master`) ud: det gamle nummers toner – også dem, der klinger i flere sekunder (kor, hyl, flader) –
@@ -418,18 +424,28 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Himmel-bonus (ejerens ønske, stil "Starry night"):** det episke æble skyder bolden op gennem skyerne (`enterIsle()`, fase `'rise'`;
   kameraet vipper op efter bolden, `camTilt`), et skytæppe (`#skyVeil`, kun transform/opacity) dækker skiftet, og bolden kommer op i sin
   egen scene (`isleScene`): stjernenat med nordlys, måne, skyhav og svævende krystaløer. Banen nedenunder kan ikke ses og står stille.
-  Man ruller fra ø til ø (`buildIsles()`: 7 øer + en præmie-ø, hver med et æble for enden, der kaster bolden over til næste ø – samme
+  Man ruller fra ø til ø (`buildIsles()`: 9 øer + en præmie-ø, hver med et æble for enden, der kaster bolden over til næste ø – samme
   `JUMP_TIME`/`JUMP_H`), og samler mønter på øerne og i luften langs hoppene. Æble-hoppene styres IKKE af spillet (ejerens ønske):
   spilleren styrer selv i luften ind over næste ø, og lander man ved siden af, falder man (ingen "snap" ind på øen). Mønterne i luften
   ligger på en lige linje fra æblet ind over næste ø og viser vejen. Kun turen op fra vejen til den første ø er styret (`guide: true`),
   for den ø kan man ikke se. Det kan nås: højst ca. 9,5 m til siden, og bolden styrer ca. 12 m/s i 1,6 s. Man kan ikke dø heroppe,
   og stjernen kan ikke bruges (stjerne-tilstand slutter, når man flyver op).
-  SVÆRERE (ejerens ønske): øerne har forskellig størrelse (`ISLE_KINDS`: small 19–23 × 3,8–4,6 m, medium 28–34 × 5–6,4 m,
-  big 38–46 × 7–8,6 m; sjældent to små i træk), og der ligger STEN på øerne (`isleBoulder`, lav-poly klippe med krystaller):
-  ingen på små øer, 0–1 på mellem, 1–3 på store, og altid én på øen før præmien. Stenene ligger skiftevis i siderne og efterlader
-  altid en fri bane (mindst `ISLE_LANE` 2,4 m) med 3 mønter i. Rammer man en sten (uden at være i et hop), bliver bolden skubbet
-  ud over kanten (`knockOff()`, "bonk" + fald, `sfxSkyBonk`) og falder ned i banen. Sværhedsgraden `d` vokser med banen
-  (smallere øer, flere sten, større spring til siden).
+  SVÆRERE (ejerens ønske, to gange – sidst dec. 2026): 9 øer + præmie-øen af forskellig størrelse (`ISLE_KINDS`: small 19–23 × 3,8–4,6 m,
+  medium 30–36 × 5–6,4 m, big 40–50 × 7–8,6 m; sjældent to små i træk), og der ligger STEN på øerne (`isleBoulder`, lav-poly klippe med
+  krystaller): ingen på små øer, 1 på mellem, 2–4 på store, 2–3 på præmie-øen (mindst `ISLE_ROCK_GAP` 6,5 m imellem). Stenene ligger
+  skiftevis i siderne og efterlader altid en fri bane (mindst `ISLE_LANE` 2,4 m), som KAN NÅS i tide (`placeRocks`/`reachIn`: fra
+  landingen, fra stenen før og hen til æblet/diamanten – ellers lægges stenen længere ud eller i den anden side). Tre mønter ligger i
+  den frie bane, dér hvor man skal være. Rammer man en sten (uden at være i et hop), bliver bolden skubbet ud over kanten (`knockOff()`,
+  "bonk" + fald, `sfxSkyBonk`) og falder ned i banen.
+  **Bittesmå øer** (`kind: 'tiny'`, 2–3 per tur, `ISLE_TINY_LEN` 11 m × 3–3,6 m): man lander og tager æblet med det samme – æblet ligger
+  præcis dér, hvor mønterne i luften peger hen. **Æbler i luften** (`isl.chain`, ejerens ønske): 1 række (2–4 æbler, fra d ≥ 0,5 to rækker)
+  hænger frit i luften uden øer, hvor bolden er `ISLE_AIR_P` inde i hoppet; tager man et, starter et nyt hop fra den højde (som på vejen),
+  misser man, falder man. Opsamling i luften: |Δx| < 1,15, |Δy| < 1,4 (`a.air`). Ingen lyssøjle på dem, lidt større (1,2), mønter viser
+  vejen. Positionerne regnes ud fra, at bolden tager et æble ca. `ISLE_TAKE` 1 m før midten – rør det ikke uden at køre autopilot-testen.
+  Sværhedsgraden `d` = (baneindeks − 1)/6 (Isverdenen ≈ 0,17 … Frugt-cirkus/Psychedelic = 1) og farten v = 20 + 4d.
+  **Skyerne må ALDRIG ligge foran øerne** (ejerens ønske – gerne ind imellem): kameraet er altid over øernes overflade (y = 0), så en
+  sky, der rækker op over `CLOUD_TOP` (−1,2) inden for banens bredde, flyttes ned mellem øerne eller ned om klippen under en ø.
+  Testet med sigtelinjer fra kameraet til øernes overflade (80 ture, telefon + desktop: 0 ramt). Gør det samme, hvis du tilføjer pynt heroppe.
   Præmien er ÉN stor diamant (`makeSkyDiamond`: brillantslebet, blå glød og gnister), der svæver MIDT på præmie-øen helt ude for
   enden (ejerens ønske; `ISLE_PRIZE_FROM_END` 8 m før kanten) – stenene før den tvinger én ud i siden, så man skal styre tilbage og TAGE den. Bagefter
   triller man ud over enden med et lidt længere fald (`fallEnd` 1,1 s), så "+1000" kan ses (`ISLE_TREASURE_PTS` 1000 point + `ISLE_TREASURE_COINS` 25 mønter, stort "+1000", mønter der
