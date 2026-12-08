@@ -313,7 +313,6 @@
   #grid { display: grid; grid-template-columns: repeat(12, 1fr); width: 542px; grid-auto-rows: auto; gap: 10px; margin-top: 8px; }
   /* Afsnit i menuen: Levels (store fliser) adskilt fra resten (mindre fliser) */
   #grid .tile { height: 86px; grid-column: span 3; }
-  #grid .tile.lvl { grid-column: span 4; }
   .gridLabel { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin-top: 10px; color: #fff;
                font-size: 13px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 2px 6px #000a; }
   .gridLabel::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #ffffff66, #ffffff00); }
@@ -334,48 +333,15 @@
   .tile.play .ico { font-size: 64px; }
   .tile.play .lbl { font-size: 28px; }
   .tile.wide { grid-column: span 2; flex-direction: row; gap: 10px; }
-  .tile.city { background: linear-gradient(160deg, #7fb3e0, #3d5a80); }
-  .tile.ice { background: radial-gradient(circle at 30% 80%, #fff9 0 2px, transparent 3px), radial-gradient(circle at 75% 30%, #fffa 0 1.5px, transparent 2.5px), linear-gradient(160deg, #c9ecff, #4f8fd6 60%, #2b5a9e); }
-  .tile.jungle { background: radial-gradient(circle at 70% 25%, #fff6 0 2px, transparent 3px), radial-gradient(circle at 25% 35%, #fff5 0 1.5px, transparent 2.5px), linear-gradient(160deg, #1f6b3a, #0b1d3a); }
-  .tile.desert { background: radial-gradient(circle at 78% 24%, #fff7cf 0 9px, #ffe08a55 10px, transparent 16px), radial-gradient(ellipse 70% 30% at 30% 100%, #d98a3a, transparent 70%), linear-gradient(160deg, #ffd98a, #f0a24a 60%, #b8612a); }
-  .tile.sea { background: radial-gradient(circle at 22% 72%, #ffffff66 0 3px, transparent 4px), radial-gradient(circle at 30% 50%, #ffffff55 0 2px, transparent 3px), radial-gradient(circle at 80% 30%, #ffffff55 0 2.5px, transparent 3.5px), linear-gradient(160deg, #3fd0e8, #1477b8 60%, #0b3a6e); }
-  .tile.spooky { background: radial-gradient(circle at 78% 24%, #ffcf7a 0 10px, #ff9a3c66 11px, transparent 18px), radial-gradient(circle at 24% 30%, #fff8 0 1.5px, transparent 2.5px), linear-gradient(160deg, #6a3596, #2a1640 60%, #120a1f); }
-  /* Banefliser (ejerens valg: "klassisk, luftig"): KUN banens navn, Buy-knappen og låsen – ingen "Level N"/"Finish …"-tekst.
-     STORT ikon, der fylder flisen – også på låste baner (Jungle, Ice World, Candy Land); kun baner, der kan købes, har et mindre ikon,
-     så Buy-knappen kan stå forneden med god luft. */
-  #grid .tile.lvl { height: 150px; justify-content: center; gap: 0; padding: 0 8px; overflow: hidden; }
-  #grid .tile.lvl .ico { font-size: 68px; line-height: 1; }
-  #grid .tile.lvl .lbl { margin-top: 8px; font-size: 19px; }
-  #grid .tile.lvl .sub { display: none; }
-  #grid .tile.lvl.buyable { justify-content: flex-start; padding-bottom: 14px; }
-  #grid .tile.lvl.buyable .ico { margin-top: auto; font-size: 44px; }
-  #grid .tile.lvl.buyable .lbl { margin: 6px 0 auto; }
-  #grid .tile.lvl.buyable .sub { display: flex; flex: none; align-items: center; justify-content: center; height: 30px; }
-  .tile.circus { background: linear-gradient(180deg, #0000 35%, #0007), repeating-linear-gradient(100deg, #e63946 0 20px, #ff8a3d 20px 40px); }
-  .tile.psych { background: linear-gradient(180deg, #0000 30%, #0008), conic-gradient(from 20deg at 72% 30%, #ff3b8a, #ffd23f, #3cff9e, #3bd5ff, #9b5bff, #ff3b8a); }
-  .tile.candy { background: radial-gradient(circle at 25% 75%, #fff 0 2px, transparent 3px), radial-gradient(circle at 70% 30%, #ffd23f 0 2px, transparent 3px), radial-gradient(circle at 80% 80%, #5ad1ff 0 2px, transparent 3px), linear-gradient(160deg, #ffb3dc, #ff5ca8 60%, #b23a8a); }
   #grid #btnMusic { grid-column: span 6; flex-direction: row; gap: 10px; } /* sidste række: Music (bred) · Own music · Sound */
   #btnSound.off { opacity: .7; }
-  .tile.lvl.on { outline: 3px solid #ffd23f; outline-offset: 2px; }
-  /* Låste baner: indholdet bliver gråt og flisen mørk, og en STOR lås sidder i hjørnet (i fuld farve) */
-  .tile.locked > * { position: relative; z-index: 1; filter: grayscale(.85) brightness(.75); }
-  .tile.locked::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #1c1f2ab3; z-index: 0; pointer-events: none; }
-  .tile.locked::after { content: '🔒'; position: absolute; z-index: 2; top: 8px; right: 8px; width: 48px; height: 48px; border-radius: 50%;
-                        display: flex; align-items: center; justify-content: center; font-size: 28px; line-height: 1;
-                        background: #0b0f18e6; box-shadow: 0 3px 8px #000a, inset 0 0 0 1.5px #ffffff30; pointer-events: none; }
-  .tile.locked:hover::before { background: #1c1f2a99; }
-  /* Baner, der kan købes: lysere, og en gylden Buy-pille (som i shoppen) – et tryk åbner shoppen med banen valgt */
-  .tile.locked.buyable::before { background: #1c1f2a73; }
-  .tile.locked.buyable > .sub { filter: none; opacity: 1; }
   .tileBuy { display: inline-flex; align-items: center; gap: 5px; margin-top: 2px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 900;
              background: linear-gradient(180deg, #ffd23f, #ff9f1a); color: #2a1200; box-shadow: 0 3px 0 #a85d00; white-space: nowrap; }
   .tileBuy .coin { width: 14px; height: 14px; }
-  .tile.buyable:active .tileBuy { transform: translateY(2px); box-shadow: 0 1px 0 #a85d00; }
   /* Banen, man kom fra, er fremhævet i shoppen */
   .shopCard.focus { box-shadow: 0 0 0 3px #ffffffd9, 0 0 26px #ffffff55; animation: cardFocus .7s ease-in-out 3; }
   @keyframes cardFocus { 50% { transform: scale(1.04); } }
   .tile.open { outline: 3px solid #ffd166; outline-offset: 2px; }
-  .tile.nope { animation: shake .3s; }
   /* Pungen – altid synlig øverst til højre */
   #walletPill { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 40;
                 display: flex; align-items: center; gap: 8px; padding: 7px 16px 7px 10px; border-radius: 999px; pointer-events: none;
@@ -587,16 +553,10 @@
   #bannerSub:empty { display: none; }
   @media (max-width: 700px) {
     #grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: auto; gap: 8px; width: 100%; max-width: 360px; }
-    #grid .tile, #grid .tile.lvl { grid-column: span 1; }
     #grid #btnMusic { grid-column: span 2; }
     #grid .tile { height: 84px; }
     #grid .tile canvas { width: 40px; height: 40px; }
-    #grid .tile.lvl { height: 140px; }
-    #grid .tile.lvl .lbl { font-size: 17px; }
     .tileBuy { padding: 5px 11px; font-size: 12.5px; }
-    #grid .tile.lvl .ico { font-size: 60px; }
-    #grid .tile.lvl.buyable .ico { font-size: 38px; }
-    .tile.locked::after { top: 5px; right: 5px; width: 38px; height: 38px; font-size: 21px; }
     .gridLabel { margin-top: 8px; font-size: 12px; letter-spacing: 2px; }
     .gridLabel.lvlLabel { font-size: 14px; }
     .tile.play { grid-row: span 1; flex-direction: row; gap: 12px; }
@@ -1390,19 +1350,93 @@
   #boardAv { position: absolute; left: 50%; top: calc(var(--avd) * -.5); z-index: 1; width: var(--avd); height: var(--avd); margin: 0; padding: 0;
              border: 0; border-radius: 50%; background: none; cursor: pointer; transform: translateX(-50%); transition: transform .12s;
              -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  #boardAv::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; will-change: transform; animation: baSpin 7s linear infinite;
+  .avRing::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; will-change: transform; animation: baSpin 7s linear infinite;
                      background: conic-gradient(#7cc4ff, #ffffff, #ff8bea, #ffd23f, #7cc4ff);
                      box-shadow: 0 0 26px #7cc4ff99, 0 6px 18px #0009; }
-  #boardAv::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; background: #18203a; } /* mørk kant mellem ringen og avataren */
-  #boardAv canvas { position: absolute; inset: 3px; z-index: 1; width: calc(100% - 6px); height: calc(100% - 6px); border-radius: 50%; }
+  .avRing::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; background: #18203a; } /* mørk kant mellem ringen og avataren */
+  .avRing canvas { position: absolute; inset: 3px; z-index: 1; width: calc(100% - 6px); height: calc(100% - 6px); border-radius: 50%; }
   #boardAv:hover { transform: translateX(-50%) scale(1.04); }
   #boardAv:active { transform: translateX(-50%) scale(.95); }
   #boardAv:focus-visible { outline: 3px solid #fff; outline-offset: 10px; }
   @keyframes baSpin { to { transform: rotate(1turn); } }
-  @media (prefers-reduced-motion: reduce) { #boardAv::before { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .avRing::before { animation: none; } }
   @media (max-width: 700px) { #board { --avd: 112px; } }
   @media (max-width: 379px) { #board { --avd: 100px; } }
   @media (max-height: 500px) { #board { --avd: 96px; } }
+  /* Forsiden: spillerens avatar over logoet (samme ring som i menuen, levende) og en Map-knap ved Start (ejerens ønske, dec. 2026) */
+  #startAv { --avd: 96px; position: relative; flex: none; width: var(--avd); height: var(--avd); margin: 0 0 18px; padding: 0; border: 0; border-radius: 50%;
+             background: none; cursor: pointer; transition: transform .12s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  #startAv:hover { transform: scale(1.05); }
+  #startAv:active { transform: scale(.94); }
+  #startAv:focus-visible { outline: 3px solid #fff; outline-offset: 10px; }
+  body.menuOpen #startAv, body.dead #startAv, body.dead #btnMap { display: none; } /* dødsskærmen har sin egen avatar og "Select level" */
+  .bigBtn.map { background: linear-gradient(170deg, #4d63d8, #26307a); box-shadow: 0 6px 0 #10164a, inset 0 0 0 2px #ffffff30; }
+  .bigBtn.map:active { box-shadow: 0 2px 0 #10164a, inset 0 0 0 2px #ffffff30; }
+  @media (max-width: 700px) {
+    #startAv { --avd: 88px; margin-bottom: 14px; }
+    .bigBtn.map { height: 66px; }
+    .bigBtn.map .ico { font-size: 32px; }
+    .bigBtn.map .lbl { font-size: 24px; }
+  }
+  @media (max-height: 500px) { /* liggende telefon: avataren sidder øverst i midten (mellem Menu og pungen), så Start ikke skubbes ud */
+    #startAv { --avd: 52px; position: fixed; z-index: 41; top: max(8px, env(safe-area-inset-top)); left: 50%; margin: 0 0 0 -26px; }
+    #startAv::before { inset: -4px; }
+    .bigBtn.map { height: 72px; }
+  }
+
+  /* ---------- Banekortet (ejerens ønske, dec. 2026): svævende 3D-øer forbundet af en sti af prikker ----------
+     layoutMap() sætter --n (øens størrelse), placerer øerne (2 kolonner i zigzag på mobil, 3 i slange på desktop) og tegner stien.
+     Stien er guld mellem åbne baner og grå hen mod låste. Kun transform-animationer (hover, avatar-nålen). */
+  #grid.lvlMap { --n: 176px; display: block; position: relative; width: 542px; height: 700px; margin-top: 2px; }
+  #mapPath { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  #mapPath .mpGlow { fill: none; stroke: #b8c6ff; stroke-opacity: .09; stroke-width: 18; stroke-linecap: round; }
+  #mapPath .mpDots { fill: none; stroke: #ffd23f; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 0 17; }
+  #mapPath .closed .mpDots { stroke: #8a93b8; stroke-opacity: .5; }
+  #mapPath .closed .mpGlow { stroke-opacity: .04; }
+  .lvlMap .node { position: absolute; left: 0; top: 0; width: var(--n); display: flex; flex-direction: column; align-items: center; gap: 5px;
+                  margin: 0; padding: 0; border: 0; background: none; color: #fff; font-family: inherit; cursor: pointer; isolation: isolate;
+                  -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .lvlMap .node img { display: block; width: var(--n); height: var(--n); margin-bottom: calc(var(--n) * -.2); pointer-events: none;
+                      -webkit-user-select: none; user-select: none; -webkit-user-drag: none; transition: transform .14s; }
+  .lvlMap .node::before { content: ''; position: absolute; z-index: -1; left: 8%; width: 84%; top: 14%; aspect-ratio: 1; border-radius: 50%;
+                          background: radial-gradient(closest-side, var(--glow, #9db7ff), transparent); opacity: .42; pointer-events: none; }
+  .lvlMap .city { --glow: #8fc4ff; } .lvlMap .jungle { --glow: #46e08a; } .lvlMap .ice { --glow: #aee4ff; } .lvlMap .candy { --glow: #ff86c8; }
+  .lvlMap .desert { --glow: #ffc56b; } .lvlMap .sea { --glow: #3fd6ee; } .lvlMap .spooky { --glow: #b578ff; } .lvlMap .circus { --glow: #ff7a52; }
+  .lvlMap .psych { --glow: #ff63dc; }
+  .lvlMap .node .lbl { position: relative; padding: 6px 15px; border-radius: 999px; font-size: 16px; font-weight: 900; letter-spacing: .3px; white-space: nowrap;
+                       background: #111833f2; box-shadow: 0 3px 0 #0008, inset 0 0 0 1.5px #ffffff2e; text-shadow: 0 1px 0 #0009; }
+  .lvlMap .node.on .lbl { background: linear-gradient(180deg, #ffe066, #ffb21a); color: #2a1200; text-shadow: none; box-shadow: 0 3px 0 #a85d00, 0 0 18px #ffd23f99; }
+  .lvlMap .node .sub { display: flex; justify-content: center; }
+  .lvlMap .node .sub:empty { display: none; }
+  .lvlMap .node:hover img { transform: translateY(-5px); }
+  .lvlMap .node:active img { transform: translateY(1px) scale(.97); }
+  .lvlMap .node.nope { animation: shake .3s; }
+  .lvlMap .node:focus-visible { outline: none; }
+  .lvlMap .node:focus-visible .lbl { outline: 3px solid #fff; outline-offset: 3px; }
+  .lvlMap .node.buyable:active .tileBuy { transform: translateY(2px); box-shadow: 0 1px 0 #a85d00; }
+  /* Låste baner: øen er grå og mørk med en stor lås; baner, der kan købes, er lidt lysere og har Buy-pillen under navnet */
+  .lvlMap .node.locked img { filter: grayscale(.85) brightness(.55); }
+  .lvlMap .node.locked.buyable img { filter: grayscale(.6) brightness(.72); }
+  .lvlMap .node.locked::before { opacity: .12; }
+  .lvlMap .node.locked .lbl { color: #c9cfe6; }
+  .lvlMap .node.locked::after { content: '🔒'; position: absolute; z-index: 2; left: 50%; top: calc(var(--n) * .36); width: 52px; height: 52px; margin: -26px 0 0 -26px;
+                                border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; line-height: 1;
+                                background: #0b0f18e6; box-shadow: 0 3px 8px #000a, inset 0 0 0 1.5px #ffffff30; pointer-events: none; }
+  /* Spillerens avatar står som en nål over den valgte bane og hopper blidt */
+  #mapPin { position: absolute; z-index: 3; left: 50%; top: calc(var(--n) * .07 - 18px); width: 52px; height: 64px; margin-left: -26px; pointer-events: none; display: none;
+            animation: pinBob 1.1s ease-in-out infinite alternate; }
+  .lvlMap .node #mapPin { display: block; }
+  #mapPin canvas { display: block; width: 52px; height: 52px; border-radius: 50%; background: #18203a; box-shadow: 0 0 0 3px #ffd23f, 0 5px 12px #000b; }
+  #mapPin::after { content: ''; position: absolute; left: 50%; bottom: 0; margin-left: -8px; border: 8px solid transparent; border-top: 11px solid #ffd23f; border-bottom: 0; }
+  @keyframes pinBob { to { transform: translateY(-7px); } }
+  @media (prefers-reduced-motion: reduce) { #mapPin { animation: none; } }
+  @media (max-width: 700px) {
+    #grid.lvlMap { width: 100%; max-width: 360px; }
+    .lvlMap .node .lbl { font-size: 15px; padding: 5px 13px; }
+    .lvlMap .node.locked::after { width: 44px; height: 44px; margin: -22px 0 0 -22px; font-size: 23px; }
+    #mapPin { width: 46px; height: 57px; margin-left: -23px; }
+    #mapPin canvas { width: 46px; height: 46px; }
+  }
 </style>
 </head>
 <body>
@@ -1467,6 +1501,8 @@
 <div id="touchPad"><div id="tpLeft">◀</div><div id="tpStar"><b>⭐</b><small id="tpStarN">×0</small></div><div id="tpRight">▶</div><span id="tpPress" aria-hidden="true"><i><b>Press</b></i></span></div>
 <div id="overlay"><div id="overlayInner">
   <!-- Lille udgave af intro-logoet: ROAD BALL + en vej, hvor ens egen bold ruller frem og tilbage -->
+  <!-- Spillerens avatar på forsiden (ejerens ønske, dec. 2026) – levende, et tryk åbner avatar-menuen -->
+  <button type="button" id="startAv" class="avRing" aria-label="Your avatar – make your own look"><canvas id="startAvatar" width="256" height="256"></canvas></button>
   <div id="title" class="miniLogo" role="img" aria-label="Road Ball"><div class="mlWords"><span>ROAD</span><span>BALL</span></div><div class="mlStage"><div class="mlBallWrap"><canvas id="mlBall" width="128" height="128"></canvas><div class="mlShade"></div></div><div class="mlRoad"><div class="mlDash"></div></div></div></div>
   <p id="msg"><span class="onDesk"><span class="ctlHint"><span class="ctl"><span class="key">←</span><span class="key">→</span><span class="ctlLbl">Steer</span></span><span class="ctl"><span class="key wide">Space</span><span class="ctlLbl">Star power</span></span></span></span><span class="onTouch"><span class="ctlHint"><span class="ctl"><span class="key">◀</span><span class="key">▶</span><span class="ctlLbl">Hold to steer</span></span><span class="ctl"><span class="key star">⭐</span><span class="ctlLbl">Star power</span></span></span></span></p>
   <!-- Efter død: flot dødsbesked + statistik i et kort (vises kun med body.dead) -->
@@ -1485,13 +1521,14 @@
   <!-- Forsiden: kun Start og Menu -->
   <div id="quick">
     <button id="btnPlay" class="bigBtn play"><span class="ico">▶</span><span class="lbl">Start</span></button>
+    <button id="btnMap" class="bigBtn map"><span class="ico">🗺️</span><span class="lbl">Map</span></button>
     <button id="btnMenu" class="bigBtn menu"><span class="ico">☰</span><span class="lbl">Menu</span></button>
   </div>
   <!-- Menuen (over en stjernehimmel) -->
   <div id="menuHead"><button id="menuClose" class="closeX" aria-label="Close menu"><span class="ico">✕</span><span class="lbl">Close</span></button></div>
   <div id="board">
     <!-- Spillerens avatar i en stor cirkel, der stikker op over kortet (ejerens ønske) – et tryk åbner avatar-menuen -->
-    <button type="button" id="boardAv" aria-label="Avatar – make your own look"><canvas id="boardAvatar" width="256" height="256"></canvas></button>
+    <button type="button" id="boardAv" class="avRing" aria-label="Avatar – make your own look"><canvas id="boardAvatar" width="256" height="256"></canvas></button>
     <!-- "Your scores" (last score, coins, best) er fjernet fra kortet (ejerens ønske). Tallene opdateres stadig af koden, så de ligger skjult her. -->
     <div hidden><b id="bScore">0</b><b id="bCoins">0</b><b id="best">0</b><span id="bWallet">0</span></div>
     <div class="bTop"><h4 class="topHead"><span class="topTxt">Your top 3</span></h4><ol id="top5" class="bStats"></ol></div>
@@ -1500,16 +1537,21 @@
     <button type="button" id="btnScores" class="onlineBtn"><span class="oIco">🌍</span><span class="oTxt"><span class="oLbl">Online World Scores</span><span class="oSub">Top 10 players worldwide</span></span><span class="oLive"><i></i>LIVE</span><span class="oEnd">›</span></button>
   </div>
   <hr class="mDiv boardDiv"><!-- skillelinje under scoreboard-kortet (ejerens ønske) -->
-  <div id="grid">
-    <button id="lvlCity" class="tile lvl city"><span class="ico">🏙️</span><span class="lbl">City Shine</span></button>
-    <button id="lvlJungle" class="tile lvl jungle"><span class="ico">🌴</span><span class="lbl">Jungle</span><span class="sub" id="jungleSub">Level 2</span></button>
-    <button id="lvlIce" class="tile lvl ice"><span class="ico">🧊</span><span class="lbl">Ice World</span><span class="sub" id="iceSub">Level 3</span></button>
-    <button id="lvlCandy" class="tile lvl candy"><span class="ico">🍭</span><span class="lbl">Candy Land</span><span class="sub" id="candySub">Level 4</span></button>
-    <button id="lvlDesert" class="tile lvl desert"><span class="ico">🏜️</span><span class="lbl">Desert</span><span class="sub" id="desertSub">Level 5</span></button>
-    <button id="lvlSea" class="tile lvl sea"><span class="ico">🐠</span><span class="lbl">Underwater</span><span class="sub" id="seaSub">Level 6</span></button>
-    <button id="lvlSpooky" class="tile lvl spooky"><span class="ico">🎃</span><span class="lbl">Halloween</span><span class="sub" id="spookySub">Level 7</span></button>
-    <button id="lvlCircus" class="tile lvl circus"><span class="ico">🎪</span><span class="lbl">Fruit Circus</span><span class="sub" id="circusSub">Level 8</span></button>
-    <button id="lvlPsych" class="tile lvl psych"><span class="ico">🌀</span><span class="lbl">Psychedelic</span><span class="sub" id="psychSub">Level 9</span></button>
+  <!-- Banerne er et KORT (ejerens ønske, dec. 2026): en sti af prikker mellem svævende 3D-øer. Hver ø er banen "opsummeret" som
+       tegneserie-diorama, bygget af spillets egne modeller (billederne i map/ laves med .claude/skills/road-ball/scripts/map-bake.mjs).
+       layoutMap() placerer øerne og tegner stien; spillerens avatar (#mapPin) står på den valgte bane. -->
+  <div id="grid" class="lvlMap">
+    <svg id="mapPath" aria-hidden="true"></svg>
+    <button id="lvlCity" class="node lvl city"><img src="map/city.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">City Shine</span></button>
+    <button id="lvlJungle" class="node lvl jungle"><img src="map/jungle.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Jungle</span><span class="sub" id="jungleSub"></span></button>
+    <button id="lvlIce" class="node lvl ice"><img src="map/ice.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Ice World</span><span class="sub" id="iceSub"></span></button>
+    <button id="lvlCandy" class="node lvl candy"><img src="map/candy.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Candy Land</span><span class="sub" id="candySub"></span></button>
+    <button id="lvlDesert" class="node lvl desert"><img src="map/desert.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Desert</span><span class="sub" id="desertSub"></span></button>
+    <button id="lvlSea" class="node lvl sea"><img src="map/sea.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Underwater</span><span class="sub" id="seaSub"></span></button>
+    <button id="lvlSpooky" class="node lvl spooky"><img src="map/spooky.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Halloween</span><span class="sub" id="spookySub"></span></button>
+    <button id="lvlCircus" class="node lvl circus"><img src="map/circus.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Fruit Circus</span><span class="sub" id="circusSub"></span></button>
+    <button id="lvlPsych" class="node lvl psych"><img src="map/psych.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Psychedelic</span><span class="sub" id="psychSub"></span></button>
+    <span id="mapPin" aria-hidden="true"><canvas id="mapAvatar" width="128" height="128"></canvas></span>
   </div>
   <!-- Resten af menuen er en liste i interface-stilen. Hver række åbner sin egen skærm med en Back-knap. -->
   <div id="menuList">
@@ -8300,11 +8342,8 @@ function closeMenu() {
 }
 $('btnMenu').addEventListener('click', openMenu);
 // Dødsskærmen: "Select level" → menuen, rullet ned, så banerne står øverst (lige under Close-knappen)
-$('dcLevels').addEventListener('click', e => {
-  e.currentTarget.blur(); openMenu();
-  const ov = $('overlay'), head = $('menuHead').getBoundingClientRect().bottom;
-  ov.scrollTop += $('grid').getBoundingClientRect().top - Math.max(0, head) - 10;
-});
+$('dcLevels').addEventListener('click', e => { e.currentTarget.blur(); showMap(); });
+$('btnMap').addEventListener('click', e => { e.currentTarget.blur(); showMap(); });
 $('menuClose').addEventListener('click', closeMenu);
 addEventListener('keydown', e => {
   if (e.code !== 'Escape' || playing) return;
@@ -8354,6 +8393,54 @@ function updateLevelUI() {
       $(info.tile).title = unlocked[k] ? '' : info.need;
     }
   }
+  const on = LEVEL_INFO[startLevel] && $(LEVEL_INFO[startLevel].tile);
+  if (on && $('mapPin').parentNode !== on) on.prepend($('mapPin')); // avataren står på den valgte bane
+  mapPathState();
+}
+// ---------- Banekortet (ejerens ønske, dec. 2026) ----------
+// Øerne placeres efter kortets bredde: 2 kolonner i zigzag (mobil) eller 3 i en slange (desktop). Stien går gennem midten af øerne
+// (bag dem), ét stykke per to naboer: guld, når begge baner er åbne, ellers grå. Kører, når kortet får en ny bredde (ResizeObserver).
+let mapW = -1;
+function layoutMap() {
+  const grid = $('grid'), W = grid.clientWidth;
+  if (!W || W === mapW) return;
+  mapW = W;
+  const cols = W >= 480 ? 3 : 2, N = Math.round(cols === 3 ? Math.min(186, W / 3 + 4) : Math.min(178, W * 0.5));
+  const nodeH = N * 0.8 + 80, top0 = 34, step = Math.round(N * 0.66), rowH = Math.round(nodeH + 16), pts = [];
+  grid.style.setProperty('--n', N + 'px');
+  let bottom = 0;
+  LEVEL_ORDER.forEach((k, i) => {
+    let cx, y;
+    if (cols === 2) { cx = W * (i % 2 ? 0.73 : 0.27); y = top0 + i * step; }
+    else { const r = Math.floor(i / 3), j = i % 3, c = r % 2 ? 2 - j : j; cx = W * (1 + 2 * c) / 6; y = top0 + r * rowH + (j === 1 ? -16 : 0); }
+    const el = $(LEVEL_INFO[k].tile);
+    el.style.left = Math.round(cx - N / 2) + 'px'; el.style.top = Math.round(y) + 'px';
+    pts.push([cx, y + N * 0.42]);
+    bottom = Math.max(bottom, y + nodeH);
+  });
+  grid.style.height = Math.round(bottom + 8) + 'px';
+  // stien: Catmull-Rom gennem øernes midte, delt i stykker
+  const svg = $('mapPath'), NS = 'http://www.w3.org/2000/svg', f = v => v.toFixed(1);
+  svg.textContent = '';
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    const d = `M${f(p1[0])} ${f(p1[1])}C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+    const g = document.createElementNS(NS, 'g');
+    for (const cls of ['mpGlow', 'mpDots']) { const path = document.createElementNS(NS, 'path'); path.setAttribute('d', d); path.setAttribute('class', cls); g.append(path); }
+    svg.append(g);
+  }
+  mapPathState();
+}
+function mapPathState() {
+  [...$('mapPath').children].forEach((g, i) => g.classList.toggle('closed', !(unlocked[LEVEL_ORDER[i]] && unlocked[LEVEL_ORDER[i + 1]])));
+}
+new ResizeObserver(layoutMap).observe($('grid'));
+// Åbn menuen med kortet, så den valgte bane står midt på skærmen (forsidens Map-knap og dødsskærmens "Select level")
+function showMap() {
+  openMenu();
+  layoutMap();
+  const r = $(LEVEL_INFO[startLevel].tile).getBoundingClientRect();
+  $('overlay').scrollTop += r.top + r.height / 2 - innerHeight / 2;
 }
 function pickLevel(lvl) {
   const info = LEVEL_INFO[lvl];
@@ -8489,8 +8576,9 @@ function saveAvatar() {
   // Alle steder, hvor ens egen avatar står – også dødsskærmen, så den er opdateret, når man går fra menuen tilbage til den.
   // Levende (ejerens ønske): den store i avatar-menuen, dødsskærmens og den store over "Your top 3" i menuen (den taler ikke – den
   // trækker vejret, blinker og kigger rundt, så den ikke snakker oven i Hall of fame); de små i menuen og top-rammen står stille.
-  for (const id of ['menuAvatar', 'hudAvatar']) AV.draw($(id), avatar);
-  AV.animate($('bigAvatar'), avatar); AV.animate($('dAvatar'), avatar, 'dizzy'); AV.animate($('boardAvatar'), avatar, 'idle', { talk: false });
+  for (const id of ['menuAvatar', 'hudAvatar', 'mapAvatar']) AV.draw($(id), avatar);
+  AV.animate($('bigAvatar'), avatar); AV.animate($('dAvatar'), avatar, 'dizzy');
+  for (const id of ['boardAvatar', 'startAvatar']) AV.animate($(id), avatar, 'idle', { talk: false }); // menuen og forsiden (levende, taler ikke)
   renderAvatarOptions();
 }
 function renderAvatarTabs() {
@@ -8528,6 +8616,7 @@ function renderAvatarOptions() {
 const openAvatarMenu = () => { openPanel('avatar'); renderAvatarTabs(); renderAvatarOptions(); };
 $('btnAvatar').addEventListener('click', openAvatarMenu);
 $('boardAv').addEventListener('click', openAvatarMenu); // den store avatar over scoreboard-kortet
+$('startAv').addEventListener('click', () => { openMenu(); openAvatarMenu(); }); // forsidens avatar
 $('randomAvatar').addEventListener('click', () => {
   const keepName = { adj: avatar.adj, noun: avatar.noun };
   avatar = { ...AV.random(), ...keepName };
