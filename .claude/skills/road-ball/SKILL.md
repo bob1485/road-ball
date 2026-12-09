@@ -227,6 +227,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   lys sandvej, der lyser lidt selv (`seabedMat` emissive), lyst sand langt ude, klare koraller og friske grønne tang, lys kalksten (sten
   og borgruiner, `castleTex`), klar dyb blå havgrav. Koraller uden glød (en glød per farve gav et tegnekald per farve).
   Vejkanter af varm sandsten (`coralCurbMat` – ejeren kunne hverken lide lyserøde koral-kanter eller grumset grågrøn sten), en dyb havgrav i siderne (`abyssMat`), turkis "tåge", bobler (`bubbleMat` – ét tegnekald, beregnet i shaderen) og lysstråler (`seaFx`).
+  **Store fisk i "luften" over vejen (ejerens ønske, dec. 2026):** fem forskellige – hvalhaj, manta, stribet kejserfisk, kuglefisk og
+  papegøjefisk (`BIGFISH_KINDS`, bygges af `bfWhaleShark` … `bfParrot`: én form per slags med farverne malet ind, ét InstancedMesh per
+  slags = højst 5 tegnekald). Svømningen sker i shaderen (`bigFishMat`: kroppen slår en bølge mod halen = `aSwim.x`, mantaens vinger
+  flapper = `aSwim.y`, fase/takt per fisk = `aFish`). 6 ad gangen (`BIGFISH_N`, `updateBigFish`) svømmer i verden 7,5–15 m over vejen:
+  de kommer frem af disen langt fremme og krydser vejen, svømmer imod én hen over hovedet eller samme vej (man ruller ind under dem);
+  bag kameraet kommer de igen langt fremme som en ny fisk (højst 2 store ad gangen, aldrig samme slags tre gange i træk). Tones ind/ud med
+  `THEMES.sea.fx`. Test: fish-test.mjs (starter i banen, billeder på telefon/liggende/desktop).
   Pynt: sunkne skibe (`makeShip`), koraller, tang, sten, borgruiner (`makeRuin`), sjældne skattekister og en gang imellem et kæmpe
   hvalskelet (`makeWhaleSkeleton`, ejeren ville have FLERE: højst hvert 10. vejstykke, 12 %) og en stor, ÅBEN skattekiste ved vejen
   (`makeTreasure`: guldbunke, mønter, ædelsten, perlekæde, krone og guld på sandet; pulserende gylden glorie i `seg.glows`, sprite med
