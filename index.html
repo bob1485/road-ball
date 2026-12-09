@@ -8344,6 +8344,17 @@ function sfxDiamond() { // diamanten: krystal-klang op ad skalaen, en lille fanf
   for (const f of [1047, 1319, 1568]) sfxTone(t + 0.5, 'triangle', f, f, 0.08, 1.2);
   for (let i = 0; i < 10; i++) sfxTone(t + 0.3 + i * 0.06, 'square', rand(1700, 2200), 2400, 0.025, 0.06);
 }
+function sfxGemShatter() { // diamanten springer: et dybt bump, et hårdt glas-"kssh" og små krystalstumper, der klirrer og daler
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  sfxTone(t, 'sine', 190, 45, 0.45, 0.35);
+  sfxNoise(t, 'highpass', 2600, 0.7, 0.32, 0.22);
+  sfxNoise(t + 0.005, 'bandpass', 6800, 3, 0.22, 0.45);
+  for (let i = 0; i < 16; i++) {
+    const f = rand(2800, 7600), at = t + 0.03 + Math.pow(i / 16, 1.5) * 0.75 + rand(0, 0.03);
+    sfxTone(at, i % 3 ? 'sine' : 'triangle', f, f * rand(0.97, 1.03), rand(0.03, 0.075) * (1 - i / 24), rand(0.05, 0.15));
+  }
+}
 function sfxSkyBonk() { // bolden rammer en sten: et dumpt bump og et lille knas
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
@@ -10096,10 +10107,73 @@ function makeSkyDiamond() {
   const g = new THREE.Group(), gem = new THREE.Mesh(skyDiamondGeo, skyDiamondMat);
   gem.scale.setScalar(1.35); g.add(gem);
   const glow = new THREE.Sprite(skyDiamondGlowMat); glow.scale.setScalar(8); g.add(glow);
+  skyDiamondCoreMat.opacity = 0.55;
   const core = new THREE.Sprite(skyDiamondCoreMat); core.scale.setScalar(3.6); g.add(core);
   const sparks = new THREE.Points(skyDiamondSparkGeo, skyDiamondSparkMat); g.add(sparks);
-  g.userData.gem = gem; g.userData.glow = glow; g.userData.sparks = sparks;
+  g.userData.gem = gem; g.userData.glow = glow; g.userData.core = core; g.userData.sparks = sparks;
   return g;
+}
+// Diamanten EKSPLODERER, når man tager den (ejerens ønske, dec. 2026): den svulmer et øjeblik og springer i ~30 små diamanter (samme slibning,
+// isblå, hvide, lyserøde, lilla og mynte), der flyver ud i alle retninger, snurrer, falder og blinker væk – med et hvidt glimt, en chokbølge-ring,
+// gnisterne, der skydes udad, et kort slow-motion-øjeblik (isle.hitStop), et lille ryst i kameraet og glas-knas (sfxGemShatter).
+// De små diamanter følger med fremad (s.base), så de kan ses, mens bolden ruller videre. Ét InstancedMesh = ét tegnekald; laves én gang og genbruges.
+const SHARD_N = 32, SHARD_COLS = [0x6fdcff, 0xffffff, 0xff7ad5, 0xa98bff, 0x5effc4, 0xbff3ff, 0xffd0f2, 0x8fb4ff];
+let skyShards = null, skyRing = null;
+const _sdir = new THREE.Vector3();
+function skyGemBurst(pz) {
+  if (!skyShards) {
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.2, roughness: 0.05, flatShading: true });
+    mat.onBeforeCompile = sh => { // hver lille diamant lyser svagt i sin EGEN farve (instansfarven), så de ses klart i stjernenatten
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.42;');
+    };
+    const im = new THREE.InstancedMesh(skyDiamondGeo, mat, SHARD_N); im.frustumCulled = false;
+    const c = new THREE.Color();
+    for (let i = 0; i < SHARD_N; i++) im.setColorAt(i, c.setHex(SHARD_COLS[i % SHARD_COLS.length]));
+    skyShards = { im, on: false, p: Array.from({ length: SHARD_N }, () => ({ pos: new THREE.Vector3(), vel: new THREE.Vector3(), axis: new THREE.Vector3(), spin: 0, ang: 0, s: 0, life: 0, max: 1, base: 0 })) };
+    skyRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48), new THREE.MeshBasicMaterial({ color: 0x8fe8ff, transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+    skyRing.frustumCulled = false;
+  }
+  const grp = pz.mesh.parent, ox = pz.x, oy = pz.mesh.position.y, oz = pz.z, v = isle ? isle.v : 20;
+  grp.add(skyShards.im); grp.add(skyRing);
+  for (const s of skyShards.p) {
+    const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, c = Math.sqrt(1 - u * u);
+    _sdir.set(Math.cos(a) * c, Math.abs(u) * 0.9 + 0.3, Math.sin(a) * c).normalize();   // i alle retninger, mest opad
+    s.pos.set(ox, oy, oz).addScaledVector(_sdir, rand(0.1, 0.7));
+    s.vel.copy(_sdir).multiplyScalar(rand(6, 14));
+    s.base = -v * rand(0.7, 0.95);                                                         // følger med fremad
+    s.axis.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(); s.spin = rand(7, 17) * (Math.random() < 0.5 ? -1 : 1); s.ang = rand(0, 6);
+    s.s = rand(0.13, 0.34) * (Math.random() < 0.15 ? 1.4 : 1); s.max = rand(1.1, 1.8); s.life = 0;
+  }
+  skyShards.on = true; skyShards.im.visible = true;
+  skyRing.position.set(ox, oy, oz); skyRing.userData.t = 0; skyRing.userData.base = -v * 0.85; skyRing.visible = true;
+}
+function updateSkyShards(dt) {
+  const S = skyShards; let alive = 0;
+  for (let i = 0; i < SHARD_N; i++) {
+    const s = S.p[i];
+    s.life += dt;
+    let sc = 0;
+    if (s.life < s.max) {
+      alive++;
+      s.vel.y -= 15 * dt; s.vel.x *= Math.exp(-1.2 * dt); s.vel.z *= Math.exp(-1.2 * dt);
+      s.pos.addScaledVector(s.vel, dt); s.pos.z += s.base * dt;
+      s.ang += s.spin * dt;
+      const p = s.life / s.max;
+      sc = s.s * Math.min(1, s.life / 0.06) * (p > 0.7 ? (1 - p) / 0.3 : 1) * (1 + 0.25 * Math.sin(s.life * 30 + i)); // blinker lidt
+    }
+    _im.position.copy(s.pos); _im.quaternion.setFromAxisAngle(s.axis, s.ang); _im.scale.setScalar(sc);
+    _im.updateMatrix(); S.im.setMatrixAt(i, _im.matrix);
+  }
+  S.im.instanceMatrix.needsUpdate = true;
+  if (!alive) { S.on = false; S.im.visible = false; }
+  if (skyRing.visible) {                                                                    // chokbølgen: en ring, der vender mod kameraet
+    const r = skyRing.userData, p = Math.min(1, (r.t += dt) / 0.55), e = 1 - Math.pow(1 - p, 3);
+    skyRing.position.z += r.base * dt;
+    skyRing.scale.setScalar(1 + 6 * e); skyRing.material.opacity = 0.7 * (1 - p);
+    skyRing.quaternion.copy(camera.quaternion);
+    if (p >= 1) skyRing.visible = false;
+  }
 }
 // En sten på en ø: en ujævn, mørk klippeblok med et par lysende krystaller (smeltes sammen med øerne). r = radius (kollision).
 function isleBoulder(parts, x, z, r) {
@@ -10299,6 +10373,7 @@ function buildIsles(lvl) {
   isleTrack = { lvl, v, d, group, islands: plan, apples, coins, rocks, coinIM, prize, start, end, seaTex, used: false };
 }
 function dropIsles() {
+  if (skyShards) { skyShards.on = false; skyShards.im.removeFromParent(); skyRing.removeFromParent(); } // (de små diamanter genbruges næste gang)
   isleScene.remove(isleTrack.group);
   isleTrack.group.traverse(o => {
     if (o.userData.ownGeo) o.geometry.dispose();
@@ -10401,6 +10476,8 @@ function endIsle(abort) {
 }
 function updateIsle(dt) {
   const I = isle;
+  if (I.hitStop > 0) { I.hitStop -= dt; I.slow = I.hitStop > 0.12 ? 0.3 : 0.3 + 0.7 * (1 - I.hitStop / 0.12); dt *= I.slow; } // diamanten: et kort slow-motion-øjeblik
+  else I.slow = 1;
   I.t += dt;
   const steer = THREE.MathUtils.clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + touchSteer, -1, 1);
   if (I.phase === 'rise') {                                    // bolden skyder op (fremad bremses den, så den lander tæt på)
@@ -10493,7 +10570,8 @@ function skyStep(dt, steer) {
     const sx = (popV.x + 1) / 2 * innerWidth, sy = (1 - popV.y) / 2 * innerHeight;
     treasurePop.txt.data = '+' + ISLE_TREASURE_PTS; bigPop(treasurePop, sx, sy - 40, 1500);
     coinBurstAt(sx, sy); bumpEl('score'); bumpEl('runCoins');
-    sfxDiamond();
+    skyGemBurst(pz); I.hitStop = 0.26; I.shake = rankCalm.matches ? 0 : 0.3; // BANG: diamanten springer i småstykker
+    sfxGemShatter(); sfxDiamond();
   }
 }
 // Bolden har ramt en sten: et dumpt bump, den preller af til siden (op i en lille bue) og ryger ud over kanten – ned gennem skyerne
@@ -10510,6 +10588,7 @@ function updateIsleCamera(dt) {
   if (!I.falling) camY += (R + Math.max(0, I.y) * 0.4 - camY) * k;  // følger halvt med op i hoppene – og bliver oppe, når bolden falder
   camera.position.set(camX, camY + camUp, I.z + camBack);
   camera.lookAt(camX, camY, I.z - camAhead);
+  if (I.shake > 0) { I.shake -= dt; const a = 0.25 * I.shake / 0.3; camera.position.x += (Math.random() - 0.5) * a; camera.position.y += (Math.random() - 0.5) * a; }
 }
 const _im = new THREE.Object3D();
 function animIsleSky(time, dt) {
@@ -10531,12 +10610,16 @@ function animIsleSky(time, dt) {
     const br = Math.sin(time * 2.6);
     ud.glow.scale.setScalar(8 + br * 0.8); ud.glow.material.opacity = 0.6 + 0.15 * br;
     ud.sparks.rotation.y = -time * 0.8; ud.sparks.material.opacity = 0.6 + 0.35 * Math.sin(time * 8);
-  } else if (pz.mesh.visible) {                                // taget: diamanten blinker op og forsvinder i et glimt af lys
+  } else if (pz.mesh.visible) {                                // taget: diamanten svulmer et øjeblik og eksploderer (skyGemBurst) i et hvidt glimt
     const p = time - pz.takenAt;
-    ud.glow.scale.setScalar(8 + Math.min(1, p / 0.35) * 12); ud.glow.material.opacity = 0.75 * (1 - THREE.MathUtils.clamp((p - 0.2) / 0.4, 0, 1));
-    ud.gem.scale.setScalar(1.35 * Math.max(0, 1 - p / 0.3)); ud.gem.rotation.y += dt * 12;
-    if (p > 0.6) pz.mesh.visible = false;
+    pz.mesh.position.z += (isle.v || 0) * -0.85 * dt * (isle.slow || 1); // glimtet følger med fremad som stumperne
+    ud.gem.scale.setScalar(p < 0.05 ? 1.35 * (1 + p / 0.05 * 0.35) : 0); ud.gem.rotation.y += dt * 12;
+    ud.glow.scale.setScalar(8 + Math.min(1, p / 0.25) * 20); ud.glow.material.opacity = 0.95 * (1 - THREE.MathUtils.clamp((p - 0.08) / 0.45, 0, 1));
+    ud.core.scale.setScalar(3.6 + Math.min(1, p / 0.12) * 7); ud.core.material.opacity = 0.95 * (1 - THREE.MathUtils.clamp(p / 0.3, 0, 1));
+    ud.sparks.scale.setScalar(1 + 4 * (1 - Math.pow(1 - Math.min(1, p / 0.7), 3))); ud.sparks.material.opacity = 0.95 * (1 - Math.min(1, p / 0.8));
+    if (p > 0.85) pz.mesh.visible = false;
   }
+  if (skyShards?.on) updateSkyShards(dt * (isle.slow || 1));
 }
 
 // ---------- Løkke ----------

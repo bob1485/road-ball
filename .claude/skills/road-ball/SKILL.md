@@ -516,7 +516,11 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Præmien er ÉN stor diamant (`makeSkyDiamond`: brillantslebet, blå glød og gnister), der svæver MIDT på præmie-øen helt ude for
   enden (ejerens ønske; `ISLE_PRIZE_FROM_END` 8 m før kanten) – stenene før den tvinger én ud i siden, så man skal styre tilbage og TAGE den. Bagefter
   triller man ud over enden med et lidt længere fald (`fallEnd` 1,1 s), så "+1000" kan ses (`ISLE_TREASURE_PTS` 1000 point + `ISLE_TREASURE_COINS` 25 mønter, stort "+1000", mønter der
-  springer ud, `sfxDiamond`). Bagefter ender øen. Misser man et æble eller ruller ud over kanten, falder man ned gennem skyerne
+  springer ud, `sfxDiamond`). Diamanten EKSPLODERER, når man tager den (ejerens ønske, dec. 2026): `skyGemBurst()` – den svulmer et øjeblik og springer
+  i 32 små diamanter (samme slibning, isblå/hvid/lyserød/lilla/mynte, lyser svagt i deres egen farve via `onBeforeCompile`, ÉT InstancedMesh =
+  ét tegnekald, genbruges), der flyver ud, snurrer, falder og blinker væk og følger med fremad (`s.base`), så de ses, mens man ruller videre;
+  hvidt glimt, en tynd chokbølge-ring mod kameraet, gnisterne skydes udad, et kort slow-motion (`isle.hitStop` 0,26 s, `isle.slow`), lille kamera-ryst
+  (ikke ved "reducér bevægelse") og glas-knas (`sfxGemShatter`). Test: sky-burst.mjs (sætter bolden lige før diamanten). Bagefter ender øen. Misser man et æble eller ruller ud over kanten, falder man ned gennem skyerne
   (`backToLevel()`) – i BEGGE tilfælde "droppes" man ned på vejen i banen lige efter, hvor man tog det episke æble (fase `'drop'`),
   LIGE NED I EN SLIM (ejerens ønske, så man starter langsomt – derfor behøves ingen tom vej): `skyLandingSlime()` lægger en slim midt
   på vejen, hvor bolden lander, og fjerner forhindringer og andre ting lige dér (bag skytæppet, så det ses ikke). Bolden falder lige ned
