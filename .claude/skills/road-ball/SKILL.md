@@ -6,7 +6,10 @@ description: Rules and test steps for working on the Road Ball browser game in t
 # Road Ball – sådan arbejder vi på spillet
 
 Road Ball er et 3D-browserspil (Three.js) i én side: `index.html` + `avatar.js` + `music/`.
-Det udgives med GitHub Pages fra `main` i `bob1485/road-ball` → https://bob1485.github.io/road-ball/
+Det udgives med GitHub Pages fra `main` i `bob1485/road-ball` → **https://roadball.online/** (ejerens eget domæne, dec. 2026; DNS hos Namecheap:
+fire A-records for `@` til GitHub Pages' 185.199.108-111.153 og CNAME `www` → `bob1485.github.io.`; GitHub-indstillingen "Custom domain" = `roadball.online`,
+filen `CNAME` i repoet – slet den ALDRIG). Den gamle adresse https://bob1485.github.io/road-ball/ sender videre dertil.
+Gemte data (localStorage) hører til adressen: spillerne startede forfra på roadball.online (ejerens valg – ingen overførsel fra den gamle adresse).
 Ejeren skriver dansk; al tekst **i spillet** er på engelsk.
 
 ## Den vigtigste regel: mobil OG desktop
@@ -693,4 +696,4 @@ Commit med en dansk besked, push til `main`, og vent på at GitHub Pages er bygg
 & "C:\Program Files\GitHub CLI\gh.exe" api repos/bob1485/road-ball/pages/builds/latest --jq .status
 ```
 
-Tjek derefter at https://bob1485.github.io/road-ball/ indeholder ændringen.
+Tjek derefter at https://roadball.online/ indeholder ændringen.
