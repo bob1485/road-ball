@@ -1570,9 +1570,139 @@
     body.hasRank #dIco { margin-bottom: 18px; }
   }
   @media (prefers-reduced-motion: reduce) { .rankTag.pop { animation: none; } }
+
+  /* ---------- Ceremoni på World Scores (ejerens ønske, dec. 2026) – KUN top 10 ----------
+     Hele skærmen: mørk baggrund, to lag stråler (små lærreder, der skaleres op og drejer – billigt for grafikkortet), avataren i sin
+     regnbue-ring (guld for #1), den store guld-plade med pladsen smeltet sammen med ringen (som .rankTag), overskrift, "Up N places",
+     scoren og "Tap to continue". .on = indgangen, .slam = pladen lander (glimt, chokbølge, gnister, rystelse). Kun transform/opacity. */
+  #rankFx { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; overflow: hidden; cursor: pointer; color: #fff; text-align: center;
+            user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; outline: none;
+            --av: min(52vw, 32vh, 260px); --cx: 50%; --cy: 40%;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #rankFx .rfBack { position: absolute; inset: 0; background: radial-gradient(circle at var(--cx) var(--cy), #3e2c92f0, #150e3cf5 42%, #05060ef8 85%); }
+  #rankFx .rfRays { position: absolute; left: var(--cx); top: var(--cy); width: 170vmax; height: 170vmax; margin: -85vmax 0 0 -85vmax; pointer-events: none;
+                    will-change: transform; animation: baSpin 30s linear infinite; }
+  #rankFx .rfRays.b { animation-duration: 44s; animation-direction: reverse; }
+  #rankFx .rfFlash { position: absolute; inset: 0; opacity: 0; pointer-events: none;
+                     background: radial-gradient(circle at var(--cx) var(--cy), #fffbe6 0, #ffd23fcc 18%, #ff9a1f55 40%, #0000 70%); }
+  #rankFx .rfBoom { position: absolute; left: var(--cx); top: var(--cy); width: var(--av); height: var(--av); margin: calc(var(--av) * -.5) 0 0 calc(var(--av) * -.5);
+                    border-radius: 50%; border: 6px solid #ffe27a; box-shadow: 0 0 24px #ffd23f, inset 0 0 24px #ffd23f; opacity: 0; pointer-events: none; }
+  #rankFx .rfStars { position: absolute; left: var(--cx); top: var(--cy); width: 0; height: 0; pointer-events: none; }
+  #rankFx .rfStars i { position: absolute; left: 0; top: 0; font-style: normal; font-size: 26px; line-height: 1; margin: -.5em 0 0 -.5em; opacity: 0;
+                       color: #ffe27a; text-shadow: 0 0 10px #ffd23f; }
+  #rankFx .rfStars i:nth-child(3n) { color: #fff; font-size: 18px; }
+  #rankFx .rfStars i:nth-child(3n+1) { color: #9fe8ff; text-shadow: 0 0 10px #4fc8ff; }
+  #rankFx .rfStage { position: relative; display: grid; justify-items: center; align-items: center; row-gap: 12px;
+                     grid-template-areas: "kick" "av" "title" "sub" "pts" "tap"; }
+  #rankFx .rfKick { grid-area: kick; display: inline-flex; align-items: center; gap: 9px; padding: 6px 16px 6px 12px; border-radius: 999px;
+                    background: #0b0f18b3; box-shadow: inset 0 0 0 1.5px #9fe8ff55, 0 0 22px #4f8dff55;
+                    font-size: 15px; font-weight: 900; letter-spacing: 4px; text-transform: uppercase; color: #dff6ff; text-shadow: 0 0 10px #4fc8ff; }
+  #rankFx .rfKick b { font-size: 20px; letter-spacing: 0; text-shadow: none; }
+  #rankFx .rfAvWrap { grid-area: av; position: relative; width: var(--av); height: var(--av); margin: 8px 0 calc(var(--av) * .3); }
+  #rankFx.t1 .rfAvWrap { margin-top: calc(var(--av) * .25); } /* plads til kronen over ringen */
+  #rankFx .rfAv { position: absolute; inset: 0; border-radius: 50%; }
+  #rankFx .rfAv::before { inset: calc(var(--av) * -.05); box-shadow: 0 0 40px #7cc4ffaa, 0 0 90px #ff8bea55, 0 8px 22px #0009; }
+  #rankFx.t1 .rfAv::before { background: conic-gradient(#fff7c8, #ffd23f, #ff9a1f, #ffe27a, #fff7c8); box-shadow: 0 0 46px #ffd23fcc, 0 0 110px #ff9a1f66, 0 8px 22px #0009; }
+  #rankFx .rfMedal { position: absolute; z-index: 2; right: -4%; top: -4%; font-size: calc(var(--av) * .27); line-height: 1; filter: drop-shadow(0 3px 4px #0008); }
+  #rankFx .rfMedal.crown { right: auto; left: 50%; top: calc(var(--av) * -.29); transform: translateX(-50%) rotate(-8deg); font-size: calc(var(--av) * .3); }
+  #rankFx .rfRank { position: absolute; z-index: 3; left: 50%; top: calc(100% - var(--av) * .02); transform: translateX(-50%);
+                    padding: .1em .42em .06em; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums;
+                    font: 900 calc(var(--av) * .25)/1 system-ui, -apple-system, sans-serif; letter-spacing: .5px;
+                    background: linear-gradient(180deg, #fff2a8, #ffd23f 70%); color: #2a1200;
+                    box-shadow: inset 0 2px 0 #fff8, inset 0 -3px 0 #e3a400, 0 4px 0 #0007, 0 0 30px #ffd23f88; }
+  #rankFx .rfRank::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -.22em; border: .22em solid transparent; border-top: .26em solid #ffd23f; border-bottom: 0; }
+  #rankFx .rfRank .rfHash { font-size: .62em; vertical-align: .32em; margin-right: .03em; opacity: .75; }
+  #rankFx .rfTitle { grid-area: title; margin-top: 4px; font-size: clamp(40px, 12vw, 84px); font-weight: 900; line-height: .95; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap;
+                     background: linear-gradient(180deg, #fff7c8, #ffd23f 48%, #ff9a1f); -webkit-background-clip: text; background-clip: text; color: transparent;
+                     filter: drop-shadow(0 3px 0 #7a4300) drop-shadow(0 0 18px #ffb800aa); }
+  #rankFx .rfSub { grid-area: sub; font-size: 20px; font-weight: 900; letter-spacing: .5px; color: #fff; text-shadow: 0 2px 6px #0009; }
+  #rankFx .rfSub.up::before { content: '▲ '; color: #3dff8a; text-shadow: 0 0 10px #3dff8a; }
+  #rankFx .rfPts { grid-area: pts; font-size: 15px; font-weight: 800; letter-spacing: 1px; color: #dff6ff; opacity: .85; font-variant-numeric: tabular-nums; }
+  #rankFx .rfTap { grid-area: tap; margin-top: 10px; font-size: 13px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #ffffffb3; }
+  #rankFx .rfTap .kb { display: none; }
+  @media (hover: hover) and (pointer: fine) { #rankFx .rfTap .kb { display: inline; } #rankFx .rfTap .tc { display: none; } }
+  /* indgangen */
+  #rankFx .rfBack, #rankFx .rfRays { opacity: 0; }
+  #rankFx.on .rfBack { animation: rfFade .35s ease-out forwards; }
+  #rankFx.on .rfRays { animation: rfFade .9s .15s ease-out forwards, baSpin 30s linear infinite; }
+  #rankFx.on .rfRays.b { animation: rfFade .9s .3s ease-out forwards, baSpin 44s linear infinite reverse; }
+  #rankFx .rfKick, #rankFx .rfAvWrap, #rankFx .rfRank, #rankFx .rfMedal, #rankFx .rfTitle, #rankFx .rfSub, #rankFx .rfPts, #rankFx .rfTap { opacity: 0; }
+  #rankFx.on .rfKick { animation: rfDrop .5s .12s cubic-bezier(.2,1.5,.4,1) forwards; }
+  #rankFx.on .rfAvWrap { animation: rfAvIn .7s .2s cubic-bezier(.2,1.6,.4,1) forwards; }
+  #rankFx.on .rfRank { animation: rfPillIn .45s .55s cubic-bezier(.2,1.8,.4,1) forwards; }
+  #rankFx .rfRank.tick { animation: none; opacity: 1; transform: translateX(-50%) scale(1.08); transition: transform .09s; }
+  #rankFx .rfRank.tick.b { transform: translateX(-50%); }
+  /* SLAM: pladen lander */
+  #rankFx.slam .rfRank { animation: rfSlam .55s cubic-bezier(.3,1.6,.5,1) forwards; }
+  #rankFx.slam .rfMedal { animation: rfMedal .6s .08s cubic-bezier(.2,1.8,.4,1) forwards; }
+  #rankFx.slam .rfMedal.crown { animation-name: rfCrown; }
+  #rankFx.slam .rfFlash { animation: rfFlash .7s ease-out; }
+  #rankFx.slam .rfBoom { animation: rfBoom .8s cubic-bezier(.1,.6,.3,1); }
+  #rankFx.slam .rfStars i { animation: rfStar .95s cubic-bezier(.1,.7,.3,1) forwards; animation-delay: var(--d, 0s); }
+  #rankFx.slam .rfStage { animation: rfShake .38s linear; }
+  #rankFx.slam .rfTitle { animation: rfTitle .6s .1s cubic-bezier(.2,1.5,.4,1) forwards; }
+  #rankFx.slam .rfSub { animation: rfUp .45s .45s ease-out forwards; }
+  #rankFx.slam .rfPts { animation: rfUp .45s .6s ease-out forwards; }
+  #rankFx.slam .rfTap { animation: rfUp .5s 1.4s ease-out forwards, rfBlink 1.6s 1.9s ease-in-out infinite; }
+  @keyframes rfFade { to { opacity: 1; } }
+  @keyframes rfDrop { from { opacity: 0; transform: translateY(-30px) scale(.8); } to { opacity: 1; transform: none; } }
+  @keyframes rfAvIn { from { opacity: 0; transform: scale(.2) rotate(-14deg); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes rfPillIn { from { opacity: 0; transform: translateX(-50%) scale(.3); } to { opacity: 1; transform: translateX(-50%); } }
+  @keyframes rfSlam { 0% { opacity: 1; transform: translateX(-50%) scale(1.9) rotate(-6deg); } 45% { transform: translateX(-50%) scale(.88) rotate(2deg); }
+                      100% { opacity: 1; transform: translateX(-50%); } }
+  @keyframes rfMedal { from { opacity: 0; transform: scale(.2) rotate(-40deg); } to { opacity: 1; transform: none; } }
+  @keyframes rfCrown { from { opacity: 0; transform: translateX(-50%) translateY(-60px) rotate(-30deg) scale(.5); } to { opacity: 1; transform: translateX(-50%) rotate(-8deg); } }
+  @keyframes rfFlash { 0% { opacity: 0; } 12% { opacity: .9; } 100% { opacity: 0; } }
+  @keyframes rfBoom { 0% { opacity: .95; transform: scale(.7); } 100% { opacity: 0; transform: scale(3.4); } }
+  @keyframes rfStar { 0% { opacity: 1; transform: translate(0, 0) scale(.4) rotate(0); } 70% { opacity: 1; }
+                      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(var(--r)); } }
+  @keyframes rfShake { 0%, 100% { transform: none; } 15% { transform: translate(-7px, 5px); } 30% { transform: translate(6px, -6px); } 45% { transform: translate(-5px, -3px); }
+                       60% { transform: translate(4px, 4px); } 80% { transform: translate(-2px, 1px); } }
+  @keyframes rfTitle { from { opacity: 0; transform: scale(2.4) rotate(-8deg); } to { opacity: 1; transform: rotate(-3deg); } }
+  @keyframes rfUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes rfBlink { 50% { opacity: .45; } }
+  body.rankFxOn .paper { z-index: 71; } /* konfettien flyver foran ceremonien */
+  @media (max-width: 380px) { #rankFx .rfKick { font-size: 13px; letter-spacing: 3px; } #rankFx .rfSub { font-size: 18px; } }
+  /* liggende telefon: avataren til venstre, teksten til højre */
+  @media (max-height: 500px) and (orientation: landscape) {
+    #rankFx { --av: min(50vh, 190px); }
+    #rankFx .rfStage { grid-template-areas: "av kick" "av title" "av sub" "av pts" "av tap"; column-gap: 46px; row-gap: 8px; }
+    #rankFx .rfAvWrap, #rankFx.t1 .rfAvWrap { margin: calc(var(--av) * .1) 0 calc(var(--av) * .3); }
+    #rankFx .rfTitle { font-size: clamp(36px, 7.5vw, 64px); }
+    #rankFx .rfTap { margin-top: 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #rankFx .rfRays, #rankFx.on .rfRays, #rankFx.on .rfRays.b { animation: rfFade .4s forwards; }
+    #rankFx.on .rfKick, #rankFx.on .rfAvWrap, #rankFx.on .rfRank, #rankFx.slam .rfRank, #rankFx.slam .rfMedal, #rankFx.slam .rfTitle,
+    #rankFx.slam .rfSub, #rankFx.slam .rfPts, #rankFx.slam .rfTap { animation: rfFade .4s forwards; }
+    #rankFx.slam .rfMedal.crown { animation: rfFade .4s forwards; }
+    #rankFx.slam .rfTitle { transform: rotate(-3deg); }
+    #rankFx.slam .rfStage, #rankFx.slam .rfStars i, #rankFx.slam .rfBoom, #rankFx.slam .rfFlash { animation: none; }
+  }
 </style>
 </head>
 <body>
+<!-- Ceremoni på World Scores: kun når man når top 10 eller får en ny plads dér (showRankFx) -->
+<div id="rankFx" class="hidden" role="dialog" aria-modal="true" aria-label="New place on World Scores" tabindex="-1">
+  <div class="rfBack"></div>
+  <canvas class="rfRays a" width="512" height="512" aria-hidden="true"></canvas>
+  <canvas class="rfRays b" width="512" height="512" aria-hidden="true"></canvas>
+  <div class="rfFlash" aria-hidden="true"></div>
+  <div class="rfBoom" aria-hidden="true"></div>
+  <div class="rfStars" aria-hidden="true"></div>
+  <div class="rfStage">
+    <div class="rfKick"><b aria-hidden="true">🌍</b>World Scores</div>
+    <div class="rfAvWrap">
+      <div class="rfAv avRing"><canvas width="256" height="256" aria-hidden="true"></canvas></div>
+      <span class="rfMedal" aria-hidden="true"></span>
+      <span class="rfRank"><span class="rfHash">#</span><span class="rfNum"></span></span>
+    </div>
+    <div class="rfTitle"></div>
+    <div class="rfSub"></div>
+    <div class="rfPts"></div>
+    <div class="rfTap"><span class="tc">Tap to continue</span><span class="kb">Click or press Space</span></div>
+  </div>
+</div>
 <div id="intro">
   <div id="gate">CLICK TO START</div>
   <button id="installBtn" class="hidden" type="button"><img src="icon-192.png" alt="" width="36" height="36"><span>Install game</span></button>
@@ -7075,6 +7205,7 @@ function showBanner(title, sub) {
 }
 
 function start() {
+  if (rankFx) closeRankFx(true);
   if (!playing && slLevel && !unlocked[slLevel] && onStartScreen()) { slLockedTap(); return; } // forsiden viser en låst bane
   musicPick = null; // under spil følger musikken banen, man ruller på
   if (!confettiPool) (window.requestIdleCallback || setTimeout)(makeConfetti); // konfettien er klar, før man når målstregen
@@ -7141,14 +7272,21 @@ function gameOver(reason, kind) {
   $('btnPlay').querySelector('.ico').textContent = '↻';
   $('btnPlay').querySelector('.lbl').textContent = 'Restart';
   closeMenu();
-  // Send scoren til den fælles online-liste
+  // Send scoren til den fælles online-liste – og satte turen en rekord, der giver en plads i top 10 (eller en bedre plads dér), spiller
+  // ceremonien (rankCheer). rk.from = pladsen før (før den tur, der ventede på en ceremoni, hvis der er en i kø).
+  deathAt = performance.now();
+  const rk = rankFxQueued || { from: myRank, score: 0 }; rankFxQueued = null;
   if (online && score > 0) {
-    submitOnlineScore(score).then(ok => {
+    const run = score;
+    submitOnlineScore(score).then(async ok => {
       if (!$('scoresPanel').classList.contains('hidden')) loadOnlineScores();
-      if (ok) { loadHallOfFame(true); loadMyRank(true); } // (pladsen på avataren opdateres)
       if (!ok) $('dcNote').textContent = 'Could not send your score online';
+      let r = null;
+      if (ok) { loadHallOfFame(true); r = await loadMyRank(true, true); } // (pladsen på avataren opdateres – efter ceremonien, hvis der kommer en)
+      if (r && r.mine === run) rk.score = run;                            // (serveren gemmer den højeste – er den = turen, satte turen rekorden)
+      if (!rankCheer(rk)) showMyRank(!!r?.better);
     });
-  }
+  } else rankCheer(rk);
   showDeathScreen(reason, kind, newBest);
   updateHud();
   $('overlay').classList.remove('hidden');
@@ -8286,6 +8424,71 @@ function sfxLose() {
   const t = audioCtx.currentTime + 0.35;
   [392, 330, 262].forEach((f, i) => sfxTone(t + i * 0.18, 'triangle', f, f * 0.97, 0.25, 0.3));
 }
+// ---------- Lyde til ceremonien på World Scores (showRankFx) ----------
+// Banemusikken dukkes, mens ceremonien står der (ikke midt i et baneskifts pause – den styrer musicFade selv)
+function rankDuck(on) {
+  if (!audioCtx || !musicFade) return;
+  const now = audioCtx.currentTime, g = musicFade.gain;
+  if (musicHoldUntil && now < musicHoldUntil + MUSIC_IN) return;
+  g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(on ? 0.2 : 1, now + (on ? 0.4 : 1.2));
+}
+function sfxRankOpen() { // et sus op + glimmer, når skærmen kommer frem
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime + 0.02, out = sfxOut();
+  const s = audioCtx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+  const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.3;
+  f.frequency.setValueAtTime(260, t); f.frequency.exponentialRampToValueAtTime(4200, t + 0.6);
+  const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.26, t + 0.5); g.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+  s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + 0.9);
+  [784, 988, 1175, 1568, 1976].forEach((fr, i) => sfxTone(t + 0.3 + i * 0.055, 'sine', fr, fr, 0.07, 0.55));
+}
+function sfxRankRoll(dur) { // trommehvirvel, der vokser, + dyb pauke – på sin egen bus, så SLAM (eller et tryk) kan stoppe den
+  if (!audioCtx) return null;
+  const t = audioCtx.currentTime + 0.02, bus = audioCtx.createGain(); bus.connect(sfxOut());
+  for (let x = 0; x < dur; x += 0.045) {
+    const p = x / dur, s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
+    const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1700 + 1100 * p; f.Q.value = 0.8;
+    const g = audioCtx.createGain(); env(g, t + x, 0.06 + 0.2 * p * p, 0.06);
+    s.connect(f).connect(g).connect(bus); s.start(t + x, Math.random() * 0.5); s.stop(t + x + 0.09);
+  }
+  for (let x = 0; x < dur; x += 0.09) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), p = x / dur;
+    o.frequency.setValueAtTime(95, t + x); o.frequency.exponentialRampToValueAtTime(62, t + x + 0.12);
+    env(g, t + x, 0.1 + 0.25 * p, 0.14); o.connect(g).connect(bus); o.start(t + x); o.stop(t + x + 0.16);
+  }
+  return bus;
+}
+function sfxRankTick(p) { // et klik for hvert tal, tælleren viser – højere tone, jo tættere på
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime, f = 1100 + 1300 * p;
+  sfxTone(t, 'triangle', f, f * 1.01, 0.2, 0.06);
+}
+// SLAM: bump + bækken + messing-fanfare (ta-ta-ta-TAAA) over en holdt C-dur-akkord og glimmer. #1 får en ekstra stigning til sidst.
+function sfxRankFanfare(to) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime + 0.01, out = sfxOut();
+  const brass = (at, f, dur, vol) => { // to let forskudte savtakker gennem et filter, der åbner sig – lyder som messing
+    const lp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+    lp.type = 'lowpass'; lp.Q.value = 1.5;
+    lp.frequency.setValueAtTime(f * 1.2, at); lp.frequency.exponentialRampToValueAtTime(f * 7, at + 0.05); lp.frequency.exponentialRampToValueAtTime(f * 3, at + dur);
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.025); g.gain.setValueAtTime(vol, at + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+    lp.connect(g).connect(out);
+    for (const d of [1, 1.007]) { const o = audioCtx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * d; o.connect(lp); o.start(at); o.stop(at + dur + 0.05); }
+  };
+  sfxTone(t, 'sine', 150, 40, 0.75, 0.5);              // BUMP
+  sfxNoise(t, 'lowpass', 500, 0.7, 0.35, 0.25);
+  sfxNoise(t + 0.01, 'highpass', 5200, 0.6, 0.18, 1.5); // bækken
+  for (const [d, f, dur] of [[0, 392, 0.13], [0.14, 392, 0.09], [0.25, 392, 0.09], [0.36, 523, 1.6]]) brass(t + 0.05 + d, f, dur, 0.085); // G G G C
+  for (const f of [262, 330, 392]) brass(t + 0.41, f, 1.6, 0.034);
+  brass(t + 0.41, 131, 1.6, 0.05);
+  if (to === 1) for (const [d, f, dur] of [[0.95, 659, 0.14], [1.07, 784, 0.14], [1.19, 1047, 1.1]]) brass(t + 0.05 + d, f, dur, 0.065); // E G C – verdens bedste
+  for (let i = 0; i < 10; i++) sfxTone(t + 0.45 + i * 0.07, 'sine', 2100 + i * 170, 3100 + i * 210, 0.04, 0.14);
+}
+function sfxRankLand() { // pladen lander på avataren
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  sfxTone(t, 'triangle', 1568, 1568, 0.2, 0.25); sfxTone(t + 0.06, 'triangle', 2093, 2093, 0.17, 0.4);
+}
 
 // ---------- Skør stjernemusik (mens man er udødelig) ----------
 // Erstatter det rolige beat; et eget musiknummer bliver spillet hurtigere og lyser op i tonehøjde.
@@ -9059,25 +9262,175 @@ function showMyRank(pop) {
   }
   document.body.classList.toggle('hasRank', !!txt);
 }
-function setMyRank(r) {
-  if (r === myRank) return;
+// hold = gem pladsen, men vent med at vise den på avatarerne (efter en tur: ceremonien viser den, når pladen lander – se gameOver)
+function setMyRank(r, hold) {
+  if (r === myRank) return false;
   const better = r > 0 && (myRank <= 0 || r < myRank);
-  myRank = r; localStorage.setItem('roadball-rank', String(r)); showMyRank(better);
+  myRank = r; localStorage.setItem('roadball-rank', String(r)); if (!hold) showMyRank(better);
+  return better;
 }
-async function loadMyRank(force = false) {
-  if (!online || (!force && Date.now() - rankAt < 60000)) return;
+// Giver { mine (ens online-score), rank, better } tilbage – eller null (offline, for nylig hentet eller fejl)
+async function loadMyRank(force = false, hold = false) {
+  if (!online || (!force && Date.now() - rankAt < 60000)) return null;
   rankAt = Date.now();
   try {
     const me = await (await fetch(`${SUPABASE_URL}/rest/v1/highscores?select=score&username=eq.${playerId}&limit=1`, { headers: sbHeaders })).json();
-    if (!Array.isArray(me)) return;
+    if (!Array.isArray(me)) return null;
     const mine = Math.floor(+me[0]?.score) || 0;
-    if (mine <= 0) { setMyRank(0); return; }
+    if (mine <= 0) return { mine, rank: 0, better: setMyRank(0, hold) };
     const ahead = await (await fetch(`${SUPABASE_URL}/rest/v1/highscores?select=score&score=gt.${mine}&limit=99`, { headers: sbHeaders })).json();
-    if (Array.isArray(ahead)) setMyRank(ahead.length >= 99 ? 100 : ahead.length + 1);
+    if (Array.isArray(ahead)) { const better = setMyRank(ahead.length >= 99 ? 100 : ahead.length + 1, hold); return { mine, rank: myRank, better }; }
   } catch {}
+  return null;
 }
 showMyRank();
 loadMyRank(true);
+
+// ---------- Ceremoni på World Scores (ejerens ønske, dec. 2026) – KUN top 10 ----------
+// Når turens score er ens nye online-rekord og giver en plads i top 10 – første gang man kommer ind, eller en bedre plads dér –
+// spiller en ceremoni på hele skærmen lige efter turen (dødsskærmen når at komme frem først, se deathAt): stråler, avataren hopper glad
+// i ringen, pladen tæller op til den nye plads med trommehvirvel (eller ruller som en enarmet tyveknægt, hvis man ikke havde en plads),
+// SLAM (fanfare, glimt, chokbølge, gnister, konfetti), overskrift og "Up N places". Et tryk/mellemrum spoler frem og lukker (ellers lukker
+// den selv), og pladen flyver ned på avataren bagved. Er en ny tur allerede i gang, når svaret kommer, vises den ved næste dødsskærm.
+let rankFxQueued = null, rankFx = null, deathAt = 0;
+const rankCalm = matchMedia('(prefers-reduced-motion: reduce)');
+function rankCheer(rk) { // true = ceremonien kommer nu (pladen på avatarerne vises, når den lander)
+  const to = myRank;
+  if (!rk.score || to < 1 || to > 10 || (rk.from >= 1 && to >= rk.from)) return false;
+  if (playing) { rankFxQueued = rk; return false; }
+  setTimeout(() => {
+    if (playing) { rankFxQueued = rk; showMyRank(); return; }
+    showRankFx(rk.from, to, rk.score);
+  }, Math.max(0, deathAt + 1200 - performance.now()));
+  return true;
+}
+function rankRays(cv, n, col, alpha) { // et lille lærred med bløde stråler, der toner ud mod kanten (skaleres op med CSS – billigt)
+  const x = cv.getContext('2d'), R = cv.width / 2;
+  x.clearRect(0, 0, cv.width, cv.height); x.save(); x.translate(R, R); x.fillStyle = col;
+  for (let i = 0; i < n; i++) for (let k = 1; k <= 4; k++) { // 4 lag, der bliver smallere = bløde kanter (ikke takkede, når lærredet skaleres op)
+    const a = i / n * Math.PI * 2, w = Math.PI / n * .62 * k / 4;
+    x.globalAlpha = alpha / 4; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R * 1.5, a - w, a + w); x.closePath(); x.fill();
+  }
+  x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in';
+  const g = x.createRadialGradient(0, 0, R * .04, 0, 0, R); g.addColorStop(0, '#000'); g.addColorStop(.22, '#000a'); g.addColorStop(.6, '#0003'); g.addColorStop(1, '#0000');
+  x.fillStyle = g; x.fillRect(-R, -R, 2 * R, 2 * R); x.restore();
+}
+function showRankFx(from, to, pts) {
+  if (rankFx) return;
+  const fx = $('rankFx'), q = s => fx.querySelector(s), calm = rankCalm.matches;
+  if (!fx.dataset.ready) { // bygges første gang
+    fx.dataset.ready = '1';
+    rankRays(q('.rfRays.a'), 16, '#ffd23f', .5); rankRays(q('.rfRays.b'), 11, '#7cc4ff', .3);
+    q('.rfStars').innerHTML = Array.from({ length: 14 }, (_, i) => {
+      const a = i / 14 * Math.PI * 2 + Math.random() * .3, d = 120 + Math.random() * 130;
+      return `<i style="--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d).toFixed(0)}px;--r:${Math.round(Math.random() * 360 - 180)}deg;--d:${(Math.random() * .08).toFixed(2)}s">✦</i>`;
+    }).join('');
+    fx.addEventListener('click', rankFxTap);
+  }
+  const newIn = from < 1 || from > 10, podium = to <= 3 && (from < 1 || from > 3);
+  fx.className = to === 1 ? 't1' : to <= 3 ? 't3' : 't10';
+  q('.rfTitle').textContent = to === 1 ? 'World #1!' : podium ? 'Hall of fame!' : newIn ? 'Top 10!' : 'New place!';
+  const up = from >= 1 && from <= 10 ? from - to : 0;
+  q('.rfSub').textContent = from < 1 ? 'You made World Scores!' : from > 99 ? 'Up from 99+' : from > 10 ? `Up from #${from}` : `Up ${up} place${up > 1 ? 's' : ''}`;
+  q('.rfSub').classList.toggle('up', from >= 1);
+  q('.rfPts').textContent = `${fmtN(pts)} points`;
+  const medal = q('.rfMedal'); medal.textContent = to === 1 ? '👑' : to === 2 ? '🥈' : to === 3 ? '🥉' : ''; medal.classList.toggle('crown', to === 1);
+  AV.animate(q('.rfAv canvas'), avatar, 'happy', { talk: false });
+  if (AV.quiet) AV.quiet(true); // avatarerne bagved (dødsskærmen) siger ikke noget, mens ceremonien står der
+  const num = q('.rfNum'), pill = q('.rfRank'), start = from >= 1 ? Math.min(from, 99) : 0, steps = start - to;
+  num.textContent = from > 99 ? '99+' : start ? String(start) : '?';
+  pill.classList.remove('tick', 'b');
+  const st = rankFx = { to, timers: [], raf: 0, roll: null, slammed: false, closing: false, at: performance.now(), slamAt: 0 };
+  document.activeElement?.blur();
+  document.body.classList.add('rankFxOn');
+  fx.classList.remove('hidden');
+  const r = q('.rfAvWrap').getBoundingClientRect(); // strålerne og glimtet udgår fra avataren
+  fx.style.setProperty('--cx', (r.left + r.width / 2).toFixed(0) + 'px'); fx.style.setProperty('--cy', (r.top + r.height / 2).toFixed(0) + 'px');
+  void fx.offsetWidth; fx.classList.add('on');
+  try { fx.focus({ preventScroll: true }); } catch {}
+  rankDuck(true); sfxRankOpen();
+  if (calm) { rankSlam(); return; }
+  // Tælleren: fra den gamle plads ned til den nye (få pladser = ét tal ad gangen med trommeslag; mange = hurtigt og bremser op),
+  // eller en "tyveknægt", der ruller tilfældige tal, hvis man ikke havde en plads før
+  const D = start ? (steps <= 4 ? steps * 360 : Math.min(1800, 900 + steps * 22)) : 1150;
+  st.timers.push(setTimeout(() => {
+    st.roll = sfxRankRoll(D / 1000);
+    const t0 = performance.now(); let shown = num.textContent, lastTick = 0;
+    const loop = now => {
+      const p = (now - t0) / D;
+      if (p >= 1) { rankSlam(); return; }
+      let n;
+      if (!start) n = now - lastTick > 75 ? String(1 + ((Math.random() * 10) | 0)) : shown;
+      else if (steps <= 4) n = String(start - Math.min(steps - 1, Math.floor(p * steps)));
+      else n = String(Math.max(to + 1, Math.round(start - steps * (1 - Math.pow(1 - p, 3)))));
+      if (n !== shown && now - lastTick > 40) {
+        shown = n; num.textContent = n; lastTick = now; sfxRankTick(p);
+        pill.classList.add('tick'); pill.classList.remove('b'); requestAnimationFrame(() => pill.classList.add('b'));
+      }
+      st.raf = requestAnimationFrame(loop);
+    };
+    st.raf = requestAnimationFrame(loop);
+  }, 1000));
+}
+function rankSlam() {
+  const st = rankFx; if (!st || st.slammed) return;
+  st.slammed = true; st.slamAt = performance.now();
+  cancelAnimationFrame(st.raf); st.timers.forEach(clearTimeout); st.timers = [];
+  if (st.roll && audioCtx) st.roll.gain.setTargetAtTime(0, audioCtx.currentTime, .02);
+  const fx = $('rankFx'), pill = fx.querySelector('.rfRank');
+  fx.querySelector('.rfNum').textContent = st.to;
+  pill.classList.remove('tick', 'b');
+  if (!fx.classList.contains('on')) fx.classList.add('on');
+  fx.classList.add('slam');
+  sfxRankFanfare(st.to);
+  if (!rankCalm.matches) confettiBurst();
+  st.timers.push(setTimeout(() => closeRankFx(), 5600)); // lukker selv
+}
+function rankFxTap() {
+  const st = rankFx; if (!st || st.closing) return;
+  const now = performance.now();
+  if (!st.slammed) { if (now - st.at > 350) rankSlam(); return; } // spol frem til SLAM
+  if (now - st.slamAt > 650) closeRankFx();
+}
+function closeRankFx(instant) {
+  const st = rankFx; if (!st || st.closing) return;
+  st.closing = true;
+  cancelAnimationFrame(st.raf); st.timers.forEach(clearTimeout);
+  if (st.roll && audioCtx) st.roll.gain.setTargetAtTime(0, audioCtx.currentTime, .02);
+  rankDuck(false); if (AV.quiet) AV.quiet(false);
+  const fx = $('rankFx'), pill = fx.querySelector('.rfRank'), anims = [];
+  showMyRank(); // pladen på avatarerne bagved er klar (først nu – den viste den gamle plads under ceremonien)
+  const tag = instant || rankCalm.matches ? null : [...document.querySelectorAll('.rankTag')].find(t => {
+    if (fx.contains(t) || t.hidden || !t.offsetParent) return false;
+    const b = t.getBoundingClientRect(); return b.width > 0 && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth;
+  });
+  const done = () => {
+    for (const a of anims) a.cancel();
+    fx.classList.add('hidden'); fx.classList.remove('on', 'slam');
+    document.body.classList.remove('rankFxOn');
+    if (tag) tag.style.visibility = '';
+    rankFx = null; showMyRank(true); // pladen popper på avataren
+  };
+  if (instant) { done(); return; }
+  const fade = { duration: 380, easing: 'ease-out', fill: 'forwards' };
+  for (const e of fx.querySelectorAll('.rfBack, .rfRays, .rfFlash, .rfKick, .rfAv, .rfMedal, .rfTitle, .rfSub, .rfPts, .rfTap, .rfStars'))
+    anims.push(e.animate([{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], fade));
+  if (tag) { // pladen flyver ned på avataren bagved og bliver til dens lille plade
+    tag.style.visibility = 'hidden';
+    const a = pill.getBoundingClientRect(), b = tag.getBoundingClientRect(), k = b.height / a.height;
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    const fly = pill.animate([{ transform: 'translateX(-50%)', opacity: 1 },
+                              { transform: `translate(calc(-50% + ${(dx * .5).toFixed(1)}px), ${(dy * .5 - 40).toFixed(1)}px) scale(${((1 + k) / 2).toFixed(3)})`, opacity: 1, offset: .5 },
+                              { transform: `translate(calc(-50% + ${dx.toFixed(1)}px), ${dy.toFixed(1)}px) scale(${k.toFixed(3)})`, opacity: 1 }],
+                             { duration: 560, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+    anims.push(fly); fly.onfinish = () => { sfxRankLand(); done(); };
+  } else { anims.push(pill.animate([{ opacity: 1 }, { opacity: 0 }], fade)); anims[0].onfinish = done; }
+}
+addEventListener('keydown', e => { // mens ceremonien står der, gør tasterne kun én ting: spol frem / luk
+  if (!rankFx) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (!e.repeat && ['Space', 'Enter', 'NumpadEnter', 'Escape'].includes(e.code)) rankFxTap();
+}, true);
 // Første gang får man en tilfældig avatar, så alle ser forskellige ud fra start
 let avatar = AV.decode(localStorage.getItem('roadball-avatar') || '') || AV.random();
 

@@ -61,6 +61,16 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   `loadMyRank()` henter ens egen online-score og højst 99 rækker med en højere score (plads = antal foran + 1; lige scorer deler plads) – ved start,
   efter hver sendt score og når kortet vises (højst én gang i minuttet); `showMyRank()` skriver pladerne. Tests: falsk svar på `username=eq.` og
   `score=gt.` (rank-test.mjs) – aldrig den rigtige liste.
+- **Ceremoni på World Scores (ejerens ønske, dec. 2026) – KUN top 10 (ejeren):** når turens score er ens nye online-rekord (`r.mine === run` –
+  serveren gemmer den højeste) og giver en plads i top 10 – første gang man kommer ind, eller en BEDRE plads i top 10 – spiller `showRankFx()` en
+  ceremoni på hele skærmen (`#rankFx`, z-index 70) ca. 1,2 s efter døden (dødsskærmen når at komme frem først, `deathAt`): stråler (to små lærreder,
+  der skaleres op og drejer), avataren hopper glad i ringen (guld-ring + 👑 for #1, 🥈/🥉 for 2/3), den store guld-plade tæller op til den nye plads
+  med trommehvirvel (har man ingen plads før, ruller den tilfældige tal), SLAM (messing-fanfare `sfxRankFanfare`, glimt, chokbølge, gnister,
+  rystelse, konfetti foran via `body.rankFxOn .paper`), overskrift ("Top 10!", "New place!", "Hall of fame!", "World #1!") og "Up N places"/"Up from #23".
+  Tryk/mellemrum spoler frem til SLAM og lukker derefter (lukker selv efter 5,6 s); pladen flyver ned på avataren bagved (`closeRankFx`), og først
+  dér viser avatarernes `.rankTag` den nye plads (`loadMyRank(true, true)` = hold). Tasterne gør intet andet, mens den står der (fanges i capture-fasen),
+  og banemusikken dukkes (`rankDuck`). Er en ny tur startet, før svaret kom, gemmes den (`rankFxQueued`) til næste dødsskærm. Tests: rank-fx.mjs og
+  rank-fx2.mjs (falske svar – aldrig den rigtige liste).
 - **Online leaderboard-panelet** (`#onlineList`): top 10 som kort med STORE avatarer (88 px for top 3 med guld/sølv/bronze-kant, ellers 72 px),
   "YOU" under ens egen avatar. Refresh-knappen er en gylden pille, hvis pil snurrer, mens listen hentes (`.loading`).
   Tastaturstyring (← → / A D, mellemrum, M = mute). Musen er skjult under spil (`body.playing`), synlig ved død og i menuen.
