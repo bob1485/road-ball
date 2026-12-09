@@ -553,6 +553,8 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   og "Ball styles" – uden ikoner, store guld-overskrifter med guldstreger i siderne (`.shopLabel`) og en skillelinje (`.shopDiv`)
   imellem. Ingen "Level N" på shoppens banekort.
 - **Shoppen åbnes fra kortet** (ejerens ønske, dec. 2026): Shop-knappen under logoet til højre på kortet (`#mapShop` → `openShopFor()`, Back → kortet) og pungen.
+  Shoppens Back sidder SAMME sted som Hall of fames og forsidens Back (ejerens ønske): øverst til venstre i skærmens hjørne – på store skærme under
+  top-rammen (top 88 px, venstre 24 px, `:is(#famePanel, #shopPanel) .backBtn`), ikke inde i shop-kortet.
   Shop-rækken i menuen (`#btnShop`) er FJERNET.
 - **Banekortet** (`#grid.lvlMap` på kort-skærmen, ejerens ønske, dec. 2026 – afløste banefliserne): banerne er svævende 3D-øer i nattehimlen forbundet af en sti af prikker.
   Hver ø er banen "opsummeret" som et lille tegneserie-diorama bygget af spillets EGNE modeller (vej, kanter og "lava" fra banen, og dens kendetegn:
