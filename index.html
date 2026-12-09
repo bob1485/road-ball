@@ -1361,9 +1361,11 @@
   body:not(.mapOpen):not(.menuOpen):not(.playing):not(.dead):not(.subOpen) #overlay { touch-action: pan-y; }
   .slArrow { display: none; }
   /* Låste baner står også i forsidens række (ejerens ønske, dec. 2026): øen er grå og mørk med en stor lås og et mørkt navn (som på kortet), og
-     Start bliver "Buy · pris 🪙" som i shoppen (kan købes – åbner shoppen med banen) eller en grå "🔒 Locked" (gennemfør banen før – ryster). */
+     Start bliver "Buy · pris 🪙" som i shoppen (kan købes – et tryk KØBER den med det samme, slLockedTap) eller en grå "🔒 Locked" (gennemfør banen før – ryster). */
   .slLock { display: none; }
-  #msg .slNeed { display: none; color: #c9cfe6; }                                   /* låst bane: "🔒 Finish Jungle to unlock" i stedet for styringen */
+  #msg .slNeed { display: none; color: #c9cfe6; }
+  #msg .slNeed.say { color: #ffd23f; gap: 6px; }                                       /* "🎉 Desert unlocked!" / "You need 250 more 🪙" efter et tryk på Buy */
+  #msg .slNeed .coin { width: 1em; height: 1em; }                                   /* låst bane: "🔒 Finish Jungle to unlock" i stedet for styringen */
   #msg.need .onDesk, #msg.need .onTouch { display: none; }
   #msg.need .slNeed { display: inline-flex; }
   #startLevel.locked .slLock { position: absolute; z-index: 1; left: 50%; top: 57%; display: flex; align-items: center; justify-content: center;
@@ -1523,15 +1525,17 @@
             animation: pinBob 1.1s ease-in-out infinite alternate; }
   .lvlMap > #mapPin { display: block; top: calc(var(--n) * .07 + 12px); transform-origin: 50% calc(var(--n) * .43 + 18px); will-change: translate, scale; }
   /* (nålen er sit eget element i karrusellen: placeMap() sætter translate/scale, så den følger sin ø – og hopper over til en ny valgt bane) */
-  #mapPin canvas { display: block; width: 52px; height: 52px; border-radius: 50%; background: #18203a; box-shadow: 0 0 0 3px #ffd23f, 0 5px 12px #000b; }
-  #mapPin::after { content: ''; position: absolute; left: 50%; bottom: 0; margin-left: -8px; border: 8px solid transparent; border-top: 11px solid #ffd23f; border-bottom: 0; }
+  /* Samme ring som forsidens avatar (ejerens ønske, dec. 2026): den drejende regnbue-ring med glød (.avRing) – i nålens størrelse som på forsiden på en liggende telefon */
+  #mapPin .avRing { position: absolute; left: 0; top: 0; width: 52px; height: 52px; border-radius: 50%; }
+  #mapPin .avRing::before { inset: -4px; }
+  #mapPin::after { content: ''; position: absolute; left: 50%; bottom: -2px; margin-left: -7px; border: 7px solid transparent; border-top: 9px solid #ffd23f; border-bottom: 0; }
   @keyframes pinBob { to { transform: translateY(-7px); } }
   @media (prefers-reduced-motion: reduce) { #mapPin { animation: none; } }
   @media (max-width: 700px) {
     .lvlMap .node .lbl { font-size: 15px; padding: 5px 13px; }
     .lvlMap .node.locked::after { width: 44px; height: 44px; margin: -22px 0 0 -22px; font-size: 23px; }
     #mapPin { width: 46px; height: 57px; margin-left: -23px; }
-    #mapPin canvas { width: 46px; height: 46px; }
+    #mapPin .avRing { width: 46px; height: 46px; }
   }
 </style>
 </head>
@@ -1666,7 +1670,7 @@
     <button id="lvlSpooky" class="node lvl spooky"><img src="map/spooky.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Halloween</span><span class="sub" id="spookySub"></span></button>
     <button id="lvlCircus" class="node lvl circus"><img src="map/circus.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Fruit Circus</span><span class="sub" id="circusSub"></span></button>
     <button id="lvlPsych" class="node lvl psych"><img src="map/psych.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Psychedelic</span><span class="sub" id="psychSub"></span></button>
-    <span id="mapPin" aria-hidden="true"><canvas id="mapAvatar" width="128" height="128"></canvas></span>
+    <span id="mapPin" aria-hidden="true"><span class="avRing"><canvas id="mapAvatar" width="128" height="128"></canvas></span></span>
     <button type="button" id="mapPrev" class="slArrow" aria-label="Previous level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5" /></svg></button><button type="button" id="mapNext" class="slArrow" aria-label="Next level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 16.5 12 9 19.5" /></svg></button>
   </div>
   <!-- Resten af menuen er en liste i interface-stilen. Hver række åbner sin egen skærm med en Back-knap. -->
@@ -5609,11 +5613,11 @@ function tryBuy(item, price, btn) {
   return false;
 }
 // Køb en bane: den låses op med det samme og bliver valgt som startbane
-function buyLevel(it, btn) {
+function buyLevel(it, btn, say = shopMsg) { // (say: hvor beskeden vises – shoppen eller forsidens pille, slSay)
   if (unlocked[it.level]) return;
   if (wallet < it.price) {
     sfxNope();
-    shopMsg(`You need ${fmtN(it.price - wallet)} more ${COIN} for ${it.name}`);
+    say(`You need ${fmtN(it.price - wallet)} more ${COIN} for ${it.name}`);
     btn.classList.remove('nope'); void btn.offsetWidth; btn.classList.add('nope');
     return;
   }
@@ -5626,7 +5630,7 @@ function buyLevel(it, btn) {
   updateLevelUI();
   loadStartLevel();
   if (document.body.classList.contains('mapOpen')) mapCenter(); else pickMusic(startLevel); // kortet/forsiden står på den købte bane – med dens musik
-  shopMsg(`🎉 ${it.name} unlocked! Press Start to play it`);
+  say(say === shopMsg ? `🎉 ${it.name} unlocked! Press Start to play it` : `🎉 ${it.name} unlocked!`); // (på forsiden bliver knappen lige nedenunder til Start)
 }
 // Mønter springer ud fra knappen i en bue og falder ned
 function coinBurst(fromEl) {
@@ -8759,6 +8763,7 @@ function showStartScreen() {
 }
 // Forsidens store ø = banens ø fra kortet (samme billede og navn). En låst bane er grå med en lås, og Start bliver Buy/Locked.
 function showStartIsle(lvl = startLevel) {
+  if (lvl !== slLevel) { clearTimeout(slSayT); $('slNeed').classList.remove('say'); }
   slLevel = lvl;
   const info = LEVEL_INFO[lvl], node = $(info.tile), src = node.querySelector('img').getAttribute('src');
   if ($('startIsle').getAttribute('src') !== src) $('startIsle').src = src;
@@ -8771,16 +8776,35 @@ function showStartIsle(lvl = startLevel) {
     if (buy) bp.querySelector('.lbl').innerHTML = `Buy · ${fmtN(info.price)} ${COIN}`; // præcis som shoppens knap (kun egne tal og ikonet – ingen tekst udefra)
     else bp.querySelector('.lbl').textContent = locked ? 'Locked' : 'Start';
     bp.title = locked ? info.lockedHint || '' : '';
-    $('slNeed').textContent = locked ? `🔒 ${info.need} to unlock${buy ? ' – or buy it' : ''}` : '';
-    $('msg').classList.toggle('need', locked);
+    if (!$('slNeed').classList.contains('say')) { // (en besked om et køb står lidt endnu)
+      $('slNeed').textContent = locked ? `🔒 ${info.need} to unlock${buy ? ' – or buy it' : ''}` : '';
+      $('msg').classList.toggle('need', locked);
+    }
   }
   $('slPrev').classList.toggle('off', !stepLevel(-1));
   $('slNext').classList.toggle('off', !stepLevel(1));
 }
-function slLockedTap() { // Start på en låst bane: kan den købes, åbnes shoppen med banen (Back → forsiden) – ellers ryster den
-  if (LEVEL_INFO[slLevel].price) { pickLevel(slLevel); return; }
+// Start-knappen på en låst bane. Kan den købes, KØBER et tryk på Buy den med det samme (ejerens ønske, dec. 2026 – før åbnede den shoppen):
+// mønterne flyver ud af knappen, låsen forsvinder, øen hopper, og knappen bliver til Start. Mangler der mønter, ryster den og siger hvor mange.
+// Mellemrum/Enter køber ALDRIG (så man ikke kommer til at bruge sine mønter, når man bare vil starte) – de ryster kun.
+let slBoughtAt = 0, slSayT = 0;
+function slLockedTap(click) {
+  const it = SHOP_LEVELS.find(x => x.level === slLevel);
+  if (it && click) {
+    buyLevel(it, $('btnPlay'), slSay);
+    if (unlocked[it.level]) {
+      slBoughtAt = performance.now(); // (et hurtigt dobbelttryk starter ikke banen med det samme)
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        $('startIsle').closest('.slStage').animate([{ transform: 'scale(.92)' }, { transform: 'scale(1.07)', offset: .55 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' });
+      return;
+    }
+  } else sfxNope();
   for (const e of [$('startIsle'), $('btnPlay')]) { e.classList.remove('nope'); void e.offsetWidth; e.classList.add('nope'); }
-  sfxNope();
+}
+function slSay(html) { // korte beskeder på forsiden (købt / mangler mønter) i pillen under navnet – kun egne tekster og mønt-ikonet
+  $('slNeed').innerHTML = html; $('slNeed').classList.add('say'); $('msg').classList.add('need');
+  clearTimeout(slSayT);
+  slSayT = setTimeout(() => { $('slNeed').classList.remove('say'); if (slLevel && onStartScreen()) showStartIsle(slLevel); }, 2600);
 }
 // ---------- Skift bane på forsiden (ejerens ønske, dec. 2026) ----------
 // Stryg til venstre = næste bane, til højre = forrige (øen og navnet følger fingeren); på desktop pilene ‹ › og piletasterne.
@@ -8861,7 +8885,13 @@ function loadStartLevel() { // den valgte bane lægges klar bag forsiden/menuen
 }
 for (const lvl of Object.keys(LEVEL_INFO)) $(LEVEL_INFO[lvl].tile).addEventListener('click', () => mapTap(lvl)); // 1. tryk: ind i midten, 2. tryk: forsiden
 updateLevelUI();
-$('btnPlay').addEventListener('click', () => start());
+$('btnPlay').addEventListener('click', () => {
+  if (onStartScreen() && !playing) {
+    if (slLevel && !unlocked[slLevel]) { slLockedTap(true); return; } // forsiden viser en låst bane: Buy køber den
+    if (performance.now() - slBoughtAt < 600) return; // lige købt: dobbelttrykket på Buy starter ikke banen
+  }
+  start();
+});
 $('btnStyle').addEventListener('click', () => {
   openPanel('style');
   // sidelæns rækker (telefon): det valgte mønster, størrelse og farver står midt i rækken

@@ -394,7 +394,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (ejerens ønske, `stepLevel()`); i enderne giver øen lidt efter og glider tilbage. En åben bane gemmes som valgt, så kortets nål følger med.
   **Låste baner på forsiden:** `slLevel` = banen, forsiden viser (kan være låst; `startLevel` er altid en åben bane). `showStartIsle(lvl)` gør øen grå med
   en stor lås (`.slLock`, `#startLevel.locked`), viser "🔒 Finish X to unlock" (+ " – or buy it") i stedet for styrings-pillen (`#slNeed`, `#msg.need`), og
-  Start bliver "Buy · pris 🪙" – præcis som shoppens Buy-knap, ingen indkøbsvogn (åbner shoppen med banen, Back → forsiden) eller en grå "🔒 Locked", der ryster (`slLockedTap()`; også mellemrum/Enter
+  Start bliver "Buy · pris 🪙" – præcis som shoppens Buy-knap, ingen indkøbsvogn. Et tryk på Buy KØBER banen med det samme (ejerens ønske – før åbnede den shoppen): `slLockedTap(true)` → `buyLevel(it, btn, slSay)`, mønterne flyver, øen hopper, knappen bliver Start, og pillen siger "🎉 X unlocked!" (eller "You need N more 🪙 for X" + ryst) i 2,6 s. Mellemrum/Enter køber ALDRIG (kun ryst), og et dobbelttryk lige efter købet starter ikke banen (`slBoughtAt`) eller en grå "🔒 Locked", der ryster (`slLockedTap()`; også mellemrum/Enter
   via `start()`). Musikken spilles som smagsprøve, 3D-banen bygges ikke. Køber man banen, får den Start med det samme (`updateLevelUI()` → `showStartIsle`).
   Back til kortet står på den viste bane (også en låst), nålen på den valgte (`mapCenter(lvl)`). Forsidens `#overlay` har
   `touch-action: pan-y` (vandrette strygninger når frem til siden, lodret rulning virker stadig); et tryk, der blev til en strygning, trykker ikke på noget
@@ -589,7 +589,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   valgt MED DET SAMME (`roadball-level`, guld-navnet – i `mapGo()`); en låst bane kan stå i midten uden at blive valgt. Når kortet vises, står den valgte bane i
   midten (`mapCenter()`); kommer man tilbage fra en bane, og skærmen er for lav, rulles karrusellen frem. Et træk er aldrig et tryk.
   Under den midterste ø står navnet i en mørk pille (guld for den valgte bane) og evt. Buy-pillen (`.sub`). Spillerens avatar står som en hoppende nål
-  (`#mapPin`, lærred `#mapAvatar`, står stille – `AV.draw`) over den valgte bane. Nålen er sit EGET element i karrusellen (ikke inde i øen):
+  (`#mapPin`, lærred `#mapAvatar`, står stille – `AV.draw`) over den valgte bane – i SAMME drejende regnbue-ring som forsidens avatar (`.avRing` inde i nålen, ejerens ønske; ringen 4 px som forsiden på en liggende telefon). Nålen er sit EGET element i karrusellen (ikke inde i øen):
   `placeMap()` flytter den med `translate`/`scale` efter `pinPos` (dens bane, et kommatal), så den følger sin ø – og når en ny bane vælges, HOPPER den
   over til den, mens ringen drejer (ejerens ønske – den må ikke bare springe; `pinHop`). Hoppe-animationen `pinBob` bruger `transform`, så de ikke
   slås. Står en låst bane i midten, bliver nålen på den valgte bane ude i siden.
