@@ -401,7 +401,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (avataren/Start). Pilene `blur()`'es efter et klik, så mellemrum stadig starter. 3D-banen bygges først 0,5 s efter sidste skift (`reset()`; Start bygger den alligevel).
 - **Back går tilbage til dér, man kom fra (ejerens regel):** `openPanel()` husker for hver undermenu, hvor den blev åbnet fra (`panelTrail`: 'out' = uden
   for menuen – forsiden, kortet eller dødsskærmen –, null = menuen, ellers en anden undermenu), og `panelBack()` (Back-knappen, tryk på baggrunden,
-  Escape) går dertil. Fx: forsidens avatar → avatar-menuen → Back → forsiden; kortets bane til salg → shoppen → Back → kortet; Ball style → låst
+  Escape) går dertil. Fx: forsidens avatar → avatar-menuen → Back → forsiden; dødsskærmens avatar (`#dIco`, en knap med en lille blyant `#dEdit` – ejerens ønske, dec. 2026) → avatar-menuen → Back → dødsskærmen med Restart; kortets bane til salg → shoppen → Back → kortet; Ball style → låst
   mønster → shoppen → Back → Ball style. Nye veje ind i en undermenu skal bare kalde `openPanel()` – så virker Back af sig selv.
   Styringen vises i et lille mørkt kort (`#msg .ctlHint`) med kopier af de rigtige knapper: mobil "[◀][▶] Hold to steer  [⭐] Star power",
   desktop "[←][→] Steer  [Space] Star power". Ingen lange sætninger; kortet holder sig på én linje fra 360 px (ombrydes pænt på mindre skærme).

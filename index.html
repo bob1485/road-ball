@@ -223,8 +223,17 @@
   body.dead #deathHead { display: flex; flex-direction: column; align-items: center; margin-bottom: 14px; }
   body.dead #deathCard { display: block; }
   /* Spillerens egen avatar – STOR (ejerens ønske) – med dødsmådens ikon (🔥, 💦, ☠️ …) som mærke i hjørnet */
-  #dIco { position: relative; width: 112px; height: 112px; margin-bottom: 6px; opacity: 0; transform: scale(.3); animation: dPop .45s .05s cubic-bezier(.2,1.8,.4,1) forwards; }
-  #dAvatar { width: 100%; height: 100%; display: block; border-radius: 50%; box-shadow: 0 0 0 4px var(--glow), 0 0 28px var(--glow), 0 8px 16px #0008; }
+  #dIco { position: relative; width: 112px; height: 112px; margin-bottom: 6px; opacity: 0; transform: scale(.3); animation: dPop .45s .05s cubic-bezier(.2,1.8,.4,1) forwards;
+          padding: 0; border: 0; border-radius: 50%; background: none; font: inherit; color: inherit; cursor: pointer;
+          -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  #dAvatar { width: 100%; height: 100%; display: block; border-radius: 50%; box-shadow: 0 0 0 4px var(--glow), 0 0 28px var(--glow), 0 8px 16px #0008; transition: transform .12s; }
+  /* Avataren er et link til avatar-editoren (ejerens ønske, dec. 2026): en lille blyant øverst til højre viser, at den kan trykkes på.
+     (#dIco har sin pop-animation på transform – derfor skalerer hover/tryk selve billedet.) Back fra editoren fører tilbage hertil. */
+  #dIco:hover #dAvatar { transform: scale(1.05); }
+  #dIco:active #dAvatar { transform: scale(.94); }
+  #dIco:focus-visible { outline: 3px solid #fff; outline-offset: 8px; }
+  #dEdit { position: absolute; right: -6px; top: -4px; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+           border-radius: 50%; background: #222a40; box-shadow: 0 0 0 2px #ffffffd0, 0 3px 6px #0009; font-size: 16px; line-height: 1; pointer-events: none; }
   #dBadge { position: absolute; right: -10px; bottom: -6px; font-size: 44px; line-height: 1; filter: drop-shadow(0 3px 3px #000a); }
   #dKick { font-size: clamp(54px, 15vw, 92px); font-weight: 900; font-style: italic; line-height: 1; letter-spacing: 2px; padding: 0 .1em;
            -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -1301,6 +1310,7 @@
   @media (max-height: 500px) { /* telefon på skrå: lidt plads i højden (står sidst, så den vinder over mobil-reglerne) */
     #dIco { width: 76px; height: 76px; margin-bottom: 2px; }
     #dBadge { font-size: 30px; right: -8px; }
+    #dEdit { width: 26px; height: 26px; font-size: 12px; right: -7px; top: -5px; }
   }
   /* Spillerens avatar i en stor cirkel, der stikker op over Hall of fame-skærmens eget kort over "Your top 3" (ejerens ønske, dec. 2026) – et tryk
      åbner avatar-menuen. Halvdelen ligger over kortets kant; kortet får plads foroven og indeni. Regnbue-ringen drejer langsomt
@@ -1626,7 +1636,7 @@
   <div id="startLevel"><span class="slStage"><button type="button" id="startAv" class="avRing" aria-label="Your avatar – make your own look"><canvas id="startAvatar" width="256" height="256"></canvas><span class="pinTip" aria-hidden="true"></span></button><img id="startIsle" alt="" width="512" height="512" decoding="async" draggable="false"><span class="slLock" aria-hidden="true">🔒</span></span><span id="startName"></span><button type="button" id="slPrev" class="slArrow" aria-label="Previous level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5" /></svg></button><button type="button" id="slNext" class="slArrow" aria-label="Next level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 16.5 12 9 19.5" /></svg></button></div>
   <p id="msg"><span class="onDesk"><span class="ctlHint"><span class="ctl"><span class="key">←</span><span class="key">→</span><span class="ctlLbl">Steer</span></span><span class="ctl"><span class="key wide">Space</span><span class="ctlLbl">Star power</span></span></span></span><span class="onTouch"><span class="ctlHint"><span class="ctl"><span class="key">◀</span><span class="key">▶</span><span class="ctlLbl">Hold to steer</span></span><span class="ctl"><span class="key star">⭐</span><span class="ctlLbl">Star power</span></span></span></span><span class="ctlHint slNeed" id="slNeed"></span></p>
   <!-- Efter død: flot dødsbesked + statistik i et kort (vises kun med body.dead) -->
-  <div id="deathHead"><div id="dIco"><canvas id="dAvatar" width="256" height="256" aria-hidden="true"></canvas><span id="dBadge"></span></div><div id="dKick"></div><div id="dReason"></div></div>
+  <div id="deathHead"><button type="button" id="dIco" aria-label="Your avatar – make your own look"><canvas id="dAvatar" width="256" height="256" aria-hidden="true"></canvas><span id="dBadge"></span><span id="dEdit" aria-hidden="true">✏️</span></button><div id="dKick"></div><div id="dReason"></div></div>
   <div id="deathCard">
     <div class="dcTop"><span id="dcLevel"></span><span id="dcPct"></span></div>
     <div id="dcBar"><div id="dcFill"></div></div>
@@ -8989,6 +8999,7 @@ const openAvatarMenu = () => { openPanel('avatar'); renderAvatarTabs(); renderAv
 $('btnAvatar').addEventListener('click', openAvatarMenu);
 $('fameAv').addEventListener('click', openAvatarMenu);  // og på Hall of fame-skærmen (Back fører tilbage dertil)
 $('startAv').addEventListener('click', openAvatarMenu); // forsidens avatar (Back fører tilbage til forsiden)
+$('dIco').addEventListener('click', openAvatarMenu);    // dødsskærmens avatar (Back fører tilbage til dødsskærmen med Restart)
 $('randomAvatar').addEventListener('click', () => {
   const keepName = { adj: avatar.adj, noun: avatar.noun };
   avatar = { ...AV.random(), ...keepName };
