@@ -1353,6 +1353,25 @@
      Kun mellem åbne baner. Den lodrette rulning virker stadig (pan-y). */
   body:not(.mapOpen):not(.menuOpen):not(.playing):not(.dead):not(.subOpen) #overlay { touch-action: pan-y; }
   .slArrow { display: none; }
+  /* Låste baner står også i forsidens række (ejerens ønske, dec. 2026): øen er grå og mørk med en stor lås og et mørkt navn (som på kortet), og
+     Start bliver "🛒 Buy · pris" (kan købes – åbner shoppen med banen) eller en grå "🔒 Locked" (gennemfør banen før – ryster). */
+  .slLock { display: none; }
+  #msg .slNeed { display: none; color: #c9cfe6; }                                   /* låst bane: "🔒 Finish Jungle to unlock" i stedet for styringen */
+  #msg.need .onDesk, #msg.need .onTouch { display: none; }
+  #msg.need .slNeed { display: inline-flex; }
+  #startLevel.locked .slLock { position: absolute; z-index: 1; left: 50%; top: 57%; display: flex; align-items: center; justify-content: center;
+                               width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; font-size: 34px; line-height: 1;
+                               background: #0b0f18e6; box-shadow: 0 3px 8px #000a, inset 0 0 0 1.5px #ffffff30; pointer-events: none; }
+  #startLevel.locked #startIsle { filter: grayscale(.85) brightness(.55) drop-shadow(0 12px 18px #0007); }
+  #startLevel.locked.buyable #startIsle { filter: grayscale(.6) brightness(.72) drop-shadow(0 12px 18px #0007); }
+  #startLevel.locked #startName { background: #111833f2; color: #c9cfe6; box-shadow: 0 3px 0 #0008, inset 0 0 0 1.5px #ffffff2e; }
+  #btnPlay.locked { background: linear-gradient(180deg, #4a5372, #2c3350); color: #c9cfe6; }
+  #btnPlay.buy { width: auto; min-width: 230px; padding: 0 26px; gap: 12px; }        /* "Buy · 1250" på én linje */
+  @media (max-width: 700px) { #btnPlay.buy { width: 100%; } }                          /* telefon: hele bredden som Start */
+  #btnPlay.buy .lbl { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  #btnPlay.buy .coin { width: .8em; height: .8em; }
+  #startIsle.nope, #btnPlay.nope { animation: shake .3s; }
+  @media (max-height: 500px) { #startLevel.locked .slLock { top: 66%; width: 34px; height: 34px; margin: -17px 0 0 -17px; font-size: 18px; } }
   @media (pointer: fine) {
     .slArrow { --s: 54px; position: absolute; z-index: 2; top: 54%; display: grid; place-items: center; width: var(--s); height: var(--s); margin: calc(var(--s) * -.5) 0 0;
                padding: 0; border: 0; border-radius: 50%; background: #222a40f2; color: #fff; box-shadow: 0 3px 0 #0007; cursor: pointer; pointer-events: auto;
@@ -1604,8 +1623,8 @@
   </div>
   <!-- Forsiden viser den valgte banes store ø fra kortet (med navnet) i stedet for logoet (ejerens ønske, dec. 2026) – showStartIsle().
        Spillerens avatar står på øen med en pil ned – samme sted som nålen på kortet (ejerens ønske) – og svæver med øen. -->
-  <div id="startLevel"><span class="slStage"><button type="button" id="startAv" class="avRing" aria-label="Your avatar – make your own look"><canvas id="startAvatar" width="256" height="256"></canvas><span class="pinTip" aria-hidden="true"></span></button><img id="startIsle" alt="" width="512" height="512" decoding="async" draggable="false"></span><span id="startName"></span><button type="button" id="slPrev" class="slArrow" aria-label="Previous level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5" /></svg></button><button type="button" id="slNext" class="slArrow" aria-label="Next level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 16.5 12 9 19.5" /></svg></button></div>
-  <p id="msg"><span class="onDesk"><span class="ctlHint"><span class="ctl"><span class="key">←</span><span class="key">→</span><span class="ctlLbl">Steer</span></span><span class="ctl"><span class="key wide">Space</span><span class="ctlLbl">Star power</span></span></span></span><span class="onTouch"><span class="ctlHint"><span class="ctl"><span class="key">◀</span><span class="key">▶</span><span class="ctlLbl">Hold to steer</span></span><span class="ctl"><span class="key star">⭐</span><span class="ctlLbl">Star power</span></span></span></span></p>
+  <div id="startLevel"><span class="slStage"><button type="button" id="startAv" class="avRing" aria-label="Your avatar – make your own look"><canvas id="startAvatar" width="256" height="256"></canvas><span class="pinTip" aria-hidden="true"></span></button><img id="startIsle" alt="" width="512" height="512" decoding="async" draggable="false"><span class="slLock" aria-hidden="true">🔒</span></span><span id="startName"></span><button type="button" id="slPrev" class="slArrow" aria-label="Previous level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5" /></svg></button><button type="button" id="slNext" class="slArrow" aria-label="Next level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 16.5 12 9 19.5" /></svg></button></div>
+  <p id="msg"><span class="onDesk"><span class="ctlHint"><span class="ctl"><span class="key">←</span><span class="key">→</span><span class="ctlLbl">Steer</span></span><span class="ctl"><span class="key wide">Space</span><span class="ctlLbl">Star power</span></span></span></span><span class="onTouch"><span class="ctlHint"><span class="ctl"><span class="key">◀</span><span class="key">▶</span><span class="ctlLbl">Hold to steer</span></span><span class="ctl"><span class="key star">⭐</span><span class="ctlLbl">Star power</span></span></span></span><span class="ctlHint slNeed" id="slNeed"></span></p>
   <!-- Efter død: flot dødsbesked + statistik i et kort (vises kun med body.dead) -->
   <div id="deathHead"><div id="dIco"><canvas id="dAvatar" width="256" height="256" aria-hidden="true"></canvas><span id="dBadge"></span></div><div id="dKick"></div><div id="dReason"></div></div>
   <div id="deathCard">
@@ -5598,6 +5617,7 @@ function buyLevel(it, btn) {
   saveWallet();
   updateLevelUI();
   loadStartLevel();
+  if (document.body.classList.contains('mapOpen')) mapCenter(); else pickMusic(startLevel); // kortet/forsiden står på den købte bane – med dens musik
   shopMsg(`🎉 ${it.name} unlocked! Press Start to play it`);
 }
 // Mønter springer ud fra knappen i en bue og falder ned
@@ -6912,6 +6932,7 @@ const LEVEL_NAMES = { city: '🏙️ City Shine', jungle: '🌴 Jungle', ice: '�
 // En bane låses op ved at gennemføre banen før – eller ved at købe den i shoppen. Gemmes som 'roadball-<bane>' = '1' (omdøb aldrig nøglerne).
 const unlocked = Object.fromEntries(LEVEL_ORDER.map(id => [id, id === 'city' || localStorage.getItem('roadball-' + id) === '1']));
 let startLevel = unlocked[localStorage.getItem('roadball-level')] ? localStorage.getItem('roadball-level') : 'city';
+let slLevel = null; // banen, forsiden viser – kan være en låst bane (så er Start "Buy"/"Locked"); en åben bane er også startLevel
 let startZ = 0, goalIdx = 0;
 function goalPct(g) { return THREE.MathUtils.clamp((g.from - bz) / (g.from - g.z), 0, 1); }
 
@@ -7009,6 +7030,7 @@ function showBanner(title, sub) {
 }
 
 function start() {
+  if (!playing && slLevel && !unlocked[slLevel] && onStartScreen()) { slLockedTap(); return; } // forsiden viser en låst bane
   musicPick = null; // under spil følger musikken banen, man ruller på
   if (!confettiPool) (window.requestIdleCallback || setTimeout)(makeConfetti); // konfettien er klar, før man når målstregen
   closeMenu();
@@ -8556,6 +8578,8 @@ function updateLevelUI() {
     }
   }
   mapArrowState();
+  const b = document.body.classList; // forsiden: en købt/åbnet bane får Start med det samme (køber man en anden bane, vises den)
+  if (slLevel && !b.contains('mapOpen') && !b.contains('playing') && !b.contains('dead')) showStartIsle(unlocked[slLevel] ? startLevel : slLevel);
 }
 // ---------- Banekortet (ejerens ønske, dec. 2026) ----------
 // Øerne placeres efter kortets bredde: 2 kolonner i zigzag (mobil) eller 3 i en slange (desktop). Stien går gennem midten af øerne
@@ -8632,10 +8656,10 @@ function mapGo(target) {
   };
   mapAnim = requestAnimationFrame(tick);
 }
-function mapCenter() { // ringen står med den valgte bane i midten (når kortet vises)
+function mapCenter(lvl = startLevel) { // ringen står med banen i midten (når kortet vises); nålen står på den valgte bane
   cancelAnimationFrame(mapAnim); mapAnim = 0;
-  mapPos = mapTarget = pinPos = LEVEL_ORDER.indexOf(startLevel); pinHop = 0; mapArrowState(); placeMap();
-  pickMusic(startLevel);
+  mapPos = mapTarget = LEVEL_ORDER.indexOf(lvl); pinPos = LEVEL_ORDER.indexOf(startLevel); pinHop = 0; mapArrowState(); placeMap();
+  pickMusic(lvl);
 }
 function mapTap(lvl) {
   const i = LEVEL_ORDER.indexOf(lvl);
@@ -8683,13 +8707,14 @@ new ResizeObserver(layoutMap).observe($('grid'));
 // (focus = true: karrusellen rulles frem, hvis skærmen er for lav). Vælger man en bane, kommer forsiden med den bane (showStartScreen).
 function showMapScreen(focus) {
   if (playing) return;
+  const shown = focus && slLevel && onStartScreen() ? slLevel : startLevel; // Back fra forsiden: den bane, den viste (også en låst)
   closeMenu();
   const b = document.body.classList;
   b.remove('dead');
   b.add('mapOpen');
   loadHallOfFame(); // avatarerne på kortets Hall of fame-ø (højst én gang i minuttet)
   layoutMap();
-  mapCenter(); // den valgte bane står stor i midten af karrusellen
+  mapCenter(shown); // den valgte (eller viste) bane står stor i midten af karrusellen
   const ov = $('overlay'); ov.scrollTop = 0; // efter introen: helt oppe (ejerens ønske)
   if (focus) { // fra en bane: rul karrusellen frem, hvis skærmen er for lav til at vise den (skrå telefon)
     const r = $('grid').getBoundingClientRect();
@@ -8724,20 +8749,38 @@ function showStartScreen() {
   document.body.classList.remove('mapOpen');
   loadStartLevel();
 }
-// Forsidens store ø = den valgte banes ø fra kortet (samme billede, navn og glød)
-function showStartIsle() {
-  const node = $(LEVEL_INFO[startLevel].tile), src = node.querySelector('img').getAttribute('src');
+// Forsidens store ø = banens ø fra kortet (samme billede og navn). En låst bane er grå med en lås, og Start bliver Buy/Locked.
+function showStartIsle(lvl = startLevel) {
+  slLevel = lvl;
+  const info = LEVEL_INFO[lvl], node = $(info.tile), src = node.querySelector('img').getAttribute('src');
   if ($('startIsle').getAttribute('src') !== src) $('startIsle').src = src;
   $('startName').textContent = node.querySelector('.lbl').textContent;
+  const locked = !unlocked[lvl], buy = locked && !!info.price, sl = $('startLevel').classList, bp = $('btnPlay');
+  sl.toggle('locked', locked); sl.toggle('buyable', buy);
+  if (!document.body.classList.contains('dead')) { // (dødsskærmen har Restart)
+    bp.classList.toggle('locked', locked && !buy); bp.classList.toggle('buy', buy);
+    bp.querySelector('.ico').textContent = buy ? '🛒' : locked ? '🔒' : '▶';
+    if (buy) bp.querySelector('.lbl').innerHTML = `Buy · ${info.price} ${COIN}`; // (kun egne tal og ikonet – ingen tekst udefra)
+    else bp.querySelector('.lbl').textContent = locked ? 'Locked' : 'Start';
+    bp.title = locked ? info.lockedHint || '' : '';
+    $('slNeed').textContent = locked ? `🔒 ${info.need} to unlock${buy ? ' – or buy it' : ''}` : '';
+    $('msg').classList.toggle('need', locked);
+  }
   $('slPrev').classList.toggle('off', !stepLevel(-1));
   $('slNext').classList.toggle('off', !stepLevel(1));
 }
+function slLockedTap() { // Start på en låst bane: kan den købes, åbnes shoppen med banen (Back → forsiden) – ellers ryster den
+  if (LEVEL_INFO[slLevel].price) { pickLevel(slLevel); return; }
+  for (const e of [$('startIsle'), $('btnPlay')]) { e.classList.remove('nope'); void e.offsetWidth; e.classList.add('nope'); }
+  sfxNope();
+}
 // ---------- Skift bane på forsiden (ejerens ønske, dec. 2026) ----------
 // Stryg til venstre = næste bane, til højre = forrige (øen og navnet følger fingeren); på desktop pilene ‹ › og piletasterne.
-// Kun mellem åbne baner – i enderne giver det lidt efter og glider tilbage. Banen gemmes som valgt (roadball-level), så kortets nål følger med.
+// Alle baner – også de låste (ejerens ønske); i enderne giver det lidt efter og glider tilbage. En åben bane gemmes som valgt (roadball-level), så kortets
+// nål følger med; en låst bane vises bare (Start bliver Buy/Locked).
 const onStartScreen = () => { const b = document.body.classList;
   return introState === 'done' && !playing && !b.contains('mapOpen') && !b.contains('menuOpen') && !b.contains('dead') && !b.contains('subOpen') && !b.contains('playing'); };
-function stepLevel(dir) { const open = LEVEL_ORDER.filter(l => unlocked[l]); return open[open.indexOf(startLevel) + dir]; }
+function stepLevel(dir) { return LEVEL_ORDER[LEVEL_ORDER.indexOf(slLevel || startLevel) + dir]; }
 let slBusy = false, slPrep = 0;
 const slEls = () => [$('startIsle'), $('startName')];
 const slWidth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.min(innerWidth * .55, 360);
@@ -8760,13 +8803,13 @@ async function changeLevel(dir, fromX = 0) {
   const W = slWidth();
   pickMusic(next); // banens musik med det samme (ejerens ønske)
   await slSlide(fromX, -dir * W, 1, 0, 160, 'cubic-bezier(.4,0,1,1)');
-  startLevel = next; localStorage.setItem('roadball-level', next);
-  updateLevelUI(); showStartIsle();
+  if (unlocked[next]) { startLevel = next; localStorage.setItem('roadball-level', next); updateLevelUI(); }
+  showStartIsle(next);
   try { await $('startIsle').decode(); } catch (e) {}
   await slSlide(dir * W, 0, 0, 1, 260, 'cubic-bezier(0,0,.2,1)');
   slClear(); slBusy = false;
   clearTimeout(slPrep); // banen bygges først, når man er færdig med at bladre (Start bygger den alligevel)
-  slPrep = setTimeout(() => { if (onStartScreen() && !slBusy) reset(); }, 500);
+  slPrep = setTimeout(() => { if (onStartScreen() && !slBusy && unlocked[slLevel]) reset(); }, 500);
 }
 $('slPrev').addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); changeLevel(-1); }); // blur: mellemrum skal starte, ikke trykke pilen igen
 $('slNext').addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); changeLevel(1); });
@@ -8803,11 +8846,9 @@ addEventListener('pointercancel', swipeEnd);
 $('overlay').addEventListener('click', e => { if (performance.now() - swipedAt < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 function loadStartLevel() { // den valgte bane lægges klar bag forsiden/menuen
   if (playing) return;
-  showStartIsle();
-  ballRoot.visible = false; // ingen bold på forsiden
   document.body.classList.remove('dead');
-  $('btnPlay').querySelector('.ico').textContent = '▶';
-  $('btnPlay').querySelector('.lbl').textContent = 'Start';
+  showStartIsle(); // (sætter også Start-knappen)
+  ballRoot.visible = false; // ingen bold på forsiden
   reset();
 }
 for (const lvl of Object.keys(LEVEL_INFO)) $(LEVEL_INFO[lvl].tile).addEventListener('click', () => mapTap(lvl)); // 1. tryk: ind i midten, 2. tryk: forsiden

@@ -390,8 +390,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   i øens øverste tredjedel. LEVENDE (`AV.animate(..., 'idle', { talk: false })`, taler ikke). Et tryk åbner avatar-menuen; dens Back fører tilbage til
   forsiden. Størrelse 96/88 px, 54 px på skrå telefon (øen er mindre dér, så Start kan ses). Ikke på dødsskærmen (den har sin egen avatar).
   **Skift bane på forsiden** (ejerens ønske, dec. 2026): stryg til venstre = næste bane, til højre = forrige (øen og navnet følger fingeren, `changeLevel()`);
-  på desktop (`pointer: fine`) runde pile ‹ › ved siden af øen (`#slPrev`/`#slNext`, skjules i enderne) og piletasterne ← →. KUN mellem åbne baner
-  (`stepLevel()`); i enderne giver øen lidt efter og glider tilbage. Banen gemmes som valgt, så kortets nål følger med. Forsidens `#overlay` har
+  på desktop (`pointer: fine`) runde pile ‹ › ved siden af øen (`#slPrev`/`#slNext`, skjules i enderne) og piletasterne ← →. ALLE baner – også de låste
+  (ejerens ønske, `stepLevel()`); i enderne giver øen lidt efter og glider tilbage. En åben bane gemmes som valgt, så kortets nål følger med.
+  **Låste baner på forsiden:** `slLevel` = banen, forsiden viser (kan være låst; `startLevel` er altid en åben bane). `showStartIsle(lvl)` gør øen grå med
+  en stor lås (`.slLock`, `#startLevel.locked`), viser "🔒 Finish X to unlock" (+ " – or buy it") i stedet for styrings-pillen (`#slNeed`, `#msg.need`), og
+  Start bliver "🛒 Buy · pris 🪙" (åbner shoppen med banen, Back → forsiden) eller en grå "🔒 Locked", der ryster (`slLockedTap()`; også mellemrum/Enter
+  via `start()`). Musikken spilles som smagsprøve, 3D-banen bygges ikke. Køber man banen, får den Start med det samme (`updateLevelUI()` → `showStartIsle`).
+  Back til kortet står på den viste bane (også en låst), nålen på den valgte (`mapCenter(lvl)`). Forsidens `#overlay` har
   `touch-action: pan-y` (vandrette strygninger når frem til siden, lodret rulning virker stadig); et tryk, der blev til en strygning, trykker ikke på noget
   (avataren/Start). Pilene `blur()`'es efter et klik, så mellemrum stadig starter. 3D-banen bygges først 0,5 s efter sidste skift (`reset()`; Start bygger den alligevel).
 - **Back går tilbage til dér, man kom fra (ejerens regel):** `openPanel()` husker for hver undermenu, hvor den blev åbnet fra (`panelTrail`: 'out' = uden
