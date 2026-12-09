@@ -7255,12 +7255,13 @@ const JUNGLE_TUNE = new Map([ // [16.-del i runden (8 takter), midi, længde i 1
   [98, 76, 4], [102, 72, 4], [106, 70, 6],
   [114, 72, 2], [116, 69, 2], [118, 65, 10],
 ].map(n => [n[0], n]));
-let panEcho = null; // blødt ekko til den rolige steeldrum (laves igen, hvis lyd-konteksten er ny)
+let panEcho = null, panEchoOut = null; // blødt ekko til den rolige steeldrum (laves igen, når musikbussen er skiftet – ellers forsvinder ekkoet)
 function chillPan(t, f, peak, decay) { // rolig steeldrum: blødere anslag, færre høje toner, lang klang – og et blødt ekko
-  if (!panEcho || panEcho.context !== audioCtx) {
+  if (panEchoOut !== master) {
+    if (panEcho) try { panEcho.disconnect(); } catch (e) {}
     const d = audioCtx.createDelay(1), fb = audioCtx.createGain(), lp = audioCtx.createBiquadFilter(), wet = audioCtx.createGain();
     d.delayTime.value = 3 * 60 / 108 / 4; fb.gain.value = 0.3; lp.type = 'lowpass'; lp.frequency.value = 1800; wet.gain.value = 0.35;
-    d.connect(lp).connect(fb).connect(d); lp.connect(wet).connect(master); panEcho = d;
+    d.connect(lp).connect(fb).connect(d); lp.connect(wet).connect(master); panEcho = d; panEchoOut = master;
   }
   const g = audioCtx.createGain(); g.connect(master); g.connect(panEcho);
   for (const [m, lvl, d] of [[1, 1, decay], [2, 0.3, decay * 0.5], [3.01, 0.05, decay * 0.25]]) {
@@ -7800,7 +7801,7 @@ let musicLevel = 'city';
 // så man kan høre den. Gælder, til man trykker Start (start() nulstiller den); under spil følger musikken altid banen, man ruller på.
 let musicPick = null;
 const musicWant = () => isle?.phase === 'sky' ? 'sky' : (!playing && musicPick) || levelAt(bz);
-function pickMusic(lvl) { musicPick = lvl; snapMusic(); }
+function pickMusic(lvl) { musicPick = lvl; snapMusic(true); } // blødt, hurtigt skift (swapMusic)
 // ---------- Lydeffekter ----------
 let sfx = null;
 function sfxOut() {
@@ -8305,20 +8306,51 @@ function cancelMusicHold() {
 }
 // Bolden er flyttet til en anden bane (valgt i menuen, Start/Restart): skift nummer MED DET SAMME i stedet for at vente på næste takt.
 // (Ruller man selv ind i næste bane, skifter scheduler() stadig blødt på takten.)
-function snapMusic() {
+function snapMusic(smooth) {
   cancelMusicHold(); // Start/Restart midt i en målstregs-fanfare: musikken spiller med det samme
   const want = musicWant();
   if (want === musicLevel || !LEVEL_MUSIC[want]) return;
+  const from = LEVEL_ORDER.indexOf(musicLevel), to = LEVEL_ORDER.indexOf(want);
   musicLevel = want; step = 0;
-  if (audioCtx) { cutMusic(); nextNoteTime = audioCtx.currentTime + 0.03; }
+  if (audioCtx) {
+    if (smooth && musicStarted && !useCustom) { swapMusic(); sfxSwoosh(to >= from ? 1 : -1); nextNoteTime = audioCtx.currentTime + 0.05; }
+    else { cutMusic(); nextNoteTime = audioCtx.currentTime + 0.03; }
+  }
   updateMusicUI();
+}
+// Banevalg på kortet/forsiden (ejerens ønske, dec. 2026): hurtigt, men ikke et hårdt klip. Det gamle nummer "drejer væk" – lyden bliver mørk
+// (lowpass lukker ned) og toner ud på ~0,4 s – mens det nye starter med det samme og åbner sig fra mørk til fuld lyd på ~0,3 s.
+// Hver musikbus kan have et filter bagefter (master._tail), som kobles fra sammen med bussen.
+function swapMusic() {
+  const now = audioCtx.currentTime, old = master, oldTail = old._tail || old;
+  const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .8;
+  lp.frequency.setValueAtTime(12000, now); lp.frequency.exponentialRampToValueAtTime(380, now + .38);
+  oldTail.disconnect(); oldTail.connect(lp).connect(musicFade);
+  old.gain.cancelScheduledValues(now); old.gain.setValueAtTime(old.gain.value, now); old.gain.linearRampToValueAtTime(0, now + .42);
+  setTimeout(() => { old.disconnect(); oldTail.disconnect(); lp.disconnect(); }, 700);
+  master = audioCtx.createGain(); master.gain.setValueAtTime(0, now); master.gain.linearRampToValueAtTime(muted ? 0 : 0.35 * volume, now + .28);
+  const open = audioCtx.createBiquadFilter(); open.type = 'lowpass'; open.Q.value = .7;
+  open.frequency.setValueAtTime(650, now); open.frequency.exponentialRampToValueAtTime(20000, now + .34);
+  master.connect(open).connect(musicFade); master._tail = open;
+}
+// En blød sus, der glider forbi fra den side, den nye bane kommer fra (lydeffekt-bussen – følger lydstyrke og lyd fra)
+function sfxSwoosh(dir) {
+  const t = audioCtx.currentTime, d = .34;
+  const src = audioCtx.createBufferSource(); src.buffer = noiseBuf;
+  const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.6;
+  f.frequency.setValueAtTime(420, t); f.frequency.exponentialRampToValueAtTime(2400, t + d);
+  const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + d * .35); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  src.connect(f).connect(g);
+  if (audioCtx.createStereoPanner) { const p = audioCtx.createStereoPanner(); p.pan.setValueAtTime(.6 * dir, t); p.pan.linearRampToValueAtTime(-.6 * dir, t + d); g.connect(p).connect(sfxOut()); }
+  else g.connect(sfxOut());
+  src.start(t); src.stop(t + d + .05);
 }
 // Det gamle nummers toner – også dem, der klinger i flere sekunder (spøgelseskor, ulvehyl, flader) – toner ud på et øjeblik:
 // de hænger på den gamle musikbus, der skrues ned og kobles fra, og det nye nummer spiller på en frisk bus.
 function cutMusic() {
   const old = master, now = audioCtx.currentTime;
   old.gain.cancelScheduledValues(now); old.gain.setValueAtTime(old.gain.value, now); old.gain.linearRampToValueAtTime(0, now + 0.06);
-  setTimeout(() => old.disconnect(), 200);
+  const oldTail = old._tail; setTimeout(() => { old.disconnect(); oldTail?.disconnect(); }, 200);
   master = audioCtx.createGain(); master.gain.value = muted ? 0 : 0.35 * volume; master.connect(musicFade);
 }
 function startMusic() {
@@ -8336,7 +8368,7 @@ customAudio.src = SOUNDTRACK.src;
 useCustom = localStorage.getItem('roadball-music') === 'track'; // standard: banernes egen musik ('beat')
 function applyVolume() {
   const v = muted ? 0 : volume;
-  if (master) master.gain.value = 0.35 * v;
+  if (master) { master.gain.cancelScheduledValues(audioCtx.currentTime); master.gain.value = 0.35 * v; } // (stopper en igangværende indtoning)
   if (sfx) sfx.gain.value = 0.6 * v;
   customAudio.volume = crazy ? volume * 0.6 : volume;
   customAudio.muted = muted;

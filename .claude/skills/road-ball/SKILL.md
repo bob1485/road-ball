@@ -589,7 +589,11 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   over til den, mens ringen drejer (ejerens ønske – den må ikke bare springe; `pinHop`). Hoppe-animationen `pinBob` bruger `transform`, så de ikke
   slås. Står en låst bane i midten, bliver nålen på den valgte bane ude i siden.
   **Musikken** (ejerens ønske, dec. 2026): banen i midten af karrusellen – og banen på forsiden, når man stryger – spiller sin musik MED DET SAMME
-  (`pickMusic()` → `musicPick`, `snapMusic()` skærer det gamle nummer af på 60 ms), også en låst bane (man kan høre den). `start()` nulstiller
+  (`pickMusic()` → `musicPick` → `snapMusic(true)`), også en låst bane (man kan høre den). Skiftet er hurtigt, men IKKE et hårdt klip (ejerens ønske):
+  `swapMusic()` – det gamle nummer bliver mørkt (lowpass lukker ned) og toner ud på ~0,4 s, det nye starter med det samme og åbner sig fra mørk til fuld
+  lyd på ~0,3 s – og en blød sus (`sfxSwoosh(dir)`, lydeffekt-bussen) glider forbi fra den side, den nye bane kommer fra. Start/Restart klipper stadig
+  hårdt (`cutMusic()`). Hver musikbus kan have et filter bagefter (`master._tail`), og gemte ekko-effekter skal laves igen, når `master` skiftes
+  (`panEchoOut`/`skyEchoOut !== master`) – ellers forsvinder ekkoet. `start()` nulstiller
   `musicPick`, så under spil følger musikken altid banen, man ruller på (`musicWant()`).
   Stadig: KUN banens navn, Buy-knappen og låsen (ALDRIG "Level N" eller "Finish …"; hvad der skal til, står i `title`/hints). Knapperne hedder stadig
   `lvlCity` … `lvlPsych`. Test: et tryk på en ø, der ikke står i midten, åbner IKKE forsiden – tryk to gange.
