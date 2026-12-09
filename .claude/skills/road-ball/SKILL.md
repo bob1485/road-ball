@@ -577,11 +577,17 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   **Drej den:** stryg/træk til siden (følger fingeren/musen, et hurtigt svirp drejer et par øer videre, i enderne giver den kun lidt efter), tryk på en
   nabo-ø, pilene ‹ › ud for navnet (kun med mus/trackpad, `#mapPrev`/`#mapNext`, skjules i enderne) eller piletasterne. **1. tryk på en ø drejer den ind
   i midten, 2. tryk (på den midterste) åbner den** (ejerens ønske): åben bane → forsiden med banen, låst bane → ryster (`nope` – på billedet og navnet,
-  ikke på selve øen, som karrusellen flytter), bane til salg → shoppen (Back → kortet). Lander karrusellen på en åben bane, bliver den valgt
-  (`roadball-level`, nålen flytter dertil – `mapSettled()`); en låst bane kan stå i midten uden at blive valgt. Når kortet vises, står den valgte bane i
+  ikke på selve øen, som karrusellen flytter), bane til salg → shoppen (Back → kortet). Drejer karrusellen hen til en åben bane, bliver den
+  valgt MED DET SAMME (`roadball-level`, guld-navnet – i `mapGo()`); en låst bane kan stå i midten uden at blive valgt. Når kortet vises, står den valgte bane i
   midten (`mapCenter()`); kommer man tilbage fra en bane, og skærmen er for lav, rulles karrusellen frem. Et træk er aldrig et tryk.
   Under den midterste ø står navnet i en mørk pille (guld for den valgte bane) og evt. Buy-pillen (`.sub`). Spillerens avatar står som en hoppende nål
-  (`#mapPin`, lærred `#mapAvatar`, står stille – `AV.draw`) over den valgte bane.
+  (`#mapPin`, lærred `#mapAvatar`, står stille – `AV.draw`) over den valgte bane. Nålen er sit EGET element i karrusellen (ikke inde i øen):
+  `placeMap()` flytter den med `translate`/`scale` efter `pinPos` (dens bane, et kommatal), så den følger sin ø – og når en ny bane vælges, HOPPER den
+  over til den, mens ringen drejer (ejerens ønske – den må ikke bare springe; `pinHop`). Hoppe-animationen `pinBob` bruger `transform`, så de ikke
+  slås. Står en låst bane i midten, bliver nålen på den valgte bane ude i siden.
+  **Musikken** (ejerens ønske, dec. 2026): banen i midten af karrusellen – og banen på forsiden, når man stryger – spiller sin musik MED DET SAMME
+  (`pickMusic()` → `musicPick`, `snapMusic()` skærer det gamle nummer af på 60 ms), også en låst bane (man kan høre den). `start()` nulstiller
+  `musicPick`, så under spil følger musikken altid banen, man ruller på (`musicWant()`).
   Stadig: KUN banens navn, Buy-knappen og låsen (ALDRIG "Level N" eller "Finish …"; hvad der skal til, står i `title`/hints). Knapperne hedder stadig
   `lvlCity` … `lvlPsych`. Test: et tryk på en ø, der ikke står i midten, åbner IKKE forsiden – tryk to gange.
   **Knapperne under logoet** (ejerens ønske, dec. 2026): Hall of fame til VENSTRE og Shop til HØJRE – to rektangulære 2D-knapper (`.mapBtn` i `#mapBtns`)
