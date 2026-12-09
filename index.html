@@ -1537,6 +1537,33 @@
     #mapPin { width: 46px; height: 57px; margin-left: -23px; }
     #mapPin .avRing { width: 46px; height: 46px; }
   }
+  /* Spillerens plads på World Scores (ejerens ønske, dec. 2026): en lille guld-plade, der sidder FAST forneden på ens egen avatar – overalt
+     (top-rammen, menuen, avatar-editoren, Hall of fame, forsiden, kortets nål og dødsskærmen). "#12" i top 99, ellers "99+" i sølv; ingen
+     online-score endnu = ingen plade. showMyRank() skriver den, loadMyRank() henter pladsen. Størrelsen følger avataren (--rt). */
+  .rankTag { position: absolute; z-index: 3; left: 50%; bottom: 0; transform: translate(-50%, 42%); padding: .17em .5em .15em; border-radius: 999px;
+             font: 900 var(--rt, 12px)/1 system-ui, -apple-system, sans-serif; letter-spacing: .3px; white-space: nowrap; font-variant-numeric: tabular-nums;
+             background: linear-gradient(180deg, #ffe680, #ffb21a); color: #2a1200; text-shadow: none; box-shadow: 0 0 0 2px #18203a, 0 2px 5px #000a; pointer-events: none; }
+  .rankTag[hidden] { display: none; }
+  .rankTag.far { background: linear-gradient(180deg, #f4f6fa, #aab4c4); color: #18203a; }
+  .rankTag.pop { animation: rtPop .6s cubic-bezier(.2,1.8,.4,1); }
+  @keyframes rtPop { from { transform: translate(-50%, 42%) scale(.4); } }
+  .rankHost { position: relative; display: block; flex: none; line-height: 0; }
+  .hudRank { --rt: 10px; }
+  .mRow .rIco { position: relative; --rt: 10px; }
+  .avHead .pStage { --rt: 17px; }
+  #fameAv { --rt: 16px; }
+  #startAv { --rt: 14px; }
+  #mapPin .avRing { --rt: 11px; }
+  #dIco { --rt: 16px; }
+  body.hasRank #startAv .pinTip { top: calc(100% + 11px); }   /* pilene under avataren rykker lidt ned, så pladen ikke dækker dem */
+  body.hasRank #mapPin::after { bottom: -7px; }
+  body.hasRank #dIco { margin-bottom: 14px; }                    /* lidt luft mellem pladen og "BANG!" */
+  @media (max-height: 500px) {
+    #startAv, #dIco { --rt: 10.5px; }
+    body.hasRank #startAv .pinTip { top: calc(100% + 8px); }
+    body.hasRank #dIco { margin-bottom: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .rankTag.pop { animation: none; } }
 </style>
 </head>
 <body>
@@ -1594,7 +1621,7 @@
 </div>
 <div id="topFrame"></div>
 <div id="walletPill" title="Your wallet – tap to open the Shop" role="button" aria-label="Wallet – open the Shop"><span id="walletIcon"></span><span id="walletNum">0</span></div>
-<div id="hud"><div><div id="scoreLine"><canvas id="hudAvatar" width="88" height="88"></canvas><span id="scorePill"><span id="score">0</span></span></div><div id="runCoins"><span class="coin"></span> 0</div><div id="bestChip"><span>Best</span><b id="hudBest">0</b></div><div id="starPill"><span class="spIcon">⭐</span><b id="starPillN"></b></div></div></div>
+<div id="hud"><div><div id="scoreLine"><span class="rankHost hudRank"><canvas id="hudAvatar" width="88" height="88"></canvas><span class="rankTag" hidden></span></span><span id="scorePill"><span id="score">0</span></span></div><div id="runCoins"><span class="coin"></span> 0</div><div id="bestChip"><span>Best</span><b id="hudBest">0</b></div><div id="starPill"><span class="spIcon">⭐</span><b id="starPillN"></b></div></div></div>
 <div id="progress"><div class="pl">🏙️ CITY → 🌴 JUNGLE</div><div class="bar"><div id="progressFill"></div></div></div>
 <div id="starFlash"></div><div id="slimeFx"></div><div id="crazyFx"></div><div id="skyVeil" aria-hidden="true"></div><div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
 <div id="starDock" aria-hidden="true"><span class="sdStars" id="sdStars">⭐</span><span class="sdN" id="sdN">×1</span><span class="sdKey">SPACE</span><span class="sdHint" id="sdHint">use star</span><span class="sdBar" id="sdBar"></span></div>
@@ -1635,10 +1662,10 @@
   </div>
   <!-- Forsiden viser den valgte banes store ø fra kortet (med navnet) i stedet for logoet (ejerens ønske, dec. 2026) – showStartIsle().
        Spillerens avatar står på øen med en pil ned – samme sted som nålen på kortet (ejerens ønske) – og svæver med øen. -->
-  <div id="startLevel"><span class="slStage"><button type="button" id="startAv" class="avRing" aria-label="Your avatar – make your own look"><canvas id="startAvatar" width="256" height="256"></canvas><span class="pinTip" aria-hidden="true"></span></button><img id="startIsle" alt="" width="512" height="512" decoding="async" draggable="false"><span class="slLock" aria-hidden="true">🔒</span></span><span id="startName"></span><button type="button" id="slPrev" class="slArrow" aria-label="Previous level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5" /></svg></button><button type="button" id="slNext" class="slArrow" aria-label="Next level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 16.5 12 9 19.5" /></svg></button></div>
+  <div id="startLevel"><span class="slStage"><button type="button" id="startAv" class="avRing" aria-label="Your avatar – make your own look"><canvas id="startAvatar" width="256" height="256"></canvas><span class="rankTag" hidden></span><span class="pinTip" aria-hidden="true"></span></button><img id="startIsle" alt="" width="512" height="512" decoding="async" draggable="false"><span class="slLock" aria-hidden="true">🔒</span></span><span id="startName"></span><button type="button" id="slPrev" class="slArrow" aria-label="Previous level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5" /></svg></button><button type="button" id="slNext" class="slArrow" aria-label="Next level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 16.5 12 9 19.5" /></svg></button></div>
   <p id="msg"><span class="onDesk"><span class="ctlHint"><span class="ctl"><span class="key">←</span><span class="key">→</span><span class="ctlLbl">Steer</span></span><span class="ctl"><span class="key wide">Space</span><span class="ctlLbl">Star power</span></span></span></span><span class="onTouch"><span class="ctlHint"><span class="ctl"><span class="key">◀</span><span class="key">▶</span><span class="ctlLbl">Hold to steer</span></span><span class="ctl"><span class="key star">⭐</span><span class="ctlLbl">Star power</span></span></span></span><span class="ctlHint slNeed" id="slNeed"></span></p>
   <!-- Efter død: flot dødsbesked + statistik i et kort (vises kun med body.dead) -->
-  <div id="deathHead"><button type="button" id="dIco" aria-label="Your avatar – make your own look"><canvas id="dAvatar" width="256" height="256" aria-hidden="true"></canvas><span id="dBadge"></span></button><div id="dKick"></div><div id="dReason"></div></div>
+  <div id="deathHead"><button type="button" id="dIco" aria-label="Your avatar – make your own look"><canvas id="dAvatar" width="256" height="256" aria-hidden="true"></canvas><span class="rankTag" hidden></span><span id="dBadge"></span></button><div id="dKick"></div><div id="dReason"></div></div>
   <div id="deathCard">
     <div class="dcTop"><span id="dcLevel"></span><span id="dcPct"></span></div>
     <div id="dcBar"><div id="dcFill"></div></div>
@@ -1670,12 +1697,12 @@
     <button id="lvlSpooky" class="node lvl spooky"><img src="map/spooky.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Halloween</span><span class="sub" id="spookySub"></span></button>
     <button id="lvlCircus" class="node lvl circus"><img src="map/circus.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Fruit Circus</span><span class="sub" id="circusSub"></span></button>
     <button id="lvlPsych" class="node lvl psych"><img src="map/psych.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Psychedelic</span><span class="sub" id="psychSub"></span></button>
-    <span id="mapPin" aria-hidden="true"><span class="avRing"><canvas id="mapAvatar" width="128" height="128"></canvas></span></span>
+    <span id="mapPin" aria-hidden="true"><span class="avRing"><canvas id="mapAvatar" width="128" height="128"></canvas><span class="rankTag" hidden></span></span></span>
     <button type="button" id="mapPrev" class="slArrow" aria-label="Previous level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5" /></svg></button><button type="button" id="mapNext" class="slArrow" aria-label="Next level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 16.5 12 9 19.5" /></svg></button>
   </div>
   <!-- Resten af menuen er en liste i interface-stilen. Hver række åbner sin egen skærm med en Back-knap. -->
   <div id="menuList">
-    <button id="btnAvatar" class="mRow"><span class="rIco"><canvas id="menuAvatar" width="160" height="160"></canvas></span><span class="rTxt"><span class="lbl">Avatar</span><span class="sub">Make your own look</span></span><span class="rEnd">›</span></button>
+    <button id="btnAvatar" class="mRow"><span class="rIco"><canvas id="menuAvatar" width="160" height="160"></canvas><span class="rankTag" hidden></span></span><span class="rTxt"><span class="lbl">Avatar</span><span class="sub">Make your own look</span></span><span class="rEnd">›</span></button>
     <button id="btnStyle" class="mRow"><span class="rIco"><canvas id="menuBall" width="96" height="96"></canvas></span><span class="rTxt"><span class="lbl">Ball style</span><span class="sub">Patterns, colors and glow</span></span><span class="rEnd">›</span></button>
     <button id="btnMusic" class="mRow"><span class="rIco">🎵</span><span class="rTxt"><span class="lbl">Music</span><span class="sub" id="musicSub"></span></span><span class="rEnd">›</span></button>
     <button id="btnOwnMusic" class="mRow"><span class="rIco">📁</span><span class="rTxt"><span class="lbl">Own music</span><span class="sub">Play a song from your device</span></span><span class="rEnd">＋</span></button>
@@ -1688,7 +1715,7 @@
     <!-- Pimpet som Shop/World Scores (ejerens ønske): avataren i en glødende ring med en satellit, YOUR + stor AVATAR, neon-knap,
          skillelinje og en guld-overskrift med den valgte kategori over mulighederne -->
     <div class="pHead avHead">
-      <span class="pStage"><span class="pOrbit" aria-hidden="true"><i></i></span><canvas id="bigAvatar" width="240" height="240"></canvas></span>
+      <span class="pStage"><span class="pOrbit" aria-hidden="true"><i></i></span><canvas id="bigAvatar" width="240" height="240"></canvas><span class="rankTag" hidden></span></span>
       <h2 class="pTitle"><span class="pSmall">Your</span> <span class="pBig">Avatar</span></h2>
     </div>
     <div class="row">
@@ -1706,7 +1733,7 @@
     <!-- Ser ud som toppen af den gamle menu (ejerens ønske, dec. 2026): ét glas-kort med spillerens avatar, der stikker halvt op over kanten,
          "Your top 3", en tynd streg, Hall of fame (de 3 bedste online) og knappen til World Scores -->
     <div class="fameCard">
-      <button type="button" id="fameAv" class="avRing" aria-label="Avatar – make your own look"><canvas id="fameAvatar" width="256" height="256"></canvas></button>
+      <button type="button" id="fameAv" class="avRing" aria-label="Avatar – make your own look"><canvas id="fameAvatar" width="256" height="256"></canvas><span class="rankTag" hidden></span></button>
       <div class="bTop"><h4 class="topHead"><span class="topTxt">Your top 3</span></h4><ol id="fameTop" class="bStats"></ol></div>
       <div class="bFame" id="bFame"><div class="fameHead" role="heading" aria-level="2"><span class="fIco">👑</span><span class="fameTxt">Hall of fame</span><span class="fIco" id="fameCrownR">👑</span></div><ol id="fameList"></ol><p id="fameEmpty">Loading…</p></div>
       <button type="button" id="fameScores" class="onlineBtn"><span class="oIco">🌍</span><span class="oTxt"><span class="oLbl">Online World Scores</span><span class="oSub">Top 10 players worldwide</span></span><span class="oLive"><i></i>LIVE</span><span class="oEnd">›</span></button>
@@ -7112,7 +7139,7 @@ function gameOver(reason, kind) {
   if (online && score > 0) {
     submitOnlineScore(score).then(ok => {
       if (!$('scoresPanel').classList.contains('hidden')) loadOnlineScores();
-      if (ok) loadHallOfFame(true);
+      if (ok) { loadHallOfFame(true); loadMyRank(true); } // (pladsen på avataren opdateres)
       if (!ok) $('dcNote').textContent = 'Could not send your score online';
     });
   }
@@ -8613,15 +8640,19 @@ function ringAt(d) { // en ø d pladser fra midten: position, størrelse og synl
 function layoutMap() {
   const grid = $('grid'), W = grid.clientWidth;
   if (!W) return;
-  // størrelsen: så stor som pladsen under knapperne tillader (hele karrusellen kan ses uden at rulle), højst 66 % af bredden og mindst 150 px;
-  // er skærmen alt for lav (skrå telefon), rulles der alligevel – så halvdelen af skærmhøjden
-  const top = grid.getBoundingClientRect().top + $('overlay').scrollTop, fit = (innerHeight - top - 22 - 120) / .8;
-  const N = Math.round(Math.max(150, Math.min(300, W * .66, fit >= 100 ? fit : innerHeight * .5)));
+  // Størrelsen (ejerens ønske, dec. 2026: den valgte ø skal fylde skærmhøjden ud – med god luft til kanten og knapperne): karrusellen fylder hele
+  // pladsen under Hall of fame/Shop ned til bunden (22 px luft). Øens tegning (ca. 72 % af billedet) holder mindst 20 px fra skærmens sider, og
+  // øen bliver højst 560 px (billederne er 1024 px). Er skærmen for lav (skrå telefon), rulles der alligevel – så fylder karrusellen skærmhøjden,
+  // når den er rullet frem (16 px luft over og under).
+  const top = grid.getBoundingClientRect().top + $('overlay').scrollTop, fit = (innerHeight - top - 22 - 108) / .8;
+  const N = Math.round(Math.max(150, Math.min(560, (innerWidth - 40) / .72, fit >= 100 ? fit : (innerHeight - 108 - 32) / .8)));
   if (mapGeo && mapGeo.W === W && mapGeo.N === N) return;
-  const cx = W / 2, cy = Math.round(N * .5 + 30), Rx = .78 * N / Math.sin(MAP_A), Ry = .28 * N;  // 30 px over øen til avatar-nålen
-  mapGeo = { W, N, cx, cy, Rx, Ry, step: .78 * N };
+  // nabo-øerne: normalt .78·N ude til siden – men på en smal skærm så tæt på, at de stadig titter ca. 44 px ind fra kanten (tegningen er ±.218·N bred)
+  const step = Math.min(.78 * N, innerWidth / 2 + .218 * N - 44);
+  const cx = W / 2, cy = Math.round(N * .5 + 30), Rx = step / Math.sin(MAP_A), Ry = .28 * N;  // 30 px over øen til avatar-nålen
+  mapGeo = { W, N, cx, cy, Rx, Ry, step };
   grid.style.setProperty('--n', N + 'px');
-  grid.style.height = Math.round(cy + N * .3 + 90) + 'px';                                    // øen, navnet og Buy-pillen
+  grid.style.height = Math.round(cy + N * .3 + 78) + 'px';                                    // øen, navnet og Buy-pillen (den slutter ved .8N + ca. 104)
   for (const k of LEVEL_ORDER) { const el = $(LEVEL_INFO[k].tile); el.style.left = Math.round(cx - N / 2) + 'px'; el.style.top = Math.round(cy - N / 2) + 'px'; }
   const ay = Math.round(cy + N * .3 + 22) + 'px', ax = Math.round(N * .5 + 8);               // pilene står ud for navnet
   $('mapPrev').style.cssText = `left:${Math.round(cx - ax)}px; top:${ay}`; $('mapNext').style.cssText = `left:${Math.round(cx + ax)}px; top:${ay}`;
@@ -8727,6 +8758,7 @@ function showMapScreen(focus) {
   loadHallOfFame(); // avatarerne på kortets Hall of fame-ø (højst én gang i minuttet)
   layoutMap();
   mapCenter(shown); // den valgte (eller viste) bane står stor i midten af karrusellen
+  setTimeout(() => loadMyRank()); // (pladsen på avataren – højst én gang i minuttet; efter opstarten, hvor online/rankAt er sat)
   const ov = $('overlay'); ov.scrollTop = 0; // efter introen: helt oppe (ejerens ønske)
   if (focus) { // fra en bane: rul karrusellen frem, hvis skærmen er for lav til at vise den (skrå telefon)
     const r = $('grid').getBoundingClientRect();
@@ -8971,6 +9003,39 @@ if (!/^[0-9a-z]{10}$/.test(playerId || '')) {
   playerId = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => (b % 36).toString(36)).join('');
   localStorage.setItem('roadball-player', playerId);
 }
+// ---------- Spillerens plads på World Scores (ejerens ønske, dec. 2026) ----------
+// Pladsen = 1 + antal spillere med en højere score end ens egen online-score (lige scorer deler plads). Der hentes højst 99 rækker med kun
+// scoren, så kaldet er lille: er der 99 eller flere foran, er man "99+". myRank: 0 = ingen online-score endnu (ingen plade), 100 = 99+.
+// Den sidst kendte plads gemmes (roadball-rank), så pladen står der med det samme næste gang. Hentes ved start, efter hver sendt score
+// og når kortet vises (højst én gang i minuttet).
+let myRank = Math.max(0, Math.min(100, Math.floor(+localStorage.getItem('roadball-rank')) || 0)), rankAt = 0;
+function showMyRank(pop) {
+  const txt = myRank <= 0 ? '' : myRank <= 99 ? '#' + myRank : '99+';
+  for (const t of document.querySelectorAll('.rankTag')) {
+    t.textContent = txt; t.hidden = !txt; t.classList.toggle('far', myRank > 99);
+    if (pop && txt) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
+  }
+  document.body.classList.toggle('hasRank', !!txt);
+}
+function setMyRank(r) {
+  if (r === myRank) return;
+  const better = r > 0 && (myRank <= 0 || r < myRank);
+  myRank = r; localStorage.setItem('roadball-rank', String(r)); showMyRank(better);
+}
+async function loadMyRank(force = false) {
+  if (!online || (!force && Date.now() - rankAt < 60000)) return;
+  rankAt = Date.now();
+  try {
+    const me = await (await fetch(`${SUPABASE_URL}/rest/v1/highscores?select=score&username=eq.${playerId}&limit=1`, { headers: sbHeaders })).json();
+    if (!Array.isArray(me)) return;
+    const mine = Math.floor(+me[0]?.score) || 0;
+    if (mine <= 0) { setMyRank(0); return; }
+    const ahead = await (await fetch(`${SUPABASE_URL}/rest/v1/highscores?select=score&score=gt.${mine}&limit=99`, { headers: sbHeaders })).json();
+    if (Array.isArray(ahead)) setMyRank(ahead.length >= 99 ? 100 : ahead.length + 1);
+  } catch {}
+}
+showMyRank();
+loadMyRank(true);
 // Første gang får man en tilfældig avatar, så alle ser forskellige ud fra start
 let avatar = AV.decode(localStorage.getItem('roadball-avatar') || '') || AV.random();
 
