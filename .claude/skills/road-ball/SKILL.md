@@ -567,11 +567,11 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   og mønter på vejen. Øerne er færdige billeder (`map/<bane>.webp`, 512 px, ~20-27 KB, gennemsigtig baggrund) – de laves med
   `node .claude/skills/road-ball/scripts/map-bake.mjs` (opskrifterne står i `map-bake-hook.js`: `LOOK` = farver/materialer, `PROPS` = tingene; scriptet
   advarer, hvis noget rører billedets kant). Ændres en banes udseende meget, så bag dens ø igen. Intet 3D tegnes bag kortet (ydelse).
-  **Karrusellen** (ejerens ønske, dec. 2026 – afløste stien i zigzag): øerne står på en ring af prikker, der drejer. Den valgte bane står STOR i midten
-  lige under Hall of fame og Shop; naboerne er mindre, lidt højere og bagved (ude i kanten, klippet af skærmen), og længere ude toner de ud – kun den
-  midterste viser navn og Buy. `layoutMap()` (ved ny bredde/højde) sætter `--n` = den midterste øs størrelse – så stor som pladsen under knapperne
-  tillader (hele karrusellen kan ses uden at rulle; højst 66 % af bredden, mindst 150 px; skrå telefon: halv skærmhøjde, og der rulles) – og tegner ringen
-  (SVG `#mapPath`, en ellipse gennem øernes underside; prikkerne kører med rundt via `stroke-dashoffset`). `placeMap()` flytter øerne efter `mapPos`
+  **Karrusellen** (ejerens ønske, dec. 2026 – afløste stien i zigzag): øerne står på en usynlig ring, der drejer – INGEN prikker eller streg (ejeren
+  fjernede den prikkede ring). Den valgte bane står STOR i midten lige under Hall of fame og Shop; naboerne er mindre, lidt højere og bagved (ude i kanten,
+  klippet af skærmen), og længere ude toner de ud – kun den midterste viser navn og Buy. `layoutMap()` (ved ny bredde/højde) sætter `--n` = den
+  midterste øs størrelse – så stor som pladsen under knapperne tillader (hele karrusellen kan ses uden at rulle; højst 66 % af bredden, mindst 150 px;
+  skrå telefon: halv skærmhøjde, og der rulles). `placeMap()` flytter øerne efter `mapPos`
   (banen i midten, et kommatal mens den drejer; vinkel `MAP_A` = 40° mellem øerne) – KUN transform/opacity. Kortet starter fra toppen
   (`body.mapOpen #overlayInner { justify-content: flex-start }`), og karrusellen går fra kant til kant (`overflow: hidden`).
   **Drej den:** stryg/træk til siden (følger fingeren/musen, et hurtigt svirp drejer et par øer videre, i enderne giver den kun lidt efter), tryk på en

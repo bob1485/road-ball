@@ -1412,7 +1412,7 @@
     .bigBtn.map { height: 72px; }
   }
 
-  /* ---------- Banekortet som karrusel (ejerens ønske, dec. 2026): svævende 3D-øer, der drejer rundt på en ring af prikker ----------
+  /* ---------- Banekortet som karrusel (ejerens ønske, dec. 2026): svævende 3D-øer, der drejer rundt på en usynlig ring (ingen prikker – ejerens ønske) ----------
      layoutMap() sætter --n (den midterste øs størrelse) og ringens mål; placeMap() flytter hver ø ud på ringen efter mapPos (den bane, der står i
      midten – et kommatal, mens den drejer): midten er stor og forrest, naboerne mindre, lidt højere og bagved, og længere ude toner de ud.
      Kun navnet på den midterste ø vises. Kun transform/opacity (ingen filter-animationer). Karrusellen går fra kant til kant og klipper øerne dér. */
@@ -1420,9 +1420,6 @@
   body.mapOpen #overlayInner { justify-content: flex-start; } /* kortet starter fra toppen (karrusellen fylder resten af skærmen) */
   body.mapOpen #grid.lvlMap { width: calc(100% + 28px); max-width: none; margin: 0 -14px calc(18px + env(safe-area-inset-bottom)); overflow: hidden;
                               touch-action: pan-y; -webkit-user-select: none; user-select: none; }
-  #mapPath { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-  #mapPath .mpGlow { fill: none; stroke: #b8c6ff; stroke-opacity: .08; stroke-width: 18; }
-  #mapPath .mpDots { fill: none; stroke: #ffd23f; stroke-opacity: .75; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 0 17; }
   .lvlMap .node { transform-origin: 50% calc(var(--n) * .5); will-change: transform, opacity; }
   .lvlMap .node .lbl, .lvlMap .node .sub { opacity: var(--c, 1); } /* kun den midterste ø viser navn og Buy */
   #grid #mapPrev, #grid #mapNext { z-index: 200; translate: -50% 0; }
@@ -1627,12 +1624,11 @@
   <div id="menuHead"><button id="menuClose" class="backBtn" type="button" aria-label="Back to the map"><span class="ico">←</span><span class="lbl">Back</span></button></div>
   <!-- Menuens overskrift (ejerens ønske, dec. 2026): enkel – kun "MENU" i en kølig blå gradient med glød, ingen ikoner -->
   <div id="menuTitle" class="pHead mnHead"><h2 class="pTitle"><span class="pBig">Menu</span></h2></div>
-  <!-- Banerne er en KARRUSEL af svævende 3D-øer (ejerens ønske, dec. 2026), der drejer rundt på en ring af prikker: den valgte bane står stor i midten
+  <!-- Banerne er en KARRUSEL af svævende 3D-øer (ejerens ønske, dec. 2026), der drejer rundt (uden prikker – ejerens ønske): den valgte bane står stor i midten
        under Hall of fame og Shop, naboerne mindre ude i siderne. Hver ø er banen "opsummeret" som tegneserie-diorama, bygget af spillets egne modeller
        (billederne i map/ laves med .claude/skills/road-ball/scripts/map-bake.mjs). layoutMap()/placeMap() placerer øerne; spillerens avatar (#mapPin)
        står på den valgte bane. -->
   <div id="grid" class="lvlMap">
-    <svg id="mapPath" aria-hidden="true"></svg>
     <button id="lvlCity" class="node lvl city"><img src="map/city.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">City Shine</span></button>
     <button id="lvlJungle" class="node lvl jungle"><img src="map/jungle.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Jungle</span><span class="sub" id="jungleSub"></span></button>
     <button id="lvlIce" class="node lvl ice"><img src="map/ice.webp" alt="" width="512" height="512" decoding="async" draggable="false"><span class="lbl">Ice World</span><span class="sub" id="iceSub"></span></button>
@@ -8522,7 +8518,7 @@ function updateLevelUI() {
   }
   const on = LEVEL_INFO[startLevel] && $(LEVEL_INFO[startLevel].tile);
   if (on && $('mapPin').parentNode !== on) on.prepend($('mapPin')); // avataren står på den valgte bane
-  mapPathState();
+  mapArrowState();
 }
 // ---------- Banekortet (ejerens ønske, dec. 2026) ----------
 // Øerne placeres efter kortets bredde: 2 kolonner i zigzag (mobil) eller 3 i en slange (desktop). Stien går gennem midten af øerne
@@ -8530,7 +8526,7 @@ function updateLevelUI() {
 // menuen, kortet og forsiden (nattehimlen, ejerens ønske) dækker hele skærmen – så tegnes 3D-scenen ikke bagved
 const overlayCovers = () => { const b = document.body.classList; return b.contains('menuOpen') || b.contains('mapOpen') || (introState === 'done' && !b.contains('playing') && !b.contains('dead')); };
 // ---------- Kortet som karrusel (ejerens ønske, dec. 2026) ----------
-// Øerne står på en ring, der drejer: mapPos er den bane, der står i midten (et kommatal, mens den drejer). Stryg/træk til siden, tryk på en nabo-ø,
+// Øerne står på en usynlig ring, der drejer: mapPos er den bane, der står i midten (et kommatal, mens den drejer). Stryg/træk til siden, tryk på en nabo-ø,
 // pilene ‹ › (desktop) eller piletasterne drejer den. Tryk på den midterste ø = forsiden med banen (pickLevel). Lander ringen på en åben bane,
 // bliver den valgt (roadball-level, avatar-nålen flytter dertil); en låst bane kan stå i midten uden at blive valgt.
 const MAP_A = 40 * Math.PI / 180;                 // vinklen mellem to øer på ringen
@@ -8550,9 +8546,6 @@ function layoutMap() {
   for (const k of LEVEL_ORDER) { const el = $(LEVEL_INFO[k].tile); el.style.left = Math.round(cx - N / 2) + 'px'; el.style.top = Math.round(cy - N / 2) + 'px'; }
   const ay = Math.round(cy + N * .3 + 22) + 'px', ax = Math.round(N * .5 + 8);               // pilene står ud for navnet
   $('mapPrev').style.cssText = `left:${Math.round(cx - ax)}px; top:${ay}`; $('mapNext').style.cssText = `left:${Math.round(cx + ax)}px; top:${ay}`;
-  // ringen af prikker, som øerne kører rundt på (en ellipse gennem øernes underside)
-  const ty = cy + N * .22, d = `M${cx} ${ty}A${Rx} ${Ry} 0 1 1 ${cx} ${ty - 2 * Ry}A${Rx} ${Ry} 0 1 1 ${cx} ${ty}`;
-  $('mapPath').innerHTML = `<path class="mpGlow" d="${d}"/><path class="mpDots" d="${d}"/>`;
   placeMap();
 }
 function placeMap() {
@@ -8567,15 +8560,14 @@ function placeMap() {
     el.style.visibility = o < .02 ? 'hidden' : '';
     el.style.setProperty('--c', Math.max(0, 1 - a * 2.5).toFixed(2));
   });
-  $('mapPath').lastChild?.style.setProperty('stroke-dashoffset', (-mapPos * mapGeo.step).toFixed(1)); // prikkerne kører med rundt
 }
-function mapPathState() { // pilene skjules i enderne
+function mapArrowState() { // pilene skjules i enderne
   $('mapPrev').classList.toggle('off', mapTarget <= 0);
   $('mapNext').classList.toggle('off', mapTarget >= LEVEL_ORDER.length - 1);
 }
 function mapGo(target) {
   mapTarget = Math.max(0, Math.min(LEVEL_ORDER.length - 1, target));
-  mapPathState();
+  mapArrowState();
   cancelAnimationFrame(mapAnim);
   const p0 = mapPos, t0 = performance.now(), dist = Math.abs(mapTarget - p0);
   const dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.min(620, 240 + 140 * dist);
@@ -8593,7 +8585,7 @@ function mapSettled() { // en åben bane i midten bliver den valgte
 }
 function mapCenter() { // ringen står med den valgte bane i midten (når kortet vises)
   cancelAnimationFrame(mapAnim); mapAnim = 0;
-  mapPos = mapTarget = LEVEL_ORDER.indexOf(startLevel); mapPathState(); placeMap();
+  mapPos = mapTarget = LEVEL_ORDER.indexOf(startLevel); mapArrowState(); placeMap();
 }
 function mapTap(lvl) {
   const i = LEVEL_ORDER.indexOf(lvl);
