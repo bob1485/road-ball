@@ -55,7 +55,7 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   Tastaturstyring (← → / A D, mellemrum, M = mute). Musen er skjult under spil (`body.playing`), synlig ved død og i menuen.
 - **Mobil (`max-width: 700px` / `max-height: 500px`):** HUD skjules i menuen (`body:not(.playing)`), så menuen får hele skærmen.
   Øverste venstre hjørne har altid én knap: "☰ Menu" på kort-skærmen (`#mapMenu` – det ENESTE sted, Menu findes), "← Back" på forsiden og
-  dødsskærmen (`#startBack`, tilbage til kortet), "✕ Close" (`#menuClose`) i menuen og "← Back" (`.backBtn`) i en undermenu – pungen har højre hjørne,
+  dødsskærmen (`#startBack`, tilbage til kortet), "← Back" (`#menuClose`, tilbage til kortet – før et ✕, ejerens ønske) i menuen og "← Back" (`.backBtn`) i en undermenu – pungen har højre hjørne,
   så intet ligger under den. Back, Close og Menu har ingen kant (ejerens ønske). (På desktop sidder Menu/Back-pillerne `.navPill` under top-rammen.)
 - **Musik per bane:** "Level music" (standard, `roadball-music` = 'beat') spiller et eget Web Audio-nummer per bane (`LEVEL_MUSIC`):
   City = chill lo-fi (`playStep`; ejeren elsker det – rør det ikke; ovenpå: meget svage bil-dyt langt væk hvert 14.-32. sekund, `cityHorn`: forskellige biler og nogle gange flere dyt i træk; INGEN dybe lastbil-dyt – ejeren kunne ikke lide det lange, dybe dyt), Jungle = rum-calypso (`playJungle`, ejerens ønske: BEHOLD beatet – kick, kant, congas, shaker, calypso-bas; calypso-laget ovenpå skal være MEGET roligt: luftig steeldrum med lange toner og blødt ekko (`chillPan`), blødt guitar-tjak 2 gange per takt, ingen koklokke; + rum-flade og en blandet pose rumlyde – laser, bip, UFO-tone, teleport, sonar, robot), Ice = klokker (`playIce`), Candy = slik-pop (`playCandy`),
@@ -374,7 +374,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   rullende bold, ejerens ønske) – lidt mindre på kortet og med god luft over logoet og mellem vejen og kortet (ejerens ønske; `body.mapOpen #title`,
   endnu mindre på skrå telefon, så den øverste række øer kan ses). Efter introen starter kort-skærmen helt oppe (ejerens ønske); kommer man tilbage fra en
   bane (forsidens eller dødsskærmens Back / Escape → `showMapScreen(true)`), rulles den valgte bane (med nålen og navnet) ind midt på skærmen (ejerens ønske). Mellemrum/Enter starter IKKE en tur derfra. 3D-scenen tegnes ikke bag
-  kortet (`overlayCovers()`). Menuen, shoppen og Hall of fame kan åbnes oven på kortet; Close/Back fører tilbage til kortet (samme sted, `mapScrollY` – det er IKKE at "komme ind" på kortet). Dødsskærmens "← Back" → kortet. Intet under kortet (scoreboard-kortet er fjernet).
+  kortet (`overlayCovers()`). Menuen, shoppen og Hall of fame kan åbnes oven på kortet; Back fører tilbage til kortet (samme sted, `mapScrollY` – det er IKKE at "komme ind" på kortet). Dødsskærmens "← Back" → kortet. Intet under kortet (scoreboard-kortet er fjernet).
 - **Logoet** (`#title.miniLogo`, kun på kort-skærmen nu): ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne
   glider forbi, og farten skifter tilfældigt; animationerne står stille, når logoet ikke kan ses. For ejeren ER logoet teksten + bolden + vejen samlet;
   vejen er lige så bred som ROAD BALL-teksten og stikker kun lidt ud i siderne (`.mlRoad`: `align-self: stretch; margin: 0 -8px`).
@@ -398,7 +398,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Styringen vises i et lille mørkt kort (`#msg .ctlHint`) med kopier af de rigtige knapper: mobil "[◀][▶] Hold to steer  [⭐] Star power",
   desktop "[←][→] Steer  [Space] Star power". Ingen lange sætninger; kortet holder sig på én linje fra 360 px (ombrydes pænt på mindre skærme).
   Pungen (`#walletPill`) åbner shoppen, når man ikke spiller (direkte – Back fører tilbage til dér, man trykkede).
-- **Menu** (`body.menuOpen`, `openMenu()`/`closeMenu()`, Close eller Escape lukker): en enkel overskrift (`#menuTitle`: kun "MENU" i en kølig blå gradient med glød – INGEN ikoner, ejerens ønske); hverken Shop, Hall of fame eller banekortet er i menuen – de står på kort-skærmen,
+- **Menu** (`body.menuOpen`, `openMenu()`/`closeMenu()`, "← Back" (`#menuClose`, samme sted og stil som alle andre Back-knapper) eller Escape lukker): en enkel overskrift (`#menuTitle`: kun "MENU" i en kølig blå gradient med glød – INGEN ikoner, ejerens ønske); hverken Shop, Hall of fame eller banekortet er i menuen – de står på kort-skærmen,
   og resten som en liste i interface-stil (`#menuList`, `.mRow`: mørke rækker, ingen guldkant – KUN den valgte bane har guldkant).
   Hver række åbner en **undermenu**, der får hele skærmen (`openPanel()` sætter `body.subOpen`; "← Back" går tilbage). Ball-rækken viser ens egen bold (`#menuBall`).
   Vælger man en (åben) bane på kortet, vises forsiden med den bane klar i baggrunden (`showStartScreen()`/`loadStartLevel()` – ingen gammel dødsskærm/score).
@@ -561,21 +561,32 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Shoppens Back sidder SAMME sted som Hall of fames og forsidens Back (ejerens ønske): øverst til venstre i skærmens hjørne – på store skærme under
   top-rammen (top 88 px, venstre 24 px, `:is(#famePanel, #shopPanel) .backBtn`), ikke inde i shop-kortet.
   Shop-rækken i menuen (`#btnShop`) er FJERNET.
-- **Banekortet** (`#grid.lvlMap` på kort-skærmen, ejerens ønske, dec. 2026 – afløste banefliserne): banerne er svævende 3D-øer i nattehimlen forbundet af en sti af prikker.
+- **Banekortet** (`#grid.lvlMap` på kort-skærmen, ejerens ønske, dec. 2026 – afløste banefliserne): banerne er svævende 3D-øer i nattehimlen på en KARRUSEL, der drejer (se nedenfor).
   Hver ø er banen "opsummeret" som et lille tegneserie-diorama bygget af spillets EGNE modeller (vej, kanter og "lava" fra banen, og dens kendetegn:
   huse/biler, palmer/rumvæsen/UFO, snemand/bjerg, slik, pyramide/hummer, krabbe/vandmand, spøgelseshus/zombie, cirkustelt/karrusel, svampe/regnbue)
   og mønter på vejen. Øerne er færdige billeder (`map/<bane>.webp`, 512 px, ~20-27 KB, gennemsigtig baggrund) – de laves med
   `node .claude/skills/road-ball/scripts/map-bake.mjs` (opskrifterne står i `map-bake-hook.js`: `LOOK` = farver/materialer, `PROPS` = tingene; scriptet
   advarer, hvis noget rører billedets kant). Ændres en banes udseende meget, så bag dens ø igen. Intet 3D tegnes bag kortet (ydelse).
-  `layoutMap()` (kører via `ResizeObserver`, når kortet får en ny bredde) placerer øerne: 2 kolonner i zigzag på mobil, 3 i en slange på desktop
-  (bredde ≥ 480 px), sætter `--n` (øens størrelse) og tegner stien (SVG `#mapPath`, Catmull-Rom gennem øernes midte, bag øerne): guld mellem to åbne
-  baner, grå hen mod låste (`mapPathState()`, kaldes fra `updateLevelUI()`). Under hver ø står navnet i en mørk pille (guld for den valgte bane) og
-  evt. Buy-pillen (`.sub`). Spillerens avatar står som en hoppende nål (`#mapPin`, lærred `#mapAvatar`, står stille – `AV.draw`) over den valgte bane.
-  Stadig: KUN banens navn, Buy-knappen og låsen (ALDRIG "Level N" eller "Finish …"; hvad der skal til, står i `title`/hints).
-  Tryk: åben bane → forsiden med banen, låst bane → ryster (`nope`), bane til salg → shoppen (Back → kortet). Knapperne hedder stadig `lvlCity` … `lvlPsych`.
+  **Karrusellen** (ejerens ønske, dec. 2026 – afløste stien i zigzag): øerne står på en ring af prikker, der drejer. Den valgte bane står STOR i midten
+  lige under Hall of fame og Shop; naboerne er mindre, lidt højere og bagved (ude i kanten, klippet af skærmen), og længere ude toner de ud – kun den
+  midterste viser navn og Buy. `layoutMap()` (ved ny bredde/højde) sætter `--n` = den midterste øs størrelse – så stor som pladsen under knapperne
+  tillader (hele karrusellen kan ses uden at rulle; højst 66 % af bredden, mindst 150 px; skrå telefon: halv skærmhøjde, og der rulles) – og tegner ringen
+  (SVG `#mapPath`, en ellipse gennem øernes underside; prikkerne kører med rundt via `stroke-dashoffset`). `placeMap()` flytter øerne efter `mapPos`
+  (banen i midten, et kommatal mens den drejer; vinkel `MAP_A` = 40° mellem øerne) – KUN transform/opacity. Kortet starter fra toppen
+  (`body.mapOpen #overlayInner { justify-content: flex-start }`), og karrusellen går fra kant til kant (`overflow: hidden`).
+  **Drej den:** stryg/træk til siden (følger fingeren/musen, et hurtigt svirp drejer et par øer videre, i enderne giver den kun lidt efter), tryk på en
+  nabo-ø, pilene ‹ › ud for navnet (kun med mus/trackpad, `#mapPrev`/`#mapNext`, skjules i enderne) eller piletasterne. **1. tryk på en ø drejer den ind
+  i midten, 2. tryk (på den midterste) åbner den** (ejerens ønske): åben bane → forsiden med banen, låst bane → ryster (`nope` – på billedet og navnet,
+  ikke på selve øen, som karrusellen flytter), bane til salg → shoppen (Back → kortet). Lander karrusellen på en åben bane, bliver den valgt
+  (`roadball-level`, nålen flytter dertil – `mapSettled()`); en låst bane kan stå i midten uden at blive valgt. Når kortet vises, står den valgte bane i
+  midten (`mapCenter()`); kommer man tilbage fra en bane, og skærmen er for lav, rulles karrusellen frem. Et træk er aldrig et tryk.
+  Under den midterste ø står navnet i en mørk pille (guld for den valgte bane) og evt. Buy-pillen (`.sub`). Spillerens avatar står som en hoppende nål
+  (`#mapPin`, lærred `#mapAvatar`, står stille – `AV.draw`) over den valgte bane.
+  Stadig: KUN banens navn, Buy-knappen og låsen (ALDRIG "Level N" eller "Finish …"; hvad der skal til, står i `title`/hints). Knapperne hedder stadig
+  `lvlCity` … `lvlPsych`. Test: et tryk på en ø, der ikke står i midten, åbner IKKE forsiden – tryk to gange.
   **Knapperne under logoet** (ejerens ønske, dec. 2026): Hall of fame til VENSTRE og Shop til HØJRE – to rektangulære 2D-knapper (`.mapBtn` i `#mapBtns`)
   i en række, der er præcis lige så bred som logoets vej (`#logoBox` er lige så bred som logoet; rækken er `width: 0; min-width: calc(100% + 16px)`;
-  `#logoBox` er `display: contents` på andre skærme). Højden er `--bh` (150 px desktop, 118 mobil, 108 under 380 px, 96 på skrå telefon).
+  `#logoBox` er `display: contents` på andre skærme). Højden er `--bh` (128 px desktop – så karrusellen kan ses uden at rulle, 118 mobil, 108 under 380 px, 96 på skrå telefon).
   INGEN kant eller farvet glød om knapperne – heller ikke om kortets "☰ Menu" (`#mapMenu`, samme stil som Back-knapperne) (ejerens ønske).
   **Hall of fame** (`#mapFame`, lilla baggrund): guld-titel og et 2D-podie 2 · 1 · 3 (`.podium`/`.step`: sølv, guld, bronze med tallet i Luckiest Guy) med de 3
   bedste spilleres avatarer SMÅ og STILLE (`AV.draw`, 96 px) oven på trinene – `showHallOfFame()` fylder `.famers i` i rækkefølgen 1., 2., 3. (1. plads er
