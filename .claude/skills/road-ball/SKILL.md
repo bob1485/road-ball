@@ -56,7 +56,7 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
 - **Mobil (`max-width: 700px` / `max-height: 500px`):** HUD skjules i menuen (`body:not(.playing)`), så menuen får hele skærmen.
   Øverste venstre hjørne har altid én knap: "☰ Menu" på kort-skærmen (`#mapMenu` – det ENESTE sted, Menu findes), "← Back" på forsiden og
   dødsskærmen (`#startBack`, tilbage til kortet), "✕ Close" (`#menuClose`) i menuen og "← Back" (`.backBtn`) i en undermenu – pungen har højre hjørne,
-  så intet ligger under den. Back og Close har ingen kant; Menu har guldkant. (På desktop sidder Menu/Back-pillerne `.navPill` under top-rammen.)
+  så intet ligger under den. Back, Close og Menu har ingen kant (ejerens ønske). (På desktop sidder Menu/Back-pillerne `.navPill` under top-rammen.)
 - **Musik per bane:** "Level music" (standard, `roadball-music` = 'beat') spiller et eget Web Audio-nummer per bane (`LEVEL_MUSIC`):
   City = chill lo-fi (`playStep`; ejeren elsker det – rør det ikke; ovenpå: meget svage bil-dyt langt væk hvert 14.-32. sekund, `cityHorn`: forskellige biler og nogle gange flere dyt i træk; INGEN dybe lastbil-dyt – ejeren kunne ikke lide det lange, dybe dyt), Jungle = rum-calypso (`playJungle`, ejerens ønske: BEHOLD beatet – kick, kant, congas, shaker, calypso-bas; calypso-laget ovenpå skal være MEGET roligt: luftig steeldrum med lange toner og blødt ekko (`chillPan`), blødt guitar-tjak 2 gange per takt, ingen koklokke; + rum-flade og en blandet pose rumlyde – laser, bip, UFO-tone, teleport, sonar, robot), Ice = klokker (`playIce`), Candy = slik-pop (`playCandy`),
   Desert = darbuka-groove med oud-melodi (`playDesert`), Underwater = langsom undervands-dub (`playSea`, "Whale song dub").
@@ -571,9 +571,10 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   **Knapperne under logoet** (ejerens ønske, dec. 2026): Hall of fame til VENSTRE og Shop til HØJRE – to rektangulære 2D-knapper (`.mapBtn` i `#mapBtns`)
   i en række, der er præcis lige så bred som logoets vej (`#logoBox` er lige så bred som logoet; rækken er `width: 0; min-width: calc(100% + 16px)`;
   `#logoBox` er `display: contents` på andre skærme). Højden er `--bh` (150 px desktop, 118 mobil, 108 under 380 px, 96 på skrå telefon).
-  **Hall of fame** (`#mapFame`, lilla): guld-titel og et 2D-podie 2 · 1 · 3 (`.podium`/`.step`: sølv, guld, bronze med tallet i Luckiest Guy) med de 3
+  INGEN kant eller farvet glød om knapperne – heller ikke om kortets "☰ Menu" (`#mapMenu`, samme stil som Back-knapperne) (ejerens ønske).
+  **Hall of fame** (`#mapFame`, lilla baggrund): guld-titel og et 2D-podie 2 · 1 · 3 (`.podium`/`.step`: sølv, guld, bronze med tallet i Luckiest Guy) med de 3
   bedste spilleres avatarer SMÅ og STILLE (`AV.draw`, 96 px) oven på trinene – `showHallOfFame()` fylder `.famers i` i rækkefølgen 1., 2., 3. (1. plads er
-  først i DOM'en; CSS `order` sætter den i midten). **Shop** (`#mapShop`, guld): en 2D-markedsbod i inline SVG (`.shopArt`: stribet markise, guldmønt-skilt,
+  først i DOM'en; CSS `order` sætter den i midten). **Shop** (`#mapShop`, brun-guld baggrund): en 2D-markedsbod i inline SVG (`.shopArt`: stribet markise, guldmønt-skilt,
   tre bolde, disk og en møntstak). De gamle 3D-øer til shop/fame er fjernet (opskrifterne `SPECIAL` i `map-bake-hook.js` kan stadig bage dem).
 - **Menuens rækker:** Nye menupunkter er rækker i `#menuList`
   (INGEN overskrifter i listen længere – "Your stuff" og "Music & sound" er fjernet efter ejerens ønske; rækkerne: Avatar, Ball style, Music,

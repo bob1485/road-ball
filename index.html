@@ -1366,7 +1366,7 @@
   @media (max-width: 700px) { #startAv { --avd: 88px; margin-bottom: 14px; } #startName { font-size: 17px; padding: 6px 17px; } }
   @media (max-width: 700px) { #startLevel { --avd: 88px; } }
   @media (max-height: 500px) { #startLevel { --avd: 54px; } #startIsle { width: min(300px, 29vh); margin-bottom: -9%; } .slStage { padding-top: 8px; } #startLevel { margin-bottom: 8px; } #startName { font-size: 15px; padding: 5px 14px; } }
-  /* Navigation øverst til venstre: kort-skærmen har "☰ Menu" (guldkant), forsiden og dødsskærmen "← Back" til kortet
+  /* Navigation øverst til venstre: kort-skærmen har "☰ Menu", forsiden og dødsskærmen "← Back" til kortet
      (ingen kant, som undermenuernes Back). */
   .navPill { position: fixed; z-index: 41; top: max(8px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); height: 46px;
              display: none; align-items: center; gap: 8px; margin: 0; padding: 0 18px 0 14px; border-radius: 999px; cursor: pointer;
@@ -1375,7 +1375,7 @@
              -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .navPill .ico { font-size: 20px; line-height: 1; }
   .navPill:active { transform: translateY(2px); }
-  #startBack { background: #222a40f2; border: 0; box-shadow: 0 3px 0 #0007; }
+  #startBack, #mapMenu { background: #222a40f2; border: 0; box-shadow: 0 3px 0 #0007; } /* ingen kant (ejerens ønske – også kortets Menu-knap) */
   body.mapOpen:not(.menuOpen) #mapMenu { display: flex; }
   body:not(.mapOpen):not(.menuOpen):not(.playing) #startBack { display: flex; }
   @media (min-width: 701px) and (min-height: 501px) { /* desktop: under top-rammen */
@@ -1447,16 +1447,16 @@
   #mapBtns { --bh: 150px; grid-template-columns: 1fr 1fr; gap: 14px; width: 0; min-width: calc(100% + 16px); margin: 0 -8px 40px; }
   .mapBtn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: var(--bh);
             min-width: 0; box-sizing: border-box; margin: 0; padding: calc(var(--bh) * .07) 6px 0; overflow: hidden; border-radius: 18px; cursor: pointer;
-            color: #fff; border: 2px solid var(--edge); box-shadow: 0 5px 0 #0008, 0 0 22px var(--glow), inset 0 1px 0 #ffffff30;
+            color: #fff; border: 0; box-shadow: 0 5px 0 #0008, inset 0 1px 0 #ffffff30; /* ingen kant eller farvet glød (ejerens ønske) */
             -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .12s, filter .12s; }
   .mapBtn:hover { transform: translateY(-3px); filter: brightness(1.1); }
-  .mapBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #0008, 0 0 16px var(--glow), inset 0 1px 0 #ffffff30; }
+  .mapBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #0008, inset 0 1px 0 #ffffff30; }
   .mapBtn:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
   .mbLbl { position: relative; z-index: 1; font: calc(var(--bh) * .145)/1 'Luckiest Guy', system-ui, sans-serif; letter-spacing: .5px; white-space: nowrap;
            padding-top: .12em; text-shadow: 0 2px 0 #0009, 0 0 10px #0006; }
-  .fameBtn { --edge: #b48cff; --glow: #9b5bff66; background: radial-gradient(90% 75% at 50% 100%, #9b5bff70, transparent 72%), linear-gradient(180deg, #2d1d55, #130c28); }
+  .fameBtn { background: radial-gradient(90% 75% at 50% 100%, #9b5bff70, transparent 72%), linear-gradient(180deg, #2d1d55, #130c28); }
   .fameBtn .mbLbl { color: #ffd23f; }
-  .shopBtn { --edge: #ffd23f; --glow: #ffb80055; background: radial-gradient(90% 75% at 50% 100%, #ffb80050, transparent 72%), linear-gradient(180deg, #3a2a12, #170f06); }
+  .shopBtn { background: radial-gradient(90% 75% at 50% 100%, #ffb80050, transparent 72%), linear-gradient(180deg, #3a2a12, #170f06); }
   .shopArt { display: block; width: auto; height: calc(var(--bh) * .66); max-width: 100%; margin-bottom: -1px; }
   /* 2D-podiet: 2 · 1 · 3 (1. plads er først i DOM'en – showHallOfFame() fylder pladserne i rækkefølge), avataren står oven på sit trin */
   .podium { display: flex; align-items: flex-end; justify-content: center; width: 92%; }
