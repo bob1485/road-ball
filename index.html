@@ -1346,7 +1346,7 @@
   }
   /* Forsiden: spillerens avatar over logoet (samme ring som i menuen, levende) og en Map-knap ved Start (ejerens ønske, dec. 2026) */
   #startAv { --avd: 96px; position: relative; flex: none; width: var(--avd); height: var(--avd); margin: 0 0 18px; padding: 0; border: 0; border-radius: 50%;
-             background: none; cursor: pointer; transition: transform .12s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+             background: none; cursor: pointer; transition: transform .12s, rotate .18s ease-out; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   #startAv:hover { transform: scale(1.05); }
   #startAv:active { transform: scale(.94); }
   #startAv:focus-visible { outline: 3px solid #fff; outline-offset: 10px; }
@@ -1473,6 +1473,7 @@
   .lvlMap .node:focus-visible { outline: none; }
   .lvlMap .node:focus-visible .lbl { outline: 3px solid #fff; outline-offset: 3px; }
   .lvlMap .node.buyable:active .tileBuy { transform: translateY(2px); box-shadow: 0 1px 0 #a85d00; }
+  .lvlMap .node .tileBuy.say { background: #111833f2; color: #ffd23f; box-shadow: 0 3px 0 #0008, inset 0 0 0 1.5px #ffd23f66; } /* "🎉 Desert unlocked!" / "You need 250 more 🪙 …" */
   /* Låste baner: øen er grå og mørk med en stor lås; baner, der kan købes, er lidt lysere og har Buy-pillen under navnet */
   .lvlMap .node.locked img { filter: grayscale(.85) brightness(.55); }
   .lvlMap .node.locked.buyable img { filter: grayscale(.6) brightness(.72); }
@@ -1537,31 +1538,36 @@
     #mapPin { width: 46px; height: 57px; margin-left: -23px; }
     #mapPin .avRing { width: 46px; height: 46px; }
   }
-  /* Spillerens plads på World Scores (ejerens ønske, dec. 2026): en lille guld-plade, der sidder FAST forneden på ens egen avatar – overalt
+  /* Spillerens plads på World Scores (ejerens ønske, dec. 2026): en lille guld-plade forneden på ens egen avatar – overalt. Den dækker IKKE avataren
+     (den sidder på ringens nederste kant, uden for ansigtet), og den smelter sammen med ringen og guld-pilen nedenunder (ejerens ønske): ingen mørk kant,
+     pladen ender i pilens guld (#ffd23f), og pilen kommer lige ud af dens bund – ring, plade og pil er ét mærke. --rg = hvor pladens top sidder.
      (top-rammen, menuen, avatar-editoren, Hall of fame, forsiden, kortets nål og dødsskærmen). "#12" i top 99, ellers "99+" i sølv; ingen
      online-score endnu = ingen plade. showMyRank() skriver den, loadMyRank() henter pladsen. Størrelsen følger avataren (--rt). */
-  .rankTag { position: absolute; z-index: 3; left: 50%; bottom: 0; transform: translate(-50%, 42%); padding: .17em .5em .15em; border-radius: 999px;
+  .rankTag { position: absolute; z-index: 3; left: 50%; top: calc(100% + var(--rg, 1px)); transform: translateX(-50%); padding: .17em .5em .15em; border-radius: 999px;
              font: 900 var(--rt, 12px)/1 system-ui, -apple-system, sans-serif; letter-spacing: .3px; white-space: nowrap; font-variant-numeric: tabular-nums;
-             background: linear-gradient(180deg, #ffe680, #ffb21a); color: #2a1200; text-shadow: none; box-shadow: 0 0 0 2px #18203a, 0 2px 5px #000a; pointer-events: none; }
+             background: linear-gradient(180deg, #fff2a8, #ffd23f 70%); color: #2a1200; text-shadow: none; box-shadow: inset 0 1px 0 #fff8, 0 2px 4px #0007; pointer-events: none; }
   .rankTag[hidden] { display: none; }
-  .rankTag.far { background: linear-gradient(180deg, #f4f6fa, #aab4c4); color: #18203a; }
   .rankTag.pop { animation: rtPop .6s cubic-bezier(.2,1.8,.4,1); }
-  @keyframes rtPop { from { transform: translate(-50%, 42%) scale(.4); } }
+  @keyframes rtPop { from { transform: translateX(-50%) scale(.4); } }
   .rankHost { position: relative; display: block; flex: none; line-height: 0; }
-  .hudRank { --rt: 10px; }
-  .mRow .rIco { position: relative; --rt: 10px; }
-  .avHead .pStage { --rt: 17px; }
-  #fameAv { --rt: 16px; }
+  .hudRank { --rt: 9px; --rg: -1px; }
+  .mRow .rIco { position: relative; --rt: 9px; --rg: -3px; }
+  .avHead .pStage { --rt: 16px; --rg: 1px; }
+  #fameAv { --rt: 15px; }
   #startAv { --rt: 14px; }
   #mapPin .avRing { --rt: 11px; }
-  #dIco { --rt: 16px; }
-  body.hasRank #startAv .pinTip { top: calc(100% + 11px); }   /* pilene under avataren rykker lidt ned, så pladen ikke dækker dem */
-  body.hasRank #mapPin::after { bottom: -7px; }
-  body.hasRank #dIco { margin-bottom: 14px; }                    /* lidt luft mellem pladen og "BANG!" */
+  #dIco { --rt: 15px; }
+  /* pilen kommer ud af pladens bund (forsiden og kortets nål), og overskrifter/tekst under avataren rykker lidt ned */
+  body.hasRank #startAv .pinTip { top: calc(100% + 19px); }
+  body.hasRank #mapPin::after { bottom: auto; top: 66px; }
+  body.hasRank #dIco { margin-bottom: 26px; }
+  body.hasRank .avHead .pStage { margin-bottom: 22px; }
+  body.hasRank .fameCard { padding-top: calc(var(--avd) * .5 + 36px); }
+  @media (max-width: 700px) { body.hasRank #mapPin::after { top: 60px; } }
   @media (max-height: 500px) {
     #startAv, #dIco { --rt: 10.5px; }
-    body.hasRank #startAv .pinTip { top: calc(100% + 8px); }
-    body.hasRank #dIco { margin-bottom: 8px; }
+    body.hasRank #startAv .pinTip { top: calc(100% + 14px); }
+    body.hasRank #dIco { margin-bottom: 18px; }
   }
   @media (prefers-reduced-motion: reduce) { .rankTag.pop { animation: none; } }
 </style>
@@ -5656,7 +5662,7 @@ function buyLevel(it, btn, say = shopMsg) { // (say: hvor beskeden vises – sho
   saveWallet();
   updateLevelUI();
   loadStartLevel();
-  if (document.body.classList.contains('mapOpen')) mapCenter(); else pickMusic(startLevel); // kortet/forsiden står på den købte bane – med dens musik
+  if (document.body.classList.contains('mapOpen')) mapGo(LEVEL_ORDER.indexOf(startLevel)); else pickMusic(startLevel); // kortet (nålen hopper derover)/forsiden står på den købte bane – med dens musik
   say(say === shopMsg ? `🎉 ${it.name} unlocked! Press Start to play it` : `🎉 ${it.name} unlocked!`); // (på forsiden bliver knappen lige nedenunder til Start)
 }
 // Mønter springer ud fra knappen i en bue og falder ned
@@ -8773,18 +8779,27 @@ function pickLevel(lvl) {
       sfxNope();
       return;
     }
-    // Kan købes: åbn shoppen med banen valgt
-    if (el('shopPanel').classList.contains('hidden')) openPanel('shop');
-    renderShop();
-    shopMsg(info.shopHint);
-    const card = el('shopGrid').querySelector(`.shopCard[data-level="${lvl}"]`);
-    if (card) { card.classList.add('focus'); setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); }
+    mapBuy(lvl); // kan købes: købes med det samme (ejerens ønske, dec. 2026 – før åbnede den shoppen)
     return;
   }
   startLevel = lvl;
   localStorage.setItem('roadball-level', lvl);
   updateLevelUI();
   showStartScreen();
+}
+// Køb en bane direkte på kortet (ejerens ønske, dec. 2026): et tryk på den midterste ø – eller dens Buy-pille – køber den (1. tryk på en nabo drejer
+// den bare ind, så man ikke kommer til at købe). Mønterne flyver ud af pillen, låsen og det grå forsvinder, avatar-nålen hopper over til banen, og
+// "🎉 X unlocked!" står et øjeblik under navnet. Mangler der mønter, ryster øen, og pillen siger, hvor mange der mangler (mapSay).
+let mapSayT = 0;
+function mapBuy(lvl) {
+  const it = SHOP_LEVELS.find(x => x.level === lvl), node = $(LEVEL_INFO[lvl].tile);
+  if (!it) return;
+  buyLevel(it, node.querySelector('.tileBuy') || node, html => mapSay(node, html));
+  if (!unlocked[lvl]) { node.classList.remove('nope'); void node.offsetWidth; node.classList.add('nope'); }
+}
+function mapSay(node, html) { // (kun egne tekster og mønt-ikonet)
+  node.querySelector('.sub').innerHTML = `<span class="tileBuy say">${html}</span>`;
+  clearTimeout(mapSayT); mapSayT = setTimeout(updateLevelUI, 2600);
 }
 // Tilbage til forsiden (logo, Start og Menu) med den valgte bane klar i baggrunden – ingen gammel dødsskærm eller score
 function showStartScreen() {
@@ -8848,7 +8863,32 @@ function stepLevel(dir) { return LEVEL_ORDER[LEVEL_ORDER.indexOf(slLevel || star
 let slBusy = false, slPrep = 0;
 const slEls = () => [$('startIsle'), $('startName')];
 const slWidth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.min(innerWidth * .55, 360);
-function slSet(x) { for (const e of slEls()) e.style.transform = x ? `translateX(${x}px)` : ''; }
+function slSet(x) {
+  for (const e of slEls()) e.style.transform = x ? `translateX(${x}px)` : '';
+  $('startAv').style.rotate = x ? `${Math.max(-9, Math.min(9, x / 14)).toFixed(1)}deg` : ''; // avataren læner sig med, mens øen trækkes
+}
+// Avataren på forsiden, når man skifter bane (ejerens ønske, dec. 2026): den HOPPER over til den nye ø – op, mens den gamle ø glider væk, læner sig mod
+// den nye, der kommer ind, og lander med et lille squash. I enden af rækken ryster den kort på hovedet ("ikke flere baner"). Avataren er ikke med i
+// slEls (den bliver stående i midten); hoppet er en Web Animation på transform, lænet under træk er CSS-egenskaben rotate.
+function slAvHop(dir) {
+  const av = $('startAv'); av.style.rotate = '';
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const h = av.offsetHeight * .55, lean = dir * 10;
+  av.animate([
+    { transform: 'none' },
+    { transform: `translateY(4px) scale(1.06, .92)`, offset: .1 },                        // sætter af
+    { transform: `translateY(${-h}px) rotate(${lean}deg) scale(.96, 1.06)`, offset: .42 },  // i luften, læner sig mod den nye ø
+    { transform: `translateY(${-h * .35}px) rotate(${lean * .4}deg)`, offset: .72 },
+    { transform: `translateY(3px) scale(1.1, .88)`, offset: .86 },                         // lander
+    { transform: 'none' },
+  ], { duration: 560, easing: 'ease-in-out' });
+}
+function slAvNope(dir) {
+  const av = $('startAv'); av.style.rotate = '';
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  av.animate([{ transform: 'none' }, { transform: `rotate(${-dir * 9}deg)` }, { transform: `rotate(${dir * 6}deg)` }, { transform: `rotate(${-dir * 3}deg)` }, { transform: 'none' }],
+    { duration: 380, easing: 'ease-in-out' });
+}
 function slSlide(x0, x1, o0, o1, ms, easing) { // flyt øen og navnet (Web Animations – kun transform/opacity)
   slSet(0);
   return Promise.all(slEls().map(e => e.animate([{ transform: `translateX(${x0}px)`, opacity: o0 }, { transform: `translateX(${x1}px)`, opacity: o1 }],
@@ -8860,12 +8900,14 @@ async function changeLevel(dir, fromX = 0) {
   const next = stepLevel(dir);
   slBusy = true;
   if (!next) { // ingen bane den vej: et lille skub og tilbage
+    slAvNope(dir);
     await slSlide(fromX, fromX ? 0 : -dir * 22, 1, 1, fromX ? 220 : 110, 'ease-out');
     if (!fromX) await slSlide(-dir * 22, 0, 1, 1, 160, 'ease-in-out');
     slClear(); slBusy = false; return;
   }
   const W = slWidth();
   pickMusic(next); // banens musik med det samme (ejerens ønske)
+  slAvHop(dir);
   await slSlide(fromX, -dir * W, 1, 0, 160, 'cubic-bezier(.4,0,1,1)');
   if (unlocked[next]) { startLevel = next; localStorage.setItem('roadball-level', next); updateLevelUI(); }
   showStartIsle(next);
@@ -9005,14 +9047,14 @@ if (!/^[0-9a-z]{10}$/.test(playerId || '')) {
 }
 // ---------- Spillerens plads på World Scores (ejerens ønske, dec. 2026) ----------
 // Pladsen = 1 + antal spillere med en højere score end ens egen online-score (lige scorer deler plads). Der hentes højst 99 rækker med kun
-// scoren, så kaldet er lille: er der 99 eller flere foran, er man "99+". myRank: 0 = ingen online-score endnu (ingen plade), 100 = 99+.
+// scoren, så kaldet er lille: er der 99 eller flere foran, er man "99+" (samme guld – pladen smelter sammen med ringen og pilen). myRank: 0 = ingen online-score endnu (ingen plade), 100 = 99+.
 // Den sidst kendte plads gemmes (roadball-rank), så pladen står der med det samme næste gang. Hentes ved start, efter hver sendt score
 // og når kortet vises (højst én gang i minuttet).
 let myRank = Math.max(0, Math.min(100, Math.floor(+localStorage.getItem('roadball-rank')) || 0)), rankAt = 0;
 function showMyRank(pop) {
   const txt = myRank <= 0 ? '' : myRank <= 99 ? '#' + myRank : '99+';
   for (const t of document.querySelectorAll('.rankTag')) {
-    t.textContent = txt; t.hidden = !txt; t.classList.toggle('far', myRank > 99);
+    t.textContent = txt; t.hidden = !txt;
     if (pop && txt) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
   }
   document.body.classList.toggle('hasRank', !!txt);

@@ -53,6 +53,14 @@ Mobil og desktop må gerne se forskellige ud – brug det, når det giver en bed
   højre, medalje på avataren, scoren under og "YOU" øverst. Avataren tegnes i 256×256, så den er skarp. Mens listen hentes står "Loading…", er den tom
   "No scores yet", og fejler hentningen "Could not load the Hall of fame" (`#fameEmpty`);
   til sidst en sej neon-knap til **World Scores** (`#fameScores.onlineBtn`: blå-lilla med 🌍 og en pulserende LIVE-prik; Back fra World Scores → Hall of fame).
+- **Pladsen på World Scores på spillerens avatar (ejerens ønske, dec. 2026):** en lille guld-plade (`.rankTag`) forneden på ens EGEN avatar overalt
+  (top-rammen, menuens Avatar-række, avatar-editoren, Hall of fame-kortet, forsiden, kortets nål og dødsskærmen) – "#12" i top 99, ellers "99+";
+  ingen online-score endnu = ingen plade. Den må IKKE dække avataren (sidder på ringens nederste kant, uden for ansigtet), og den SMELTER SAMMEN med
+  ringen og guld-pilen (ejeren): ingen mørk kant, pladen ender i pilens guld #ffd23f, og pilen kommer lige ud af dens bund (`body.hasRank` rykker
+  forsidens `.pinTip` og kortets `#mapPin::after` ned under pladen og giver luft under avataren på dødsskærmen, i Hall of fame og i editoren).
+  `loadMyRank()` henter ens egen online-score og højst 99 rækker med en højere score (plads = antal foran + 1; lige scorer deler plads) – ved start,
+  efter hver sendt score og når kortet vises (højst én gang i minuttet); `showMyRank()` skriver pladerne. Tests: falsk svar på `username=eq.` og
+  `score=gt.` (rank-test.mjs) – aldrig den rigtige liste.
 - **Online leaderboard-panelet** (`#onlineList`): top 10 som kort med STORE avatarer (88 px for top 3 med guld/sølv/bronze-kant, ellers 72 px),
   "YOU" under ens egen avatar. Refresh-knappen er en gylden pille, hvis pil snurrer, mens listen hentes (`.loading`).
   Tastaturstyring (← → / A D, mellemrum, M = mute). Musen er skjult under spil (`body.playing`), synlig ved død og i menuen.
@@ -158,7 +166,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `rullebane-best`, `roadball-top5`, `roadball-volume`, `roadball-jungle` ('1' = Jungle låst op),
   `roadball-ice` ('1' = Isverdenen låst op), `roadball-candy` ('1' = Candy Land låst op), `roadball-desert` ('1' = Ørkenen låst op),
   `roadball-sea` ('1' = Undervandsverdenen låst op), `roadball-spooky` ('1' = Halloween låst op), `roadball-circus` ('1' = Frugt-cirkus låst op),
-  `roadball-psych` ('1' = Psykedelisk låst op), `roadball-level` (valgt startbane: city/jungle/ice/candy/desert/sea/spooky/circus/psych), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-coin-tip` (bruges ikke længere – mønt-tippet "Finish the level!" er fjernet efter ejerens ønske; vis det ALDRIG igen), `roadball-jump-tip`, `roadball-installed` ('1' = Chrome/Edge har meldt spillet installeret som app → installér-knappen skjules). Omdøb dem aldrig – så mister spillerne deres ting.
+  `roadball-psych` ('1' = Psykedelisk låst op), `roadball-rank` (sidst kendte plads på World Scores: 0 = ingen, 1–99, 100 = 99+), `roadball-level` (valgt startbane: city/jungle/ice/candy/desert/sea/spooky/circus/psych), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-coin-tip` (bruges ikke længere – mønt-tippet "Finish the level!" er fjernet efter ejerens ønske; vis det ALDRIG igen), `roadball-jump-tip`, `roadball-installed` ('1' = Chrome/Edge har meldt spillet installeret som app → installér-knappen skjules). Omdøb dem aldrig – så mister spillerne deres ting.
 - **Baner – ét sted:** `LEVEL_ORDER` (rækkefølgen) og `LEVEL_LEN` (1000 m) styrer alt: `LEVEL_BEGIN`, `levelEnd(id)`, `levelAt(z)`,
   `LEVEL_START` (100 m inde) og `unlocked` (fra `roadball-<bane>`) udregnes af dem. `CITY…CIRCUS_END`-konstanterne er bare `levelEnd()`.
 - **Tema per bane:** tabellen `THEMES` (himmel, lys, tåge, `night` = stjerner/måne, `fx(k)` = banens egne himmel-effekter, k = 0–1).
@@ -391,7 +399,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   forsiden. Størrelse 96/88 px, 54 px på skrå telefon (øen er mindre dér, så Start kan ses). Ikke på dødsskærmen (den har sin egen avatar).
   **Skift bane på forsiden** (ejerens ønske, dec. 2026): stryg til venstre = næste bane, til højre = forrige (øen og navnet følger fingeren, `changeLevel()`);
   på desktop (`pointer: fine`) runde pile ‹ › ved siden af øen (`#slPrev`/`#slNext`, skjules i enderne) og piletasterne ← →. ALLE baner – også de låste
-  (ejerens ønske, `stepLevel()`); i enderne giver øen lidt efter og glider tilbage. En åben bane gemmes som valgt, så kortets nål følger med.
+  (ejerens ønske, `stepLevel()`); i enderne giver øen lidt efter og glider tilbage. **Avataren hopper med** (ejerens ønske): `slAvHop(dir)` – op, mens
+  den gamle ø glider væk, læner sig mod den nye og lander med et squash (0,56 s); i enden ryster den på hovedet (`slAvNope`); under et træk læner den
+  sig med (CSS `rotate` i `slSet`). Den er ikke med i `slEls()` – den bliver i midten. En åben bane gemmes som valgt, så kortets nål følger med.
   **Låste baner på forsiden:** `slLevel` = banen, forsiden viser (kan være låst; `startLevel` er altid en åben bane). `showStartIsle(lvl)` gør øen grå med
   en stor lås (`.slLock`, `#startLevel.locked`), viser "🔒 Finish X to unlock" (+ " – or buy it") i stedet for styrings-pillen (`#slNeed`, `#msg.need`), og
   Start bliver "Buy · pris 🪙" – præcis som shoppens Buy-knap, ingen indkøbsvogn. Et tryk på Buy KØBER banen med det samme (ejerens ønske – før åbnede den shoppen): `slLockedTap(true)` → `buyLevel(it, btn, slSay)`, mønterne flyver, øen hopper, knappen bliver Start, og pillen siger "🎉 X unlocked!" (eller "You need N more 🪙 for X" + ryst) i 2,6 s. Mellemrum/Enter køber ALDRIG (kun ryst), og et dobbelttryk lige efter købet starter ikke banen (`slBoughtAt`) eller en grå "🔒 Locked", der ryster (`slLockedTap()`; også mellemrum/Enter
@@ -401,7 +411,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (avataren/Start). Pilene `blur()`'es efter et klik, så mellemrum stadig starter. 3D-banen bygges først 0,5 s efter sidste skift (`reset()`; Start bygger den alligevel).
 - **Back går tilbage til dér, man kom fra (ejerens regel):** `openPanel()` husker for hver undermenu, hvor den blev åbnet fra (`panelTrail`: 'out' = uden
   for menuen – forsiden, kortet eller dødsskærmen –, null = menuen, ellers en anden undermenu), og `panelBack()` (Back-knappen, tryk på baggrunden,
-  Escape) går dertil. Fx: forsidens avatar → avatar-menuen → Back → forsiden; dødsskærmens avatar (`#dIco`, en knap – ejerens ønske, dec. 2026; INGEN blyant/edit-knap på avataren, ejeren fjernede den) → avatar-menuen → Back → dødsskærmen med Restart; kortets bane til salg → shoppen → Back → kortet; Ball style → låst
+  Escape) går dertil. Fx: forsidens avatar → avatar-menuen → Back → forsiden; kortets Shop → shoppen → Back → kortet; dødsskærmens avatar (`#dIco`, en knap – ejerens ønske, dec. 2026; INGEN blyant/edit-knap på avataren, ejeren fjernede den) → avatar-menuen → Back → dødsskærmen med Restart; Ball style → låst
   mønster → shoppen → Back → Ball style. Nye veje ind i en undermenu skal bare kalde `openPanel()` – så virker Back af sig selv.
   Styringen vises i et lille mørkt kort (`#msg .ctlHint`) med kopier af de rigtige knapper: mobil "[◀][▶] Hold to steer  [⭐] Star power",
   desktop "[←][→] Steer  [Space] Star power". Ingen lange sætninger; kortet holder sig på én linje fra 360 px (ombrydes pænt på mindre skærme).
@@ -578,14 +588,18 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   **Karrusellen** (ejerens ønske, dec. 2026 – afløste stien i zigzag): øerne står på en usynlig ring, der drejer – INGEN prikker eller streg (ejeren
   fjernede den prikkede ring). Den valgte bane står STOR i midten lige under Hall of fame og Shop; naboerne er mindre, lidt højere og bagved (ude i kanten,
   klippet af skærmen), og længere ude toner de ud – kun den midterste viser navn og Buy. `layoutMap()` (ved ny bredde/højde) sætter `--n` = den
-  midterste øs størrelse – så stor som pladsen under knapperne tillader (hele karrusellen kan ses uden at rulle; højst 66 % af bredden, mindst 150 px;
-  skrå telefon: halv skærmhøjde, og der rulles). `placeMap()` flytter øerne efter `mapPos`
+  midterste øs størrelse – den FYLDER skærmhøjden ud (ejerens ønske, dec. 2026): hele pladsen under Hall of fame/Shop ned til 22 px fra bunden
+  (karrusellen er `.8N + 108` høj – Buy-pillen slutter ved ca. `.8N + 104`), øens tegning (ca. 72 % af billedet) holder mindst 20 px fra siderne,
+  højst 560 px, mindst 150 px; skrå telefon: der rulles, og karrusellen fylder skærmhøjden, når den er rullet frem (16 px luft). På en smal skærm står
+  naboerne tættere på (`step` = min(.78N, halv bredde + .218N − 44)), så de stadig titter ca. 44 px ind fra kanten. Øernes billeder er 1024 px
+  (`map-bake.mjs`, `SIZE`), så den store ø er skarp. `placeMap()` flytter øerne efter `mapPos`
   (banen i midten, et kommatal mens den drejer; vinkel `MAP_A` = 40° mellem øerne) – KUN transform/opacity. Kortet starter fra toppen
   (`body.mapOpen #overlayInner { justify-content: flex-start }`), og karrusellen går fra kant til kant (`overflow: hidden`).
   **Drej den:** stryg/træk til siden (følger fingeren/musen, et hurtigt svirp drejer et par øer videre, i enderne giver den kun lidt efter), tryk på en
   nabo-ø, pilene ‹ › ud for navnet (kun med mus/trackpad, `#mapPrev`/`#mapNext`, skjules i enderne) eller piletasterne. **1. tryk på en ø drejer den ind
   i midten, 2. tryk (på den midterste) åbner den** (ejerens ønske): åben bane → forsiden med banen, låst bane → ryster (`nope` – på billedet og navnet,
-  ikke på selve øen, som karrusellen flytter), bane til salg → shoppen (Back → kortet). Drejer karrusellen hen til en åben bane, bliver den
+  ikke på selve øen, som karrusellen flytter), bane til salg → KØBES med det samme (ejerens ønske, dec. 2026 – også et tryk på dens Buy-pille; `mapBuy()`: mønterne flyver,
+  låsen forsvinder, nålen hopper derover, og "🎉 X unlocked!" står et øjeblik under navnet; mangler der mønter, ryster øen, og pillen siger hvor mange – `mapSay()`). Drejer karrusellen hen til en åben bane, bliver den
   valgt MED DET SAMME (`roadball-level`, guld-navnet – i `mapGo()`); en låst bane kan stå i midten uden at blive valgt. Når kortet vises, står den valgte bane i
   midten (`mapCenter()`); kommer man tilbage fra en bane, og skærmen er for lav, rulles karrusellen frem. Et træk er aldrig et tryk.
   Under den midterste ø står navnet i en mørk pille (guld for den valgte bane) og evt. Buy-pillen (`.sub`). Spillerens avatar står som en hoppende nål
