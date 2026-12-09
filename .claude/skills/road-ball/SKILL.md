@@ -394,7 +394,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (ejerens ønske, `stepLevel()`); i enderne giver øen lidt efter og glider tilbage. En åben bane gemmes som valgt, så kortets nål følger med.
   **Låste baner på forsiden:** `slLevel` = banen, forsiden viser (kan være låst; `startLevel` er altid en åben bane). `showStartIsle(lvl)` gør øen grå med
   en stor lås (`.slLock`, `#startLevel.locked`), viser "🔒 Finish X to unlock" (+ " – or buy it") i stedet for styrings-pillen (`#slNeed`, `#msg.need`), og
-  Start bliver "🛒 Buy · pris 🪙" (åbner shoppen med banen, Back → forsiden) eller en grå "🔒 Locked", der ryster (`slLockedTap()`; også mellemrum/Enter
+  Start bliver "Buy · pris 🪙" – præcis som shoppens Buy-knap, ingen indkøbsvogn (åbner shoppen med banen, Back → forsiden) eller en grå "🔒 Locked", der ryster (`slLockedTap()`; også mellemrum/Enter
   via `start()`). Musikken spilles som smagsprøve, 3D-banen bygges ikke. Køber man banen, får den Start med det samme (`updateLevelUI()` → `showStartIsle`).
   Back til kortet står på den viste bane (også en låst), nålen på den valgte (`mapCenter(lvl)`). Forsidens `#overlay` har
   `touch-action: pan-y` (vandrette strygninger når frem til siden, lodret rulning virker stadig); et tryk, der blev til en strygning, trykker ikke på noget

@@ -1361,7 +1361,7 @@
   body:not(.mapOpen):not(.menuOpen):not(.playing):not(.dead):not(.subOpen) #overlay { touch-action: pan-y; }
   .slArrow { display: none; }
   /* Låste baner står også i forsidens række (ejerens ønske, dec. 2026): øen er grå og mørk med en stor lås og et mørkt navn (som på kortet), og
-     Start bliver "🛒 Buy · pris" (kan købes – åbner shoppen med banen) eller en grå "🔒 Locked" (gennemfør banen før – ryster). */
+     Start bliver "Buy · pris 🪙" som i shoppen (kan købes – åbner shoppen med banen) eller en grå "🔒 Locked" (gennemfør banen før – ryster). */
   .slLock { display: none; }
   #msg .slNeed { display: none; color: #c9cfe6; }                                   /* låst bane: "🔒 Finish Jungle to unlock" i stedet for styringen */
   #msg.need .onDesk, #msg.need .onTouch { display: none; }
@@ -1376,6 +1376,7 @@
   #btnPlay.buy { width: auto; min-width: 230px; padding: 0 26px; gap: 12px; }        /* "Buy · 1250" på én linje */
   @media (max-width: 700px) { #btnPlay.buy { width: 100%; } }                          /* telefon: hele bredden som Start */
   #btnPlay.buy .lbl { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  #btnPlay.buy .ico { display: none; }                                                /* som shoppens Buy-knap: ingen indkøbsvogn (ejerens ønske) */
   #btnPlay.buy .coin { width: .8em; height: .8em; }
   #startIsle.nope, #btnPlay.nope { animation: shake .3s; }
   @media (max-height: 500px) { #startLevel.locked .slLock { top: 66%; width: 34px; height: 34px; margin: -17px 0 0 -17px; font-size: 18px; } }
@@ -8766,8 +8767,8 @@ function showStartIsle(lvl = startLevel) {
   sl.toggle('locked', locked); sl.toggle('buyable', buy);
   if (!document.body.classList.contains('dead')) { // (dødsskærmen har Restart)
     bp.classList.toggle('locked', locked && !buy); bp.classList.toggle('buy', buy);
-    bp.querySelector('.ico').textContent = buy ? '🛒' : locked ? '🔒' : '▶';
-    if (buy) bp.querySelector('.lbl').innerHTML = `Buy · ${info.price} ${COIN}`; // (kun egne tal og ikonet – ingen tekst udefra)
+    bp.querySelector('.ico').textContent = buy ? '' : locked ? '🔒' : '▶';
+    if (buy) bp.querySelector('.lbl').innerHTML = `Buy · ${fmtN(info.price)} ${COIN}`; // præcis som shoppens knap (kun egne tal og ikonet – ingen tekst udefra)
     else bp.querySelector('.lbl').textContent = locked ? 'Locked' : 'Start';
     bp.title = locked ? info.lockedHint || '' : '';
     $('slNeed').textContent = locked ? `🔒 ${info.need} to unlock${buy ? ' – or buy it' : ''}` : '';
