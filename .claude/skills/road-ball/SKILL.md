@@ -526,8 +526,12 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   springer ud, `sfxDiamond`). Diamanten EKSPLODERER, når man tager den (ejerens ønske, dec. 2026): `skyGemBurst()` – den svulmer et øjeblik og springer
   i 32 små diamanter (samme slibning, isblå/hvid/lyserød/lilla/mynte, lyser svagt i deres egen farve via `onBeforeCompile`, ÉT InstancedMesh =
   ét tegnekald, genbruges), der flyver ud, snurrer, falder og blinker væk og følger med fremad (`s.base`), så de ses, mens man ruller videre;
-  hvidt glimt, en tynd chokbølge-ring mod kameraet, gnisterne skydes udad, et kort slow-motion (`isle.hitStop` 0,26 s, `isle.slow`), lille kamera-ryst
-  (ikke ved "reducér bevægelse") og glas-knas (`sfxGemShatter`). Test: sky-burst.mjs (sætter bolden lige før diamanten). Bagefter ender øen. Misser man et æble eller ruller ud over kanten, falder man ned gennem skyerne
+  hvidt glimt, en tynd chokbølge-ring mod kameraet, gnisterne skydes udad og glas-knas (`sfxGemShatter`). Test: sky-burst.mjs (sætter bolden lige før diamanten).
+  **HELT GLAT (ejeren mærkede et hak, dec. 2026):** INGEN slow-motion og INTET kamera-ryst (det føltes som lag). De små diamanter og ringen laves med
+  øerne (`skyShardsMake` i `buildIsles`), så `warmIsles` bygger deres shadere i menuen; de ligger usynligt i skala 0, og første billede i himlen
+  (skyerne dækker) tegner dem én gang i normal størrelse foran kameraet (`skyShardsPrime`, tegnes straks over) – før blev materialet lavet i
+  selve øjeblikket, man tog diamanten: et frys på 370–550 ms i test-grafikken. Lav aldrig nye materialer/shadere midt i spillet. Mål hak med
+  sky-perf7.mjs (billedtider omkring diamanten, `NOWARM=1` = uden opvarmning i menuen; `GPU=1` = Macens grafikkort, men det er for hurtigt til at vise hak). Bagefter ender øen. Misser man et æble eller ruller ud over kanten, falder man ned gennem skyerne
   (`backToLevel()`) – i BEGGE tilfælde "droppes" man ned på vejen i banen lige efter, hvor man tog det episke æble (fase `'drop'`),
   LIGE NED I EN SLIM (ejerens ønske, så man starter langsomt – derfor behøves ingen tom vej): `skyLandingSlime()` lægger en slim midt
   på vejen, hvor bolden lander, og fjerner forhindringer og andre ting lige dér (bag skytæppet, så det ses ikke). Bolden falder lige ned
