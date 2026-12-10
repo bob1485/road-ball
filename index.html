@@ -7237,6 +7237,13 @@ function coinPop(pts, mult, up, coins) {
   popCur.pts.txt.data = '+' + popSum; popCur.pts.mult.textContent = popMult ? '×' + popMult : '';
   popCur.coins.txt.data = String(coins);
 }
+// World Scores blev nulstillet (ejerens ønske, 10. dec. 2026) – alle starter forfra. Én gang per browser glemmes også spillerens egne scores:
+// top 3, best og den gemte plads på listen. Mønter, skins, baner, avatar og spiller-id røres IKKE. En ny nulstilling = en ny dato her.
+const SCORE_RESET = '2026-12-10';
+if (localStorage.getItem('roadball-score-reset') !== SCORE_RESET) {
+  for (const k of ['rullebane-best', 'roadball-top5', 'roadball-rank']) localStorage.removeItem(k);
+  localStorage.setItem('roadball-score-reset', SCORE_RESET);
+}
 let best = Number(localStorage.getItem('rullebane-best') || 0);
 let top5 = JSON.parse(localStorage.getItem('roadball-top5') || '[]');
 let camX = 0, camY = 0;
