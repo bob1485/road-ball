@@ -176,7 +176,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `rullebane-best`, `roadball-top5`, `roadball-volume`, `roadball-jungle` ('1' = Jungle låst op),
   `roadball-ice` ('1' = Isverdenen låst op), `roadball-candy` ('1' = Candy Land låst op), `roadball-desert` ('1' = Ørkenen låst op),
   `roadball-sea` ('1' = Undervandsverdenen låst op), `roadball-spooky` ('1' = Halloween låst op), `roadball-circus` ('1' = Frugt-cirkus låst op),
-  `roadball-psych` ('1' = Psykedelisk låst op), `roadball-rank` (sidst kendte plads på World Scores: 0 = ingen, 1–99, 100 = 99+), `roadball-level` (valgt startbane: city/jungle/ice/candy/desert/sea/spooky/circus/psych), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-coin-tip` (bruges ikke længere – mønt-tippet "Finish the level!" er fjernet efter ejerens ønske; vis det ALDRIG igen), `roadball-jump-tip`, `roadball-installed` ('1' = Chrome/Edge har meldt spillet installeret som app → installér-knappen skjules), `roadball-score-reset` (dato for sidste nulstilling af scores: World Scores blev nulstillet
+  `roadball-psych` ('1' = Psykedelisk låst op), `roadball-rank` (sidst kendte plads på World Scores: 0 = ingen, 1–99, 100 = 99+), `roadball-level` (valgt startbane: city/jungle/ice/candy/desert/sea/spooky/circus/psych), `roadball-music` ('beat'/'track'), `roadball-wallet-tip`, `roadball-coin-tip` (bruges ikke længere – mønt-tippet "Finish the level!" er fjernet efter ejerens ønske; vis det ALDRIG igen), `roadball-jump-tip`, `roadball-installed` ('1' = Chrome/Edge har meldt spillet installeret som app → installér-knappen skjules), `roadball-slime-default` ('1' = den gamle standardbold er skiftet til Toxic Slime én gang), `roadball-score-reset` (dato for sidste nulstilling af scores: World Scores blev nulstillet
   10. dec. 2026 efter ejerens ønske – `SCORE_RESET` glemmer ÉN gang per browser `rullebane-best`, `roadball-top5` og `roadball-rank`, intet andet;
   en ny nulstilling = ny dato i `SCORE_RESET` + `supabase/reset-world-scores.sql` køres i Supabase). Omdøb dem aldrig – så mister spillerne deres ting.
 - **Baner – ét sted:** `LEVEL_ORDER` (rækkefølgen) og `LEVEL_LEN` (1000 m) styrer alt: `LEVEL_BEGIN`, `levelEnd(id)`, `levelAt(z)`,
@@ -658,6 +658,24 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Skins** har danske interne navne (`Striber`, `Prikker` …) og engelske visningsnavne i `LABELS`.
   **Sjælden style (ejerens ønske):** `Helfarvet` = "💎 Pure" til 10.000 mønter – en HELT ensfarvet bold (kun farve 1, intet bånd).
   Sjældne styles står i `RARE` og får et gyldent kort med "💎 RARE"-mærke i shoppen. Priser vises med tusindtalsskilletegn (`fmtN`).
+  **Organiske bolde (ejerens ønske, 11. dec. 2026):** 7 bløde, levende bolde, der bobler og vrikker – `organic.js` (ES-modul, importeres
+  som `./organic.js?v=N` – tæl N op ved ændringer): Toxic Slime (`Slime`, GRATIS og STANDARDBOLDEN – alle ejer den), Gummy Jelly (`Jelly`, 500),
+  Living Cell (`Cell`, 600), Molten Lava (`Lava`, 750), Plasma Core (`Plasma`, 900), Galaxy Goo (`GalaxyGoo`, 1.200), Liquid Metal (`Metal`, 1.500).
+  `ORG` (navn, pris, flad nødfarve, glødens farve) føder `PRICES`, `LABELS` og `PATTERNS` (kun en flad farve – knapperne kommer af sig selv);
+  shoppen giver dem et grønt "NEW"-mærke (`.orgTag`). Bolden bøjes på grafikkortet (3D-støj i vertex-shaderen, normaler ved små skridt) og
+  farves per style i ÉN `sPrep()` per pixel (`MeshPhysicalMaterial` + `onBeforeCompile`, spejler `orgEnv()` = en PMREM-nattehimmel, laves
+  én gang). I spillet: `orgSkin()` skifter `ball.geometry` (`orgBallGeo` 96×72) og `skinMat`; loop'et bruger `skinMat` – men STJERNEN er
+  uændret (ejerens ønske: under stjernen er bolden den sædvanlige regnbuebold, også for de organiske). `sfxLand` sparker en fjeder (`orgJ`) →
+  overfladen ryster (`uJig`) og bolden klemmes lidt (`orgSquash`, bunden bliver på vejen; kun visuelt). Shaderen bygges i forvejen:
+  `warmGlobals` (ved start), `orgSkin(true)` med `compileAsync` (når man vælger/køber en), og `warmIsles` + `orgSkin` bygger den også med
+  himlens lys (`isleScene`) – ellers hakker det, når man kommer op i himlen. Logoet og "Style your ball" tegnes LEVENDE i et lille ekstra
+  WebGL-lærred (`orgView`, laves først, når det skal bruges) og kopieres ind i `#mlBall`/`#preview`: logoets CSS-drejning og `.mlShade`
+  er slået fra for en organisk bold (`.orgBall`), den ruller i 3D i logoets egen løkke (kun mens logoet kan ses), forhåndsvisningen kun
+  mens menuen/panelet er åbent; "reducér bevægelse" = stillbilleder. Shoppens/menuens/introens billeder er færdige billeder
+  (`balls/<navn>.webp`, 256 px, lavet med organic.js) – lav dem igen, hvis en style ændres. Farvevælgere og mønsterstørrelse skjules for en
+  organisk bold (`#style.org .orgHide`); Glow gløder i boldens egen farve (`glowCol()`). Gamle spillere med den gamle standardbold (store gule/røde
+  striber uden glød) fik Toxic Slime ÉN gang (`roadball-slime-default`); har man selv valgt en bold, beholder man den.
+  Målt: 60 fps på GPU for alle styles; på swiftshader ca. 1,6 ms mere per billede end en mønster-bold, ingen nye hak.
 - **Undermenuernes fælles udseende** (ejerens ønske – Avatar og Ball style er "pimpet" med det samme som Shop og World Scores):
   overskrift med en glødende "scene" øverst og en satellit i kredsløb (`.pHead`, `.pStage`, `.pOrbit`; Avatar = avataren i en neon-pink
   ring, Ball style = bolden på en varm glødende sokkel), lille tekst + stor gradient-titel ("YOUR / AVATAR", "STYLE YOUR / BALL"). INGEN

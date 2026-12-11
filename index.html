@@ -451,6 +451,12 @@
   .mlStage { --ball: clamp(54px, 14vw, 70px); display: flex; flex-direction: column; align-items: center; align-self: stretch; margin-top: 16px; }
   .mlBallWrap { position: relative; width: var(--ball); height: var(--ball); margin-bottom: 7px; z-index: 1; }
   #mlBall { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  .orgBall .mlShade { display: none; } /* en organisk bold er lyst i 3D – ingen fast skygge ovenpå */
+  #style.org .orgHide { display: none; } /* farver og mønsterstørrelse gælder ikke en organisk bold */
+  #style:not(.org) .orgNote { display: none; }
+  .orgNote { margin: 16px 12px 4px; text-align: center; font-size: 14px; font-weight: 700; opacity: .8; }
+  .shopCard.org { position: relative; }
+  .orgTag { color: #0f2a00; background: linear-gradient(90deg, #c8ff6a, #3ddc6a); }
   .mlShade { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
              background: radial-gradient(circle at 36% 32%, #ffffff70 0, #ffffff00 38%), radial-gradient(circle at 50% 50%, #0000 52%, #00000066 100%); }
   /* Vejen er lige så bred som ROAD BALL-teksten og stikker kun lidt ud i siderne (ejerens ønske) */
@@ -1940,12 +1946,13 @@
     <hr class="mDiv pDiv stFirst">
     <div class="secHead"><span>Patterns</span></div>
     <div class="row" id="patterns"></div>
-    <hr class="mDiv pDiv">
-    <div class="secHead"><span>Pattern size</span></div>
-    <div class="row" id="sizes"></div>
-    <hr class="mDiv pDiv">
-    <div class="secHead"><span>Colors</span></div>
-    <div class="colorsBox">
+    <hr class="mDiv pDiv orgHide">
+    <div class="secHead orgHide"><span>Pattern size</span></div>
+    <div class="row orgHide" id="sizes"></div>
+    <hr class="mDiv pDiv orgHide">
+    <div class="secHead orgHide"><span>Colors</span></div>
+    <p class="orgNote">This ball has its own colors. Glow still works!</p>
+    <div class="colorsBox orgHide">
       <div class="colorPick" data-slot="c1">
         <label class="cBig" title="Pick any color"><input type="color" id="c1" aria-label="Color 1"><span class="cEdit" aria-hidden="true">✎</span></label>
         <div class="cSide"><span class="cName">Color 1</span><div class="cDots"></div></div>
@@ -1982,6 +1989,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ORG, isOrg, orgMaterial, orgUniforms, orgEnv, orgBubbles } from './organic.js?v=1'; // de organiske bolde (?v= tælles op ved ændringer)
 
 // ---------- Indstillinger ----------
 const SLOPE = 0.18;        // hvor stejl vejen er
@@ -5758,6 +5766,8 @@ const PATTERNS = {
     g.fillStyle = grad; g.fillRect(0, 0, 256, 128); g.fillStyle = '#fff';
     for (let i = 0; i < Math.round(26 * k * k); i++) { g.beginPath(); g.arc(Math.random() * 256, rand(14, 114), rand(1.4, 3.2) / k, 0, 7); g.fill(); }
   },
+  // De organiske bolde (organic.js) tegnes i 3D – her står kun en flad farve, som de gamle 2D-tegninger kan falde tilbage på
+  ...Object.fromEntries(Object.entries(ORG).map(([k, o]) => [k, g => { g.fillStyle = o.flat; g.fillRect(0, 0, 256, 128); }])),
 };
 // Et mønster på et 512×256-lærred (dobbelt opløsning, så bolden er skarp)
 function patternCanvas(pattern, c1, c2, cv = document.createElement('canvas'), size = 'big') {
@@ -5826,6 +5836,7 @@ const patternData = cv => cv.getContext('2d').getImageData(0, 0, 512, 256);
 // ---------- Butik: skins koster mønter ----------
 const el = id => document.getElementById(id);
 const PRICES = { 'Striber': 0, 'Ensfarvet': 0, 'Prikker': 50, 'Tern': 100, 'Regnbue': 250, 'Galakse': 500, 'Helfarvet': 10000 };
+for (const [k, o] of Object.entries(ORG)) PRICES[k] = o.price; // de organiske bolde (Toxic Slime er gratis – standardbolden)
 const RARE = new Set(['Helfarvet']); // sjældne styles: får et 💎 RARE-mærke og et gyldent kort i shoppen
 const fmtN = n => n.toLocaleString('en-US'); // 10000 → "10,000"
 const GLOW_PRICE = 300;
@@ -5841,6 +5852,8 @@ const SHOP_LEVELS = [
 // Navnene på skærmen (de interne navne er danske, så gamle køb stadig virker)
 const LABELS = { 'Striber': 'Stripes', 'Ensfarvet': 'Solid', 'Prikker': 'Dots', 'Tern': 'Checkers',
                  'Regnbue': 'Rainbow', 'Galakse': 'Galaxy', 'Glød': 'Glow', 'Helfarvet': '💎 Pure' };
+for (const [k, o] of Object.entries(ORG)) LABELS[k] = o.name;
+const glowCol = () => isOrg(ballStyle.pattern) ? ORG[ballStyle.pattern].glow : ballStyle.c1; // Glow: farve 1 – en organisk bold gløder i sin egen farve
 const label = item => LABELS[item] || item;
 const COIN = '<span class="coin"></span>';
 // Pung-ikonet, der går igen overalt i interfacet
@@ -5951,6 +5964,7 @@ function showWallet() {
   shownWallet = wallet;
 }
 const owned = new Set(JSON.parse(localStorage.getItem('roadball-owned') || '["Striber","Ensfarvet"]'));
+owned.add('Slime'); // Toxic Slime er gratis og standardbolden (ejerens ønske, dec. 2026) – alle ejer den
 
 function saveWallet() {
   localStorage.setItem('roadball-coins', wallet);
@@ -6021,6 +6035,11 @@ function coinBurst(fromEl) {
 const SHOP_ITEMS = [...Object.keys(PRICES).filter(n => PRICES[n] > 0).map(n => ({ id: n, price: PRICES[n] })),
                     { id: 'Glød', price: GLOW_PRICE }].sort((a, b) => a.price - b.price);
 function drawBallIcon(cv, pattern, glow) {
+  if (isOrg(pattern)) { // en organisk bold: det færdige billede
+    orgIconDraw(cv, pattern);
+    cv.style.filter = glow ? `drop-shadow(0 0 10px ${ORG[pattern].glow})` : 'drop-shadow(0 3px 4px #0008)';
+    return;
+  }
   const src = pattern === ballStyle.pattern && tcData ? tcData : patternData(patternCanvas(pattern, ballStyle.c1, ballStyle.c2, undefined, ballStyle.size));
   const p = cv.getContext('2d'), s = cv.width, r = s / 2 - 4, D = Math.round(2 * r);
   const sph = document.createElement('canvas'); sph.width = sph.height = D;
@@ -6031,7 +6050,7 @@ function drawBallIcon(cv, pattern, glow) {
   const shade = p.createRadialGradient(s * .36, s * .33, 4, s / 2, s / 2, s / 2);
   shade.addColorStop(0, 'rgba(255,255,255,0.4)'); shade.addColorStop(1, 'rgba(0,0,0,0.35)');
   p.fillStyle = shade; p.fillRect(0, 0, s, s); p.restore();
-  cv.style.filter = glow ? `drop-shadow(0 0 10px ${ballStyle.c1})` : 'drop-shadow(0 3px 4px #0008)';
+  cv.style.filter = glow ? `drop-shadow(0 0 10px ${glowCol()})` : 'drop-shadow(0 3px 4px #0008)';
 }
 function renderShop() {
   const grid = el('shopGrid');
@@ -6070,6 +6089,7 @@ function renderShop() {
     const card = document.createElement('div');
     card.className = 'shopCard' + (has ? ' isOwned' : '') + (RARE.has(it.id) ? ' rare' : '');
     if (RARE.has(it.id)) { const r = document.createElement('div'); r.className = 'rareTag'; r.textContent = '💎 RARE'; card.appendChild(r); }
+    if (isOrg(it.id)) { card.classList.add('org'); const r = document.createElement('div'); r.className = 'rareTag orgTag'; r.textContent = 'NEW'; card.appendChild(r); }
     const cv = document.createElement('canvas'); cv.width = cv.height = 140;
     drawBallIcon(cv, it.id === 'Glød' ? ballStyle.pattern : it.id, it.id === 'Glød');
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = label(it.id);
@@ -6114,27 +6134,119 @@ function updateShopUI() {
   if (!el('shopPanel').classList.contains('hidden')) renderShop();
 }
 
-const ballStyle = Object.assign({ pattern: 'Striber', c1: '#ffd166', c2: '#ef476f', glow: false, size: 'big' },
+const ballStyle = Object.assign({ pattern: 'Slime', c1: '#ffd166', c2: '#ef476f', glow: false, size: 'big' },
   JSON.parse(localStorage.getItem('rullebane-bold') || '{}'));
+// Toxic Slime blev standardbolden (ejerens ønske, 11. dec. 2026). Har man aldrig ændret sin bold (den gamle standard: store gule/røde
+// striber uden glød), får man Toxic Slime ÉN gang (roadball-slime-default). Har man selv valgt noget, beholder man det.
+if (!localStorage.getItem('roadball-slime-default')) {
+  if (ballStyle.pattern === 'Striber' && ballStyle.c1 === '#ffd166' && ballStyle.c2 === '#ef476f' && !ballStyle.glow && ballStyle.size === 'big') ballStyle.pattern = 'Slime';
+  localStorage.setItem('roadball-slime-default', '1');
+}
 if (!PATTERN_SIZES[ballStyle.size]) ballStyle.size = 'big';
-if (!owned.has(ballStyle.pattern)) ballStyle.pattern = 'Striber';
+if (!owned.has(ballStyle.pattern)) ballStyle.pattern = 'Slime';
 if (ballStyle.glow && !owned.has('Glød')) ballStyle.glow = false;
 
-// Forsidens logo: spillerens egen bold (kun mønstret – skyggen ligger fast ovenpå, så den ser ud til at rulle)
+// ---------- Organiske bolde (organic.js – ejerens ønske, dec. 2026) ----------
+// Bolden på vejen: med en organisk style får bolden en finere kugle (den bøjes på grafikkortet) og stylens materiale; mønster-bolde
+// bruger ballMat som før. skinMat = boldens materiale; loop'et skifter stadig til regnbuebolden under stjernen (uændret – ejerens ønske).
+// Ved hver landing (sfxLand → orgJ) ryster overfladen (uJig), og bolden klemmes lidt (orgSquash i loop'et, bunden bliver på vejen).
+const orgU = orgUniforms(), orgMats = {}, orgJ = { s: 0, v: 0 };
+const plainBallGeo = ball.geometry, orgBallGeo = new THREE.SphereGeometry(R, 96, 72);
+let skinMat = ballMat, orgEnvRT = null, orgBub = null;
+function orgSkin(warm) {
+  const key = ballStyle.pattern, org = isOrg(key);
+  if (orgBub) { ball.remove(orgBub); orgBub.geometry.dispose(); orgBub.material.dispose(); orgBub = null; }
+  if (!org) { skinMat = ballMat; ball.geometry = plainBallGeo; }
+  else {
+    if (!orgEnvRT) orgEnvRT = orgEnv(renderer);                    // det, bolden spejler (én gang)
+    skinMat = orgMats[key] || (orgMats[key] = orgMaterial(key, orgEnvRT.texture, orgU));
+    ball.geometry = orgBallGeo;
+    orgBub = orgBubbles(key, R); if (orgBub) ball.add(orgBub);     // luftbobler i Gummy Jelly
+  }
+  if (ball.material !== starBallMat) ball.material = skinMat;
+  orgU.uGlow.value.set(ballStyle.glow ? glowCol() : 0x000000).multiplyScalar(0.5);
+  // Valgt i menuen: byg shaderen med det samme (i baggrunden, hvor browseren kan), så første billede på vejen ikke hakker
+  if (warm && org) try { // (både til vejen og til himmel-bonussen, som har sit eget lys)
+    for (const sc of [scene, isleScene]) { const w = renderer.compileAsync ? renderer.compileAsync(ball, camera, sc) : renderer.compile(ball, camera, sc); if (w && w.catch) w.catch(() => {}); }
+  } catch (e) {}
+}
+function orgSquash(dt, time) { // → hvor meget bolden er klemt (+) eller strakt (−) lige nu; driver også rystelsen og tiden i shaderen
+  orgU.uTime.value = time;
+  const J = orgJ; J.v += (-170 * J.s - 7.5 * J.v) * dt; J.s += J.v * dt;
+  orgU.uJig.value = Math.min(1, Math.abs(J.s) * 1.6 + Math.abs(J.v) * 0.05);
+  return THREE.MathUtils.clamp(J.s, -0.5, 0.8);
+}
+// Shoppens/menuens billeder af de organiske bolde: færdige billeder (balls/<navn>.webp, lavet med organic.js), så shoppen åbner glat
+const orgIcons = {};
+function orgIconDraw(cv, key) {
+  let im = orgIcons[key]; if (!im) { im = orgIcons[key] = new Image(); im.decoding = 'async'; im.src = `balls/${key}.webp`; }
+  const s = cv.width, draw = () => { const g = cv.getContext('2d'); g.clearRect(0, 0, s, s); g.drawImage(im, -s * 0.05, -s * 0.05, s * 1.1, s * 1.1); };
+  if (im.complete && im.naturalWidth) draw(); else im.addEventListener('load', draw, { once: true });
+}
+// Logoet og "Style your ball": en organisk bold tegnes LEVENDE i 3D i et lille ekstra WebGL-lærred (orgView – laves først, når det skal
+// bruges) og kopieres over i logoets/forhåndsvisningens 2D-lærred. Lyset står fast, og bolden drejer i 3D (logoets CSS-drejning er slået fra).
+const orgUV = orgUniforms(), Z_AXIS = new THREE.Vector3(0, 0, 1), logoQ = new THREE.Quaternion();
+let orgView = null, logoRebuild = () => {};
+function orgViewDraw(cv, key, quat, t) {
+  if (orgView === null) {
+    try {
+      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      r.setClearColor(0x000000, 0); r.setPixelRatio(1);
+      const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); cam.position.set(0, 0, 4.4);
+      sc.add(new THREE.HemisphereLight(0x9db4ff, 0x1a1030, 0.9));
+      const k = new THREE.DirectionalLight(0xffffff, 1.6); k.position.set(-3, 4, 5); sc.add(k);
+      const rim = new THREE.DirectionalLight(0x8fc8ff, 1.0); rim.position.set(3, 2, -4); sc.add(rim);
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 72)); sc.add(mesh);
+      orgView = { r, sc, cam, mesh, env: orgEnv(r), mats: {}, key: null, bub: null, S: 0 };
+    } catch (e) { orgView = false; }
+  }
+  const V = orgView; if (!V) return false;
+  if (V.key !== key) {
+    V.mesh.material = V.mats[key] || (V.mats[key] = orgMaterial(key, V.env.texture, orgUV));
+    if (V.bub) { V.mesh.remove(V.bub); V.bub.geometry.dispose(); V.bub.material.dispose(); }
+    V.bub = orgBubbles(key, 1); if (V.bub) V.mesh.add(V.bub);
+    V.key = key;
+  }
+  const S = cv.width; if (V.S !== S) { V.r.setSize(S, S, false); V.S = S; }
+  orgUV.uTime.value = t; orgUV.uGlow.value.copy(orgU.uGlow.value);
+  V.mesh.quaternion.copy(quat); V.r.render(V.sc, V.cam);
+  const g = cv.getContext('2d'); g.clearRect(0, 0, S, S); g.drawImage(V.r.domElement, 0, 0, S, S);
+  return true;
+}
+// Forsidens logo: spillerens egen bold (kun mønstret – skyggen ligger fast ovenpå, så den ser ud til at rulle). En organisk bold tegnes
+// i 3D: logoets løkke (nederst) gør den levende, mens logoet kan ses; her tegnes ét billede (også til "reducér bevægelse").
 function drawLogoBall() {
-  const cv = document.getElementById('mlBall');
-  drawSphere(cv.getContext('2d'), cv.width, tcData, 0.06);
-  cv.parentElement.style.filter = ballStyle.glow ? `drop-shadow(0 0 12px ${ballStyle.c1})` : 'drop-shadow(0 5px 4px #0008)';
+  const cv = document.getElementById('mlBall'), org = isOrg(ballStyle.pattern);
+  cv.parentElement.classList.toggle('orgBall', org);
+  if (!org) drawSphere(cv.getContext('2d'), cv.width, tcData, 0.06);
+  else if (matchMedia('(prefers-reduced-motion: reduce)').matches) // (ellers tegner logoets løkke den, når logoet kan ses)
+    setTimeout(() => { if (isOrg(ballStyle.pattern) && !orgViewDraw(cv, ballStyle.pattern, logoQ, performance.now() / 1000)) orgIconDraw(cv, ballStyle.pattern); }, 0);
+  cv.parentElement.style.filter = ballStyle.glow ? `drop-shadow(0 0 12px ${glowCol()})` : 'drop-shadow(0 5px 4px #0008)';
+  logoRebuild();
 }
 // Forhåndsvisningen kan drejes med fingeren/musen (ejerens ønske): træk i alle retninger, og et hurtigt svirp får den til at snurre videre.
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const previewQ = new THREE.Quaternion().setFromAxisAngle(X_AXIS, -2 * Math.PI * 0.06); // samme udgangspunkt som logo-bolden
 const dragQ = new THREE.Quaternion(), dragAxis = new THREE.Vector3();
 let previewAnim = 0;
-function drawPreview() { const pv = document.getElementById('preview'); drawSphereQ(pv.getContext('2d'), pv.width, tcData, previewQ); }
+// En organisk bold i forhåndsvisningen: tegnes levende i 3D (orgViewDraw), så længe "Style your ball" er åben; orgPrevQ drejes med fingeren
+// (samme træk som mønster-bolden, men i 3D's akser: y op).
+const orgPrevQ = new THREE.Quaternion().setFromAxisAngle(X_AXIS, 0.35), dragQ3 = new THREE.Quaternion(), dragAxis3 = new THREE.Vector3();
+let orgPrevRaf = 0;
+function drawPreview() {
+  const pv = document.getElementById('preview');
+  if (isOrg(ballStyle.pattern)) {
+    if (document.getElementById('style').classList.contains('hidden')) return; // tegnes, når panelet åbnes (btnStyle) – og stopper, når det lukkes (reducér bevægelse: står stille)
+    if (!orgViewDraw(pv, ballStyle.pattern, orgPrevQ, performance.now() / 1000)) { orgIconDraw(pv, ballStyle.pattern); return; }
+    if (!orgPrevRaf && !matchMedia('(prefers-reduced-motion: reduce)').matches) orgPrevRaf = requestAnimationFrame(() => { orgPrevRaf = 0; if (isOrg(ballStyle.pattern) && !playing && document.body.classList.contains('menuOpen')) drawPreview(); });
+    return;
+  }
+  drawSphereQ(pv.getContext('2d'), pv.width, tcData, previewQ);
+}
 function turnPreview(ax, ay, angle) { // drej om en akse i skærmens plan (x højre, y ned)
   if (!angle) return;
   dragAxis.set(ax, ay, 0).normalize(); previewQ.premultiply(dragQ.setFromAxisAngle(dragAxis, angle)).normalize();
+  orgPrevQ.premultiply(dragQ3.setFromAxisAngle(dragAxis3.set(-ax, ay, 0).normalize(), angle)).normalize();
 }
 function rollPreview(turns) { // rul bolden fremad (som på vejen) med en blød opbremsning
   cancelAnimationFrame(previewAnim);
@@ -6182,10 +6294,14 @@ function applyBallStyle(spin = 300) {
   patternCanvas(ballStyle.pattern, ballStyle.c1, ballStyle.c2, tc, ballStyle.size);
   tcData = patternData(tc);
   ballTex.needsUpdate = true;
+  orgSkin(spin > 0); // organisk bold eller mønster-bold på vejen (valgt i menuen: shaderen bygges med det samme)
+  const org = isOrg(ballStyle.pattern);
+  document.querySelector('.previewWrap').classList.toggle('orgBall', org);
+  document.getElementById('style').classList.toggle('org', org); // farver og mønsterstørrelse gælder ikke en organisk bold
   // Forhåndsvisning af bolden i "Style your ball": en rigtig kugle, der ruller lidt ved hver ændring (skyggen ligger fast ovenpå)
   const pv = document.getElementById('preview');
   drawPreview();
-  pv.parentElement.style.filter = ballStyle.glow ? `drop-shadow(0 0 16px ${ballStyle.c1})` : 'drop-shadow(0 6px 6px #0008)';
+  pv.parentElement.style.filter = ballStyle.glow ? `drop-shadow(0 0 16px ${glowCol()})` : 'drop-shadow(0 6px 6px #0008)';
   if (spin) rollPreview(spin / 360);
   drawLogoBall(); // bolden i forsidens logo
   drawBallIcon(document.getElementById('menuBall'), ballStyle.pattern, ballStyle.glow); // og i menuens Ball-række
@@ -8575,6 +8691,7 @@ function sfxSkyBonk() { // bolden rammer en sten: et dumpt bump og et lille knas
 }
 // Blød landing (soft = efter et almindeligt hop)
 function sfxLand(soft) {
+  if (skinMat !== ballMat) orgJ.v += soft ? 4 : 8; // en organisk bold ryster og klemmes, når den lander (også uden lyd)
   if (!audioCtx) return;
   const t = audioCtx.currentTime, v = soft ? 0.4 : 1;
   sfxTone(t, 'sine', 140, 50, 0.6 * v, 0.25);
@@ -9393,6 +9510,7 @@ $('btnPlay').addEventListener('click', () => {
 });
 $('btnStyle').addEventListener('click', () => {
   openPanel('style');
+  if (isOrg(ballStyle.pattern)) drawPreview(); // den organiske bold bobler, mens panelet er åbent
   // sidelæns rækker (telefon): det valgte mønster, størrelse og farver står midt i rækken
   requestAnimationFrame(() => document.querySelectorAll('#patterns, #sizes, #style .cDots').forEach(row => {
     const on = row.querySelector('.on');
@@ -9432,12 +9550,24 @@ $('btnReset').addEventListener('click', () => {
     const p = Math.PI * size / 2; // to streg-perioder per omgang
     dash.style.setProperty('--p', p + 'px');
     for (const a of anims) a.cancel();
-    anims = [ballEl.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: REV, iterations: Infinity }),
-             dash.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-p}px)` }], { duration: REV / 2, iterations: Infinity })];
+    anims = [dash.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-p}px)` }], { duration: REV / 2, iterations: Infinity })];
+    // en mønster-bold drejes med CSS (skyggen ligger fast ovenpå); en organisk bold drejer i 3D (tick nedenfor), så lyset står fast
+    if (!isOrg(ballStyle.pattern)) anims.push(ballEl.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: REV, iterations: Infinity }));
+  };
+  logoRebuild = () => { size = -1; }; // ny bold valgt: byg animationerne om ved næste tjek
+  let vis = false, raf = 0, last = 0, ang = 0;
+  const tick = now => { // den organiske bold i logoet: ruller (samme fart som stregerne) og bobler – kun mens logoet kan ses
+    raf = 0;
+    if (!vis || !isOrg(ballStyle.pattern)) { last = 0; return; }
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now;
+    ang += dt * rate * 2 * Math.PI / (REV / 1000); logoQ.setFromAxisAngle(Z_AXIS, -ang);
+    if (orgViewDraw(ballEl, ballStyle.pattern, logoQ, now / 1000)) raf = requestAnimationFrame(tick);
   };
   setInterval(() => {
     const b = document.body.classList, visible = !b.contains('playing') && !b.contains('menuOpen') && !b.contains('dead') && ballEl.offsetWidth > 0;
+    vis = visible;
     if (!visible) { for (const a of anims) a.pause(); return; }
+    if (!raf && isOrg(ballStyle.pattern)) raf = requestAnimationFrame(tick);
     if (ballEl.offsetWidth !== size) build();
     const now = performance.now();
     if (now > nextPick) { target = 0.35 + Math.random() * 1.6; nextPick = now + 900 + Math.random() * 2200; } // ny tilfældig fart
@@ -10977,15 +11107,16 @@ function loop() {
     for (const a of s.anims) a.userData.anim(time); // karruseller, flyvende bananer og bannere med fugle (Frugt-cirkus)
   }
   if (themeLast[PSYCH_I] > 0.001) { dragonT.value = time; updateAcid(time); } else if (acidBubbles.visible) acidBubbles.visible = false;
+  const sq = skinMat !== ballMat ? orgSquash(dt, time) : 0; // organisk bold: et lille klem, når den lander (bunden bliver på vejen)
   if (inSky) {
-    ballRoot.position.set(isle.x, isle.y + R, isle.z); ballRoot.scale.set(1, 1, 1);
+    ballRoot.position.set(isle.x, isle.y + R - R * 0.18 * sq, isle.z); ballRoot.scale.set(1 + 0.09 * sq, 1 - 0.18 * sq, 1 + 0.09 * sq);
   } else if (playing && hopT < HOP_IN) {
     const [hy, hz, k] = hopInPose(hopT);
     ballRoot.position.set(bx, by + hy - R * k, bz + hz);
     ballRoot.scale.set(1 + k * 0.5, 1 - k, 1 + k * 0.5); // klemmes lidt, når den lander
   } else {
-    ballRoot.position.set(bx, by, bz);
-    ballRoot.scale.set(1, 1, 1);
+    ballRoot.position.set(bx, by - R * 0.18 * sq, bz);
+    ballRoot.scale.set(1 + 0.09 * sq, 1 - 0.18 * sq, 1 + 0.09 * sq);
   }
   // Gylden glød om bolden under hop (blinker i beskyttelsestiden efter landing)
   shield.visible = playing && (jumpT > 0 || (!!isle && (isle.phase !== 'sky' || !!isle.jump)) || (graceT > 0 && Math.floor(time * 12) % 2 === 0));
@@ -11000,7 +11131,7 @@ function loop() {
   starAura.visible = starOn;
   // Regnbuebold hele stjerne-tiden (ingen blink) – farverne hvirvler hen over bolden
   const rainbowBall = playing && starT > 0;
-  ball.material = rainbowBall ? starBallMat : ballMat;
+  ball.material = rainbowBall ? starBallMat : skinMat; // (stjernen: den sædvanlige regnbuebold – også for de organiske bolde)
   if (rainbowBall) starBallTex.offset.set((time * 0.7) % 1, (time * 0.45) % 1);
   if (starOn) { starAura.position.set(bx, by, bz); starAura.material.color.setHSL((time * 0.8) % 1, 1, 0.6); starAura.scale.setScalar(1 + Math.sin(time * 14) * 0.06); }
   // Stumper fra smadrede ting
@@ -11182,7 +11313,7 @@ function playIntro() {
   // Din egen bold ruller ind på vejen
   const ib = $('introBall');
   drawBallIcon(ib, ballStyle.pattern, ballStyle.glow);
-  ib.style.filter = ballStyle.glow ? `drop-shadow(0 0 12px ${ballStyle.c1})` : 'drop-shadow(0 4px 4px #0008)';
+  ib.style.filter = ballStyle.glow ? `drop-shadow(0 0 12px ${glowCol()})` : 'drop-shadow(0 4px 4px #0008)';
   const road = $('introRoad');
   at(50, () => {
     road.classList.add('in');
@@ -11853,6 +11984,7 @@ function warmIsles() {
     warmBuild(isleScene, isleScene);
     isleTrack.group.traverse(o => { if (o.userData.ownMat) { const k = o.material.clone(); if (k.map) k.map = isleKeepTex; isleKeep.add(new THREE.Mesh(isleKeepGeo, k)); } });
     renderer.compile(isleKeep, camera, isleScene);
+    renderer.compile(ball, camera, isleScene); // bolden (også en organisk) med himlens lys
   } finally { dropIsles(); }
 }
 // Byg n vejstykker fra z (fromZ: tal eller funktion, der regnes ud, efter at alt er gemt – null = spring over), gør dem klar, fjern dem igen
