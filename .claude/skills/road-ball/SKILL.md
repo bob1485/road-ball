@@ -675,7 +675,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   (`balls/<navn>.webp`, 256 px, lavet med organic.js) – lav dem igen, hvis en style ændres. Farvevælgere og mønsterstørrelse skjules for en
   organisk bold (`#style.org .orgHide`); Glow gløder i boldens egen farve (`glowCol()`). Gamle spillere med den gamle standardbold (store gule/røde
   striber uden glød) fik Toxic Slime ÉN gang (`roadball-slime-default`); har man selv valgt en bold, beholder man den.
-  Målt: 60 fps på GPU for alle styles; på swiftshader ca. 1,6 ms mere per billede end en mønster-bold, ingen nye hak.
+  **Formen (ejerens valg, 11. dec. 2026 – "D · Extra lopsided blob" ud af 4 eksempler):** FÅ, STORE, skæve buler, der langsomt ændrer
+  sig – fælles `lump()` i organic.js (lav frekvens, radius ca. ±18 %); hver style lægger kun lidt af sin egen overflade ovenpå (Lavas
+  revner, Metals krusninger, Slimes dryp). Ikke tilbage til de mange små vorter (ejeren valgte dem fra). Fordi bolden er så skæv, flyttes
+  den i shaderen, så punktet nederst rører jorden (`uGround`/`uDown`, `orgSetDown()` hvert billede med boldens rotation) – den synker
+  ikke ned i vejen, men vipper op og ned, mens den ruller. Logoet står også på sin vej (`orgViewDraw(..., ground = true)`, kameraet lidt
+  højere/længere væk), forhåndsvisningen svæver i midten (kamera 5,3), shop-billederne laves med kamera 5,4 – så bulerne ikke klippes.
+  Målt: 60 fps på GPU for alle styles; på swiftshader næsten som en mønster-bold (19,8 mod 19,5 ms), ingen nye hak.
 - **Undermenuernes fælles udseende** (ejerens ønske – Avatar og Ball style er "pimpet" med det samme som Shop og World Scores):
   overskrift med en glødende "scene" øverst og en satellit i kredsløb (`.pHead`, `.pStage`, `.pOrbit`; Avatar = avataren i en neon-pink
   ring, Ball style = bolden på en varm glødende sokkel), lille tekst + stor gradient-titel ("YOUR / AVATAR", "STYLE YOUR / BALL"). INGEN

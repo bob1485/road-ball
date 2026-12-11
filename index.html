@@ -1989,7 +1989,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ORG, isOrg, orgMaterial, orgUniforms, orgEnv, orgBubbles } from './organic.js?v=1'; // de organiske bolde (?v= tælles op ved ændringer)
+import { ORG, isOrg, orgMaterial, orgUniforms, orgEnv, orgBubbles, orgSetDown } from './organic.js?v=2'; // de organiske bolde (?v= tælles op ved ændringer)
 
 // ---------- Indstillinger ----------
 const SLOPE = 0.18;        // hvor stejl vejen er
@@ -6150,7 +6150,8 @@ if (ballStyle.glow && !owned.has('Glød')) ballStyle.glow = false;
 // Bolden på vejen: med en organisk style får bolden en finere kugle (den bøjes på grafikkortet) og stylens materiale; mønster-bolde
 // bruger ballMat som før. skinMat = boldens materiale; loop'et skifter stadig til regnbuebolden under stjernen (uændret – ejerens ønske).
 // Ved hver landing (sfxLand → orgJ) ryster overfladen (uJig), og bolden klemmes lidt (orgSquash i loop'et, bunden bliver på vejen).
-const orgU = orgUniforms(), orgMats = {}, orgJ = { s: 0, v: 0 };
+const orgU = orgUniforms(), orgMats = {}, orgJ = { s: 0, v: 0 }, orgWQ = new THREE.Quaternion();
+orgU.uGround.value = 1; // bolden står på vejen: den skæve bold rører vejen med sit nederste punkt (organic.js)
 const plainBallGeo = ball.geometry, orgBallGeo = new THREE.SphereGeometry(R, 96, 72);
 let skinMat = ballMat, orgEnvRT = null, orgBub = null;
 function orgSkin(warm) {
@@ -6172,6 +6173,7 @@ function orgSkin(warm) {
 }
 function orgSquash(dt, time) { // → hvor meget bolden er klemt (+) eller strakt (−) lige nu; driver også rystelsen og tiden i shaderen
   orgU.uTime.value = time;
+  orgSetDown(orgU, ball.getWorldQuaternion(orgWQ)); // hvor "nedad" er i boldens egne koordinater (den ruller)
   const J = orgJ; J.v += (-170 * J.s - 7.5 * J.v) * dt; J.s += J.v * dt;
   orgU.uJig.value = Math.min(1, Math.abs(J.s) * 1.6 + Math.abs(J.v) * 0.05);
   return THREE.MathUtils.clamp(J.s, -0.5, 0.8);
@@ -6187,12 +6189,12 @@ function orgIconDraw(cv, key) {
 // bruges) og kopieres over i logoets/forhåndsvisningens 2D-lærred. Lyset står fast, og bolden drejer i 3D (logoets CSS-drejning er slået fra).
 const orgUV = orgUniforms(), Z_AXIS = new THREE.Vector3(0, 0, 1), logoQ = new THREE.Quaternion();
 let orgView = null, logoRebuild = () => {};
-function orgViewDraw(cv, key, quat, t) {
+function orgViewDraw(cv, key, quat, t, ground) { // ground: bolden står på logoets vej (ellers svæver den i midten)
   if (orgView === null) {
     try {
       const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       r.setClearColor(0x000000, 0); r.setPixelRatio(1);
-      const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); cam.position.set(0, 0, 4.4);
+      const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
       sc.add(new THREE.HemisphereLight(0x9db4ff, 0x1a1030, 0.9));
       const k = new THREE.DirectionalLight(0xffffff, 1.6); k.position.set(-3, 4, 5); sc.add(k);
       const rim = new THREE.DirectionalLight(0x8fc8ff, 1.0); rim.position.set(3, 2, -4); sc.add(rim);
@@ -6209,6 +6211,9 @@ function orgViewDraw(cv, key, quat, t) {
   }
   const S = cv.width; if (V.S !== S) { V.r.setSize(S, S, false); V.S = S; }
   orgUV.uTime.value = t; orgUV.uGlow.value.copy(orgU.uGlow.value);
+  // de store buler må ikke klippes: logoet = bunden fast lige over vejen og plads over bolden; forhåndsvisningen = lidt længere væk, i midten
+  if (ground) V.cam.position.set(0, 0.19, 4.8); else V.cam.position.set(0, 0, 5.3);
+  orgUV.uGround.value = ground ? 1 : 0; orgSetDown(orgUV, quat);
   V.mesh.quaternion.copy(quat); V.r.render(V.sc, V.cam);
   const g = cv.getContext('2d'); g.clearRect(0, 0, S, S); g.drawImage(V.r.domElement, 0, 0, S, S);
   return true;
@@ -6220,7 +6225,7 @@ function drawLogoBall() {
   cv.parentElement.classList.toggle('orgBall', org);
   if (!org) drawSphere(cv.getContext('2d'), cv.width, tcData, 0.06);
   else if (matchMedia('(prefers-reduced-motion: reduce)').matches) // (ellers tegner logoets løkke den, når logoet kan ses)
-    setTimeout(() => { if (isOrg(ballStyle.pattern) && !orgViewDraw(cv, ballStyle.pattern, logoQ, performance.now() / 1000)) orgIconDraw(cv, ballStyle.pattern); }, 0);
+    setTimeout(() => { if (isOrg(ballStyle.pattern) && !orgViewDraw(cv, ballStyle.pattern, logoQ, performance.now() / 1000, true)) orgIconDraw(cv, ballStyle.pattern); }, 0);
   cv.parentElement.style.filter = ballStyle.glow ? `drop-shadow(0 0 12px ${glowCol()})` : 'drop-shadow(0 5px 4px #0008)';
   logoRebuild();
 }
@@ -6237,7 +6242,7 @@ function drawPreview() {
   const pv = document.getElementById('preview');
   if (isOrg(ballStyle.pattern)) {
     if (document.getElementById('style').classList.contains('hidden')) return; // tegnes, når panelet åbnes (btnStyle) – og stopper, når det lukkes (reducér bevægelse: står stille)
-    if (!orgViewDraw(pv, ballStyle.pattern, orgPrevQ, performance.now() / 1000)) { orgIconDraw(pv, ballStyle.pattern); return; }
+    if (!orgViewDraw(pv, ballStyle.pattern, orgPrevQ, performance.now() / 1000, false)) { orgIconDraw(pv, ballStyle.pattern); return; }
     if (!orgPrevRaf && !matchMedia('(prefers-reduced-motion: reduce)').matches) orgPrevRaf = requestAnimationFrame(() => { orgPrevRaf = 0; if (isOrg(ballStyle.pattern) && !playing && document.body.classList.contains('menuOpen')) drawPreview(); });
     return;
   }
@@ -9561,7 +9566,7 @@ $('btnReset').addEventListener('click', () => {
     if (!vis || !isOrg(ballStyle.pattern)) { last = 0; return; }
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now;
     ang += dt * rate * 2 * Math.PI / (REV / 1000); logoQ.setFromAxisAngle(Z_AXIS, -ang);
-    if (orgViewDraw(ballEl, ballStyle.pattern, logoQ, now / 1000)) raf = requestAnimationFrame(tick);
+    if (orgViewDraw(ballEl, ballStyle.pattern, logoQ, now / 1000, true)) raf = requestAnimationFrame(tick);
   };
   setInterval(() => {
     const b = document.body.classList, visible = !b.contains('playing') && !b.contains('menuOpen') && !b.contains('dead') && ballEl.offsetWidth > 0;

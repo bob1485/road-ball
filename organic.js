@@ -44,6 +44,9 @@ float snoise(vec3 v){
 }
 float hash3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float jig(vec3 p){return uJig*0.075*sin(p.y*7.0-uTime*17.0+p.x*2.0);}  // rystelsen efter en landing (uJig 0..1)
+// Formen (ejerens valg, 11. dec. 2026 – "D · Extra lopsided blob"): FÅ, STORE, skæve buler, der langsomt ændrer sig
+// (lav frekvens, stor udsving: radius ca. ±18 %). Hver style lægger kun lidt af sin egen overflade ovenpå.
+float lump(vec3 p){return 0.23*(0.75*snoise(p*0.5+vec3(uTime*0.16,uTime*0.22,-uTime*0.12))+0.25*snoise(p*0.9-vec3(uTime*0.1,0.0,uTime*0.27)));}
 `;
 
 // Hver style: disp(p) = hvor langt overfladen buler ud (p = punkt på enhedskuglen); sPrep() sætter farve (sCol), ruhed (sRgh)
@@ -52,16 +55,15 @@ const STYLES = {
   Jelly: {
     mat: { roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04, sheen: 1, sheenColor: 0xff9ad0, sheenRoughness: 0.4, transparent: true, opacity: 0.84 },
     bubbles: 0xffd6ec,
-    disp: `float disp(vec3 p){return 0.05*snoise(p*1.4+vec3(0.0,uTime*0.7,0.0))+jig(p)*1.3;}`,
+    disp: `float disp(vec3 p){return lump(p)+jig(p)*1.25;}`,
     prep: `void sPrep(){float n=snoise(vObj*2.0+uTime*0.25);sCol=mix(vec3(0.62,0.01,0.16),vec3(0.95,0.18,0.42),0.5+0.5*n);sRgh=0.12;
       vec3 A=vec3(0.55,0.03,0.18),B=vec3(1.0,0.55,0.78);sE0=A*0.9;sE1=B*0.45-A*0.55;sEp=1.0;}`,
   },
   Slime: {
     mat: { roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03 },
-    disp: `float disp(vec3 p){float n=snoise(p*1.8+vec3(uTime*0.35,uTime*0.5,0.0));
-      float b=max(snoise(p*2.2-vec3(0.0,uTime*0.8,uTime*0.4)),0.0);return 0.06*n+0.11*b*b+jig(p);}`,
-    prep: `void sPrep(){float t=smoothstep(-0.06,0.12,vDisp);vec3 c=mix(vec3(0.02,0.16,0.01),vec3(0.22,0.85,0.02),t);
-      c=mix(c,vec3(0.7,1.0,0.25),smoothstep(0.07,0.13,vDisp));
+    disp: `float disp(vec3 p){float b=max(snoise(p*2.2-vec3(0.0,uTime*0.8,uTime*0.4)),0.0);return lump(p)+0.0132*b*b+jig(p);}`,
+    prep: `void sPrep(){float t=smoothstep(-0.127,0.207,vDisp);vec3 c=mix(vec3(0.02,0.16,0.01),vec3(0.22,0.85,0.02),t);
+      c=mix(c,vec3(0.7,1.0,0.25),smoothstep(0.143,0.219,vDisp)*0.8);
       float bits=smoothstep(0.55,0.72,snoise(vObj*6.0+vec3(0.0,uTime*0.3,0.0)));sCol=mix(c,vec3(0.01,0.08,0.0),bits*0.8);
       sRgh=0.06;sE0=vec3(0.12,0.5,0.0)*0.12;sE1=vec3(0.12,0.5,0.0)*0.55;sEp=1.0;}`,
   },
@@ -69,7 +71,7 @@ const STYLES = {
     mat: { roughness: 0.8 },
     disp: `float crack(vec3 p){return 1.0-abs(snoise(p*2.1+vec3(0.0,uTime*0.12,0.0)));}
       float disp(vec3 p){float c=crack(p);float bub=max(snoise(p*4.0+vec3(0.0,uTime*1.1,0.0)),0.0);
-      return 0.035*snoise(p*1.2+uTime*0.22)-0.06*pow(c,7.0)+0.05*bub*bub+jig(p)*0.6;}`,
+      return lump(p)-0.05*pow(c,7.0)+0.006*bub*bub+jig(p)*0.6;}`,
     prep: `void sPrep(){float m=clamp(pow(crack(vObj),10.0)+0.7*pow(1.0-abs(snoise(vObj*5.5-vec3(uTime*0.1,0.0,0.0))),16.0),0.0,1.0);
       float v=0.5+0.5*snoise(vObj*7.0);sCol=mix(mix(vec3(0.03,0.018,0.016),vec3(0.09,0.05,0.04),v),vec3(0.9,0.25,0.02),m);
       sRgh=mix(0.9,0.35,m);float pulse=0.8+0.2*sin(uTime*3.0+vObj.x*5.0);
@@ -77,7 +79,7 @@ const STYLES = {
   },
   Cell: {
     mat: { roughness: 0.25, clearcoat: 0.9, clearcoatRoughness: 0.1, sheen: 1, sheenColor: 0x7ffff0, sheenRoughness: 0.5, transparent: true, opacity: 0.92 },
-    disp: `float disp(vec3 p){return 0.065*snoise(p*1.2+vec3(uTime*0.4,0.0,uTime*0.3))+0.025*sin(uTime*2.4)+jig(p)*1.1;}`,
+    disp: `float disp(vec3 p){return lump(p)+0.02*sin(uTime*2.4)+jig(p)*1.1;}`,
     prep: `void sPrep(){vec3 c=vec3(0.05,0.55,0.5);
       float vein=pow(1.0-abs(snoise(vObj*4.0+uTime*0.1)),12.0);c=mix(c,vec3(0.5,1.0,0.9),vein*0.6);
       float nuc=smoothstep(0.38,0.6,snoise(vObj*2.3+vec3(0.0,uTime*0.22,uTime*0.1)));c=mix(c,vec3(0.3,0.03,0.4),nuc);
@@ -86,7 +88,7 @@ const STYLES = {
   },
   Plasma: {
     mat: { roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08 },
-    disp: `float disp(vec3 p){return 0.045*snoise(p*2.6+vec3(0.0,uTime*1.3,0.0))+jig(p)*1.2;}`,
+    disp: `float disp(vec3 p){return lump(p)+jig(p)*1.25;}`,
     prep: `void sPrep(){float f1=1.0-abs(snoise(vObj*2.0+vec3(uTime*0.6,-uTime*0.4,uTime*0.3)));
       float f2=1.0-abs(snoise(vObj*3.7-vec3(0.0,uTime*0.9,uTime*0.5)));float L=pow(f1,16.0)+0.7*pow(f2,20.0);
       sCol=vec3(0.03,0.005,0.09);sRgh=0.2;
@@ -95,7 +97,7 @@ const STYLES = {
   },
   GalaxyGoo: {
     mat: { roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 },
-    disp: `float disp(vec3 p){return 0.05*snoise(p*1.5+vec3(uTime*0.3,uTime*0.45,0.0))+jig(p)*1.2;}`,
+    disp: `float disp(vec3 p){return lump(p)+jig(p)*1.25;}`,
     prep: `void sPrep(){float n1=snoise(vObj*1.7+vec3(0.0,uTime*0.12,0.0));float n2=snoise(vObj*3.1-uTime*0.08);
       vec3 neb=mix(vec3(0.32,0.02,0.5),vec3(0.02,0.35,0.8),0.5+0.5*n2)*smoothstep(-0.2,0.9,n1)*0.75;
       neb+=vec3(0.9,0.2,0.6)*pow(max(n2,0.0),3.0)*0.5;
@@ -106,20 +108,25 @@ const STYLES = {
   Metal: {
     mat: { roughness: 0.04, metalness: 1 },
     disp: `float disp(vec3 p){float r=0.022*sin(dot(p,vec3(0.8,0.3,0.5))*11.0-uTime*5.0)+0.018*sin(dot(p,vec3(-0.4,0.9,0.2))*13.0-uTime*6.3);
-      return 0.06*snoise(p*1.1+uTime*0.45)+r+jig(p)*1.3;}`,
+      return lump(p)+0.12*r+jig(p)*1.3;}`,
     prep: `void sPrep(){sCol=vec3(0.95,0.96,1.0);sRgh=0.04;sE0=vec3(0.0);sE1=vec3(0.0);sEp=1.0;}`,
   },
 };
 
-// Fælles værdier, som spillet (eller 3D-visningen) sætter hvert billede: tid, rystelse og glød (Glow-tilvalget i boldens farve 1)
-export const orgUniforms = () => ({ uTime: { value: 0 }, uJig: { value: 0 }, uGlow: { value: new THREE.Color(0) } });
+// Fælles værdier, som spillet (eller 3D-visningen) sætter hvert billede: tid, rystelse, glød (Glow-tilvalget) og jorden:
+// uGround = 1 → bolden står på noget; uDown = "nedad" i boldens egne koordinater (orgSetDown). Så flyttes hele bolden, så punktet nederst
+// rører jorden – en skæv bold synker ikke ned i vejen og svæver ikke, men vipper op og ned, mens den ruller hen over sine buler.
+export const orgUniforms = () => ({ uTime: { value: 0 }, uJig: { value: 0 }, uGlow: { value: new THREE.Color(0) },
+  uDown: { value: new THREE.Vector3(0, -1, 0) }, uGround: { value: 0 } });
+const _dq = new THREE.Quaternion();
+export function orgSetDown(U, worldQuat) { U.uDown.value.set(0, -1, 0).applyQuaternion(_dq.copy(worldQuat).invert()); }
 
 export function orgMaterial(key, envTex, U) {
   const st = STYLES[key];
   const mat = new THREE.MeshPhysicalMaterial(Object.assign({ color: 0xffffff, metalness: 0, envMap: envTex || null, envMapIntensity: 1 }, st.mat));
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uTime = U.uTime; sh.uniforms.uJig = U.uJig; sh.uniforms.uGlow = U.uGlow;
-    const head = `\nuniform float uTime; uniform float uJig; uniform vec3 uGlow; varying vec3 vObj; varying float vDisp;\n${NOISE}\n${st.disp}\n`;
+    sh.uniforms.uTime = U.uTime; sh.uniforms.uJig = U.uJig; sh.uniforms.uGlow = U.uGlow; sh.uniforms.uDown = U.uDown; sh.uniforms.uGround = U.uGround;
+    const head = `\nuniform float uTime; uniform float uJig; uniform vec3 uGlow; uniform vec3 uDown; uniform float uGround; varying vec3 vObj; varying float vDisp;\n${NOISE}\n${st.disp}\n`;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>' + head)
       .replace('#include <beginnormal_vertex>', `
@@ -131,8 +138,9 @@ export function orgMaterial(key, envTex, U) {
         vec3 sP0 = sp0 * (1.0 + sd0); vec3 sPA = spA * (1.0 + disp(spA)); vec3 sPB = spB * (1.0 + disp(spB));
         vec3 objectNormal = normalize(cross(sPA - sP0, sPB - sP0));
         if (dot(objectNormal, sp0) < 0.0) objectNormal = -objectNormal;
-        vObj = sp0; vDisp = sd0;`)
-      .replace('#include <begin_vertex>', 'vec3 transformed = sP0 * sR;');
+        vObj = sp0; vDisp = sd0;
+        float sdG = uGround > 0.5 ? disp(normalize(uDown)) : 0.0; // hvor meget bolden buler ud lige nedad (jorden)`)
+      .replace('#include <begin_vertex>', 'vec3 transformed = (sP0 - uDown * sdG) * sR;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>${head}\nvec3 sCol; float sRgh; vec3 sE0; vec3 sE1; float sEp;\n${st.prep}\n`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n sPrep(); diffuseColor.rgb = sCol;')
