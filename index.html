@@ -9005,7 +9005,7 @@ function updateLevelUI() {
       $(info.tile).classList.toggle('buyable', !unlocked[k] && !!info.price);
       // Baner, der kan købes, viser prisen, når de er låst
       // Kun Buy-knappen står på flisen (ejerens ønske: ingen "Level N"/"Finish …"-tekst); hvad der skal til, står i tooltip og hint
-      $(info.sub).innerHTML = !unlocked[k] && info.price ? `<span class="tileBuy">🛒 Buy · ${info.price} ${COIN}</span>` : ''; // den store lås sidder på flisen (CSS)
+      $(info.sub).innerHTML = !unlocked[k] && info.price ? `<span class="tileBuy">Buy · ${fmtN(info.price)} ${COIN}</span>` : ''; // den store lås sidder på flisen (CSS)
       $(info.tile).title = unlocked[k] ? '' : info.need;
     }
   }

@@ -448,7 +448,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   og resten som en liste i interface-stil (`#menuList`, `.mRow`: mørke rækker, ingen guldkant – KUN den valgte bane har guldkant).
   Hver række åbner en **undermenu**, der får hele skærmen (`openPanel()` sætter `body.subOpen`; "← Back" går tilbage). Ball-rækken viser ens egen bold (`#menuBall`).
   Vælger man en (åben) bane på kortet, vises forsiden med den bane klar i baggrunden (`showStartScreen()`/`loadStartLevel()` – ingen gammel dødsskærm/score).
-- **Låste baner:** øen er grå og mørk med en stor 🔒 midt på. Baner, der kan købes, er lidt lysere og viser en gylden "🛒 Buy · pris"-pille under navnet,
+- **Låste baner:** øen er grå og mørk med en stor 🔒 midt på. Baner, der kan købes, er lidt lysere og viser en gylden "Buy · pris 🪙"-pille under navnet (INGEN indkøbsvogn på Buy-knapperne – ejerens ønske),
   og et tryk KØBER banen (`mapBuy()`). Baner, der ikke kan købes, ryster bare (`nope`).
 - **Danger zone** (ALTID det sidste punkt i menuen, efter Sound – ejerens ønske, `#dangerPanel`): "Reset game" sletter ALT spillet har gemt i browseren (nøgler, der starter med
   `roadball-` eller `rullebane-`) og genindlæser. Knappen kræver to tryk (første tryk "spænder" den i 4 sek.). Online-scores bliver liggende.
