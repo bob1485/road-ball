@@ -408,6 +408,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
 - **Logoet** (`#title.miniLogo`, kun på kort-skærmen nu): ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne
   glider forbi, og farten skifter tilfældigt; animationerne står stille, når logoet ikke kan ses. For ejeren ER logoet teksten + bolden + vejen samlet;
   vejen er lige så bred som ROAD BALL-teksten og stikker kun lidt ud i siderne (`.mlRoad`: `align-self: stretch; margin: 0 -8px`).
+  **Et tryk på logo-bolden åbner "Ball style"** (ejerens ønske, dec. 2026): bolden er en knap (`button#logoBall.mlBallWrap`, `openStyleMenu()` – samme som
+  menu-rækken `#btnStyle`; Back → kortet). Den trykkes ned mod vejen (skaleres fra bunden), vokser lidt ved hover på desktop, og tryk-fladen er 10 px
+  større end bolden hele vejen rundt (bolden er kun 36 px på en liggende telefon). `role="img"`/"Road Ball" sidder på `.mlWords`, ikke på `#title`.
 - **Forside** (ejerens ønske, dec. 2026): nattehimlen med stjerner som kortet og menuen (`body:not(.playing):not(.dead) #overlay`; 3D-scenen tegnes IKKE bag
   den – `overlayCovers()`), og i stedet for logoet den valgte banes STORE ø fra kortet (`#startLevel`: `#startIsle` = `map/<bane>.webp`, svæver langsomt,
   med banens navn i en guld-pille `#startName` under; `showStartIsle()` i `loadStartLevel()`). "← Back" og Start – INGEN Map- og Menu-knap (Menu findes på
