@@ -985,9 +985,15 @@
                background: #4b4e52; transform: scaleX(0); transform-origin: left; transition: transform .9s cubic-bezier(.3,.8,.3,1);
                box-shadow: 0 0 30px #ff5a0066, 0 8px 0 #ff5a00, 0 -8px 0 #ff5a00; }
   #introRoad.in { transform: scaleX(1); }
-  #introRoad::before { content: ''; position: absolute; left: 0; right: 0; top: 11px; height: 4px;
-                       background: repeating-linear-gradient(90deg, #fff 0 40px, transparent 40px 80px); }
-  #introBall { position: absolute; top: -52px; left: 0; width: 56px; height: 56px; border-radius: 50%; }
+  /* Vejens streger er et rigtigt element (ikke ::before), så de kan glide forbi, når bolden ruller videre i midten (introRoll) */
+  #introRoad .irClip { position: absolute; inset: 0; overflow: hidden; border-radius: 4px; }
+  #introDash { --p: 80px; position: absolute; left: 0; top: 11px; height: 4px; width: calc(100% + var(--p)); will-change: transform;
+               background: repeating-linear-gradient(90deg, #fff 0 calc(var(--p) / 2), transparent calc(var(--p) / 2) var(--p)); }
+  /* Boksen glider ind (translateX), lærredet drejer; skyggen (.mlShade) ligger fast ovenpå som i logoet på kortet */
+  #introBallBox { position: absolute; top: -52px; left: 0; width: 56px; height: 56px; }
+  #introBall { display: block; width: 100%; height: 100%; border-radius: 50%; }
+  #introBallBox .mlShade { inset: 4px; }
+  #introBallBox.orgBall { top: -56px; } /* den organiske bold (3D, står på vejen) fylder ned til lærredets bund */
   .tag { margin-top: 26px; color: #fff; font-size: 22px; letter-spacing: 8px; font-weight: 700; opacity: 0; transition: opacity .8s, letter-spacing 1.2s; }
   .tag.in { opacity: .9; letter-spacing: 12px; }
   #logo { max-width: 100vw; text-align: center; }
@@ -1722,7 +1728,7 @@
   <button id="installBtn" class="hidden" type="button"><img src="icon-192.png" alt="" width="36" height="36"><span>Install game</span></button>
   <div id="logo" class="hidden">
     <div class="words"><span class="word" id="w1"></span><span class="word" id="w2"></span></div>
-    <div id="introRoad"><canvas id="introBall" width="56" height="56"></canvas></div>
+    <div id="introRoad"><div class="irClip"><div id="introDash"></div></div><div id="introBallBox"><canvas id="introBall" width="128" height="128"></canvas><span class="mlShade"></span></div></div>
     <div class="tag" id="tag">ROLL · DODGE · SURVIVE</div>
     <div class="by" id="by">Lavet af <b>Peter</b></div>
   </div>
@@ -11305,6 +11311,66 @@ function sparks(el, n, d0 = 60, d1 = 220) {
     ], { duration: rand(400, 900), easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => d.remove();
   }
 }
+// Intro-logoets bold tegnes som logoet på kortet: et mønster som kugle med fast skygge ovenpå (lærredet drejer), en organisk bold
+// LEVENDE i 3D (orgViewDraw, står på vejen). Svarer true, når den organiske bold tegnes i 3D (ellers: det færdige billede, der drejes).
+const INTRO_REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches, introQ = new THREE.Quaternion();
+function introBallDraw() {
+  const cv = $('introBall'), key = ballStyle.pattern, org = isOrg(key), s = cv.width;
+  $('introBallBox').classList.toggle('orgBall', org);
+  if (org) {
+    if (!INTRO_REDUCE && orgViewDraw(cv, key, introQ, performance.now() / 1000, true)) return true;
+    orgIconDraw(cv, key); return false;
+  }
+  const src = tcData || patternData(patternCanvas(key, ballStyle.c1, ballStyle.c2, undefined, ballStyle.size));
+  const m = Math.round(s * 4 / 56), D = s - 2 * m, sph = document.createElement('canvas'); // 4 px luft om bolden (som før), så den står på vejen
+  sph.width = sph.height = D; drawSphere(sph.getContext('2d'), D, src, 0.06);
+  const g = cv.getContext('2d'); g.clearRect(0, 0, s, s); g.drawImage(sph, m, m);
+  return false;
+}
+// En organisk bolds 3D-lærred laves, mens "CLICK TO START" står der (ikke midt i introen, hvor det kunne give et hak)
+if (isOrg(ballStyle.pattern) && !INTRO_REDUCE) setTimeout(() => { if (introState === 'gate') introBallDraw(); }, 600);
+// Bolden ruller ind til midten og bliver så ved med at rulle dér (ejerens ønske, dec. 2026), som logoet på kortet: vejens streger glider
+// forbi med boldens omkreds per omgang, og farten skifter tilfældigt. Den kommer ind med præcis den fart, stregerne starter med (slut-
+// hældningen af easing-kurven), så man ikke kan se, hvornår vejen overtager. Stopper, når logoet er væk. Reducér bevægelse: står stille i midten.
+const INTRO_REV = 1000;
+function introRoll(live3d) {
+  const box = $('introBallBox'), cv = $('introBall'), dash = $('introDash'), road = $('introRoad'), key = ballStyle.pattern;
+  const R = 24, C = 2 * Math.PI * R, x0 = -160, x1 = road.offsetWidth / 2 - 28, S = x1 - x0, T = 1000, turns = S / C;
+  dash.style.setProperty('--p', C / 2 + 'px'); // to streg-perioder per omgang (som logoet på kortet)
+  const k = INTRO_REDUCE ? 0 : Math.min(0.9, (C / INTRO_REV) * T / S);  // slutfarten (rate 1) som hældning på kurven
+  const easing = `cubic-bezier(.2,.7,.3,${(1 - k * 0.7).toFixed(3)})`;
+  const roll = box.animate([{ transform: `translateX(${x0}px)` }, { transform: `translateX(${x1}px)` }], { duration: T, easing, fill: 'forwards' });
+  const spin = live3d ? null : cv.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${turns * 360}deg)` }], { duration: T, easing, fill: 'forwards' });
+  if (INTRO_REDUCE) return;
+  const gone = () => !introEl.isConnected || $('logo').classList.contains('hidden'); // (introen fjernes helt, når forsiden kommer)
+  const anims = [];
+  let rate = 1, target = 1, nextPick = performance.now() + T + 1200 + Math.random() * 1500, ang = 0, last = 0;
+  // Stregerne (og et mønsters drejning) starter i PRÆCIS det billede, hvor indrulningen slutter: samme tidslinje, startTime = indrulningens slut
+  roll.ready.then(() => {
+    if (gone()) return;
+    const end = roll.startTime + T;
+    anims.push(dash.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-C / 2}px)` }], { duration: INTRO_REV / 2, iterations: Infinity }));
+    if (spin) { const r0 = (turns * 360) % 360; anims.push(cv.animate([{ transform: `rotate(${r0}deg)` }, { transform: `rotate(${r0 + 360}deg)` }], { duration: INTRO_REV, iterations: Infinity })); }
+    for (const a of anims) a.startTime = end;
+    const iv = setInterval(() => {
+      if (gone()) { clearInterval(iv); for (const a of anims) a.cancel(); return; }
+      const now = performance.now(); if (now < end) return;
+      if (now > nextPick) { target = 0.35 + Math.random() * 1.6; nextPick = now + 900 + Math.random() * 2200; } // ny tilfældig fart
+      rate += (target - rate) * 0.18;                                                                               // blødt over mod den
+      for (const a of anims) a.playbackRate = rate;
+    }, 100);
+  });
+  if (!live3d) return;
+  const tick = now => { // den organiske bold drejer i 3D: under indrulningen efter, hvor langt den er kommet, derefter med stregernes fart
+    if (gone()) return;
+    if (roll.playState !== 'finished') ang = (new DOMMatrix(getComputedStyle(box).transform).m41 - x0) / R;
+    else ang += (last ? Math.min(0.05, (now - last) / 1000) : 0.016) * rate * 2 * Math.PI / (INTRO_REV / 1000);
+    last = now;
+    introQ.setFromAxisAngle(Z_AXIS, -ang);
+    if (orgViewDraw(cv, key, introQ, now / 1000, true)) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
 function shake(cls) {
   const l = $('logo');
   l.classList.remove('shake', 'bigshake');
@@ -11325,18 +11391,13 @@ function playIntro() {
   $('installBtn').classList.add('hidden');
   $('logo').classList.remove('hidden');
 
-  // Din egen bold ruller ind på vejen
-  const ib = $('introBall');
-  drawBallIcon(ib, ballStyle.pattern, ballStyle.glow);
-  ib.style.filter = ballStyle.glow ? `drop-shadow(0 0 12px ${glowCol()})` : 'drop-shadow(0 4px 4px #0008)';
-  const road = $('introRoad');
+  // Din egen bold ruller ind på vejen – og ruller så videre i midten (introRoll)
+  const live3d = introBallDraw();
+  $('introBallBox').style.filter = ballStyle.glow ? `drop-shadow(0 0 12px ${glowCol()})` : 'drop-shadow(0 4px 4px #0008)';
   at(50, () => {
-    road.classList.add('in');
+    $('introRoad').classList.add('in');
     sfxRumble(); sfxWhoosh(0.9);
-    ib.animate([
-      { transform: 'translateX(-160px) rotate(0deg)' },
-      { transform: `translateX(${road.offsetWidth / 2 - 28}px) rotate(1080deg)` },
-    ], { duration: 1000, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+    introRoll(live3d);
   });
 
   // ROAD – bogstaverne smækker ned ét ad gangen

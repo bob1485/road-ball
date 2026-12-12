@@ -366,6 +366,12 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   aldrig himmelblå igen (det gav lyse bånd foroven og forneden på ejerens iPhone). Chrome kræver
   ingen service worker (tjekket med CDP `Page.getInstallabilityErrors`) – tilføj ikke en, den kan låse spillerne fast i en gammel version.
   NB: app'en hører til adressen – skifter spillet domæne, skal folk installere igen, og på iPhone har app'en sine egne gemte data (ikke Safaris).
+- **Intro-logoets bold** (ejerens ønske, dec. 2026): ruller ind til midten og bliver så ved med at rulle DÉR, som logoet på kortet (`introRoll()`):
+  vejens streger (`#introDash`, et rigtigt element – ikke `::before`) glider forbi med boldens omkreds per omgang, farten skifter tilfældigt.
+  Indrulningens easing-kurve slutter med præcis stregernes fart, og stregerne starter i samme billede (`startTime` = indrulningens slut) –
+  overgangen kan ikke ses. Boksen `#introBallBox` glider, lærredet `#introBall` (128 px, som `#mlBall`) drejer, `.mlShade` ligger fast ovenpå;
+  en organisk bold tegnes levende i 3D (`introBallDraw()` → `orgViewDraw(..., ground = true)`, 3D-lærredet laves allerede, mens "CLICK TO START"
+  står der). Stopper, når logoet er væk. Reducér bevægelse: ruller ind og står stille (som før).
 - **Intro (ejerens ønske):** "CLICK TO START" → logo-animationen (ROAD BALL) → **Hall of fame** (`#introFame`: de 3 bedste online på et
   podie – 3'eren, 2'eren og til sidst vinderen med lysstråler og gnister; avatarer, medaljer, scores der tæller op, "YOU" hvis
   man selv er med, og en guldstreg der viser tiden, `FAME_MS` ≈ 9,5 s – ejeren ville have den til at stå længere) → forsiden. INGEN krone-ikon på Hall of fame-skærmen (ejeren
