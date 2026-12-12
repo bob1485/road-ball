@@ -165,7 +165,7 @@ Kør testscriptet. Det tager skærmbilleder i mobil- og desktopstørrelse og vis
 powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 -States menu,play,avatar
 ```
 
-Mulige states: `menu`, `fullmenu`, `play`, `dead` (dødsskærmen), `finish` (magien ved målstregen, midt i animationen), `jungle`, `ice`, `candy`, `desert`, `sea`, `spooky`, `circus`, `psych` (starter i den bane), `shop`, `fame` (Hall of fame-skærmen), `avatar`, `style`, `music`, `scores`, `danger`. Kig på **alle** billederne
+Mulige states: `menu`, `fullmenu`, `play`, `dead` (dødsskærmen), `finish` (magien ved målstregen, midt i animationen), `jungle`, `ice`, `candy`, `desert`, `sea`, `spooky`, `circus`, `psych` (starter i den bane), `fame` (Hall of fame-skærmen), `avatar`, `style`, `music`, `scores`, `danger`. Kig på **alle** billederne
 (`mobile-*.png` og `desktop-*.png`) med Read-værktøjet, før du siger, at noget er færdigt.
 Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør prøves på en rigtig telefon.
 
@@ -311,13 +311,13 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   ruller hen over. (Syrehullerne er ejerens eget ønske – de er farer, man styrer udenom, ikke huller man hopper over.)
   Død i tomrummet: WHOOOA! (`kind 'void'`). Musik: `playPsych` (drone, trommer, arpeggio med ekko).
 - **Ny bane – sådan:** tilføj den sidst i `LEVEL_ORDER` og i `THEMES` (resten af bane-geografien følger automatisk), et mål i `GOALS`,
-  `LEVEL_NAMES`, `LEVEL_PRICES`/`SHOP_LEVELS`/`LEVEL_INFO`, en ø på kortet (`.node.x` i `#grid` + `--glow`-farve – også `.shopIsle.x`, hvis den sælges –, en opskrift i
+  `LEVEL_NAMES`, `LEVEL_PRICES`/`SHOP_LEVELS`/`LEVEL_INFO`, en ø på kortet (`.node.x` i `#grid` + `--glow`-farve, en opskrift i
   `map-bake-hook.js` (`LOOK` + `PROPS`) og `map/x.webp` bagt med `map-bake.mjs`), materialer i `spawnSeg()`'s
   vej/kant/jord/"lava"-kæder, en pynt-gren og en forhindrings-gren, `SMASH_COLORS`, dødsbesked + `#deathHead.k-x` + `showDeathScreen()`, og et nummer i `LEVEL_MUSIC`.
   Forhindringer smeltes sammen af `compactObstacle()` – dele, der bevæger sig, skal ligge i `userData` (`body`, `float`, `walk`, `spin`, `wheel`, `juggle`, `twirl`).
   Materialer, der skal smeltes sammen, skal have samme glans/glød (fx `PSY_GLOW`, `CIRCUS_SOLID`, `CANDY_R`).
-- **Baner i shoppen:** Ørkenen, Undervandsverdenen, Halloween, Frugt-cirkus og Psykedelisk kan købes (`LEVEL_PRICES`, `SHOP_LEVELS`, `buyLevel()`) – eller låses op ved at gennemføre banen før.
-  Låste baner på kortet viser prisen, og et tryk åbner shoppen. Køb vælger banen som startbane med det samme.
+- **Baner til salg:** Ørkenen, Undervandsverdenen, Halloween, Frugt-cirkus og Psykedelisk kan købes (`LEVEL_PRICES`, `SHOP_LEVELS`, `buyLevel()`) – eller låses op ved at gennemføre banen før.
+  De købes DIREKTE på kortet (Buy-pillen / 2. tryk på øen, `mapBuy()`) og på forsiden (Start bliver "Buy · pris", `slLockedTap`) – der er ingen shop. Køb vælger banen som startbane med det samme.
   Alt fast i de nye baner deler materiale-indstillinger (`DESERT_P`/`SEA_P`), så hvert vejstykke smeltes til få tegnekald (~150-200 i alt).
 - **Målportalen** (`makeFinishGate`): stort ternet racerflag-banner med "FINISH" i Luckiest Guy (guld → orange, tyk sort kant) og ternede stolper.
   Samme tekstur til alle baner (`finishTex`, tegnes igen, når skriften er hentet) – ingen banenavn på portalen (ejerens ønske).
@@ -388,7 +388,7 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   Hall of fame → forside: alt toner HELT i sort først (`#intro.dark`, `DARK_MS`), så toner forsiden frem (ejerens ønske) – også ved klik. Banemusikken starter først, når forsiden kommer.
 - **Hemmelig funktion (ejerens ønske):** 13 tryk i træk (højst 1,5 s imellem, intet andet tryk ind imellem) på den HØJRE krone
   (`#fameCrownR`) i Hall of fame-skærmens overskrift åbner et fuldskærms-felt til en hemmelig nøgle (`#secret`, rum-tema). Den rigtige
-  nøgle låser ALLE baner og alle ball styles op (også Glow) – men ALDRIG de sjældne (`RARE`, fx 💎 Pure) – med en rum-animation
+  nøgle låser ALLE baner og alle bolde op (Glow er gratis) – men ALDRIG de sjældne (`RARE`, fx 💎 Mystic Opal) – med en rum-animation
   (hyperspring, hængelås der springer op, "EVERYTHING UNLOCKED!", baner og bolde popper frem, så "Awesome!"-knappen – INGEN forklarende
   tekst nederst, ejeren valgte den fra) og skøre rumlyde (`sfxUnlockShow()`).
   Nøglen står IKKE i klar tekst i koden eller i commits (repoet er offentligt) – kun som hash (`SECRET_HASH`, `secretHash()`); ejeren
@@ -406,11 +406,11 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `openSecret()`/`closeSecret()` kalder `unzoom()`.
 - **Skærmenes rækkefølge (ejerens ønske, dec. 2026):** intro → Hall of fame → **kort-skærmen** (`body.mapOpen`, `showMapScreen()`, sættes i
   `finishIntro()`) → tryk på en bane → **forsiden** med den bane (`showStartScreen()`) → Start. Forsidens "← Back" fører tilbage til kortet (også Escape).
-  Kort-skærmen: menuens stjernehimmel, logoet, Hall of fame- og Shop-knapperne under logoet, kortet, "☰ Menu" og pungen – intet andet. Logoet er forsidens (`#title`: ROAD BALL + vejen med den
+  Kort-skærmen: menuens stjernehimmel, logoet, Hall of fame-knappen under logoet, kortet, "☰ Menu" og pungen – intet andet. Logoet er forsidens (`#title`: ROAD BALL + vejen med den
   rullende bold, ejerens ønske) – lidt mindre på kortet og med god luft over logoet og mellem vejen og kortet (ejerens ønske; `body.mapOpen #title`,
   endnu mindre på skrå telefon, så den øverste række øer kan ses). Efter introen starter kort-skærmen helt oppe (ejerens ønske); kommer man tilbage fra en
   bane (forsidens eller dødsskærmens Back / Escape → `showMapScreen(true)`), rulles den valgte bane (med nålen og navnet) ind midt på skærmen (ejerens ønske). Mellemrum/Enter starter IKKE en tur derfra. 3D-scenen tegnes ikke bag
-  kortet (`overlayCovers()`). Menuen, shoppen og Hall of fame kan åbnes oven på kortet; Back fører tilbage til kortet (samme sted, `mapScrollY` – det er IKKE at "komme ind" på kortet). Dødsskærmens "← Back" → kortet. Intet under kortet (scoreboard-kortet er fjernet).
+  kortet (`overlayCovers()`). Menuen, Ball-menuen og Hall of fame kan åbnes oven på kortet; Back fører tilbage til kortet (samme sted, `mapScrollY` – det er IKKE at "komme ind" på kortet). Dødsskærmens "← Back" → kortet. Intet under kortet (scoreboard-kortet er fjernet).
 - **Logoet** (`#title.miniLogo`, kun på kort-skærmen nu): ROAD BALL + en vej, hvor spillerens egen bold står stille og ruller – mønstret drejer, vejstriberne
   glider forbi, og farten skifter tilfældigt; animationerne står stille, når logoet ikke kan ses. For ejeren ER logoet teksten + bolden + vejen samlet;
   vejen er lige så bred som ROAD BALL-teksten og stikker kun lidt ud i siderne (`.mlRoad`: `align-self: stretch; margin: 0 -8px`).
@@ -432,38 +432,38 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   sig med (CSS `rotate` i `slSet`). Den er ikke med i `slEls()` – den bliver i midten. En åben bane gemmes som valgt, så kortets nål følger med.
   **Låste baner på forsiden:** `slLevel` = banen, forsiden viser (kan være låst; `startLevel` er altid en åben bane). `showStartIsle(lvl)` gør øen grå med
   en stor lås (`.slLock`, `#startLevel.locked`), viser "🔒 Finish X to unlock" (+ " – or buy it") i stedet for styrings-pillen (`#slNeed`, `#msg.need`), og
-  Start bliver "Buy · pris 🪙" – præcis som shoppens Buy-knap, ingen indkøbsvogn. Et tryk på Buy KØBER banen med det samme (ejerens ønske – før åbnede den shoppen): `slLockedTap(true)` → `buyLevel(it, btn, slSay)`, mønterne flyver, øen hopper, knappen bliver Start, og pillen siger "🎉 X unlocked!" (eller "You need N more 🪙 for X" + ryst) i 2,6 s. Mellemrum/Enter køber ALDRIG (kun ryst), og et dobbelttryk lige efter købet starter ikke banen (`slBoughtAt`) eller en grå "🔒 Locked", der ryster (`slLockedTap()`; også mellemrum/Enter
+  Start bliver "Buy · pris 🪙" – som de andre Buy-knapper (`.buyBtn`), ingen indkøbsvogn. Et tryk på Buy KØBER banen med det samme (ejerens ønske – før åbnede den shoppen): `slLockedTap(true)` → `buyLevel(it, btn, slSay)`, mønterne flyver, øen hopper, knappen bliver Start, og pillen siger "🎉 X unlocked!" (eller "You need N more 🪙 for X" + ryst) i 2,6 s. Mellemrum/Enter køber ALDRIG (kun ryst), og et dobbelttryk lige efter købet starter ikke banen (`slBoughtAt`) eller en grå "🔒 Locked", der ryster (`slLockedTap()`; også mellemrum/Enter
   via `start()`). Musikken spilles som smagsprøve, 3D-banen bygges ikke. Køber man banen, får den Start med det samme (`updateLevelUI()` → `showStartIsle`).
   Back til kortet står på den viste bane (også en låst), nålen på den valgte (`mapCenter(lvl)`). Forsidens `#overlay` har
   `touch-action: pan-y` (vandrette strygninger når frem til siden, lodret rulning virker stadig); et tryk, der blev til en strygning, trykker ikke på noget
   (avataren/Start). Pilene `blur()`'es efter et klik, så mellemrum stadig starter. 3D-banen bygges først 0,5 s efter sidste skift (`reset()`; Start bygger den alligevel).
 - **Back går tilbage til dér, man kom fra (ejerens regel):** `openPanel()` husker for hver undermenu, hvor den blev åbnet fra (`panelTrail`: 'out' = uden
   for menuen – forsiden, kortet eller dødsskærmen –, null = menuen, ellers en anden undermenu), og `panelBack()` (Back-knappen, tryk på baggrunden,
-  Escape) går dertil. Fx: forsidens avatar → avatar-menuen → Back → forsiden; kortets Shop → shoppen → Back → kortet; dødsskærmens avatar (`#dIco`, en knap – ejerens ønske, dec. 2026; INGEN blyant/edit-knap på avataren, ejeren fjernede den) → avatar-menuen → Back → dødsskærmen med Restart; Ball style → låst
-  mønster → shoppen → Back → Ball style. Nye veje ind i en undermenu skal bare kalde `openPanel()` – så virker Back af sig selv.
+  Escape) går dertil. Fx: forsidens avatar → avatar-menuen → Back → forsiden; kortets Hall of fame → Back → kortet; logo-bolden/pungen → Ball-menuen → Back → kortet; dødsskærmens avatar (`#dIco`, en knap – ejerens ønske, dec. 2026; INGEN blyant/edit-knap på avataren, ejeren fjernede den) → avatar-menuen → Back → dødsskærmen med Restart.
+  Nye veje ind i en undermenu skal bare kalde `openPanel()` – så virker Back af sig selv.
   Styringen vises i et lille mørkt kort (`#msg .ctlHint`) med kopier af de rigtige knapper: mobil "[◀][▶] Hold to steer  [⭐] Star power",
   desktop "[←][→] Steer  [Space] Star power". Ingen lange sætninger; kortet holder sig på én linje fra 360 px (ombrydes pænt på mindre skærme).
-  Pungen (`#walletPill`) åbner shoppen, når man ikke spiller (direkte – Back fører tilbage til dér, man trykkede).
-- **Menu** (`body.menuOpen`, `openMenu()`/`closeMenu()`, "← Back" (`#menuClose`, samme sted og stil som alle andre Back-knapper) eller Escape lukker): en enkel overskrift (`#menuTitle`: kun "MENU" i en kølig blå gradient med glød – INGEN ikoner, ejerens ønske); hverken Shop, Hall of fame eller banekortet er i menuen – de står på kort-skærmen,
+  Pungen (`#walletPill`) åbner Ball-menuen, når man ikke spiller (dér bruger man sine mønter – shoppen er fjernet; Back fører tilbage til dér, man trykkede).
+- **Menu** (`body.menuOpen`, `openMenu()`/`closeMenu()`, "← Back" (`#menuClose`, samme sted og stil som alle andre Back-knapper) eller Escape lukker): en enkel overskrift (`#menuTitle`: kun "MENU" i en kølig blå gradient med glød – INGEN ikoner, ejerens ønske); hverken Hall of fame eller banekortet er i menuen – de står på kort-skærmen (shoppen er fjernet helt),
   og resten som en liste i interface-stil (`#menuList`, `.mRow`: mørke rækker, ingen guldkant – KUN den valgte bane har guldkant).
   Hver række åbner en **undermenu**, der får hele skærmen (`openPanel()` sætter `body.subOpen`; "← Back" går tilbage). Ball-rækken viser ens egen bold (`#menuBall`).
   Vælger man en (åben) bane på kortet, vises forsiden med den bane klar i baggrunden (`showStartScreen()`/`loadStartLevel()` – ingen gammel dødsskærm/score).
 - **Låste baner:** øen er grå og mørk med en stor 🔒 midt på. Baner, der kan købes, er lidt lysere og viser en gylden "🛒 Buy · pris"-pille under navnet,
-  og et tryk åbner shoppen med banens kort fremhævet (`.shopCard.focus`). Baner, der ikke kan købes, ryster bare (`nope`).
+  og et tryk KØBER banen (`mapBuy()`). Baner, der ikke kan købes, ryster bare (`nope`).
 - **Danger zone** (ALTID det sidste punkt i menuen, efter Sound – ejerens ønske, `#dangerPanel`): "Reset game" sletter ALT spillet har gemt i browseren (nøgler, der starter med
   `roadball-` eller `rullebane-`) og genindlæser. Knappen kræver to tryk (første tryk "spænder" den i 4 sek.). Online-scores bliver liggende.
   Udseende (ejerens ønske): INGEN ikoner i panelet – heller ikke i knappen ("Reset game" / "Tap again to delete everything") eller listen
   (røde prikker i stedet). Kun overskriften har et ikon: en stylet SVG-advarselstrekant (`.dzHead`/`.dzTri`, gul→orange, mørk kant, rød
   glød der pulserer bag den og et lille ryk af og til) med "DANGER / ZONE" i rød-orange `.pTitle`.
-- **Style your ball:** stor bold i midten (`#preview`, skyggen ligger fast ovenpå), der ruller lidt ved hver ændring (`applyBallStyle(spin)` → `rollPreview()`).
-- **Boldens mønstre er STORE og enkle** (ejerens ønske): `PATTERNS` tegnes i 256×128 (= hele vejen rundt × pol til pol) med felter på ~43 px (6 rundt),
-  på et 512×256-lærred (`patternCanvas()`). Forhåndsvisning, menu-ikon, intro- og logo-bold tegnes som en rigtig kugle med `drawSphere()`
-  (samme tekstur og vinkel som i spillet) – så de ligner bolden på vejen. Gør ikke mønstrene små/detaljerede igen som standard.
-- **Style your ball:** forhåndsvisningen kan drejes med fingeren/musen i alle retninger (`drawSphereQ` + `previewQ`, et svirp snurrer videre).
-  Farverne har deres eget afsnit (`.colorsBox`): stor rund farveprøve (åbner farvevælgeren) + hurtige farveprikker (`QUICK_COLORS`).
-  Farvevælgeren lyttes på med både `input` og `change` (iPhone sender nogle gange kun `change`).
-- **Mønsterstørrelse:** spilleren vælger selv i "Style your ball" (Huge/Big/Medium/Small, `PATTERN_SIZES` = felter rundt om bolden, altid et lige tal,
-  så mønstret går sømløst rundt). Gemmes som `size` i `rullebane-bold`; `'big'` er standard (gamle bolde ser ud som før). Gratis for alle.
+- **Ball-menuen** (`#style`, ejerens ønske 12. dec. 2026 – før "Style your ball"): overskriften er KUN "BALL" (ingen "Style your"). Stor bold på soklen
+  (`#preview`), der ruller lidt ved hver ændring (`applyBallStyle(spin)` → `stylePreview()` → `rollPreview()`) og kan drejes med fingeren/musen.
+  Afsnittet hedder **"Styles"** (ikke "Patterns"): ét kort per bold (`#styleRow .stCard`, `STYLE_KEYS`: standardbolden først, så efter pris) med et
+  BILLEDE af bolden (`balls/<navn>.webp`), navnet og – er den låst – 🔒 og prisen; den valgte er guld. **Alt købes HER** (ejerens ønske – shoppen er
+  fjernet): et tryk på en låst bold viser den på soklen (`styleTry`, hvid ring, `shownBall()`) og en Buy-knap under rækken (`#styleBuy`, "Buy X · pris");
+  først Buy køber (`tryBuy()` – to tryk, så man aldrig køber ved et uheld, mens man scroller), og bolden tages i brug med det samme. Mangler der mønter,
+  ryster knappen, og `#styleMsg` siger hvor mange (`styleMsg()`). Åbnes menuen igen, står ens egen bold på soklen. Mobil: én række, der ruller sidelæns
+  (den valgte i midten); desktop: 2 rækker á 4. **Glow er GRATIS** (ejerens ønske): en kontakt i en pille (`.glowSwitch` med `.toggle`), der tændt gløder
+  i boldens egen glød-farve (`--gc`). "Get more styles in the Shop"-knappen, farvevælgerne og mønsterstørrelsen er FJERNET (de runde mønster-bolde er væk).
 - **Bolden i spillet er mat** (`roughness: 0.72`) – ejeren ville ikke have den blank.
 - **Point for alt, man smadrer i stjerne-tilstand (ejerens ønske):** hver ting giver `SMASH_PTS` (50) via `smashPoints()` i `smash()`,
   og det skal kunne SES: et orange "+50" (`.cpSmash`, større end de andre tal, 38 px på desktop) stiger op over bolden. Smadrer man flere
@@ -601,20 +601,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   ca. `TRAIL_LEN` m (1,9 m – ejeren bad om halvdelen af 3,8). Det SNOR sig og er KLATTET (bredden svulmer som perler) med en lys spiral-stribe hen over en hævet, blank ryg;
   mønstret hænger fast på vejen (`trailDist`). Trækker sig ind, når slimen er væk (`slimeTrail`, én Mesh, `TRAIL_ROWS`×5 punkter
   i faste buffere, `trailPath` med genbrugte punkter, `updateSlimeTrail`, `clearSlimeTrail` ved ny tur). Ikke længere eller tykkere.
-- **Shop:** pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun via
-  `showWallet()`. Alt, der koster mønter, købes i shoppen (`#shopPanel`, `SHOP_ITEMS`, `tryBuy()`); køb giver
-  `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`. "Style your ball" viser kun det, man ejer.
-  Øverst i shoppen står et STORT gyldent mønt-kort ("YOUR COINS", `#walletLine`), så man altid kan se, hvor mange mønter man har.
-  Det ligger fast under overskriften – IKKE sticky (ejerens ønske). Det hopper, når tallet ændrer sig.
-  Banerne i shoppen viser banens 3D-ø fra kortet (`.shopIsle` med `map/<bane>.webp` og banens glød – ejerens ønske, dec. 2026; før emoji-mærker).
-  Shoppens ikon er 🛍️ (ikke 🛒 – Buy-knapperne beholder 🛒), og panelet har en sej guld-overskrift
-  (`.shopHead`: guld-mærke med poser og funklende ✦, stor guld "SHOP" – INGEN pille under titlen, ejeren fjernede "Levels · Ball styles"). Afsnittene hedder KUN "Levels"
-  og "Ball styles" – uden ikoner, store guld-overskrifter med guldstreger i siderne (`.shopLabel`) og en skillelinje (`.shopDiv`)
-  imellem. Ingen "Level N" på shoppens banekort.
-- **Shoppen åbnes fra kortet** (ejerens ønske, dec. 2026): Shop-knappen under logoet til højre på kortet (`#mapShop` → `openShopFor()`, Back → kortet) og pungen.
-  Shoppens Back sidder SAMME sted som Hall of fames og forsidens Back (ejerens ønske): øverst til venstre i skærmens hjørne – på store skærme under
-  top-rammen (top 88 px, venstre 24 px, `:is(#famePanel, #shopPanel) .backBtn`), ikke inde i shop-kortet.
-  Shop-rækken i menuen (`#btnShop`) er FJERNET.
+- **Ingen shop (ejerens ønske, 12. dec. 2026):** shoppen (`#shopPanel`), kortets Shop-knap og menuens Shop-række er FJERNET – alt købes direkte i
+  interfacet: bolde i Ball-menuens Styles, baner på kortet og forsiden. Pungen (`#walletPill`) står ALTID synligt øverst til højre – opdatér den kun
+  via `showWallet()`. Køb giver `coinBurst()` (mønter springer ud fra knappen) og `sfxPurchase()`.
 - **Banekortet** (`#grid.lvlMap` på kort-skærmen, ejerens ønske, dec. 2026 – afløste banefliserne): banerne er svævende 3D-øer i nattehimlen på en KARRUSEL, der drejer (se nedenfor).
   Hver ø er banen "opsummeret" som et lille tegneserie-diorama bygget af spillets EGNE modeller (vej, kanter og "lava" fra banen, og dens kendetegn:
   huse/biler, palmer/rumvæsen/UFO, snemand/bjerg, slik, pyramide/hummer, krabbe/vandmand, spøgelseshus/zombie, cirkustelt/karrusel, svampe/regnbue)
@@ -622,9 +611,9 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `node .claude/skills/road-ball/scripts/map-bake.mjs` (opskrifterne står i `map-bake-hook.js`: `LOOK` = farver/materialer, `PROPS` = tingene; scriptet
   advarer, hvis noget rører billedets kant). Ændres en banes udseende meget, så bag dens ø igen. Intet 3D tegnes bag kortet (ydelse).
   **Karrusellen** (ejerens ønske, dec. 2026 – afløste stien i zigzag): øerne står på en usynlig ring, der drejer – INGEN prikker eller streg (ejeren
-  fjernede den prikkede ring). Den valgte bane står STOR i midten lige under Hall of fame og Shop; naboerne er mindre, lidt højere og bagved (ude i kanten,
+  fjernede den prikkede ring). Den valgte bane står STOR i midten lige under Hall of fame; naboerne er mindre, lidt højere og bagved (ude i kanten,
   klippet af skærmen), og længere ude toner de ud – kun den midterste viser navn og Buy. `layoutMap()` (ved ny bredde/højde) sætter `--n` = den
-  midterste øs størrelse – den FYLDER skærmhøjden ud (ejerens ønske, dec. 2026): hele pladsen under Hall of fame/Shop ned til 22 px fra bunden
+  midterste øs størrelse – den FYLDER skærmhøjden ud (ejerens ønske, dec. 2026): hele pladsen under Hall of fame-knappen ned til 22 px fra bunden
   (karrusellen er `.8N + 108` høj – Buy-pillen slutter ved ca. `.8N + 104`), øens tegning (ca. 72 % af billedet) holder mindst 20 px fra siderne,
   højst 560 px, mindst 150 px; skrå telefon: der rulles, og karrusellen fylder skærmhøjden, når den er rullet frem (16 px luft). På en smal skærm står
   naboerne tættere på (`step` = min(.78N, halv bredde + .218N − 44)), så de stadig titter ca. 44 px ind fra kanten. Øernes billeder er 1024 px
@@ -652,26 +641,33 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   `musicPick`, så under spil følger musikken altid banen, man ruller på (`musicWant()`).
   Stadig: KUN banens navn, Buy-knappen og låsen (ALDRIG "Level N" eller "Finish …"; hvad der skal til, står i `title`/hints). Knapperne hedder stadig
   `lvlCity` … `lvlPsych`. Test: et tryk på en ø, der ikke står i midten, åbner IKKE forsiden – tryk to gange.
-  **Knapperne under logoet** (ejerens ønske, dec. 2026): Hall of fame til VENSTRE og Shop til HØJRE – to rektangulære 2D-knapper (`.mapBtn` i `#mapBtns`)
-  i en række, der er præcis lige så bred som logoets vej (`#logoBox` er lige så bred som logoet; rækken er `width: 0; min-width: calc(100% + 16px)`;
-  `#logoBox` er `display: contents` på andre skærme). Højden er `--bh` (128 px desktop – så karrusellen kan ses uden at rulle, 118 mobil, 108 under 380 px, 96 på skrå telefon).
-  INGEN kant eller farvet glød om knapperne – heller ikke om kortets "☰ Menu" (`#mapMenu`, samme stil som Back-knapperne) (ejerens ønske).
+  **Knappen under logoet** (ejerens ønske, dec. 2026): Hall of fame – en rektangulær 2D-knap (`.mapBtn` i `#mapBtns`) i HELE rækkens bredde
+  (før delte den rækken med Shop, som er fjernet – ejerens ønske 12. dec. 2026: samme højde, IKKE højere). Rækken er præcis lige så bred som logoets vej
+  (`#logoBox` er lige så bred som logoet; rækken er `width: 0; min-width: calc(100% + 16px)`, ét felt `1fr`; `#logoBox` er `display: contents` på andre skærme).
+  Højden er `--bh` (128 px desktop – så karrusellen kan ses uden at rulle, 118 mobil, 108 under 380 px, 96 på skrå telefon).
+  INGEN kant eller farvet glød om knappen – heller ikke om kortets "☰ Menu" (`#mapMenu`, samme stil som Back-knapperne) (ejerens ønske).
   **Hall of fame** (`#mapFame`, lilla baggrund): guld-titel og et 2D-podie 2 · 1 · 3 (`.podium`/`.step`: sølv, guld, bronze med tallet i Luckiest Guy) med de 3
   bedste spilleres avatarer SMÅ og STILLE (`AV.draw`, 96 px) oven på trinene – `showHallOfFame()` fylder `.famers i` i rækkefølgen 1., 2., 3. (1. plads er
-  først i DOM'en; CSS `order` sætter den i midten). **Shop** (`#mapShop`, brun-guld baggrund): en 2D-markedsbod i inline SVG (`.shopArt`: stribet markise, guldmønt-skilt,
-  tre bolde, disk og en møntstak). De gamle 3D-øer til shop/fame er fjernet (opskrifterne `SPECIAL` i `map-bake-hook.js` kan stadig bage dem).
+  først i DOM'en; CSS `order` sætter den i midten). De gamle 3D-øer til shop/fame er fjernet (opskrifterne `SPECIAL` i `map-bake-hook.js` kan stadig bage dem).
 - **Menuens rækker:** Nye menupunkter er rækker i `#menuList`
   (INGEN overskrifter i listen længere – "Your stuff" og "Music & sound" er fjernet efter ejerens ønske; rækkerne: Avatar, Ball style, Music,
-  Own music, Sound, Danger zone – Shop er flyttet til kortet), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage, og et klik/tryk
+  Own music, Sound, Danger zone – der er ingen shop), og nye undermenuer er `.panel` med en `.backBtn` – registrér dem i `openPanel()`. Escape går også tilbage, og et klik/tryk
   på baggrunden uden for en åben undermenu er det samme som Back (både store og små skærme; tryk-ned OG slip skal ske på baggrunden).
-- **Skins** har danske interne navne (`Striber`, `Prikker` …) og engelske visningsnavne i `LABELS`.
-  **Sjælden style (ejerens ønske):** `Helfarvet` = "💎 Pure" til 10.000 mønter – en HELT ensfarvet bold (kun farve 1, intet bånd).
-  Sjældne styles står i `RARE` og får et gyldent kort med "💎 RARE"-mærke i shoppen. Priser vises med tusindtalsskilletegn (`fmtN`).
-  **Organiske bolde (ejerens ønske, 11. dec. 2026):** 7 bløde, levende bolde, der bobler og vrikker – `organic.js` (ES-modul, importeres
-  som `./organic.js?v=N` – tæl N op ved ændringer): Toxic Slime (`Slime`, GRATIS og STANDARDBOLDEN – alle ejer den), Gummy Jelly (`Jelly`, 500),
-  Living Cell (`Cell`, 600), Molten Lava (`Lava`, 750), Plasma Core (`Plasma`, 900), Galaxy Goo (`GalaxyGoo`, 1.200), Liquid Metal (`Metal`, 1.500).
-  `ORG` (navn, pris, flad nødfarve, glødens farve) føder `PRICES`, `LABELS` og `PATTERNS` (kun en flad farve – knapperne kommer af sig selv);
-  shoppen giver dem et grønt "NEW"-mærke (`.orgTag`). Bolden bøjes på grafikkortet (3D-støj i vertex-shaderen, normaler ved små skridt) og
+- **Boldene:** de gamle, runde mønster-bolde (Stripes, Dots, Checkers, Solid, Rainbow, Galaxy og 💎 Pure) er FJERNET (ejerens ønske, 12. dec. 2026) – kun de
+  organiske bolde er tilbage. ÉN gang (`roadball-balls-v2`) fik spillerne de mønter tilbage, de havde betalt for noget, der blev fjernet eller gratis
+  (Dots 50, Checkers 100, Rainbow 250, Galaxy 500, Glow 300, Galaxy Goo 1.200), og ejede man 💎 Pure, fik man Mystic Opal i stedet. `PATTERNS` er nu kun en
+  flad nødfarve per organisk bold (`ballMat`/`tc` bruges kun som nødløsning); `ballStyle.c1/c2/size` gemmes stadig, men bruges ikke.
+  **Standardbolden er Galaxy Goo MED glød** (`DEFAULT_BALL`, ejerens ønske 12. dec. 2026 – gratis, alle ejer den, ligesom Toxic Slime). Spillere, der
+  aldrig havde ændret deres bold (Toxic Slime uden glød, eller de gamle gule/røde striber), fik Galaxy Goo med glød ÉN gang (`roadball-goo-default`).
+  **Sjælden bold (ejerens ønske):** Mystic Opal (`Opal`, `rare: true` i `ORG`) til 10.000 mønter – afløste 💎 Pure. En sort opal: mørkeblåt glas med opalens
+  lysende "ild" (regnbuepletter, der glider og blinker), funklende glimt, `iridescence` (regnbuehinde) og svag guldglød i kanten (valgt frem for en hvid
+  perlemor-opal, som lignede krymmel). Sjældne bolde står i `RARE` (fra `ORG[k].rare`) og får et gyldent kort med "💎 RARE"-mærke. Priser vises med
+  tusindtalsskilletegn (`fmtN`).
+  **Organiske bolde (ejerens ønske, 11. dec. 2026):** 8 bløde, levende bolde, der bobler og vrikker – `organic.js` (ES-modul, importeres
+  som `./organic.js?v=N` – tæl N op ved ændringer): Galaxy Goo (`GalaxyGoo`, GRATIS og STANDARDBOLDEN med glød), Toxic Slime (`Slime`, GRATIS),
+  Gummy Jelly (`Jelly`, 500), Living Cell (`Cell`, 600), Molten Lava (`Lava`, 750), Plasma Core (`Plasma`, 900), Liquid Metal (`Metal`, 1.500),
+  Mystic Opal (`Opal`, 10.000, sjælden). `ORG` (navn, pris, flad nødfarve, glødens farve, evt. `rare`) føder `PRICES`, `LABELS`, `RARE`, `PATTERNS` og
+  Ball-menuens kort (`STYLE_KEYS` – kortene kommer af sig selv). Bolden bøjes på grafikkortet (3D-støj i vertex-shaderen, normaler ved små skridt) og
   farves per style i ÉN `sPrep()` per pixel (`MeshPhysicalMaterial` + `onBeforeCompile`, spejler `orgEnv()` = en PMREM-nattehimmel, laves
   én gang). I spillet: `orgSkin()` skifter `ball.geometry` (`orgBallGeo` 96×72) og `skinMat`; loop'et bruger `skinMat` – men STJERNEN er
   uændret (ejerens ønske: under stjernen er bolden den sædvanlige regnbuebold, også for de organiske). `sfxLand` sparker en fjeder (`orgJ`) →
@@ -680,26 +676,25 @@ Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør pr
   himlens lys (`isleScene`) – ellers hakker det, når man kommer op i himlen. Logoet og "Style your ball" tegnes LEVENDE i et lille ekstra
   WebGL-lærred (`orgView`, laves først, når det skal bruges) og kopieres ind i `#mlBall`/`#preview`: logoets CSS-drejning og `.mlShade`
   er slået fra for en organisk bold (`.orgBall`), den ruller i 3D i logoets egen løkke (kun mens logoet kan ses), forhåndsvisningen kun
-  mens menuen/panelet er åbent; "reducér bevægelse" = stillbilleder. Shoppens/menuens/introens billeder er færdige billeder
-  (`balls/<navn>.webp`, 256 px, lavet med organic.js) – lav dem igen, hvis en style ændres. Farvevælgere og mønsterstørrelse skjules for en
-  organisk bold (`#style.org .orgHide`); Glow gløder i boldens egen farve (`glowCol()`). Gamle spillere med den gamle standardbold (store gule/røde
-  striber uden glød) fik Toxic Slime ÉN gang (`roadball-slime-default`); har man selv valgt en bold, beholder man den.
+  mens menuen/panelet er åbent; "reducér bevægelse" = stillbilleder. Ball-kortenes/menuens/introens billeder er færdige billeder
+  (`balls/<navn>.webp`, 256 px, lavet med organic.js, kamera 5,4) – lav dem igen, hvis en style ændres eller kommer til. Glow gløder i boldens egen
+  farve (`glowCol()`; `orgViewDraw` bruger den tegnede bolds glød, så soklen også kan vise en låst bold rigtigt).
   **Formen (ejerens valg, 11. dec. 2026 – "D · Extra lopsided blob" ud af 4 eksempler):** FÅ, STORE, skæve buler, der langsomt ændrer
   sig – fælles `lump()` i organic.js (lav frekvens, radius ca. ±18 %); hver style lægger kun lidt af sin egen overflade ovenpå (Lavas
   revner, Metals krusninger, Slimes dryp). Ikke tilbage til de mange små vorter (ejeren valgte dem fra). Fordi bolden er så skæv, flyttes
   den i shaderen, så punktet nederst rører jorden (`uGround`/`uDown`, `orgSetDown()` hvert billede med boldens rotation) – den synker
   ikke ned i vejen, men vipper op og ned, mens den ruller. Logoet står også på sin vej (`orgViewDraw(..., ground = true)`, kameraet lidt
-  højere/længere væk), forhåndsvisningen svæver i midten (kamera 5,3), shop-billederne laves med kamera 5,4 – så bulerne ikke klippes.
+  højere/længere væk), forhåndsvisningen svæver i midten (kamera 5,3), kort-billederne laves med kamera 5,4 – så bulerne ikke klippes.
   Målt: 60 fps på GPU for alle styles; på swiftshader næsten som en mønster-bold (19,8 mod 19,5 ms), ingen nye hak.
-- **Undermenuernes fælles udseende** (ejerens ønske – Avatar og Ball style er "pimpet" med det samme som Shop og World Scores):
+- **Undermenuernes fælles udseende** (ejerens ønske – Avatar og Ball style er "pimpet" med det samme som World Scores):
   overskrift med en glødende "scene" øverst og en satellit i kredsløb (`.pHead`, `.pStage`, `.pOrbit`; Avatar = avataren i en neon-pink
-  ring, Ball style = bolden på en varm glødende sokkel), lille tekst + stor gradient-titel ("YOUR / AVATAR", "STYLE YOUR / BALL"). INGEN
-  "Drag to spin"-pille i Ball style (ejeren valgte den fra – `.pTag` er fjernet); guld-afsnitsoverskrifter med guldstreger i siderne (`.secHead` = samme look som shoppens `.shopLabel`) og
+  ring, Ball style = bolden på en varm glødende sokkel), lille tekst + stor gradient-titel ("YOUR / AVATAR"; Ball-menuen KUN stor "BALL"). INGEN
+  "Drag to spin"-pille i Ball style (ejeren valgte den fra – `.pTag` er fjernet); guld-afsnitsoverskrifter med guldstreger i siderne (`.secHead`) og
   skillelinjer (`hr.mDiv.pDiv`) mellem afsnittene; piller som knapper, hvor den valgte er guld (som Buy-knapperne); neon-knap
-  (`.fancyBtn`, fx Randomize) og guld-knap (`.goldBtn`, fx "Get more styles in the Shop"). Avatarens guld-overskrift over mulighederne
+  (`.fancyBtn`, fx Randomize) og guld-knap (`.goldBtn`). Avatarens guld-overskrift over mulighederne
   viser den valgte kategori (`#avSecName`), og den valgte fane scrolles til midten. Nye undermenuer skal have samme stil.
 - **Ball style på telefonen** (ejerens ønske: man skal kunne SE bolden, mens man vælger): panelet er højst skærmens højde, bolden + titlen
-  står fast øverst (`.stHead`), og kun valgene (`.stBody`) scroller under den. Mønstre, mønsterstørrelser og farveprikker er ÉN række hver,
+  står fast øverst (`.stHead`), og kun valgene (`.stBody`) scroller under den. Styles er ÉN række,
   der ruller sidelæns som avatarens faner (det valgte scrolles til midten, når panelet åbnes). På langs: bolden til venstre, valgene til højre.
   Desktop er uændret (alt synligt, siden scroller).
 - **Avatar** (`avatar.js`): én kode-karakter per kategori i `FIELDS`. Tilføj kun nye kategorier/muligheder

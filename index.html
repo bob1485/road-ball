@@ -150,11 +150,47 @@
   @media (min-width: 701px) and (min-height: 501px) { .coinPop.cpSmash { font-size: 38px; } } /* desktop: stor skærm – større tal */
   .coinPop.cpCoins .coin { width: .78em; height: .78em; margin-right: 4px; vertical-align: -0.04em; }
   @keyframes bump { 50% { transform: scale(1.35); } }
-  #style button.locked { opacity: .75; }
-  #sizes .rowLbl { flex-basis: 100%; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .75; margin-top: 4px; }
-  #sizes button { min-width: 74px; }
-  #style button.nope { animation: shake .3s; border-color: #ef476f; }
-  #shopMsg { font-size: 15px; color: #ffd23f; min-height: 1.2em; }
+  /* Ball-menuens Styles (ejerens ønske, dec. 2026): et kort per bold med et billede af bolden (balls/<navn>.webp), navnet og – er den låst – prisen.
+     Den valgte er guld; en låst bold, man kigger på (vises på soklen, kan købes med Buy-knappen under rækken), har en hvid ring. */
+  #styleRow { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 436px; margin: 0 auto; } /* store skærme: 2 rækker á 4 */
+  #styleRow .stCard { position: relative; flex: none; width: 98px; display: flex; flex-direction: column; align-items: center; gap: 3px; margin: 0; padding: 8px 4px 9px;
+                      border: 0; border-radius: 16px; color: #fff; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+                      background: linear-gradient(160deg, #ffffff1f, #ffffff0a); box-shadow: inset 0 0 0 1px #ffffff26; transition: transform .1s; }
+  #styleRow .stCard img { display: block; width: 64px; height: 64px; margin: -2px 0 -1px; filter: drop-shadow(0 3px 4px #0009); pointer-events: none;
+                          -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+  #styleRow .stCard .nm { font-size: 12.5px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+  #styleRow .stCard .pr { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 900; line-height: 1; color: #ffd23f; }
+  #styleRow .stCard .pr .coin { width: 13px; height: 13px; }
+  #styleRow .stCard .own { font-size: 12px; font-weight: 900; line-height: 1; color: #06d6a0; }
+  #styleRow .stCard.on .own { color: #ffd23f; }
+  #styleRow .stCard.locked img { filter: drop-shadow(0 3px 4px #0009) saturate(.75) brightness(.85); }
+  #styleRow .stCard .lk { position: absolute; top: 5px; left: 7px; font-size: 12px; line-height: 1; }
+  #styleRow .stCard.on { background: linear-gradient(160deg, #ffd23f3d, #ff9f1a1a); box-shadow: inset 0 0 0 2.5px #ffd23f, 0 0 16px #ffb80066; }
+  #styleRow .stCard.trying { background: linear-gradient(160deg, #ffffff30, #ffffff10); box-shadow: inset 0 0 0 2.5px #fff, 0 0 16px #ffffff55; }
+  #styleRow .stCard.rare:not(.on):not(.trying) { background: linear-gradient(160deg, #ffd23f33, #ff8bea1f 55%, #7fe7ff17); box-shadow: inset 0 0 0 1.5px #ffd23fb0, 0 0 12px #ffd23f40; }
+  #styleRow .stCard .rareTag { top: 4px; right: 4px; padding: 2px 5px; font-size: 9px; letter-spacing: .04em; }
+  #styleRow .stCard:active { transform: translateY(2px) scale(.97); }
+  #styleRow .stCard:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #styleBuy { display: flex; justify-content: center; margin: 12px 0 0; }
+  #styleBuy[hidden] { display: none; }
+  #styleBuy .buyBtn { width: auto; min-width: 220px; max-width: 100%; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+  #styleBuy .buyBtn .coin { width: 18px; height: 18px; }
+  .styleMsgRow { margin: 6px 0 0 !important; }
+  #styleMsg { font-size: 15px; font-weight: 800; color: #ffd23f; min-height: 1.2em; }
+  #styleMsg .coin { width: 15px; height: 15px; vertical-align: -2px; }
+  /* Glow er gratis (ejerens ønske, dec. 2026): en kontakt i en pille. Tændt gløder pillen i boldens egen glød-farve (--gc, sat i applyBallStyle). */
+  #style .glowSwitch { position: relative; display: inline-flex; align-items: center; gap: 14px; padding: 9px 12px 9px 20px; border-radius: 999px; cursor: pointer;
+                       font-size: 17px; font-weight: 900; letter-spacing: .3px; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff26;
+                       -webkit-tap-highlight-color: transparent; transition: box-shadow .2s, background .2s; -webkit-user-select: none; user-select: none; }
+  #style .glowSwitch input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+  #style .glowSwitch .toggle { flex: none; background: #ffffff30; }
+  #style .glowSwitch .toggle::after { left: 3px; }
+  #style .glowSwitch.on { background: color-mix(in srgb, var(--gc, #ffd23f) 22%, #ffffff0d); box-shadow: inset 0 0 0 1.5px var(--gc, #ffd23f), 0 0 18px color-mix(in srgb, var(--gc, #ffd23f) 60%, transparent); }
+  #style .glowSwitch.on .gsTxt { text-shadow: 0 0 10px var(--gc, #ffd23f); }
+  #style .glowSwitch.on .toggle { background: var(--gc, #ffd23f); box-shadow: inset 0 0 0 2px #ffffff60, 0 0 10px var(--gc, #ffd23f); }
+  #style .glowSwitch.on .toggle::after { left: 25px; }
+  #style .glowSwitch:active { transform: translateY(2px); }
+  #style .glowSwitch:has(input:focus-visible) { outline: 3px solid #fff; outline-offset: 3px; }
   #hud { position: fixed; top: 16px; left: 0; right: 0; display: flex; justify-content: space-between;
          padding: 0 24px; color: #fff; font-size: 24px; font-weight: 800; text-shadow: 0 2px 6px #0009; pointer-events: none; }
   #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -347,9 +383,6 @@
   .tileBuy { display: inline-flex; align-items: center; gap: 5px; margin-top: 2px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 900;
              background: linear-gradient(180deg, #ffd23f, #ff9f1a); color: #2a1200; box-shadow: 0 3px 0 #a85d00; white-space: nowrap; }
   .tileBuy .coin { width: 14px; height: 14px; }
-  /* Banen, man kom fra, er fremhævet i shoppen */
-  .shopCard.focus { box-shadow: 0 0 0 3px #ffffffd9, 0 0 26px #ffffff55; animation: cardFocus .7s ease-in-out 3; }
-  @keyframes cardFocus { 50% { transform: scale(1.04); } }
   .tile.open { outline: 3px solid #ffd166; outline-offset: 2px; }
   /* Pungen – altid synlig øverst til højre */
   #walletPill { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 40;
@@ -361,73 +394,25 @@
   #walletPill.spend { animation: walletSpend .45s; }
   @keyframes walletBump { 40% { transform: scale(1.25); } }
   @keyframes walletSpend { 30% { transform: scale(.85); filter: brightness(1.4); } 60% { transform: scale(1.12); } }
-  .tile.shopTile { background: linear-gradient(160deg, #ffe066, #d99a00 60%, #8a5a00); color: #2a1200; }
-  .tile.shopTile .sub { font-weight: 800; opacity: 1; }
-  /* ---------- Shop ---------- */
-  /* Pungen i shoppen: STOR og tydelig (ejerens ønske) – ligger fast under overskriften (ikke sticky, ejerens ønske) */
-  #shopPanel .walletRow { margin: 4px 0 10px; }
-  /* Shop-overskriften: guld (som Shop-knappen i menuen) – mærke med poser og funklende stjerner, stor guld-titel, lille pille */
-  #shopPanel .shopHead { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 2px 0 14px; }
-  #shopPanel .shBadge { position: relative; width: 70px; height: 70px; display: grid; place-items: center; border-radius: 22px; transform: rotate(-6deg);
-                        background: linear-gradient(160deg, #fff6c2, #ffd23f 45%, #f29b00); border: 2px solid #fff4b8;
-                        box-shadow: 0 5px 0 #a86500, 0 0 30px #ffb800aa, inset 0 2px 0 #ffffffaa; }
-  #shopPanel .shBag { font-size: 42px; line-height: 1; transform: rotate(6deg); filter: drop-shadow(0 3px 3px #7a4300aa); }
-  #shopPanel .shBadge .sp { position: absolute; font-style: normal; color: #fff7c8; text-shadow: 0 0 8px #ffd23f, 0 0 2px #fff; animation: shTwinkle 1.8s ease-in-out infinite; }
-  #shopPanel .shBadge .s1 { top: -12px; right: -14px; font-size: 20px; }
-  #shopPanel .shBadge .s2 { bottom: -6px; left: -16px; font-size: 14px; animation-delay: .6s; }
-  #shopPanel .shBadge .s3 { top: 6px; left: -20px; font-size: 11px; animation-delay: 1.2s; }
-  @keyframes shTwinkle { 0%, 100% { opacity: .25; transform: scale(.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
-  body.subOpen #shopPanel .shTitle { margin: 6px 0 0; font-size: 40px; font-weight: 900; line-height: 1; letter-spacing: 6px; margin-right: -6px; text-transform: uppercase;
-                                     background: linear-gradient(180deg, #fff8d0 10%, #ffd23f 50%, #ff9a1f); -webkit-background-clip: text; background-clip: text; color: transparent;
-                                     filter: drop-shadow(0 3px 0 #7a4300) drop-shadow(0 0 14px #ffb800aa); }
-  @media (prefers-reduced-motion: reduce) { #shopPanel .shBadge .sp { animation: none; opacity: .8; } }
-  #walletLine { display: inline-flex; align-items: center; gap: 14px; padding: 10px 26px 10px 16px; border-radius: 22px; color: #2a1200;
-                background: linear-gradient(180deg, #ffe066, #ffb020); box-shadow: 0 5px 0 #b86e00, 0 10px 24px #0008, 0 0 24px #ffb02066; }
-  #walletLine .wicon { width: 54px; height: 54px; flex: none; }
-  #walletLine .wlTxt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; }
-  #walletLine .wlLbl { font-size: 12px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; opacity: .75; }
-  #walletLine .wlNum { display: flex; align-items: center; gap: 8px; margin-top: 4px; font: 400 44px/1 'Luckiest Guy', system-ui; font-variant-numeric: tabular-nums; }
-  #walletLine .wlNum .coin { width: 34px; height: 34px; }
-  #walletLine.bump { animation: walletSpend .5s; }
-  #shopGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; width: min(620px, 86vw); margin: 8px auto 0; }
-  .shopCard { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; border-radius: 16px;
-              background: linear-gradient(160deg, #ffffff22, #ffffff0c); box-shadow: inset 0 1px 0 #ffffff30; }
-  .shopCard canvas { width: 70px; height: 70px; }
-  .shopCard .nm { font-weight: 800; font-size: 15px; }
-  .shopCard.isOwned { background: linear-gradient(160deg, #06d6a033, #ffffff0c); }
-  /* Sjældne styles (💎 Pure): gyldent kort med en glød og et RARE-mærke */
-  .shopCard.rare { position: relative; background: linear-gradient(160deg, #ffd23f40, #ff8bea26 55%, #7fe7ff1f); box-shadow: inset 0 0 0 2px #ffd23fcc, 0 0 18px #ffd23f55; }
+  /* 💎 RARE-mærket på den sjældne bold (Ball-menuens Styles) */
   .rareTag { position: absolute; top: -9px; right: -6px; padding: 3px 9px; border-radius: 999px; font: 900 11px/1.2 system-ui, sans-serif; letter-spacing: .06em;
              color: #3a2400; background: linear-gradient(90deg, #ffe680, #ffb347); box-shadow: 0 2px 6px #0006; }
-  .shopCard.rare .buyBtn { white-space: nowrap; font-size: 14px !important; padding-left: 4px !important; padding-right: 4px !important; } /* "Buy · 10,000" på én linje i de smalle desktop-kort */
   .buyBtn { width: 100%; min-height: 44px; font-size: 16px !important; font-weight: 900; border-radius: 12px !important; border: 0 !important;
             background: linear-gradient(180deg, #ffd23f, #ff9f1a) !important; color: #2a1200 !important; box-shadow: 0 3px 0 #a85d00; }
   .buyBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a85d00; }
   .buyBtn.cant { filter: grayscale(.6) brightness(.85); }
   .buyBtn.nope { animation: shake .3s; }
-  /* Afsnits-overskrifter i shoppen ("Levels", "Ball styles"): skal skille sig ud – store, guld med glød, midt på med guldstreger i siderne */
-  /* (samme guld-overskrift bruges som .secHead i Avatar- og Ball style-menuerne) */
-  .shopLabel { grid-column: 1 / -1; }
-  .shopLabel, .secHead { display: flex; align-items: center; gap: 14px; margin: 6px 0 2px; }
-  .shopLabel::before, .shopLabel::after, .secHead::before, .secHead::after { content: ''; flex: 1; height: 3px; border-radius: 3px; }
-  .shopLabel::before, .secHead::before { background: linear-gradient(90deg, #ffd23f00, #ffd23fcc); }
-  .shopLabel::after, .secHead::after { background: linear-gradient(90deg, #ffd23fcc, #ffd23f00); }
+  /* Afsnits-overskrifter i Avatar- og Ball style-menuerne: skal skille sig ud – store, guld med glød, midt på med guldstreger i siderne */
+  .secHead { display: flex; align-items: center; gap: 14px; margin: 6px 0 2px; }
+  .secHead::before, .secHead::after { content: ''; flex: 1; height: 3px; border-radius: 3px; }
+  .secHead::before { background: linear-gradient(90deg, #ffd23f00, #ffd23fcc); }
+  .secHead::after { background: linear-gradient(90deg, #ffd23fcc, #ffd23f00); }
   .secHead { margin: 4px 0 10px; }
   .secHead span { font-size: 19px !important; letter-spacing: 3px !important; margin-right: -3px !important; }
-  .shopLabel span, .secHead span { font-size: 22px; font-weight: 900; letter-spacing: 4px; margin-right: -4px; text-transform: uppercase; line-height: 1.1;
+  .secHead span { font-size: 22px; font-weight: 900; letter-spacing: 4px; margin-right: -4px; text-transform: uppercase; line-height: 1.1;
                     background: linear-gradient(180deg, #fff8d0, #ffd23f 55%, #ff9a1f); -webkit-background-clip: text; background-clip: text; color: transparent;
                     filter: drop-shadow(0 2px 0 #7a4300) drop-shadow(0 0 10px #ffb80088); }
-  .shopDiv { grid-column: 1 / -1; width: 100%; margin: 12px 0 4px; }
-  /* Banerne i shoppen: øen fra kortet (map/<bane>.webp) med banens glød bag */
-  .shopIsle { position: relative; width: 120px; height: 108px; isolation: isolate; pointer-events: none; }
-  .shopIsle::before { content: ''; position: absolute; z-index: -1; left: 12%; width: 76%; top: 4%; aspect-ratio: 1; border-radius: 50%;
-                      background: radial-gradient(closest-side, var(--glow, #9db7ff), transparent); opacity: .45; }
-  .shopIsle img { display: block; width: 140px; height: 140px; margin: -12px -10px 0; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
-  .ownedTag { min-height: 44px; display: flex; align-items: center; font-weight: 800; color: #06d6a0; }
   .flyCoin { position: fixed; width: 24px; height: 24px; z-index: 100; pointer-events: none; margin: -12px 0 0 -12px; }
-  @media (max-width: 700px) {
-    #shopGrid { grid-template-columns: repeat(2, 1fr); width: 100%; }
-  }
   /* ---------- Forsidens lille logo ---------- */
   .miniLogo { display: flex; flex-direction: column; align-items: center; margin: 0 0 14px; }
   .mlWords { display: flex; gap: .26em; font-family: 'Luckiest Guy', system-ui, sans-serif; font-size: clamp(54px, min(16.5vw, 19vh), 132px);
@@ -460,11 +445,6 @@
   @media (hover: hover) and (pointer: fine) { button.mlBallWrap:hover { transform: scale(1.1); } button.mlBallWrap:hover:active { transform: scale(.88, .8); } }
   #mlBall { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .orgBall .mlShade { display: none; } /* en organisk bold er lyst i 3D – ingen fast skygge ovenpå */
-  #style.org .orgHide { display: none; } /* farver og mønsterstørrelse gælder ikke en organisk bold */
-  #style:not(.org) .orgNote { display: none; }
-  .orgNote { margin: 16px 12px 4px; text-align: center; font-size: 14px; font-weight: 700; opacity: .8; }
-  .shopCard.org { position: relative; }
-  .orgTag { color: #0f2a00; background: linear-gradient(90deg, #c8ff6a, #3ddc6a); }
   .mlShade { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
              background: radial-gradient(circle at 36% 32%, #ffffff70 0, #ffffff00 38%), radial-gradient(circle at 50% 50%, #0000 52%, #00000066 100%); }
   /* Vejen er lige så bred som ROAD BALL-teksten og stikker kun lidt ud i siderne (ejerens ønske) */
@@ -529,7 +509,7 @@
                            background: linear-gradient(180deg, #ef476f, #c9184a); color: #fff; box-shadow: 0 4px 0 #7a0f2c; }
   .panel button.resetBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 #7a0f2c; }
   .panel button.resetBtn.armed { background: linear-gradient(180deg, #ff1f4f, #a3002e); animation: shake .3s; }
-  /* Pungen åbner shoppen, når man ikke er midt i et spil */
+  /* Pungen åbner Ball-menuen (dér bruger man sine mønter), når man ikke er midt i et spil – shoppen er fjernet (ejerens ønske, dec. 2026) */
   body:not(.playing) #walletPill { pointer-events: auto; cursor: pointer; }
   body:not(.playing) #walletPill:active { transform: translateY(2px); }
   /* Luk-kryds på panelerne */
@@ -797,10 +777,10 @@
                  filter: drop-shadow(0 2px 0 #2a1040) drop-shadow(0 0 14px color-mix(in srgb, var(--glow) 70%, transparent)); }
   .panel hr.pDiv { width: 100%; max-width: 520px; margin: 14px auto; }
   /* Knapper: piller; den valgte er guld (som Buy-knapperne) */
-  #avTabs button, #patterns button, #sizes button { border-radius: 999px; padding: 9px 16px; border: 0; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff26;
+  #avTabs button { border-radius: 999px; padding: 9px 16px; border: 0; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff26;
                                                     font-weight: 800; transition: transform .1s; }
-  #avTabs button.on, #patterns button.on, #sizes button.on { background: linear-gradient(180deg, #ffd23f, #ff9f1a); color: #2a1200; box-shadow: 0 3px 0 #a85d00, 0 0 14px #ffb80066; }
-  #avTabs button:active, #patterns button:active, #sizes button:active { transform: translateY(2px); }
+  #avTabs button.on { background: linear-gradient(180deg, #ffd23f, #ff9f1a); color: #2a1200; box-shadow: 0 3px 0 #a85d00, 0 0 14px #ffb80066; }
+  #avTabs button:active { transform: translateY(2px); }
   #avTabs { padding: 4px 2px 10px; }
   #avOptions button { border: 0; border-radius: 14px; background: #ffffff12; box-shadow: inset 0 0 0 1px #ffffff1c; padding: 6px 4px; }
   #avOptions button.on { background: #ffd23f26; box-shadow: inset 0 0 0 2px #ffd23f, 0 0 16px #ffd23f66; }
@@ -812,8 +792,6 @@
   .panel button.goldBtn { padding: 12px 22px; border-radius: 999px; border: 2px solid #fff4b8; color: #3a2400; font-size: 16px; font-weight: 900;
                           background: linear-gradient(180deg, #ffe88f, #ffc72e 55%, #f2a100); box-shadow: 0 4px 0 #a86500, 0 0 22px #ffb80055, inset 0 2px 0 #fffbe0; }
   .panel button.goldBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a86500, 0 0 16px #ffb80055; }
-  #style .glowRow label { padding: 10px 18px; border-radius: 999px; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff26; font-weight: 800; }
-  #style .glowRow input { width: 18px; height: 18px; accent-color: #ffd23f; }
   @media (max-width: 380px) { .pHead .pBig { font-size: 29px; } }
   /* Ball style på telefonen (ejerens ønske: man skal kunne se bolden, mens man vælger): panelet fylder skærmen under Back/pungen,
      bolden står fast øverst, og kun valgene nedenunder scroller. Mønstre, størrelser og farveprikker er rækker, der ruller sidelæns. */
@@ -833,20 +811,15 @@
     #style .stBody hr.stFirst { display: none; }
     #style .stBody .secHead { margin: 6px 0 2px; gap: 10px; }
     #style .stBody .secHead span { font-size: 15px !important; letter-spacing: 2.5px !important; margin-right: -2.5px !important; }
-    #style #patterns, #style #sizes, #style .cDots { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
-      touch-action: pan-x pan-y; overscroll-behavior-x: contain;
+    #style #styleRow { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+      touch-action: pan-x pan-y; overscroll-behavior-x: contain; max-width: none; margin: 2px -12px; padding: 4px 12px 8px; gap: 8px;
       -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 22px), transparent);
       mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 22px), transparent); }
-    #style #patterns, #style #sizes { margin: 2px -12px; padding: 4px 12px 8px; }
-    #style #patterns::-webkit-scrollbar, #style #sizes::-webkit-scrollbar, #style .cDots::-webkit-scrollbar { display: none; }
-    #style #patterns button, #style #sizes button { flex: none; white-space: nowrap; }
-    #style #patterns > :first-child, #style #sizes > :first-child { margin-left: auto; }   /* i midten, når der er plads – ellers ruller rækken */
-    #style #patterns > :last-child, #style #sizes > :last-child { margin-right: auto; }
-    #style .colorsBox { margin: 6px auto 4px; padding: 10px 12px; gap: 8px; }
-    #style .cBig { width: 52px; height: 52px; }
-    #style .cDots { margin: 0 -12px 0 -4px; padding: 4px 12px 4px 5px; gap: 8px; }
-    #style .cDots button { flex: none; }
-    #style .glowRow { margin: 8px 0 4px; }
+    #style #styleRow::-webkit-scrollbar { display: none; }
+    #style #styleRow > :first-child { margin-left: auto; }   /* i midten, når der er plads – ellers ruller rækken */
+    #style #styleRow > :last-child { margin-right: auto; }
+    #style #styleBuy { margin-top: 6px; }
+    #style .glowRow { margin: 6px 0 4px; }
   }
   /* Telefon på langs: bolden i venstre side, valgene til højre */
   @media (max-height: 500px) and (min-width: 560px) {
@@ -855,24 +828,6 @@
     #style .stBody { margin: 0; padding: 4px 6px 18px; }
   }
   @media (prefers-reduced-motion: reduce) { .pOrbit { animation: none; } }
-  .colorsBox { display: flex; flex-direction: column; gap: 10px; max-width: 420px; margin: 12px auto 6px; padding: 12px 14px; border-radius: 16px;
-               background: #ffffff10; box-shadow: inset 0 0 0 1px #ffffff1f; text-align: left; }
-  .colorsBox .rowLbl { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
-  .colorPick { display: flex; align-items: center; gap: 12px; }
-  .cBig { position: relative; flex: none; width: 58px; height: 58px; border-radius: 50%; cursor: pointer;
-          box-shadow: 0 0 0 3px #fff, 0 4px 12px #0008; }
-  .cBig input[type=color] { -webkit-appearance: none; appearance: none; width: 100%; height: 100%; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; }
-  .cBig input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
-  .cBig input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; }
-  .cBig input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
-  .cEdit { position: absolute; right: -6px; bottom: -6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; pointer-events: none;
-           background: #ffd23f; color: #2a1200; font-size: 14px; font-weight: 900; box-shadow: 0 2px 4px #0008; }
-  .cSide { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .cName { font-weight: 900; font-size: 15px; }
-  .cDots { display: flex; flex-wrap: wrap; gap: 7px; }
-  #style .cDots button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid #ffffff55; background: var(--c); box-shadow: 0 2px 4px #0006; }
-  #style .cDots button.on { border-color: #fff; box-shadow: 0 0 0 3px #ffd23f, 0 2px 4px #0006; }
-  #style .cDots button:active { transform: scale(.9); }
   .hidden { display: none !important; }
 
   /* ---------- Intro ---------- */
@@ -1262,7 +1217,6 @@
        (ingen rekord-chip på mobil). Rammen er helt tæt og gløder kun nedad, så pillen flyder sammen med den. */
     #topFrame { height: calc(max(8px, env(safe-area-inset-top)) + 62px); background: linear-gradient(180deg, #0b0f18, #18203a); }
     #topFrame::after { box-shadow: 0 5px 10px -3px #ff9a00aa; }
-    #walletLine .wlNum { font-size: 38px; }
     #dIco { width: 100px; height: 100px; }
     #dBadge { font-size: 38px; }
     body.playing #topFrame::before { display: none; }
@@ -1359,9 +1313,9 @@
     .fameCard { margin-top: calc(var(--avd) * .5 + 24px); padding: calc(var(--avd) * .5 + 16px) 14px 16px; }
     .fameCard .bFame { margin-top: 14px; padding-top: 14px; }
   }
-  /* På store skærme sidder Back samme sted som kortets Menu-knap og forsidens Back (uden for kortet) – i Hall of fame og shoppen (ejerens ønske) */
+  /* På store skærme sidder Back samme sted som kortets Menu-knap og forsidens Back (uden for kortet) – i Hall of fame (ejerens ønske) */
   @media (min-width: 701px) and (min-height: 501px) {
-    :is(#famePanel, #shopPanel) .backBtn { position: fixed; z-index: 41; top: 88px; left: 24px; height: 50px; padding: 0 20px 0 16px !important; font-size: 19px !important; }
+    #famePanel .backBtn { position: fixed; z-index: 41; top: 88px; left: 24px; height: 50px; padding: 0 20px 0 16px !important; font-size: 19px !important; }
   }
   /* Forsiden: spillerens avatar over logoet (samme ring som i menuen, levende) og en Map-knap ved Start (ejerens ønske, dec. 2026) */
   #startAv { --avd: 96px; position: relative; flex: none; width: var(--avd); height: var(--avd); margin: 0 0 18px; padding: 0; border: 0; border-radius: 50%;
@@ -1479,8 +1433,8 @@
   .lvlMap .node::before { content: ''; position: absolute; z-index: -1; left: 8%; width: 84%; top: 14%; aspect-ratio: 1; border-radius: 50%;
                           background: radial-gradient(closest-side, var(--glow, #9db7ff), transparent); opacity: .42; pointer-events: none; }
   .lvlMap .city { --glow: #8fc4ff; } .lvlMap .jungle { --glow: #46e08a; } .lvlMap .ice { --glow: #aee4ff; } .lvlMap .candy { --glow: #ff86c8; }
-  .lvlMap .desert, .shopIsle.desert { --glow: #ffc56b; } .lvlMap .sea, .shopIsle.sea { --glow: #3fd6ee; } .lvlMap .spooky, .shopIsle.spooky { --glow: #b578ff; }
-  .lvlMap .circus, .shopIsle.circus { --glow: #ff7a52; } .lvlMap .psych, .shopIsle.psych { --glow: #ff63dc; }
+  .lvlMap .desert { --glow: #ffc56b; } .lvlMap .sea { --glow: #3fd6ee; } .lvlMap .spooky { --glow: #b578ff; }
+  .lvlMap .circus { --glow: #ff7a52; } .lvlMap .psych { --glow: #ff63dc; }
   .lvlMap .node .lbl { position: relative; padding: 6px 15px; border-radius: 999px; font-size: 16px; font-weight: 900; letter-spacing: .3px; white-space: nowrap;
                        background: #111833f2; box-shadow: 0 3px 0 #0008, inset 0 0 0 1.5px #ffffff2e; text-shadow: 0 1px 0 #0009; }
   .lvlMap .node.on .lbl { background: linear-gradient(180deg, #ffe066, #ffb21a); color: #2a1200; text-shadow: none; box-shadow: 0 3px 0 #a85d00, 0 0 18px #ffd23f99; }
@@ -1501,14 +1455,15 @@
   .lvlMap .node.locked::after { content: '🔒'; position: absolute; z-index: 2; left: 50%; top: calc(var(--n) * .36); width: 52px; height: 52px; margin: -26px 0 0 -26px;
                                 border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; line-height: 1;
                                 background: #0b0f18e6; box-shadow: 0 3px 8px #000a, inset 0 0 0 1.5px #ffffff30; pointer-events: none; }
-  /* Kortets knapper under logoet (ejerens ønske, dec. 2026): Hall of fame til venstre og Shop til højre – rektangulære 2D-knapper (et podie og en
-     markedsbod), og rækken er præcis lige så bred som logoets vej (#logoBox er lige så bred som logoet, vejen stikker 8 px ud i hver side).
+  /* Kortets knap under logoet (ejerens ønske, dec. 2026): Hall of fame – en rektangulær 2D-knap med et podie, i HELE rækkens bredde (før delte den
+     rækken med Shop, som er fjernet – ejerens ønske: samme højde, ikke højere), og rækken er præcis lige så bred som logoets vej (#logoBox er lige så
+     bred som logoet, vejen stikker 8 px ud i hver side).
      Hall of fame-knappen viser de 3 bedste spilleres avatarer (små og stille, AV.draw) på podiet. */
   #logoBox { display: contents; }
   #mapBtns { display: none; }
   body.mapOpen #logoBox { display: flex; flex-direction: column; align-items: center; width: fit-content; max-width: 100%; }
   body.mapOpen:not(.menuOpen) #mapBtns { display: grid; }
-  #mapBtns { --bh: 128px; grid-template-columns: 1fr 1fr; gap: 14px; width: 0; min-width: calc(100% + 16px); margin: 0 -8px 8px; }
+  #mapBtns { --bh: 128px; grid-template-columns: 1fr; gap: 14px; width: 0; min-width: calc(100% + 16px); margin: 0 -8px 8px; }
   .mapBtn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: var(--bh);
             min-width: 0; box-sizing: border-box; margin: 0; padding: calc(var(--bh) * .07) 6px 0; overflow: hidden; border-radius: 18px; cursor: pointer;
             color: #fff; border: 0; box-shadow: 0 5px 0 #0008, inset 0 1px 0 #ffffff30; /* ingen kant eller farvet glød (ejerens ønske) */
@@ -1520,8 +1475,6 @@
            padding-top: .12em; text-shadow: 0 2px 0 #0009, 0 0 10px #0006; }
   .fameBtn { background: radial-gradient(90% 75% at 50% 100%, #9b5bff70, transparent 72%), linear-gradient(180deg, #2d1d55, #130c28); }
   .fameBtn .mbLbl { color: #ffd23f; }
-  .shopBtn { background: radial-gradient(90% 75% at 50% 100%, #ffb80050, transparent 72%), linear-gradient(180deg, #3a2a12, #170f06); }
-  .shopArt { display: block; width: auto; height: calc(var(--bh) * .66); max-width: 100%; margin-bottom: -1px; }
   /* 2D-podiet: 2 · 1 · 3 (1. plads er først i DOM'en – showHallOfFame() fylder pladserne i rækkefølge), avataren står oven på sit trin */
   .podium { display: flex; align-items: flex-end; justify-content: center; width: 92%; }
   .step { display: flex; flex-direction: column; align-items: center; flex: 1 1 0; min-width: 0; }
@@ -1754,7 +1707,7 @@
   <div id="igArrow" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 5v31M11 24l13 14 13-14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 </div>
 <!-- Hemmelig funktion (ejerens ønske): 13 tryk i træk på den højre krone i Hall of fame-overskriften i menuen åbner et felt til en hemmelig
-     nøgle. Den rigtige nøgle låser alle baner og alle ball styles op – undtagen den sjældne (💎 Pure) – med en vild rum-animation. -->
+     nøgle. Den rigtige nøgle låser alle baner og alle bolde op – undtagen den sjældne (💎 Mystic Opal) – med en vild rum-animation. -->
 <div id="secret" class="hidden" role="dialog" aria-modal="true" aria-label="Secret key">
   <canvas id="secretSky" aria-hidden="true"></canvas>
   <button class="backBtn" id="secretBack" type="button" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
@@ -1775,7 +1728,7 @@
   <div class="ulFlash" id="ulFlash"></div>
 </div>
 <div id="topFrame"></div>
-<div id="walletPill" title="Your wallet – tap to open the Shop" role="button" aria-label="Wallet – open the Shop"><span id="walletIcon"></span><span id="walletNum">0</span></div>
+<div id="walletPill" title="Your wallet – tap to spend your coins on balls" role="button" aria-label="Wallet – spend your coins on balls"><span id="walletIcon"></span><span id="walletNum">0</span></div>
 <div id="hud"><div><div id="scoreLine"><span class="rankHost hudRank"><canvas id="hudAvatar" width="88" height="88"></canvas><span class="rankTag" hidden></span></span><span id="scorePill"><span id="score">0</span></span></div><div id="runCoins"><span class="coin"></span> 0</div><div id="bestChip"><span>Best</span><b id="hudBest">0</b></div><div id="starPill"><span class="spIcon">⭐</span><b id="starPillN"></b></div></div></div>
 <div id="progress"><div class="pl">🏙️ CITY → 🌴 JUNGLE</div><div class="bar"><div id="progressFill"></div></div></div>
 <div id="starFlash"></div><div id="slimeFx"></div><div id="crazyFx"></div><div id="skyVeil" aria-hidden="true"></div><div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
@@ -1787,32 +1740,13 @@
   <button type="button" id="startBack" class="navPill" aria-label="Back to the map"><span class="ico">←</span><span class="lbl">Back</span></button>
   <button type="button" id="mapMenu" class="navPill" aria-label="Open the menu"><span class="ico">☰</span><span class="lbl">Menu</span></button>
   <!-- Spillerens avatar på forsiden (ejerens ønske, dec. 2026) – levende, et tryk åbner avatar-menuen -->
-  <!-- Logoet og (kun på kort-skærmen) knapperne under det: Hall of fame til venstre og Shop til højre (ejerens ønske, dec. 2026) – rektangulære
-       2D-knapper i en række, der er præcis lige så bred som logoets vej. #logoBox er "display: contents" på de andre skærme, så logoet er uændret dér. -->
+  <!-- Logoet og (kun på kort-skærmen) Hall of fame-knappen under det (ejerens ønske, dec. 2026 – Shop-knappen ved siden af er fjernet) – en rektangulær
+       2D-knap, der er præcis lige så bred som logoets vej. #logoBox er "display: contents" på de andre skærme, så logoet er uændret dér. -->
   <div id="logoBox">
     <div id="title" class="miniLogo"><div class="mlWords" role="img" aria-label="Road Ball"><span>ROAD</span><span>BALL</span></div><div class="mlStage"><button type="button" id="logoBall" class="mlBallWrap" aria-label="Ball style – change your ball" title="Ball style"><canvas id="mlBall" width="128" height="128"></canvas><span class="mlShade"></span></button><div class="mlRoad"><div class="mlDash"></div></div></div></div>
     <div id="mapBtns">
       <button id="mapFame" type="button" class="mapBtn fameBtn"><span class="mbLbl">Hall of fame</span>
         <span class="podium famers" aria-hidden="true"><span class="step s1"><i></i><b>1</b></span><span class="step s2"><i></i><b>2</b></span><span class="step s3"><i></i><b>3</b></span></span></button>
-      <button id="mapShop" type="button" class="mapBtn shopBtn"><span class="mbLbl">Shop</span>
-      <svg class="shopArt" viewBox="0 0 120 78" aria-hidden="true">
-        <defs><clipPath id="sbA"><circle cx="38" cy="43" r="8"/></clipPath><clipPath id="sbC"><circle cx="82" cy="43" r="8"/></clipPath></defs>
-        <rect x="16" y="24" width="88" height="34" fill="#2b2148"/>
-        <rect x="13" y="22" width="5" height="56" rx="1.5" fill="#7a4a22"/><rect x="102" y="22" width="5" height="56" rx="1.5" fill="#7a4a22"/>
-        <circle cx="38" cy="43" r="8" fill="#ffd23f"/><g clip-path="url(#sbA)"><rect x="28" y="40" width="20" height="6" fill="#ff4f8b" transform="rotate(-25 38 43)"/></g>
-        <circle cx="60" cy="43" r="8" fill="#3bd5ff"/><circle cx="57" cy="40" r="1.8" fill="#fff"/><circle cx="63" cy="44" r="1.8" fill="#fff"/><circle cx="58" cy="47" r="1.5" fill="#fff"/><circle cx="64" cy="39" r="1.3" fill="#fff"/>
-        <circle cx="82" cy="43" r="8" fill="#9b5bff"/><g clip-path="url(#sbC)"><rect x="74" y="37" width="16" height="3.5" fill="#3cff9e"/><rect x="74" y="44" width="16" height="3.5" fill="#3cff9e"/></g>
-        <circle cx="35" cy="40" r="2" fill="#fff8"/><circle cx="79" cy="40" r="2" fill="#fff6"/>
-        <rect x="8" y="53" width="104" height="6" rx="2" fill="#fff1d6"/>
-        <rect x="11" y="59" width="98" height="19" fill="#b5793f"/><rect x="11" y="59" width="98" height="3" fill="#8f5a2a"/>
-        <path d="M36 62v16M60 62v16M84 62v16" stroke="#9a6431" stroke-width="2"/>
-        <g fill="#ffd23f" stroke="#c98a00" stroke-width="1.2"><ellipse cx="97" cy="52" rx="7" ry="2.6"/><ellipse cx="97" cy="49" rx="7" ry="2.6"/><ellipse cx="97" cy="46" rx="7" ry="2.6"/></g>
-        <path d="M8 10h104l-4 14H12z" fill="#fff4e0"/>
-        <path d="M8 10h11.6l-1 14H12zM31.2 10h11.6l-.6 14h-11zM54.4 10h11.2v14H54.6zM77.2 10h11.6l1 14h-11zM100.4 10H112l-4 14h-6.6z" fill="#ff4f6d"/>
-        <g><circle cx="15.5" cy="24" r="5" fill="#ff4f6d"/><circle cx="26.5" cy="24" r="5" fill="#fff4e0"/><circle cx="37.5" cy="24" r="5" fill="#ff4f6d"/><circle cx="48.5" cy="24" r="5" fill="#fff4e0"/><circle cx="59.5" cy="24" r="5" fill="#ff4f6d"/><circle cx="70.5" cy="24" r="5" fill="#fff4e0"/><circle cx="81.5" cy="24" r="5" fill="#ff4f6d"/><circle cx="92.5" cy="24" r="5" fill="#fff4e0"/><circle cx="103.5" cy="24" r="5" fill="#ff4f6d"/></g>
-        <rect x="5" y="5" width="110" height="7" rx="3.5" fill="#c4213f"/>
-        <circle cx="60" cy="7" r="8.5" fill="#ffd23f" stroke="#c98a00" stroke-width="2"/><circle cx="60" cy="7" r="4.8" fill="none" stroke="#e0a100" stroke-width="1.6"/>
-      </svg></button>
     </div>
   </div>
   <!-- Forsiden viser den valgte banes store ø fra kortet (med navnet) i stedet for logoet (ejerens ønske, dec. 2026) – showStartIsle().
@@ -1858,7 +1792,7 @@
   <!-- Resten af menuen er en liste i interface-stilen. Hver række åbner sin egen skærm med en Back-knap. -->
   <div id="menuList">
     <button id="btnAvatar" class="mRow"><span class="rIco"><canvas id="menuAvatar" width="160" height="160"></canvas><span class="rankTag" hidden></span></span><span class="rTxt"><span class="lbl">Avatar</span><span class="sub">Make your own look</span></span><span class="rEnd">›</span></button>
-    <button id="btnStyle" class="mRow"><span class="rIco"><canvas id="menuBall" width="96" height="96"></canvas></span><span class="rTxt"><span class="lbl">Ball style</span><span class="sub">Patterns, colors and glow</span></span><span class="rEnd">›</span></button>
+    <button id="btnStyle" class="mRow"><span class="rIco"><canvas id="menuBall" width="96" height="96"></canvas></span><span class="rTxt"><span class="lbl">Ball style</span><span class="sub">Styles and glow</span></span><span class="rEnd">›</span></button>
     <button id="btnMusic" class="mRow"><span class="rIco">🎵</span><span class="rTxt"><span class="lbl">Music</span><span class="sub" id="musicSub"></span></span><span class="rEnd">›</span></button>
     <button id="btnOwnMusic" class="mRow"><span class="rIco">📁</span><span class="rTxt"><span class="lbl">Own music</span><span class="sub">Play a song from your device</span></span><span class="rEnd">＋</span></button>
     <button id="btnSound" class="mRow"><span class="rIco ico">🔊</span><span class="rTxt"><span class="lbl">Sound on</span><span class="sub">Tap to turn the sound off</span></span><span class="rEnd"><span class="toggle"></span></span></button>
@@ -1922,7 +1856,7 @@
     <div class="dangerBox">
       <p><b>Reset game</b> starts everything over on this device, as if you had never played:</p>
       <ul>
-        <li>Your coins and everything you bought in the shop</li>
+        <li>Your coins and everything you bought</li>
         <li>Unlocked levels</li>
         <li>Your best score and your top 5</li>
         <li>Your avatar, your ball style and your settings</li>
@@ -1947,51 +1881,26 @@
   </div>
   <div id="style" class="panel hidden">
     <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
-    <!-- Pimpet som Shop/World Scores (ejerens ønske): bolden på en glødende sokkel med en satellit, STYLE YOUR + stor BALL og
-         guld-overskrifter med skillelinjer. Ingen "drag to spin"-tekst (ejeren valgte den fra). På telefonen står bolden fast øverst,
-         og kun valgene (.stBody) scroller – rækkerne med mønstre, størrelser og farveprikker ruller sidelæns som avatarens faner. -->
+    <!-- Pimpet som World Scores (ejerens ønske): bolden på en glødende sokkel med en satellit, overskriften er KUN "Ball" (ejerens ønske, dec. 2026)
+         og guld-overskrifter med skillelinjer. Ingen "drag to spin"-tekst (ejeren valgte den fra). På telefonen står bolden fast øverst,
+         og kun valgene (.stBody) scroller – rækken med styles ruller sidelæns som avatarens faner.
+         Styles (før "Patterns") er kort med et billede af hver bold. Alt købes HER (ejerens ønske – shoppen er fjernet): et tryk på en låst
+         bold viser den på soklen, og Buy-knappen under rækken køber den. Glow er gratis (ejerens ønske) – en kontakt. -->
     <div class="pHead stHead">
       <span class="pStage"><span class="pOrbit" aria-hidden="true"><i></i></span>
         <span class="previewWrap" title="Drag to spin the ball"><canvas id="preview" width="320" height="320"></canvas><span class="mlShade"></span></span></span>
-      <h2 class="pTitle"><span class="pSmall">Style your</span> <span class="pBig">Ball</span></h2>
+      <h2 class="pTitle"><span class="pBig">Ball</span></h2>
     </div>
     <div class="stBody">
     <hr class="mDiv pDiv stFirst">
-    <div class="secHead"><span>Patterns</span></div>
-    <div class="row" id="patterns"></div>
-    <hr class="mDiv pDiv orgHide">
-    <div class="secHead orgHide"><span>Pattern size</span></div>
-    <div class="row orgHide" id="sizes"></div>
-    <hr class="mDiv pDiv orgHide">
-    <div class="secHead orgHide"><span>Colors</span></div>
-    <p class="orgNote">This ball has its own colors. Glow still works!</p>
-    <div class="colorsBox orgHide">
-      <div class="colorPick" data-slot="c1">
-        <label class="cBig" title="Pick any color"><input type="color" id="c1" aria-label="Color 1"><span class="cEdit" aria-hidden="true">✎</span></label>
-        <div class="cSide"><span class="cName">Color 1</span><div class="cDots"></div></div>
-      </div>
-      <div class="colorPick" data-slot="c2">
-        <label class="cBig" title="Pick any color"><input type="color" id="c2" aria-label="Color 2"><span class="cEdit" aria-hidden="true">✎</span></label>
-        <div class="cSide"><span class="cName">Color 2</span><div class="cDots"></div></div>
-      </div>
-    </div>
+    <div class="secHead"><span>Styles</span></div>
+    <div class="row" id="styleRow"></div>
+    <div id="styleBuy" hidden><button type="button" id="styleBuyBtn" class="buyBtn"></button></div>
+    <div class="row styleMsgRow"><span id="styleMsg" aria-live="polite"></span></div>
     <div class="row glowRow">
-      <label><input type="checkbox" id="glow"> ✨ Glow <span id="glowPrice"></span></label>
+      <label class="glowSwitch"><input type="checkbox" id="glow" role="switch"><span class="gsTxt">✨ Glow</span><span class="toggle" aria-hidden="true"></span></label>
     </div>
-    <div class="row"><button id="toShop" class="goldBtn">🛍️ Get more styles in the Shop</button></div>
     </div>
-  </div>
-  <div id="shopPanel" class="panel hidden">
-    <button class="backBtn" aria-label="Back to the menu"><span class="ico">←</span><span class="lbl">Back</span></button>
-    <!-- Sej overskrift (ejerens ønske): glødende guld-mærke med indkøbsposer og funklende stjerner og stor guld-titel – INGEN pille under
-         (ejeren fjernede "Levels · Ball styles") -->
-    <div class="shopHead">
-      <span class="shBadge" aria-hidden="true"><span class="shBag">🛍️</span><i class="sp s1">✦</i><i class="sp s2">✦</i><i class="sp s3">✦</i></span>
-      <h2 class="shTitle">Shop</h2>
-    </div>
-    <div class="row walletRow"><div id="walletLine" aria-live="polite"></div></div>
-    <div id="shopGrid"></div>
-    <div class="row"><span id="shopMsg"></span></div>
   </div>
 </div></div>
 <input id="musicFile" type="file" accept="audio/*" class="hidden">
@@ -2002,7 +1911,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ORG, isOrg, orgMaterial, orgUniforms, orgEnv, orgBubbles, orgSetDown } from './organic.js?v=2'; // de organiske bolde (?v= tælles op ved ændringer)
+import { ORG, isOrg, orgMaterial, orgUniforms, orgEnv, orgBubbles, orgSetDown } from './organic.js?v=3'; // de organiske bolde (?v= tælles op ved ændringer)
 
 // ---------- Indstillinger ----------
 const SLOPE = 0.18;        // hvor stejl vejen er
@@ -5758,35 +5667,17 @@ const ballMat = new THREE.MeshStandardMaterial({ map: ballTex, roughness: 0.72 }
 const ball = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 16), ballMat);
 ball.rotation.z = Math.PI / 2;
 
-// Mønstrene er store og enkle som standard (ejerens ønske): 256 = hele vejen rundt om bolden, 128 = fra pol til pol.
-// Spilleren kan selv vælge mønsterstørrelsen i "Style your ball" (ballStyle.size). n = antal felter hele vejen rundt (altid lige,
-// så mønstret går sømløst rundt); 'big' (6 felter) er standarden.
+// De gamle, runde mønster-bolde (Stripes, Dots, Checkers, Solid, Rainbow, Galaxy og 💎 Pure) er FJERNET (ejerens ønske, 12. dec. 2026) – kun de
+// organiske bolde (organic.js) er tilbage. De tegnes i 3D; her står kun en flad farve, som de gamle 2D-tegninger (ballMat/tc) kan falde tilbage på.
+// (ballStyle.c1/c2/size gemmes stadig, men bruges ikke længere – farvevælgerne og mønsterstørrelsen er væk.)
 const PATTERN_SIZES = { huge: 4, big: 6, medium: 10, small: 16 };
-const SIZE_LABELS = { huge: 'Huge', big: 'Big', medium: 'Medium', small: 'Small' };
-const PATTERNS = {
-  'Striber': (g, a, b, n) => { const c = 256 / n; for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? a : b; g.fillRect(i * c, 0, c + 0.5, 128); } },
-  'Prikker': (g, a, b, n) => {
-    const c = 256 / n; g.fillStyle = a; g.fillRect(0, 0, 256, 128); g.fillStyle = b;
-    for (let y = 0; y < n / 2; y++) for (let x = -1; x <= n; x++) { g.beginPath(); g.arc(x * c + c / 2 + (y % 2) * c / 2, y * c + c / 2, c * 0.32, 0, 7); g.fill(); }
-  },
-  'Tern': (g, a, b, n) => { const c = 256 / n; for (let y = 0; y < n / 2; y++) for (let x = 0; x < n; x++) { g.fillStyle = (x + y) % 2 ? a : b; g.fillRect(x * c, y * c, c + 0.5, c + 0.5); } },
-  'Ensfarvet': (g, a, b, n) => { const h = 108 / n; g.fillStyle = a; g.fillRect(0, 0, 256, 128); g.fillStyle = b; g.fillRect(0, 64 - h / 2, 256, h); },
-  // Sjælden og dyr (ejerens ønske, 10.000 mønter): en HELT ensfarvet bold – kun farve 1, intet bånd og intet mønster
-  'Helfarvet': (g, a) => { g.fillStyle = a; g.fillRect(0, 0, 256, 128); },
-  'Regnbue': (g, a, b, n) => { const k = Math.round(n * 4 / 3), c = 256 / k; for (let i = 0; i < k; i++) { g.fillStyle = `hsl(${i * 360 / k},90%,55%)`; g.fillRect(i * c, 0, c + 0.5, 128); } },
-  'Galakse': (g, a, b, n) => {
-    const k = n / 6, grad = g.createLinearGradient(0, 0, 256, 0); grad.addColorStop(0, a); grad.addColorStop(0.5, b); grad.addColorStop(1, a); // sømløs hele vejen rundt
-    g.fillStyle = grad; g.fillRect(0, 0, 256, 128); g.fillStyle = '#fff';
-    for (let i = 0; i < Math.round(26 * k * k); i++) { g.beginPath(); g.arc(Math.random() * 256, rand(14, 114), rand(1.4, 3.2) / k, 0, 7); g.fill(); }
-  },
-  // De organiske bolde (organic.js) tegnes i 3D – her står kun en flad farve, som de gamle 2D-tegninger kan falde tilbage på
-  ...Object.fromEntries(Object.entries(ORG).map(([k, o]) => [k, g => { g.fillStyle = o.flat; g.fillRect(0, 0, 256, 128); }])),
-};
+const DEFAULT_BALL = 'GalaxyGoo'; // standardbolden: Galaxy Goo MED glød (ejerens ønske, 12. dec. 2026 – før Toxic Slime uden glød)
+const PATTERNS = Object.fromEntries(Object.entries(ORG).map(([k, o]) => [k, g => { g.fillStyle = o.flat; g.fillRect(0, 0, 256, 128); }]));
 // Et mønster på et 512×256-lærred (dobbelt opløsning, så bolden er skarp)
 function patternCanvas(pattern, c1, c2, cv = document.createElement('canvas'), size = 'big') {
   cv.width = 512; cv.height = 256;
   const g = cv.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0);
-  (PATTERNS[pattern] || PATTERNS['Striber'])(g, c1, c2, PATTERN_SIZES[size] || PATTERN_SIZES.big);
+  (PATTERNS[pattern] || PATTERNS[DEFAULT_BALL])(g, c1, c2, PATTERN_SIZES[size] || PATTERN_SIZES.big);
   return cv;
 }
 // Tegn bolden som en rigtig kugle – samme tekstur og samme vinkel som i spillet (polerne ude i siderne),
@@ -5846,14 +5737,14 @@ function drawSphereQ(ctx, S, src, quat) { // src = ImageData 512×256
 }
 let tcData = null; // boldens eget mønster som ImageData (opdateres i applyBallStyle)
 const patternData = cv => cv.getContext('2d').getImageData(0, 0, 512, 256);
-// ---------- Butik: skins koster mønter ----------
+// ---------- Køb: bolde og baner koster mønter ----------
+// Shoppen er FJERNET (ejerens ønske, 12. dec. 2026): bolde købes direkte i Ball-menuens Styles, baner direkte på kortet/forsiden. Glow er gratis.
 const el = id => document.getElementById(id);
-const PRICES = { 'Striber': 0, 'Ensfarvet': 0, 'Prikker': 50, 'Tern': 100, 'Regnbue': 250, 'Galakse': 500, 'Helfarvet': 10000 };
-for (const [k, o] of Object.entries(ORG)) PRICES[k] = o.price; // de organiske bolde (Toxic Slime er gratis – standardbolden)
-const RARE = new Set(['Helfarvet']); // sjældne styles: får et 💎 RARE-mærke og et gyldent kort i shoppen
+const PRICES = {};
+for (const [k, o] of Object.entries(ORG)) PRICES[k] = o.price; // Galaxy Goo og Toxic Slime er gratis
+const RARE = new Set(Object.keys(ORG).filter(k => ORG[k].rare)); // den sjældne bold (Mystic Opal, 10.000): 💎 RARE-mærke og gyldent kort – nøglen låser den aldrig op
 const fmtN = n => n.toLocaleString('en-US'); // 10000 → "10,000"
-const GLOW_PRICE = 300;
-// Nye baner kan købes i shoppen (eller låses op ved at gennemføre banen før)
+// Nye baner kan købes på kortet og forsiden (eller låses op ved at gennemføre banen før)
 const LEVEL_PRICES = { desert: 750, sea: 1000, spooky: 1250, circus: 1500, psych: 2000 };
 const SHOP_LEVELS = [
   { level: 'desert', key: 'roadball-desert', name: 'Desert', ico: '🏜️', n: 5, price: LEVEL_PRICES.desert },
@@ -5862,9 +5753,8 @@ const SHOP_LEVELS = [
   { level: 'circus', key: 'roadball-circus', name: 'Fruit Circus', ico: '🎪', n: 8, price: LEVEL_PRICES.circus },
   { level: 'psych', key: 'roadball-psych', name: 'Psychedelic', ico: '🌀', n: 9, price: LEVEL_PRICES.psych },
 ];
-// Navnene på skærmen (de interne navne er danske, så gamle køb stadig virker)
-const LABELS = { 'Striber': 'Stripes', 'Ensfarvet': 'Solid', 'Prikker': 'Dots', 'Tern': 'Checkers',
-                 'Regnbue': 'Rainbow', 'Galakse': 'Galaxy', 'Glød': 'Glow', 'Helfarvet': '💎 Pure' };
+// Navnene på skærmen
+const LABELS = { 'Glød': 'Glow' };
 for (const [k, o] of Object.entries(ORG)) LABELS[k] = o.name;
 const glowCol = () => isOrg(ballStyle.pattern) ? ORG[ballStyle.pattern].glow : ballStyle.c1; // Glow: farve 1 – en organisk bold gløder i sin egen farve
 const label = item => LABELS[item] || item;
@@ -5976,38 +5866,51 @@ function showWallet() {
   }
   shownWallet = wallet;
 }
-const owned = new Set(JSON.parse(localStorage.getItem('roadball-owned') || '["Striber","Ensfarvet"]'));
-owned.add('Slime'); // Toxic Slime er gratis og standardbolden (ejerens ønske, dec. 2026) – alle ejer den
+const owned = new Set(JSON.parse(localStorage.getItem('roadball-owned') || '[]'));
+// Shoppen og de runde mønster-bolde er fjernet, og Glow er gratis (ejerens ønske, 12. dec. 2026). ÉN gang (roadball-balls-v2) kommer de mønter, man
+// har betalt for noget, der nu er fjernet eller gratis, tilbage i pungen (Dots 50, Checkers 100, Rainbow 250, Galaxy 500, Glow 300, Galaxy Goo 1.200),
+// og ejer man 💎 Pure, får man den nye sjældne bold Mystic Opal i stedet (den afløser Pure til 10.000).
+if (!localStorage.getItem('roadball-balls-v2')) {
+  const REFUND = { 'Prikker': 50, 'Tern': 100, 'Regnbue': 250, 'Galakse': 500, 'Glød': 300, 'GalaxyGoo': 1200 };
+  let back = 0;
+  for (const [k, v] of Object.entries(REFUND)) if (owned.has(k)) back += v;
+  if (owned.has('Helfarvet')) owned.add('Opal');
+  if (back) { wallet += back; localStorage.setItem('roadball-coins', wallet); }
+  localStorage.setItem('roadball-balls-v2', '1');
+}
+for (const k of ['Striber', 'Ensfarvet', 'Prikker', 'Tern', 'Regnbue', 'Galakse', 'Helfarvet', 'Glød']) owned.delete(k);
+for (const [k, o] of Object.entries(ORG)) if (!o.price) owned.add(k); // de gratis bolde (Galaxy Goo og Toxic Slime) ejer alle
+localStorage.setItem('roadball-owned', JSON.stringify([...owned]));
 
 function saveWallet() {
   localStorage.setItem('roadball-coins', wallet);
   localStorage.setItem('roadball-owned', JSON.stringify([...owned]));
-  updateShopUI();
+  updateStyleUI();
 }
-let shopMsgTimer;
-function shopMsg(text) {
-  el('shopMsg').innerHTML = text;
-  clearTimeout(shopMsgTimer);
-  shopMsgTimer = setTimeout(() => el('shopMsg').innerHTML = '', 2500);
+let styleMsgTimer;
+function styleMsg(html) { // beskeder i Ball-menuen (kun spillets egne tekster og tal – aldrig tekst udefra)
+  el('styleMsg').innerHTML = html;
+  clearTimeout(styleMsgTimer);
+  styleMsgTimer = setTimeout(() => el('styleMsg').innerHTML = '', 2600);
 }
-// Køb en ting i shoppen, hvis man har råd. Returnerer true, hvis man ejer den bagefter.
+// Køb en bold i Ball-menuen, hvis man har råd. Returnerer true, hvis man ejer den bagefter.
 function tryBuy(item, price, btn) {
   if (owned.has(item)) return true;
   if (wallet >= price) {
     wallet -= price; owned.add(item);
-    if (btn) coinBurst(btn); // før saveWallet, som tegner shoppen forfra
+    if (btn) coinBurst(btn);
     saveWallet();
     sfxPurchase();
-    shopMsg(`🎉 You bought ${label(item)}!`);
+    styleMsg(`🎉 You bought ${label(item)}!`);
     return true;
   }
   sfxNope();
-  shopMsg(`You need ${fmtN(price - wallet)} more ${COIN} for ${label(item)}`);
+  styleMsg(`You need ${fmtN(price - wallet)} more ${COIN} for ${label(item)}`);
   if (btn) { btn.classList.remove('nope'); void btn.offsetWidth; btn.classList.add('nope'); }
   return false;
 }
 // Køb en bane: den låses op med det samme og bliver valgt som startbane
-function buyLevel(it, btn, say = shopMsg) { // (say: hvor beskeden vises – shoppen eller forsidens pille, slSay)
+function buyLevel(it, btn, say) { // (say: hvor beskeden vises – på kortet, mapSay, eller forsidens pille, slSay)
   if (unlocked[it.level]) return;
   if (wallet < it.price) {
     sfxNope();
@@ -6024,7 +5927,7 @@ function buyLevel(it, btn, say = shopMsg) { // (say: hvor beskeden vises – sho
   updateLevelUI();
   loadStartLevel();
   if (document.body.classList.contains('mapOpen')) mapGo(LEVEL_ORDER.indexOf(startLevel)); else pickMusic(startLevel); // kortet (nålen hopper derover)/forsiden står på den købte bane – med dens musik
-  say(say === shopMsg ? `🎉 ${it.name} unlocked! Press Start to play it` : `🎉 ${it.name} unlocked!`); // (på forsiden bliver knappen lige nedenunder til Start)
+  say(`🎉 ${it.name} unlocked!`); // (på forsiden bliver knappen lige nedenunder til Start)
 }
 // Mønter springer ud fra knappen i en bue og falder ned
 function coinBurst(fromEl) {
@@ -6044,9 +5947,6 @@ function coinBurst(fromEl) {
       .onfinish = () => c.remove();
   }
 }
-// Det, man kan købe: alle mønstre, der koster noget, + Glow
-const SHOP_ITEMS = [...Object.keys(PRICES).filter(n => PRICES[n] > 0).map(n => ({ id: n, price: PRICES[n] })),
-                    { id: 'Glød', price: GLOW_PRICE }].sort((a, b) => a.price - b.price);
 function drawBallIcon(cv, pattern, glow) {
   if (isOrg(pattern)) { // en organisk bold: det færdige billede
     orgIconDraw(cv, pattern);
@@ -6065,99 +5965,49 @@ function drawBallIcon(cv, pattern, glow) {
   p.fillStyle = shade; p.fillRect(0, 0, s, s); p.restore();
   cv.style.filter = glow ? `drop-shadow(0 0 10px ${glowCol()})` : 'drop-shadow(0 3px 4px #0008)';
 }
-function renderShop() {
-  const grid = el('shopGrid');
-  grid.innerHTML = '';
-  // Afsnits-overskrifter: kun tekst, ingen ikoner (ejerens ønske) – "Levels" og "Ball styles", med en skillelinje imellem afsnittene
-  const addLabel = text => { const d = document.createElement('div'); d.className = 'shopLabel'; const t = document.createElement('span'); t.textContent = text; d.appendChild(t); grid.appendChild(d); };
-  // Baner øverst
-  addLabel('Levels');
-  for (const it of SHOP_LEVELS) {
-    const has = unlocked[it.level];
-    const card = document.createElement('div');
-    card.className = 'shopCard' + (has ? ' isOwned' : '');
-    card.dataset.level = it.level;
-    // Banens 3D-ø fra kortet (ejerens ønske, dec. 2026) – samme billede (map/<bane>.webp) og glød
-    const isle = document.createElement('div'); isle.className = 'shopIsle ' + it.level;
-    const img = new Image(512, 512); img.src = `map/${it.level}.webp`; img.alt = ''; img.decoding = 'async'; img.draggable = false;
-    isle.appendChild(img);
-    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = it.name;
-    card.append(isle, nm); // ingen "Level N" i shoppen (ejerens ønske)
-    if (has) {
-      const tag = document.createElement('div'); tag.className = 'ownedTag'; tag.textContent = '✓ Unlocked';
-      card.appendChild(tag);
-    } else {
-      const b = document.createElement('button');
-      b.className = 'buyBtn' + (wallet < it.price ? ' cant' : '');
-      b.innerHTML = `Buy · ${fmtN(it.price)} ${COIN}`;
-      b.onclick = () => buyLevel(it, b);
-      card.appendChild(b);
-    }
-    grid.appendChild(card);
+// ---------- Ball-menuens Styles (ejerens ønske, 12. dec. 2026) ----------
+// Et kort per bold med et billede af den. Alt købes HER: et tryk på en låst bold viser den på soklen (styleTry) og Buy-knappen under rækken,
+// og først Buy køber den (to tryk – man køber aldrig noget ved et uheld, mens man scroller). Standardbolden står først, så efter pris.
+const STYLE_KEYS = Object.keys(ORG).sort((a, b) => (b === DEFAULT_BALL) - (a === DEFAULT_BALL) || ORG[a].price - ORG[b].price);
+let styleTry = null; // den låste bold, man kigger på (null = ens egen)
+const shownBall = () => styleTry || ballStyle.pattern; // bolden på soklen
+function updateStyleUI() {
+  if (styleTry && owned.has(styleTry)) { styleTry = null; stylePreview(0); } // (fx låst op med den hemmelige nøgle)
+  for (const card of document.querySelectorAll('#styleRow .stCard')) {
+    const key = card.dataset.name, has = owned.has(key), on = key === ballStyle.pattern;
+    card.classList.toggle('locked', !has);
+    card.classList.toggle('on', on);
+    card.classList.toggle('trying', key === styleTry);
+    card.querySelector('.lk').hidden = has;
+    card.querySelector('.pr').style.visibility = has ? 'hidden' : '';
+    card.setAttribute('aria-pressed', String(on));
+    card.setAttribute('aria-label', has ? label(key) : `${label(key)} – locked, ${fmtN(ORG[key].price)} coins`);
   }
-  const div = document.createElement('hr'); div.className = 'mDiv shopDiv'; grid.appendChild(div);
-  addLabel('Ball styles');
-  for (const it of SHOP_ITEMS) {
-    const has = owned.has(it.id);
-    const card = document.createElement('div');
-    card.className = 'shopCard' + (has ? ' isOwned' : '') + (RARE.has(it.id) ? ' rare' : '');
-    if (RARE.has(it.id)) { const r = document.createElement('div'); r.className = 'rareTag'; r.textContent = '💎 RARE'; card.appendChild(r); }
-    if (isOrg(it.id)) { card.classList.add('org'); const r = document.createElement('div'); r.className = 'rareTag orgTag'; r.textContent = 'NEW'; card.appendChild(r); }
-    const cv = document.createElement('canvas'); cv.width = cv.height = 140;
-    drawBallIcon(cv, it.id === 'Glød' ? ballStyle.pattern : it.id, it.id === 'Glød');
-    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = label(it.id);
-    card.append(cv, nm);
-    if (has) {
-      const tag = document.createElement('div'); tag.className = 'ownedTag'; tag.textContent = '✓ Owned';
-      card.appendChild(tag);
-    } else {
-      const b = document.createElement('button');
-      b.className = 'buyBtn' + (wallet < it.price ? ' cant' : '');
-      b.innerHTML = `Buy · ${fmtN(it.price)} ${COIN}`;
-      b.onclick = () => {
-        if (!tryBuy(it.id, it.price, b)) return;
-        // Tag det nye i brug med det samme
-        if (it.id === 'Glød') { ballStyle.glow = true; el('glow').checked = true; } else ballStyle.pattern = it.id;
-        applyBallStyle();
-      };
-      card.appendChild(b);
-    }
-    grid.appendChild(card);
+  const buy = el('styleBuy'), b = el('styleBuyBtn');
+  buy.hidden = !styleTry;
+  if (styleTry) { // (kun spillets egne navne og tal – ingen tekst udefra)
+    const price = ORG[styleTry].price;
+    b.innerHTML = `Buy ${label(styleTry)} · ${fmtN(price)} ${COIN}`;
+    b.classList.toggle('cant', wallet < price);
   }
-}
-function updateShopUI() {
-  // I "Style your ball" kan man kun vælge det, man ejer – resten købes i shoppen
-  document.querySelectorAll('#patterns button').forEach(btn => {
-    const name = btn.dataset.name, has = owned.has(name);
-    btn.innerHTML = has ? label(name) : `🔒 ${label(name)}`;
-    btn.classList.toggle('locked', !has);
-    btn.classList.toggle('on', name === ballStyle.pattern);
-  });
-  document.querySelectorAll('#sizes button').forEach(btn => btn.classList.toggle('on', btn.dataset.size === ballStyle.size));
-  for (const box of document.querySelectorAll('.colorPick')) { // markér den valgte farveprik
-    const cur = String(ballStyle[box.dataset.slot]).toLowerCase();
-    box.querySelectorAll('.cDots button').forEach(b => b.classList.toggle('on', b.dataset.c === cur));
-  }
-  el('glowPrice').innerHTML = owned.has('Glød') ? '' : '🔒';
-  const wl = el('walletLine'), before = wl.dataset.n;
-  wl.innerHTML = `${WALLET_ICON}<span class="wlTxt"><span class="wlLbl">Your coins</span><span class="wlNum">${COIN}${wallet}</span></span>`;
-  if (before !== undefined && before !== String(wallet)) { wl.classList.remove('bump'); void wl.offsetWidth; wl.classList.add('bump'); } // hopper, når tallet ændrer sig
-  wl.dataset.n = String(wallet);
+  const gs = el('glow').closest('.glowSwitch');
+  el('glow').checked = ballStyle.glow; gs.classList.toggle('on', ballStyle.glow);
+  gs.style.setProperty('--gc', ORG[shownBall()] ? ORG[shownBall()].glow : '#ffd23f');
   showWallet();
-  if (!el('shopPanel').classList.contains('hidden')) renderShop();
 }
 
-const ballStyle = Object.assign({ pattern: 'Slime', c1: '#ffd166', c2: '#ef476f', glow: false, size: 'big' },
+const ballStyle = Object.assign({ pattern: DEFAULT_BALL, c1: '#ffd166', c2: '#ef476f', glow: true, size: 'big' },
   JSON.parse(localStorage.getItem('rullebane-bold') || '{}'));
-// Toxic Slime blev standardbolden (ejerens ønske, 11. dec. 2026). Har man aldrig ændret sin bold (den gamle standard: store gule/røde
-// striber uden glød), får man Toxic Slime ÉN gang (roadball-slime-default). Har man selv valgt noget, beholder man det.
-if (!localStorage.getItem('roadball-slime-default')) {
-  if (ballStyle.pattern === 'Striber' && ballStyle.c1 === '#ffd166' && ballStyle.c2 === '#ef476f' && !ballStyle.glow && ballStyle.size === 'big') ballStyle.pattern = 'Slime';
-  localStorage.setItem('roadball-slime-default', '1');
+// Galaxy Goo MED glød blev standardbolden (ejerens ønske, 12. dec. 2026 – før Toxic Slime uden glød, og før det store gule/røde striber).
+// Har man aldrig ændret sin bold (en af de gamle standarder), får man Galaxy Goo med glød ÉN gang (roadball-goo-default). Ellers beholder man sin.
+if (!localStorage.getItem('roadball-goo-default')) {
+  const p = ballStyle.pattern, oldStripes = p === 'Striber' && ballStyle.c1 === '#ffd166' && ballStyle.c2 === '#ef476f' && ballStyle.size === 'big';
+  if (!ballStyle.glow && (p === 'Slime' || oldStripes)) { ballStyle.pattern = DEFAULT_BALL; ballStyle.glow = true; }
+  localStorage.setItem('roadball-goo-default', '1');
 }
+if (ballStyle.pattern === 'Helfarvet' && owned.has('Opal')) ballStyle.pattern = 'Opal';               // 💎 Pure → Mystic Opal
+if (!owned.has(ballStyle.pattern)) { ballStyle.pattern = DEFAULT_BALL; ballStyle.glow = true; }    // en fjernet mønster-bold → standardbolden
 if (!PATTERN_SIZES[ballStyle.size]) ballStyle.size = 'big';
-if (!owned.has(ballStyle.pattern)) ballStyle.pattern = 'Slime';
-if (ballStyle.glow && !owned.has('Glød')) ballStyle.glow = false;
 
 // ---------- Organiske bolde (organic.js – ejerens ønske, dec. 2026) ----------
 // Bolden på vejen: med en organisk style får bolden en finere kugle (den bøjes på grafikkortet) og stylens materiale; mønster-bolde
@@ -6223,7 +6073,7 @@ function orgViewDraw(cv, key, quat, t, ground) { // ground: bolden står på log
     V.key = key;
   }
   const S = cv.width; if (V.S !== S) { V.r.setSize(S, S, false); V.S = S; }
-  orgUV.uTime.value = t; orgUV.uGlow.value.copy(orgU.uGlow.value);
+  orgUV.uTime.value = t; orgUV.uGlow.value.set(ballStyle.glow ? ORG[key].glow : 0x000000).multiplyScalar(0.5); // (som orgSkin – men for den bold, der tegnes)
   // de store buler må ikke klippes: logoet = bunden fast lige over vejen og plads over bolden; forhåndsvisningen = lidt længere væk, i midten
   if (ground) V.cam.position.set(0, 0.19, 4.8); else V.cam.position.set(0, 0, 5.3);
   orgUV.uGround.value = ground ? 1 : 0; orgSetDown(orgUV, quat);
@@ -6252,11 +6102,11 @@ let previewAnim = 0;
 const orgPrevQ = new THREE.Quaternion().setFromAxisAngle(X_AXIS, 0.35), dragQ3 = new THREE.Quaternion(), dragAxis3 = new THREE.Vector3();
 let orgPrevRaf = 0;
 function drawPreview() {
-  const pv = document.getElementById('preview');
-  if (isOrg(ballStyle.pattern)) {
+  const pv = document.getElementById('preview'), key = shownBall(); // ens egen bold – eller en låst bold, man kigger på (styleTry)
+  if (isOrg(key)) {
     if (document.getElementById('style').classList.contains('hidden')) return; // tegnes, når panelet åbnes (btnStyle) – og stopper, når det lukkes (reducér bevægelse: står stille)
-    if (!orgViewDraw(pv, ballStyle.pattern, orgPrevQ, performance.now() / 1000, false)) { orgIconDraw(pv, ballStyle.pattern); return; }
-    if (!orgPrevRaf && !matchMedia('(prefers-reduced-motion: reduce)').matches) orgPrevRaf = requestAnimationFrame(() => { orgPrevRaf = 0; if (isOrg(ballStyle.pattern) && !playing && document.body.classList.contains('menuOpen')) drawPreview(); });
+    if (!orgViewDraw(pv, key, orgPrevQ, performance.now() / 1000, false)) { orgIconDraw(pv, key); return; }
+    if (!orgPrevRaf && !matchMedia('(prefers-reduced-motion: reduce)').matches) orgPrevRaf = requestAnimationFrame(() => { orgPrevRaf = 0; if (isOrg(shownBall()) && !playing && document.body.classList.contains('menuOpen')) drawPreview(); });
     return;
   }
   drawSphereQ(pv.getContext('2d'), pv.width, tcData, previewQ);
@@ -6308,72 +6158,57 @@ function rollPreview(turns) { // rul bolden fremad (som på vejen) med en blød 
   };
   wrap.addEventListener('pointerup', end); wrap.addEventListener('pointercancel', end);
 }
+// Bolden på soklen i Ball-menuen: en kugle, der ruller lidt ved hver ændring (ens egen – eller en låst bold, man kigger på)
+function stylePreview(spin) {
+  const key = shownBall(), pv = document.getElementById('preview');
+  pv.parentElement.classList.toggle('orgBall', isOrg(key));
+  drawPreview();
+  pv.parentElement.style.filter = ballStyle.glow ? `drop-shadow(0 0 16px ${ORG[key] ? ORG[key].glow : glowCol()})` : 'drop-shadow(0 6px 6px #0008)';
+  if (spin) rollPreview(spin / 360);
+}
 function applyBallStyle(spin = 300) {
   patternCanvas(ballStyle.pattern, ballStyle.c1, ballStyle.c2, tc, ballStyle.size);
   tcData = patternData(tc);
   ballTex.needsUpdate = true;
   orgSkin(spin > 0); // organisk bold eller mønster-bold på vejen (valgt i menuen: shaderen bygges med det samme)
-  const org = isOrg(ballStyle.pattern);
-  document.querySelector('.previewWrap').classList.toggle('orgBall', org);
-  document.getElementById('style').classList.toggle('org', org); // farver og mønsterstørrelse gælder ikke en organisk bold
-  // Forhåndsvisning af bolden i "Style your ball": en rigtig kugle, der ruller lidt ved hver ændring (skyggen ligger fast ovenpå)
-  const pv = document.getElementById('preview');
-  drawPreview();
-  pv.parentElement.style.filter = ballStyle.glow ? `drop-shadow(0 0 16px ${glowCol()})` : 'drop-shadow(0 6px 6px #0008)';
-  if (spin) rollPreview(spin / 360);
+  stylePreview(spin);
   drawLogoBall(); // bolden i forsidens logo
   drawBallIcon(document.getElementById('menuBall'), ballStyle.pattern, ballStyle.glow); // og i menuens Ball-række
   ballMat.emissive.set(ballStyle.glow ? ballStyle.c1 : 0x000000);
   ballMat.emissiveIntensity = ballStyle.glow ? 0.6 : 0;
   localStorage.setItem('rullebane-bold', JSON.stringify(ballStyle));
-  updateShopUI();
+  updateStyleUI();
 }
-for (const name of Object.keys(PATTERNS)) {
-  const btn = document.createElement('button');
-  btn.dataset.name = name;
-  btn.onclick = () => {
-    if (!owned.has(name)) { openShopFor(label(name)); return; } // låste ting købes i shoppen
-    ballStyle.pattern = name; applyBallStyle();
-  };
-  document.getElementById('patterns').appendChild(btn);
+// Styles-kortene (billedet er balls/<navn>.webp – det samme som før i shoppen)
+for (const key of STYLE_KEYS) {
+  const card = document.createElement('button');
+  card.type = 'button'; card.className = 'stCard' + (RARE.has(key) ? ' rare' : ''); card.dataset.name = key;
+  const img = new Image(128, 128); img.src = `balls/${key}.webp`; img.alt = ''; img.decoding = 'async'; img.draggable = false;
+  const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = label(key);
+  const pr = document.createElement('span'); pr.className = 'pr'; pr.innerHTML = `${COIN}${fmtN(ORG[key].price)}`;
+  const lk = document.createElement('span'); lk.className = 'lk'; lk.textContent = '🔒'; lk.setAttribute('aria-hidden', 'true');
+  card.append(img, nm, pr, lk);
+  if (RARE.has(key)) { const r = document.createElement('span'); r.className = 'rareTag'; r.textContent = '💎 RARE'; card.appendChild(r); }
+  card.addEventListener('click', () => pickStyle(key));
+  el('styleRow').appendChild(card);
 }
-for (const size of Object.keys(PATTERN_SIZES)) { // mønsterstørrelse – gratis, alle kan vælge
-  const btn = document.createElement('button');
-  btn.dataset.size = size; btn.textContent = SIZE_LABELS[size];
-  btn.onclick = () => { ballStyle.size = size; applyBallStyle(120); };
-  document.getElementById('sizes').appendChild(btn);
-}
-document.getElementById('c1').value = ballStyle.c1;
-document.getElementById('c2').value = ballStyle.c2;
-document.getElementById('glow').checked = ballStyle.glow;
-// Både 'input' (mens man vælger) og 'change' (når vælgeren lukkes) – nogle telefoner (fx iPhone) sender kun 'change',
-// og så blev bolden ikke opdateret
-for (const slot of ['c1', 'c2']) {
-  const inp = document.getElementById(slot);
-  inp.oninput = inp.onchange = e => { if (ballStyle[slot] === e.target.value) return; ballStyle[slot] = e.target.value; applyBallStyle(35); };
-}
-// Hurtige farveprikker under hver farve: ét tryk = ny farve (samme vej som farvevælgeren)
-const QUICK_COLORS = ['#ef476f', '#ff8a00', '#ffd23f', '#3ddc6a', '#2fd3ff', '#3a6bff', '#9b5bff', '#ff6ad5', '#ffffff', '#1d1d24'];
-for (const box of document.querySelectorAll('.colorPick')) {
-  const slot = box.dataset.slot, input = document.getElementById(slot), dots = box.querySelector('.cDots');
-  for (const c of QUICK_COLORS) {
-    const b = document.createElement('button');
-    b.dataset.c = c; b.style.setProperty('--c', c); b.setAttribute('aria-label', `${slot === 'c1' ? 'Color 1' : 'Color 2'}: ${c}`);
-    b.onclick = () => { input.value = c; input.dispatchEvent(new Event('input')); };
-    dots.appendChild(b);
+function pickStyle(key) {
+  if (owned.has(key)) { // ens egen: tag den på
+    const back = styleTry !== null; styleTry = null;
+    if (ballStyle.pattern !== key) { ballStyle.pattern = key; applyBallStyle(); }
+    else { if (back) stylePreview(160); updateStyleUI(); }
+    return;
   }
+  if (styleTry === key) { const b = el('styleBuyBtn'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; } // allerede vist: Buy ryster blidt
+  styleTry = key; stylePreview(220); updateStyleUI(); // låst: vis den på soklen + Buy-knappen
 }
-document.getElementById('glow').onchange = e => {
-  if (e.target.checked && !owned.has('Glød')) { e.target.checked = false; openShopFor('Glow'); return; }
-  ballStyle.glow = e.target.checked; applyBallStyle();
-};
-// Åbn shoppen (fx når man trykker på noget låst i "Style your ball")
-function openShopFor(what) {
-  if (el('shopPanel').classList.contains('hidden')) openPanel('shop');
-  renderShop();
-  if (what) shopMsg(`🔒 ${what} is sold here in the Shop`);
-}
-document.getElementById('toShop').onclick = () => openShopFor();
+el('styleBuyBtn').addEventListener('click', e => {
+  const key = styleTry; if (!key) return;
+  if (!tryBuy(key, ORG[key].price, e.currentTarget)) return;
+  styleTry = null; ballStyle.pattern = key; applyBallStyle(); // tag den nye bold i brug med det samme
+});
+// Glow er gratis (ejerens ønske, 12. dec. 2026) – en kontakt
+document.getElementById('glow').onchange = e => { ballStyle.glow = e.target.checked; applyBallStyle(120); };
 applyBallStyle(0);
 const ballPivot = new THREE.Group();
 ballPivot.add(ball);
@@ -7613,7 +7448,7 @@ function gameOver(reason, kind) {
   top5 = [...top5, score].sort((a, b) => b - a).slice(0, 5);
   localStorage.setItem('roadball-top5', JSON.stringify(top5));
   renderBoard(top5.includes(score) ? score : undefined);
-  updateShopUI();
+  updateStyleUI();
   $('btnPlay').querySelector('.ico').textContent = '↻';
   $('btnPlay').querySelector('.lbl').textContent = 'Restart';
   closeMenu();
@@ -9066,7 +8901,6 @@ function openPanel(which, goingBack = false) {
     music: [$('musicPanel'), $('btnMusic')],
     scores: [$('scoresPanel'), $('fameScores')],
     avatar: [$('avatarPanel'), $('btnAvatar')],
-    shop: [$('shopPanel'), $('mapShop')],
     fame: [$('famePanel'), $('mapFame')],
     danger: [$('dangerPanel'), $('btnDanger')],
   };
@@ -9095,7 +8929,6 @@ function panelBack() {
   if (to === 'out') closeMenu();
   else if (to) {
     openPanel(to, true);
-    if (to === 'shop') renderShop();
     if (to === 'avatar') { renderAvatarTabs(); renderAvatarOptions(); }
   } else openPanel(null);
 }
@@ -9128,7 +8961,6 @@ function closeMenu() { // tilbage til dér, menuen blev åbnet fra (kort-skærme
 }
 // Dødsskærmen: "Select level" → menuen, rullet ned, så banerne står øverst (lige under Close-knappen)
 $('mapMenu').addEventListener('click', openMenu);
-$('mapShop').addEventListener('click', e => { e.currentTarget.blur(); openShopFor(); });                         // Back → kortet
 $('mapFame').addEventListener('click', e => { e.currentTarget.blur(); openPanel('fame'); loadHallOfFame(); }); // Back → kortet
 $('startBack').addEventListener('click', () => showMapScreen(true));
 $('menuClose').addEventListener('click', closeMenu);
@@ -9151,24 +8983,19 @@ const LEVEL_INFO = {
     hint: '🍭 Candy Land – the HARDEST level! Wrapped candies, rolling donuts and a chocolate river', lockedHint: 'Roll all the way through the Ice World to unlock Candy Land!' },
   desert: { tile: 'lvlDesert', sub: 'desertSub', n: 5, need: 'Finish Candy Land', price: LEVEL_PRICES.desert,
     hint: '🏜️ The Desert – dodge gliding lobsters, pharaohs, cacti, boulders and spiky aloe vera, and stay out of the quicksand!',
-    lockedHint: 'Buy the Desert in the Shop – or roll all the way through Candy Land to unlock it!',
-    shopHint: '🔒 Buy the Desert here – or finish Candy Land to unlock it' },
+    lockedHint: 'Buy the Desert here – or roll all the way through Candy Land to unlock it!' },
   sea: { tile: 'lvlSea', sub: 'seaSub', n: 6, need: 'Finish Desert', price: LEVEL_PRICES.sea,
     hint: '🐠 Underwater – dodge glowing jellyfish, red crabs, rocks, clownfish, seahorses and falling giant chess pieces. Don’t fall into the deep trench!',
-    lockedHint: 'Buy Underwater in the Shop – or roll all the way through the Desert to unlock it!',
-    shopHint: '🔒 Buy Underwater here – or finish the Desert to unlock it' },
+    lockedHint: 'Buy Underwater here – or roll all the way through the Desert to unlock it!' },
   spooky: { tile: 'lvlSpooky', sub: 'spookySub', n: 7, need: 'Finish Underwater', price: LEVEL_PRICES.spooky,
     hint: '🎃 Halloween – dodge zombies, skeletons, ghosts and graves, roll under the fallen trees, and don’t sink into the toxic swamp!',
-    lockedHint: 'Buy Halloween in the Shop – or roll all the way through Underwater to unlock it!',
-    shopHint: '🔒 Buy Halloween here – or finish Underwater to unlock it' },
+    lockedHint: 'Buy Halloween here – or roll all the way through Underwater to unlock it!' },
   circus: { tile: 'lvlCircus', sub: 'circusSub', n: 8, need: 'Finish Halloween', price: LEVEL_PRICES.circus,
     hint: '🎪 Fruit Circus – juggling clowns, clowns on unicycles, rolling oranges, fruit mountains, carousels and big horses. Don’t fall into the fruit punch!',
-    lockedHint: 'Buy the Fruit Circus in the Shop – or roll all the way through Halloween to unlock it!',
-    shopHint: '🔒 Buy the Fruit Circus here – or finish Halloween to unlock it' },
+    lockedHint: 'Buy the Fruit Circus here – or roll all the way through Halloween to unlock it!' },
   psych: { tile: 'lvlPsych', sub: 'psychSub', n: 9, need: 'Finish Fruit Circus', price: LEVEL_PRICES.psych,
     hint: '🌀 Psychedelic – a rainbow road with giant eyeballs, huge mushrooms, bubbling acid holes, broken DNA and flying dragons!',
-    lockedHint: 'Buy Psychedelic in the Shop – or roll all the way through the Fruit Circus to unlock it!',
-    shopHint: '🔒 Buy Psychedelic here – or finish the Fruit Circus to unlock it' },
+    lockedHint: 'Buy Psychedelic here – or roll all the way through the Fruit Circus to unlock it!' },
 };
 function updateLevelUI() {
   for (const [k, info] of Object.entries(LEVEL_INFO)) {
@@ -9527,13 +9354,17 @@ $('btnPlay').addEventListener('click', () => {
   start();
 });
 function openStyleMenu() {
+  const shown = styleTry !== null; styleTry = null; // man starter altid med sin egen bold på soklen
   openPanel('style');
+  el('styleMsg').innerHTML = '';
+  if (shown) stylePreview(0);
+  updateStyleUI();
   if (isOrg(ballStyle.pattern)) drawPreview(); // den organiske bold bobler, mens panelet er åbent
-  // sidelæns rækker (telefon): det valgte mønster, størrelse og farver står midt i rækken
-  requestAnimationFrame(() => document.querySelectorAll('#patterns, #sizes, #style .cDots').forEach(row => {
-    const on = row.querySelector('.on');
+  // sidelæns række (telefon): den valgte bold står midt i rækken
+  requestAnimationFrame(() => {
+    const row = el('styleRow'), on = row.querySelector('.on');
     if (on && row.scrollWidth > row.clientWidth) { const r = row.getBoundingClientRect(), o = on.getBoundingClientRect(); row.scrollLeft += (o.left + o.width / 2) - (r.left + r.width / 2); }
-  }));
+  });
 }
 $('btnStyle').addEventListener('click', openStyleMenu);
 $('logoBall').addEventListener('click', e => { e.currentTarget.blur(); openStyleMenu(); }); // logo-bolden på kort-skærmen (Back → kortet)
@@ -9595,10 +9426,10 @@ $('btnReset').addEventListener('click', () => {
     for (const a of anims) { a.playbackRate = rate; if (a.playState === 'paused') a.play(); }
   }, 100);
 })();
-// Pungen øverst til højre åbner shoppen, når man ikke er midt i et spil
+// Pungen øverst til højre åbner Ball-menuen (dér bruger man sine mønter – shoppen er fjernet, ejerens ønske dec. 2026), når man ikke er midt i et spil
 $('walletPill').addEventListener('click', () => {
-  if (playing || introState !== 'done') return;
-  openShopFor(); // Back fører tilbage til dér, man trykkede på pungen
+  if (playing || introState !== 'done' || !$('style').classList.contains('hidden')) return;
+  openStyleMenu(); // Back fører tilbage til dér, man trykkede på pungen
 });
 $('refreshScores').addEventListener('click', () => loadOnlineScores(true)); // Refresh spiller altid kaskaden igen
 
@@ -11513,7 +11344,7 @@ function fadeFameFanfare(sec) {
 }
 // ---------- Hemmelig funktion (ejerens ønske) ----------
 // 13 tryk i træk (højst 1,5 s imellem, intet andet tryk ind imellem) på den HØJRE krone i Hall of fame-overskriften i menuen → fuldskærms-felt
-// til en hemmelig nøgle → den rigtige nøgle låser alle baner og alle ball styles op (også Glow), men ALDRIG de sjældne (RARE, fx 💎 Pure),
+// til en hemmelig nøgle → den rigtige nøgle låser alle baner og alle bolde op (Glow er gratis), men ALDRIG de sjældne (RARE, fx 💎 Mystic Opal),
 // med en vild rum-animation og skøre rumlyde. Nøglen står ikke i klar tekst i koden (repoet er offentligt) – kun som en lille hash.
 // Mens feltet er åbent, styrer tasterne hverken spillet eller menuen.
 const SECRET_TAPS = 13, SECRET_HASH = '1kwzgcj';
@@ -11605,8 +11436,8 @@ $('secretForm').addEventListener('submit', e => {
 
 function unlockEverything() {
   for (const id of LEVEL_ORDER) { unlocked[id] = true; if (id !== 'city') localStorage.setItem('roadball-' + id, '1'); }
-  for (const id of [...Object.keys(PRICES), 'Glød']) if (!RARE.has(id)) owned.add(id);
-  saveWallet();                                             // gemmer roadball-owned og opdaterer Style og Shop
+  for (const id of Object.keys(PRICES)) if (!RARE.has(id)) owned.add(id);
+  saveWallet();                                             // gemmer roadball-owned og opdaterer Ball-menuen
   updateLevelUI();
 }
 
@@ -11622,8 +11453,7 @@ function playUnlockShow() {
   const groups = { lv: document.createElement('div'), bl: document.createElement('div') };
   for (const [k, g] of Object.entries(groups)) { g.className = 'ulGroup ' + k; items.appendChild(g); }
   const list = [...LEVEL_ORDER.map(id => ({ ico: LEVEL_NAMES[id].split(' ')[0], name: LEVEL_NAMES[id] })),
-                ...Object.keys(PRICES).filter(n => !RARE.has(n)).map(n => ({ ball: n, name: label(n) })),
-                { ball: ballStyle.pattern, glow: true, name: 'Glow' }];
+                ...STYLE_KEYS.filter(n => !RARE.has(n) && PRICES[n] > 0).map(n => ({ ball: n, name: label(n) }))]; // (Glow er gratis – ikke med)
   const els = list.map(it => {
     const d = document.createElement('div'); d.className = 'ulIt' + (it.ball ? ' ball' : ''); d.title = it.name;
     if (it.ball) { const cv = document.createElement('canvas'); cv.width = cv.height = 108; drawBallIcon(cv, it.ball, !!it.glow); d.appendChild(cv); }

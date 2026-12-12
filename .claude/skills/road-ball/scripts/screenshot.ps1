@@ -1,5 +1,5 @@
 # Road Ball – tag skærmbilleder af spillet på mobil (390x844) og desktop (1280x800)
-# Brug:  powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 [-Out <mappe>] [-States menu,fullmenu,play,dead,finish,jungle,ice,candy,desert,sea,avatar,style,music,scores,shop]
+# Brug:  powershell -ExecutionPolicy Bypass -File .claude\skills\road-ball\scripts\screenshot.ps1 [-Out <mappe>] [-States menu,fullmenu,play,dead,finish,jungle,ice,candy,desert,sea,avatar,style,music,scores]
 #
 # Spillet åbnes i en skjult Edge. Introen springes over automatisk, og ?state bestemmer,
 # hvad der vises: menu, play (et spil i gang), eller et af menupanelerne.
@@ -25,7 +25,7 @@ window.addEventListener('load', () => {
   const state = location.search.slice(1);
   setTimeout(() => document.getElementById('intro')?.click(), 300);
   setTimeout(() => document.getElementById('intro')?.click(), 600);
-  const panelButtons = { avatar: 'btnAvatar', style: 'btnStyle', music: 'btnMusic', scores: 'fameScores', fame: 'mapFame', shop: 'mapShop', danger: 'btnDanger', fullmenu: 'mapMenu' };
+  const panelButtons = { avatar: 'btnAvatar', style: 'btnStyle', music: 'btnMusic', scores: 'fameScores', fame: 'mapFame', danger: 'btnDanger', fullmenu: 'mapMenu' };
   if (panelButtons[state]) setTimeout(() => document.getElementById(panelButtons[state]).click(), 1500);
   if (state === 'play' || state === 'dead' || state === 'finish' || state === 'jungle' || state === 'ice' || state === 'candy' || state === 'desert' || state === 'sea' || state === 'spooky' || state === 'circus' || state === 'psych') setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })), 1500);
   // 'dead': vis dødsskærmen (gameOver gøres tilgængelig for testen nedenfor)

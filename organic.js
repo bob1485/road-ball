@@ -8,13 +8,16 @@ import * as THREE from 'three';
 // Navn (i spillet), pris (mønter), en flad farve (kun en nødløsning i de gamle 2D-tegninger) og glødens farve (Glow-tilvalget –
 // farvevælgerne er skjult for en organisk bold, så den gløder i sin egen farve)
 export const ORG = {
-  Slime:     { name: 'Toxic Slime',  price: 0,    flat: '#5fcf1a', glow: '#8dff3a' }, // gratis – standardbolden (ejerens ønske)
+  Slime:     { name: 'Toxic Slime',  price: 0,    flat: '#5fcf1a', glow: '#8dff3a' }, // gratis (standardbolden 11.–12. dec. 2026)
   Jelly:     { name: 'Gummy Jelly',  price: 500,  flat: '#e0457a', glow: '#ff5fa2' },
   Cell:      { name: 'Living Cell',  price: 600,  flat: '#3fc7c0', glow: '#45ffe6' },
   Lava:      { name: 'Molten Lava',  price: 750,  flat: '#3a1d14', glow: '#ff7a1a' },
   Plasma:    { name: 'Plasma Core',  price: 900,  flat: '#3a1680', glow: '#a46bff' },
-  GalaxyGoo: { name: 'Galaxy Goo',   price: 1200, flat: '#141a4a', glow: '#7f9bff' },
+  GalaxyGoo: { name: 'Galaxy Goo',   price: 0,    flat: '#141a4a', glow: '#7f9bff' }, // gratis – standardbolden MED glød (ejerens ønske, 12. dec. 2026)
   Metal:     { name: 'Liquid Metal', price: 1500, flat: '#b9bfd6', glow: '#d8e6ff' },
+  // Den sjældne, episke bold (ejerens ønske, 12. dec. 2026 – afløser 💎 Pure til 10.000): rare = gyldent kort og 💎 RARE-mærke,
+  // og den hemmelige nøgle låser den aldrig op
+  Opal:      { name: 'Mystic Opal',  price: 10000, flat: '#141a3a', glow: '#ffd36b', rare: true },
 };
 export const isOrg = id => Object.prototype.hasOwnProperty.call(ORG, id);
 
@@ -110,6 +113,22 @@ const STYLES = {
     disp: `float disp(vec3 p){float r=0.022*sin(dot(p,vec3(0.8,0.3,0.5))*11.0-uTime*5.0)+0.018*sin(dot(p,vec3(-0.4,0.9,0.2))*13.0-uTime*6.3);
       return lump(p)+0.12*r+jig(p)*1.3;}`,
     prep: `void sPrep(){sCol=vec3(0.95,0.96,1.0);sRgh=0.04;sE0=vec3(0.0);sE1=vec3(0.0);sEp=1.0;}`,
+  },
+  // Mystic Opal (den sjældne bold – ejerens ønske, dec. 2026): en sort opal – mørkeblåt glas med opalens lysende "ild": pletter i alle
+  // regnbuens farver, der glider, skifter farve og blinker, mens bolden ruller, små funklende glimt, en regnbueskinnende hinde
+  // (iridescence) og en svag guldglød i kanten. (Valgt frem for en hvid perlemor-opal, som lignede krymmel.)
+  Opal: {
+    mat: { roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.02, iridescence: 1, iridescenceIOR: 1.4, iridescenceThicknessRange: [200, 600] },
+    disp: `float disp(vec3 p){return lump(p)+jig(p)*1.2;}`,
+    prep: `vec3 rbw(float h){return clamp(abs(mod(h*6.0+vec3(0.0,4.0,2.0),6.0)-3.0)-1.0,0.0,1.0);}
+      void sPrep(){float n1=snoise(vObj*1.6+vec3(0.0,uTime*0.05,0.0));float n2=snoise(vObj*3.0-vec3(uTime*0.07,0.0,uTime*0.05));
+      float n3=snoise(vObj*7.0+vec3(uTime*0.1));
+      vec3 fire=rbw(fract(n1*0.9+n3*0.12+uTime*0.04));float pat=smoothstep(-0.15,0.45,n2)*(0.65+0.35*sin(uTime*1.5+n1*7.0));
+      pat*=0.7+0.3*smoothstep(-0.3,0.4,n3);
+      vec3 sp=vObj*24.0;vec3 id=floor(sp);float h=hash3(id);vec3 f=fract(sp)-0.5;
+      float glint=smoothstep(0.22,0.0,length(f))*step(0.92,h)*(0.5+0.5*sin(uTime*4.0+h*50.0));
+      sCol=mix(vec3(0.02,0.03,0.09),fire*0.6,pat*0.9);sRgh=0.06;
+      sE0=fire*pat+vec3(1.0,0.95,0.8)*glint*1.6;sE1=vec3(1.0,0.8,0.4)*0.55;sEp=2.0;}`,
   },
 };
 
