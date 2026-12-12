@@ -985,10 +985,9 @@
                background: #4b4e52; transform: scaleX(0); transform-origin: left; transition: transform .9s cubic-bezier(.3,.8,.3,1);
                box-shadow: 0 0 30px #ff5a0066, 0 8px 0 #ff5a00, 0 -8px 0 #ff5a00; }
   #introRoad.in { transform: scaleX(1); }
-  /* Vejens streger er et rigtigt element (ikke ::before), så de kan glide forbi, når bolden ruller videre i midten (introRoll) */
-  #introRoad .irClip { position: absolute; inset: 0; overflow: hidden; border-radius: 4px; }
-  #introDash { --p: 80px; position: absolute; left: 0; top: 11px; height: 4px; width: calc(100% + var(--p)); will-change: transform;
-               background: repeating-linear-gradient(90deg, #fff 0 calc(var(--p) / 2), transparent calc(var(--p) / 2) var(--p)); }
+  /* Vejen står stille (ejerens ønske) – kun bolden ruller videre i midten (introRoll) */
+  #introRoad::before { content: ''; position: absolute; left: 0; right: 0; top: 11px; height: 4px;
+                       background: repeating-linear-gradient(90deg, #fff 0 40px, transparent 40px 80px); }
   /* Boksen glider ind (translateX), lærredet drejer; skyggen (.mlShade) ligger fast ovenpå som i logoet på kortet */
   #introBallBox { position: absolute; top: -52px; left: 0; width: 56px; height: 56px; }
   #introBall { display: block; width: 100%; height: 100%; border-radius: 50%; }
@@ -1728,7 +1727,7 @@
   <button id="installBtn" class="hidden" type="button"><img src="icon-192.png" alt="" width="36" height="36"><span>Install game</span></button>
   <div id="logo" class="hidden">
     <div class="words"><span class="word" id="w1"></span><span class="word" id="w2"></span></div>
-    <div id="introRoad"><div class="irClip"><div id="introDash"></div></div><div id="introBallBox"><canvas id="introBall" width="128" height="128"></canvas><span class="mlShade"></span></div></div>
+    <div id="introRoad"><div id="introBallBox"><canvas id="introBall" width="128" height="128"></canvas><span class="mlShade"></span></div></div>
     <div class="tag" id="tag">ROLL · DODGE · SURVIVE</div>
     <div class="by" id="by">Lavet af <b>Peter</b></div>
   </div>
@@ -11329,14 +11328,13 @@ function introBallDraw() {
 }
 // En organisk bolds 3D-lærred laves, mens "CLICK TO START" står der (ikke midt i introen, hvor det kunne give et hak)
 if (isOrg(ballStyle.pattern) && !INTRO_REDUCE) setTimeout(() => { if (introState === 'gate') introBallDraw(); }, 600);
-// Bolden ruller ind til midten og bliver så ved med at rulle dér (ejerens ønske, dec. 2026), som logoet på kortet: vejens streger glider
-// forbi med boldens omkreds per omgang, og farten skifter tilfældigt. Den kommer ind med præcis den fart, stregerne starter med (slut-
-// hældningen af easing-kurven), så man ikke kan se, hvornår vejen overtager. Stopper, når logoet er væk. Reducér bevægelse: står stille i midten.
+// Bolden ruller ind til midten og bliver så ved med at rulle dér (ejerens ønske, dec. 2026): den drejer på stedet, og farten skifter
+// tilfældigt som logoet på kortet – men vejen står STILLE (ejerens ønske). Den kommer ind med præcis den fart, den bliver ved med at dreje med
+// (slut-hældningen af easing-kurven), så overgangen ikke kan ses. Stopper, når logoet er væk. Reducér bevægelse: ruller ind og står stille.
 const INTRO_REV = 1000;
 function introRoll(live3d) {
-  const box = $('introBallBox'), cv = $('introBall'), dash = $('introDash'), road = $('introRoad'), key = ballStyle.pattern;
+  const box = $('introBallBox'), cv = $('introBall'), road = $('introRoad'), key = ballStyle.pattern;
   const R = 24, C = 2 * Math.PI * R, x0 = -160, x1 = road.offsetWidth / 2 - 28, S = x1 - x0, T = 1000, turns = S / C;
-  dash.style.setProperty('--p', C / 2 + 'px'); // to streg-perioder per omgang (som logoet på kortet)
   const k = INTRO_REDUCE ? 0 : Math.min(0.9, (C / INTRO_REV) * T / S);  // slutfarten (rate 1) som hældning på kurven
   const easing = `cubic-bezier(.2,.7,.3,${(1 - k * 0.7).toFixed(3)})`;
   const roll = box.animate([{ transform: `translateX(${x0}px)` }, { transform: `translateX(${x1}px)` }], { duration: T, easing, fill: 'forwards' });
@@ -11345,11 +11343,10 @@ function introRoll(live3d) {
   const gone = () => !introEl.isConnected || $('logo').classList.contains('hidden'); // (introen fjernes helt, når forsiden kommer)
   const anims = [];
   let rate = 1, target = 1, nextPick = performance.now() + T + 1200 + Math.random() * 1500, ang = 0, last = 0;
-  // Stregerne (og et mønsters drejning) starter i PRÆCIS det billede, hvor indrulningen slutter: samme tidslinje, startTime = indrulningens slut
+  // Et mønsters drejning fortsætter i PRÆCIS det billede, hvor indrulningen slutter: samme tidslinje, startTime = indrulningens slut
   roll.ready.then(() => {
     if (gone()) return;
     const end = roll.startTime + T;
-    anims.push(dash.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-C / 2}px)` }], { duration: INTRO_REV / 2, iterations: Infinity }));
     if (spin) { const r0 = (turns * 360) % 360; anims.push(cv.animate([{ transform: `rotate(${r0}deg)` }, { transform: `rotate(${r0 + 360}deg)` }], { duration: INTRO_REV, iterations: Infinity })); }
     for (const a of anims) a.startTime = end;
     const iv = setInterval(() => {
@@ -11361,7 +11358,7 @@ function introRoll(live3d) {
     }, 100);
   });
   if (!live3d) return;
-  const tick = now => { // den organiske bold drejer i 3D: under indrulningen efter, hvor langt den er kommet, derefter med stregernes fart
+  const tick = now => { // den organiske bold drejer i 3D: under indrulningen efter, hvor langt den er kommet, derefter med den skiftende fart
     if (gone()) return;
     if (roll.playState !== 'finished') ang = (new DOMMatrix(getComputedStyle(box).transform).m41 - x0) / R;
     else ang += (last ? Math.min(0.05, (now - last) / 1000) : 0.016) * rate * 2 * Math.PI / (INTRO_REV / 1000);
