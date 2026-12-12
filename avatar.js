@@ -404,6 +404,7 @@
 
   // ---------- Tegn hele avataren ----------
   function draw(canvas, a, p) {
+    if (api.render3d && api.render3d(canvas, a, p)) return;                     // 3D-avataren (avatar3d.js) – ellers den flade 2D-tegning herunder
     const c = canvas.getContext('2d');
     const top = TOPS[a.face], hw = HWS[a.face];
     const skin = COLORS.skin[a.skin], hc = COLORS.hairColor[a.hairColor];
@@ -439,6 +440,22 @@
     c.restore();
   }
 
+  // ---------- Kun ansigtet – til 3D-avataren (avatar3d.js), der maler det på sit 3D-hoved som et billede ----------
+  // Samme øjne, bryn, næse, mund, skæg, briller og pynt som i 2D (og samme bevægelser: blink, blik, munden, der følger lyden),
+  // på en bund i hudfarven (lidt lysere, så 3D-lyset ikke gør huden for mørk). Hår, ører, hat og øreringe er 3D-former.
+  function drawFace(canvas, a, p) {
+    const c = canvas.getContext('2d'), skin = COLORS.skin[a.skin], hc = COLORS.hairColor[a.hairColor];
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = shade(skin, SKIN3D); c.fillRect(0, 0, canvas.width, canvas.height);
+    c.scale(canvas.width / 100, canvas.height / 100);
+    extrasUnder(c, a); beard(c, a, hc); brows(c, a, hc); eyes(c, a, p);
+    c.beginPath(); c.arc(50, 61, 3, Math.PI * 0.1, Math.PI * 0.9); c.strokeStyle = shade(skin, -0.3); c.lineWidth = 1.8; c.stroke(); // næse
+    mouth(c, a, p); glasses(c, a);
+    if (a.extra !== 4) extrasOver(c, a, TOPS[a.face], HWS[a.face]);
+    c.restore();
+  }
+  const SKIN3D = 0.07;                                                           // hvor meget lysere huden er i 3D
+
   // ---------- Levende avatarer (ejerens ønske) ----------
   // animate(canvas, a, mode) tegner avataren igen og igen med små bevægelser: kroppen trækker vejret, hovedet vipper blødt,
   // øjnene blinker og kigger af og til til siden (stjerne-/hjerteøjne pulserer), og munden snakker/griner (tungen vipper). mode: 'idle' = rolig, 'happy' = små glade hop (hall of fame),
@@ -446,6 +463,7 @@
   // Ydelse: kun lærreder, der faktisk er synlige (IntersectionObserver), tegnes – højst 30 gange i sekundet – og løkken står helt
   // stille, når ingen er synlige. Lærreder, der er fjernet fra siden, glemmes af sig selv. "Reducér bevægelse" = kun blink.
   const live = new Map(), seen = new Set(), FPS = 30;
+  let fps = FPS, cost = 0;                                         // billedraten falder, hvis tegningen bliver tung (se tick)
   const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   let io = null, raf = 0, lastT = 0;
   // Én taler ad gangen (ejerens ønske: der skal lyd til HVER gang en mund åbner sig). Vil en avatar tale, mens en anden synlig
@@ -572,9 +590,13 @@
     raf = 0;
     tidy(now);
     if (!seen.size) return;                                        // intet synligt: løkken hviler, til noget bliver synligt
-    if (now - lastT >= 1000 / FPS - 2) {
+    if (now - lastT >= 1000 / fps - 2) {
       lastT = now;
+      const t0 = performance.now();
       for (const cv of seen) { const e = live.get(cv); if (e) draw(cv, e.a, pose(e, now / 1000, cv)); }
+      // Bliver det tungt at tegne alle de synlige avatarer (fx 3D på en langsom telefon), bevæger de sig lidt sjældnere, så resten forbliver glat
+      cost += (performance.now() - t0 - cost) * 0.1;
+      fps = cost > 9 ? 15 : cost > 6 ? 20 : FPS;
     }
     raf = requestAnimationFrame(tick);
   }
@@ -601,6 +623,7 @@
   const api = { FIELDS, COLORS, NAMES, ADJ, NOUN, count, encode, decode, random, nickname, draw, animate, stopAnimate, silence, say, quiet,
     liveOnScreen: () => seen.size,                                 // til test: hvor mange levende avatarer der tegnes lige nu
     onTalk: null,                                                  // sættes af spillet: spiller lyden og giver sporet, munden følger
-    onHush: null };                                                // sættes af spillet: stop lyden, når avataren ikke vises længere
+    onHush: null, // sættes af spillet: stop lyden, når avataren ikke vises længere
+    render3d: null, _3d: { face: drawFace, shade, SKIN3D, TOPS, HWS } }; // render3d sættes af avatar3d.js (null = 2D, fx uden WebGL)
   window.RoadAvatar = api;
 })();

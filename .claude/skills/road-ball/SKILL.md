@@ -5,7 +5,7 @@ description: Rules and test steps for working on the Road Ball browser game in t
 
 # Road Ball – sådan arbejder vi på spillet
 
-Road Ball er et 3D-browserspil (Three.js) i én side: `index.html` + `avatar.js` + `music/`.
+Road Ball er et 3D-browserspil (Three.js) i én side: `index.html` + `avatar.js` + `avatar3d.js` + `organic.js` + `music/`.
 Det udgives med GitHub Pages fra `main` i `bob1485/road-ball` → **https://roadball.online/** (ejerens eget domæne, dec. 2026; DNS hos Namecheap:
 fire A-records for `@` til GitHub Pages' 185.199.108-111.153 og CNAME `www` → `bob1485.github.io.`; GitHub-indstillingen "Custom domain" = `roadball.online`,
 filen `CNAME` i repoet – slet den ALDRIG). Den gamle adresse https://bob1485.github.io/road-ball/ sender videre dertil.
@@ -170,6 +170,21 @@ Mulige states: `menu`, `fullmenu`, `play`, `dead` (dødsskærmen), `finish` (mag
 Scriptet kan ikke efterligne touch, så fortæl ejeren, at touch-styring bør prøves på en rigtig telefon.
 
 ## Vigtige ting i koden
+
+- **Avatarerne er 3D (ejerens ønske, dec. 2026 – "samme look som resten af spillets grafik"):** `avatar3d.js` (ES-modul, importeres øverst i
+  index.html med `?v=`) sætter `AV.render3d`, og `avatar.js`' `draw()` bruger den – ellers (ingen WebGL, fejl, mistet WebGL eller en meget langsom
+  enhed: nødbremse ved > 12 ms per avatar) tegner avatar.js som før i 2D. Busten er bløde 3D-former lyst som spillet (kameraet ser ~10° oppefra,
+  busten drejer en anelse); ANSIGTET (øjne, bryn, næse, mund, skæg, briller, pynt) er avatar.js' egen 2D-tegning (`drawFace`) malet på hovedet
+  forfra – så blink, blik og munden, der følger lyden, virker uændret. Hår, ører, hatte og øreringe er 3D. Hår-/hatteskaller skæres til i selve
+  formen (`clip`), så kanterne er glatte. **Hattene (ejeren bad om et tjek af dem alle):** de sidder på det, de har under sig (`hullOf`: hovedet,
+  krøllerne …); højt hår (pigge, hanekam, knold, swoop) gemmes under hatte, der dækker toppen (`COVER`: kasket, baglæns kasket, hue, høj hat,
+  festhat, cowboyhat; kronen gemmer kun piggene); en stor afro med hat (ikke høretelefoner) puster ud UNDER hatten i stedet (ellers sad hatten
+  uden for billedet); kasketternes skærm peger skråt til højre som i 2D (baglæns: bagud til venstre) – kun skærmen drejes, kuplen følger hovedet
+  (en drejet firkantet skal lod håret stikke igennem); glorien ses som en ring (forkanten tippet ned) og holdes i billedet; pigtails rykker ned
+  under høretelefoner. Tjek ALTID alle hatte på flere frisurer/ansigtsformer, når du ændrer hår eller hatte (et ark: hatte × frisurer, 2D ved siden af).
+  Ydelse: én fælles WebGL-flade (tegner i et hjørne og kopieres ind i avatarens lærred), former/materialer genbruges, ansigtsbilledet tegnes kun
+  igen, når ansigtet ændrer sig (`faceKey`), de sidste 20 avatarer huskes (LRU), og avatar.js sænker billedraten (30 → 20/15), hvis tegningen
+  bliver tung. Ændres avatar.js eller avatar3d.js: tæl deres `?v=` op i index.html.
 
 - **Gemte data i browseren (localStorage):** `roadball-coins`, `roadball-owned` (købte skins),
   `rullebane-bold` (boldens style), `roadball-avatar` (avatar-kode), `roadball-player` (spiller-id),

@@ -1906,12 +1906,13 @@
 <input id="musicFile" type="file" accept="audio/*" class="hidden">
 <audio id="customAudio" loop></audio>
 
-<script src="avatar.js?v=13"></script><!-- ?v= tælles op, når avatar.js ændres, så browseren ikke bruger en gammel kopi -->
+<script src="avatar.js?v=14"></script><!-- ?v= tælles op, når avatar.js ændres, så browseren ikke bruger en gammel kopi -->
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ORG, isOrg, orgMaterial, orgUniforms, orgEnv, orgBubbles, orgSetDown } from './organic.js?v=3'; // de organiske bolde (?v= tælles op ved ændringer)
+import './avatar3d.js?v=1'; // avatarerne i 3D (ejerens ønske, dec. 2026) – avatar.js tegner i 2D, hvis der ikke er WebGL (?v= tælles op ved ændringer)
 
 // ---------- Indstillinger ----------
 const SLOPE = 0.18;        // hvor stejl vejen er
